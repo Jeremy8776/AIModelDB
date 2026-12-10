@@ -1,0 +1,71 @@
+/**
+ * Pure filter and sort rules for the MCP servers table.
+ *
+ * Invariants:
+ *  - Favourites always sort first, whatever the sort key or direction.
+ *  - Neither function changes its input array.
+ */
+import type { MCPServer } from '../types';
+import type { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
+import type { MCPSortKey } from '../components/views/MCPTableHeader';
+import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT } from './mcpDisplay';
+
+export interface McpFilters {
+  transport: MCPTransportFilter;
+  registry: MCPRegistryFilter;
+  verified: MCPVerifiedFilter;
+  favoritesOnly: boolean;
+  hasPackagesOnly: boolean;
+  hasRemotesOnly: boolean;
+}
+
+/** Sidebar filters plus the global search query (matched on name, description and id). */
+export function filterMcpServers(servers: MCPServer[], filters: McpFilters, query: string): MCPServer[] {
+  const q = query.trim().toLowerCase();
+  return servers.filter(s => {
+    if (filters.favoritesOnly && !s.isFavorite) return false;
+    if (filters.hasPackagesOnly && !(s.packages && s.packages.length)) return false;
+    if (filters.hasRemotesOnly && !(s.remotes && s.remotes.length)) return false;
+    if (filters.transport !== 'all') {
+      const types = (s.remotes || []).map(r => r.type);
+      if (!types.includes(filters.transport)) return false;
+    }
+    if (filters.registry !== 'all') {
+      const types = (s.packages || []).map(p => p.registryType);
+      if (!types.includes(filters.registry as typeof types[number])) return false;
+    }
+    if (filters.verified === 'namespace' && !s.namespaceVerified) return false;
+    if (filters.verified === 'image' && !s.imageVerified) return false;
+    if (filters.verified === 'directory' && !s.directoryVerified) return false;
+    if (q && !`${s.name} ${s.description ?? ''} ${s.id}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey, direction: 'asc' | 'desc'): MCPServer[] {
+  const arr = [...servers];
+  const dir = direction === 'asc' ? 1 : -1;
+  return arr.sort((a, b) => {
+    const favDelta = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
+    if (favDelta !== 0) return favDelta;
+    if (sortKey === 'name') return a.name.localeCompare(b.name) * dir;
+    if (sortKey === 'runtime') {
+      const ra = getRuntimeLabel(a);
+      const rb = getRuntimeLabel(b);
+      const kindDelta = RUNTIME_SORT_WEIGHT[ra.kind] - RUNTIME_SORT_WEIGHT[rb.kind];
+      if (kindDelta !== 0) return kindDelta * dir;
+      return ra.detail.localeCompare(rb.detail) * dir;
+    }
+    if (sortKey === 'setup') {
+      return (SETUP_SORT_WEIGHT[getSetupRequirement(a)] - SETUP_SORT_WEIGHT[getSetupRequirement(b)]) * dir;
+    }
+    if (sortKey === 'verified') {
+      const score = (s: MCPServer) => (s.namespaceVerified ? 4 : 0) + (s.imageVerified ? 2 : 0) + (s.directoryVerified ? 1 : 0);
+      return (score(a) - score(b)) * dir;
+    }
+    // Default sort = release date (published preferred, fallback updated).
+    const aV = a.publishedAt ?? a.updatedAt;
+    const bV = b.publishedAt ?? b.updatedAt;
+    return ((aV ? Date.parse(aV) : 0) - (bV ? Date.parse(bV) : 0)) * dir;
+  });
+}
