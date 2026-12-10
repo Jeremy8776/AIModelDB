@@ -5,7 +5,8 @@
  * `{ data: [{ id, created, owned_by }] }` envelope and need no enrichment.
  *
  * Together / Fireworks / DeepInfra return richer rows (type, pricing,
- * context_length) which we map via an `enrich` hook. All are key-gated.
+ * context_length) which we map via an `enrich` hook. All are key-gated except
+ * NVIDIA, whose catalog is public.
  */
 
 import { Model } from '../../../../types';
@@ -179,6 +180,25 @@ export const deepinfraFetcher: Fetcher = buildOpenAICompatFetcher({
     },
 });
 
+// ── NVIDIA (build.nvidia.com / NIM API catalog) ─────────────────────────────
+// Public OpenAI-compatible list, no key needed: { data: [{ id: "org/model",
+// owned_by, created }] }. `created` is a placeholder (1993), so it is dropped.
+
+export const nvidiaFetcher: Fetcher = buildOpenAICompatFetcher({
+    key: 'nvidia-ngc',
+    name: 'NVIDIA NIM',
+    source: 'NVIDIA NIM',
+    url: 'https://integrate.api.nvidia.com/v1/models',
+    defaultDomain: 'LLM',
+    requiresKey: false,
+    enrich: (raw: OpenAICompatModel, model: Model): Model => {
+        if (raw.id.includes('/')) model.provider = raw.owned_by || raw.id.split('/')[0];
+        model.url = `https://build.nvidia.com/${raw.id}`;
+        if (model.release_date && model.release_date < '2015-01-01') model.release_date = null;
+        return model;
+    },
+});
+
 // Convenience: every OpenAI-compatible provider fetcher.
 export const openAICompatProviderFetchers: Fetcher[] = [
     openAIFetcher,
@@ -189,4 +209,5 @@ export const openAICompatProviderFetchers: Fetcher[] = [
     togetherFetcher,
     fireworksFetcher,
     deepinfraFetcher,
+    nvidiaFetcher,
 ];

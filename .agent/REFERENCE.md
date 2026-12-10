@@ -194,7 +194,8 @@ Available model domains (categories):
 ```typescript
 const DOMAINS = [
   "LLM",              // Large Language Models
-  "VLM",              // Vision-Language Models
+  "Multimodal",       // General models that also take image, audio or video (GPT-4o, Claude, Gemini)
+  "VLM",              // Dedicated vision-language models (LLaVA, Pixtral, Qwen-VL)
   "Vision",           // Computer Vision
   "ImageGen",         // Image Generation
   "VideoGen",         // Video Generation
@@ -203,6 +204,7 @@ const DOMAINS = [
   "TTS",              // Text-to-Speech
   "3D",               // 3D Generation
   "World/Sim",        // World/Simulation Models
+  "Decision",         // RL and robot policies, tabular and time-series predictors, guard classifiers
   "LoRA",             // LoRA Adapters
   "FineTune",         // Fine-tuned Models
   "BackgroundRemoval",// Background Removal

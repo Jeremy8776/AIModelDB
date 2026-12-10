@@ -3,7 +3,9 @@ import { Skill } from '../types';
 import { fetchOfficialPluginsMarketplace } from '../services/api/fetchers/skills/plugins-marketplace';
 import { fetchAnthropicSkills } from '../services/api/fetchers/skills/anthropic-skills';
 import { fetchCoworkPlugins } from '../services/api/fetchers/skills/cowork-plugins';
-import { fetchSkillsFromGitHubTopics } from '../services/api/fetchers/skills/github-skills';
+import { fetchSkillsFromGitHubTopics, SYSTEM_PROMPTS_PROFILE } from '../services/api/fetchers/skills/github-skills';
+import { CLINE_RULES_SOURCE, CURSOR_RULES_SOURCE, fetchRuleDirSkills } from '../services/api/fetchers/skills/github-rule-dirs';
+import { fetchGooseExtensions } from '../services/api/fetchers/skills/goose-extensions';
 import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
 import { appendSkills, restoreSkills } from '../utils/entityMerge';
@@ -151,11 +153,27 @@ export function useSkills() {
             setSourceProgress('github-skills', 1);
         };
 
+        /** Runner for a source that returns its whole list in one call. */
+        const runList = (source: string, fetchList: () => Promise<Skill[]>) => async () => {
+            setSourceProgress(source, 0);
+            const found = await fetchList();
+            if (found.length > 0) {
+                totalFetched += found.length;
+                mergeSkills(found);
+            }
+            setSourceProgress(source, 1);
+        };
+        const signal = controller.signal;
+
         const runners: Array<[string, () => Promise<void>]> = [
             ['claude-plugins-official', runOfficialMarketplace],
             ['anthropic-skills', runAnthropicSkills],
             ['cowork-plugins', runCoworkPlugins],
             ['github-skills', runGitHubSkills],
+            ['goose-extensions', runList('goose-extensions', () => fetchGooseExtensions({ abortSignal: signal }))],
+            ['awesome-cursorrules', runList('awesome-cursorrules', () => fetchRuleDirSkills(CURSOR_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
+            ['cline-rules', runList('cline-rules', () => fetchRuleDirSkills(CLINE_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
+            ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE }))],
         ];
 
         const errors: string[] = [];

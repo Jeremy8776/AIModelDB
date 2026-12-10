@@ -110,7 +110,7 @@ export function inferDomainFromId(id: string, fallback: Domain = 'LLM'): Domain 
     if (/(whisper|speech-to-text|stt|transcrib|asr)/.test(s)) return 'ASR';
     if (/(tts|text-to-speech|speech-?\d|voice|audio|sonic|playht|elevenlabs)/.test(s)) return 'TTS';
     if (/(dall-?e|image|flux|stable-?diffusion|sdxl|imagen|playground-v|kandinsky|recraft)/.test(s)) return 'ImageGen';
-    if (/(video|sora|veo|ltx|mochi|wan-?\d|kling)/.test(s)) return 'VideoGen';
+    if (/(video|sora|veo|ltx|mochi|wan-?\d|\bkling)/.test(s)) return 'VideoGen';
     if (/rerank/.test(s)) return 'Other';
     if (isDecisionName(s)) return 'Decision';
     if (isDedicatedVlmName(s)) return 'VLM';

@@ -16,7 +16,7 @@ const ALLOWED_PROXY_HOSTS = new Set([
     'artificialanalysis.ai', 'civitai.com',
     'civitasbay.org', 'github.com', 'huggingface.co', 'raw.githubusercontent.com',
     'registry.modelcontextprotocol.io', 'registry.npmjs.org', 'ollama.com', 'openrouter.ai',
-    'pypi.org', 'glama.ai', 'www.googleapis.com', 'openmodeldb.info',
+    'pypi.org', 'glama.ai', 'integrate.api.nvidia.com', 'registry.smithery.ai', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
 ]);
 
 const ALLOWED_IMAGE_HOSTS = new Set([
@@ -36,6 +36,7 @@ const ALLOWED_HEADERS = new Set([
     'user-agent',
     'x-api-key',
     'x-github-api-version',
+    'x-goog-api-key',
 ]);
 
 function parseHttpsUrl(rawUrl) {

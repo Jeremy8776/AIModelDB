@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Decision domain.** A new category for models whose output is a decision, action or prediction, not content: reinforcement learning and robot policies, tabular and time-series predictors, recommenders, and guard / moderation classifiers.
+- **Multimodal domain.** General-purpose models that also take images, audio or video (GPT-4o, Claude, Gemini) now have their own category.
+- **12 data sources moved from "planned" to live.** Models: Google Gemini API and Cohere (both use the key already in Settings > API Config), NVIDIA NIM catalog and ONNX Model Zoo (no key). MCP: Smithery, crates.io, Awesome MCP Lists, MCP Reference Servers. Skills: Awesome CursorRules, Cline Rules, System Prompt Repos, Goose Extensions.
+
+### Fixed
+- **Multimodal models were labelled VLM.** Any model with image input was filed under VLM. VLM is now only for dedicated vision-language models (LLaVA, Pixtral, Qwen-VL). One shared classifier decides the domain for every source, and exact task tags win over keyword guesses.
+- **Stored labels never updated.** A merge always kept the stored domain, so a re-sync could not correct it. The more specific label now wins inside the LLM / VLM / Multimodal family (unless you edited the domain by hand), and the three count as one family when matching duplicates across sources.
+- A model id containing "inkling" was filed under Video Gen (it matched "kling").
+
 ## [0.8.0] - 2026-10-14
 
 ### Fixed

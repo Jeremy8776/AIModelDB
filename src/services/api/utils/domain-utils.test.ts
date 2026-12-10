@@ -60,6 +60,10 @@ describe('inferDomainFromId', () => {
         expect(inferDomainFromId('meta/llama-guard-4-12b')).toBe('Decision');
         expect(inferDomainFromId('omni-moderation-latest')).toBe('Decision');
         expect(inferDomainFromId('llama-3.3-70b-versatile')).toBe('LLM');
+        expect(inferDomainFromId('nvidia/llama-3.1-nemoguard-8b-topic-control')).toBe('Decision');
+        expect(inferDomainFromId('nvidia/nemotron-3.5-content-safety')).toBe('Decision');
+        // "inkling" is not the Kling video model.
+        expect(inferDomainFromId('thinkingmachines/inkling-2-mini')).toBe('LLM');
     });
 
     it('keeps the more specific audio, image and embedding rules first', () => {

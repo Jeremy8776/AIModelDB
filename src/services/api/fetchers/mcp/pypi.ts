@@ -23,6 +23,7 @@
 
 import { MCPServer, MCPPackage, LicenseInfo } from '../../../../types';
 import { isElectron } from '../../../../utils/electron';
+import { gitHubOwnerRepo } from './_shared';
 
 const SIMPLE_INDEX_URL = 'https://pypi.org/simple/';
 const PACKAGE_JSON_BASE = 'https://pypi.org/pypi';
@@ -110,16 +111,6 @@ function resolveRepository(info: PyPIInfo): string | null {
     }
     if (info.home_page && /github\.com/i.test(info.home_page)) return info.home_page;
     return null;
-}
-
-/** Extract `owner/repo` from a GitHub URL, else null. */
-function gitHubOwnerRepo(url: string | null): { owner: string; repo: string } | null {
-    if (!url) return null;
-    const m = url.match(/github\.com[/:]([^/]+)\/([^/#?]+)/i);
-    if (!m) return null;
-    const repo = m[2].replace(/\.git$/i, '');
-    if (!m[1] || !repo) return null;
-    return { owner: m[1], repo };
 }
 
 function normalizeKeywords(keywords: PyPIInfo['keywords']): string[] {

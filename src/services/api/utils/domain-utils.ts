@@ -26,7 +26,7 @@ const MULTIMODAL_NAME_PATTERN =
     /(multimodal|multi-modal|\bomni\b|-omni|gpt-4o|gpt-4\.1|gpt-5|gemini|claude-(3|4|opus|sonnet|haiku)|llama-?4|gemma-?3n?\b|phi-[34](\.5)?-multimodal|nova-(lite|pro|premier)|any-to-any)/;
 
 const DECISION_NAME_PATTERN =
-    /(decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|llama-?guard|shieldgemma|\bguard\b|moderation|classifier)/;
+    /(decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|shieldgemma|guard\b|content-safety|moderation|classifier)/;
 
 const MULTIMODAL_TASKS = new Set(['any-to-any', 'audio-text-to-text', 'multimodal']);
 const VLM_TASKS = new Set([
