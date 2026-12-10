@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
 ### Added
 - **The web version is now an offline app.** The GitHub Pages build makes no API connections: its Content Security Policy allows same-origin requests only, and the app refuses any other request before it is sent. Sync, validation, data source and API key settings, the setup wizard and import from URL are hidden there. Import from a file, export, browsing, themes and language work as before. A notice links to the desktop download. The desktop app and local development are unchanged.
 - **Decision domain.** A new category for models whose output is a decision, action or prediction, not content: reinforcement learning and robot policies, tabular and time-series predictors, recommenders, and guard / moderation classifiers.
@@ -24,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - **Accessibility.** Every modal is now announced as a dialog, takes its name from its heading, keeps Tab inside, and returns focus when it closes. Icon-only buttons and the filter checkboxes have names for screen readers. Gallery images open from the keyboard.
 - **Arabic renders right to left.** The page language and direction now follow the chosen language.
 - **Translations.** The 111 strings that were English-only are translated in all nine other languages.
+- Translations: the image right-click menu, the delete-database dialog, the local AI onboarding step and the empty-database screens are now translated in all ten languages.
 - **Descriptions from several sources.** When two sources describe the same model, the fuller text is kept. A generated one-line description no longer replaces a better one.
 - Security: the optional local server forwards a credential header only to the provider that expects it, and does not follow redirects on routes that carry `x-api-key`.
 - Security: translation requests go through the app's guarded fetch, pinned to `translate.google.com`, with a timeout and a size cap. The `@vitalets/google-translate-api` dependency is removed.
