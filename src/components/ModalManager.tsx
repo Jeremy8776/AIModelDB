@@ -41,6 +41,7 @@ import { ConfirmationToast } from './ConfirmationToast';
 import { ToastContainer } from './toasts/ToastContainer';
 import { UndoToast } from './toasts/UndoToast';
 import { ConsoleButton } from './console/ConsoleButton';
+import { isHostedBuild } from '../utils/hosted';
 
 interface ModalManagerProps {
     // Global State
@@ -168,7 +169,7 @@ export function ModalManager({
     return (
         <Suspense fallback={null}>
             <OnboardingWizard
-                isOpen={modalState.showOnboarding}
+                isOpen={modalState.showOnboarding && !isHostedBuild()}
                 onClose={() => modalState.setShowOnboarding(false)}
                 onComplete={() => {
                     modalState.setShowOnboarding(false);

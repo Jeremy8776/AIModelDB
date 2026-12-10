@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **The web version is now an offline app.** The GitHub Pages build makes no API connections: its Content Security Policy allows same-origin requests only, and the app refuses any other request before it is sent. Sync, validation, data source and API key settings, the setup wizard and import from URL are hidden there. Import from a file, export, browsing, themes and language work as before. A notice links to the desktop download. The desktop app and local development are unchanged.
 - **Decision domain.** A new category for models whose output is a decision, action or prediction, not content: reinforcement learning and robot policies, tabular and time-series predictors, recommenders, and guard / moderation classifiers.
 - **Multimodal domain.** General-purpose models that also take images, audio or video (GPT-4o, Claude, Gemini) now have their own category.
 - **12 data sources moved from "planned" to live.** Models: Google Gemini API and Cohere (both use the key already in Settings > API Config), NVIDIA NIM catalog and ONNX Model Zoo (no key). MCP: Smithery, crates.io, Awesome MCP Lists, MCP Reference Servers. Skills: Awesome CursorRules, Cline Rules, System Prompt Repos, Goose Extensions.

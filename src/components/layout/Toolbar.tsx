@@ -11,6 +11,7 @@ import React, { useEffect, useState } from "react";
 import { RefreshCw, ChevronLeft, ChevronRight, Download as DownloadIcon, Trash2, ShieldCheck } from "lucide-react";
 import { useTranslation } from 'react-i18next';
 import { ThemedSelect } from "../ThemedSelect";
+import { isHostedBuild } from "../../utils/hosted";
 
 /**
  * Props for the Toolbar component.
@@ -149,6 +150,7 @@ export function Toolbar({
                                     <span className="opacity-70">• {totalItems.toLocaleString()} {itemLabel}</span>
                                 )}
                             </div>
+                            {!isHostedBuild() && (
                             <div
                                 className="pl-3 opacity-60 truncate"
                                 title={lastSync && relSynced ? new Date(lastSync).toLocaleString() : undefined}
@@ -157,6 +159,7 @@ export function Toolbar({
                                     ? `${t('toolbar.synced', { defaultValue: 'Synced' })} ${relSynced}`
                                     : t('toolbar.neverSynced', { defaultValue: 'Not synced yet' })}
                             </div>
+                            )}
                         </>
                     )}
                 </div>

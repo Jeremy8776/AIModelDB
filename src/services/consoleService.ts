@@ -5,6 +5,8 @@
  * This service captures fetch requests, console logs, and webhook events for debugging.
  */
 
+import { isHostedBuild } from '../utils/hosted';
+
 export interface ConsoleInterceptor {
     install: () => void;
     uninstall: () => void;
@@ -178,7 +180,8 @@ export function createWebhookStream(
     let pollIntervalId: number | null = null;
     let lastWebhookId: string | null = null;
 
-    const canUseWebhooks = (import.meta.env.PROD || import.meta.env.VITE_USE_PROXY === 'true') &&
+    // The hosted offline build has no webhook server and makes no requests.
+    const canUseWebhooks = !isHostedBuild() && (import.meta.env.PROD || import.meta.env.VITE_USE_PROXY === 'true') &&
         (window.location.protocol === 'http:' || window.location.protocol === 'https:');
 
     /**

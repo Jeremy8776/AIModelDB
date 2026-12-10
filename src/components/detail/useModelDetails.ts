@@ -11,6 +11,7 @@ import { Model } from '../../types';
 import { fetchCivitasBayDetails, CivitasBayDetails } from '../../services/api/fetchers/image-platforms/civitas-bay-details';
 import { fetchHuggingFaceDetails } from '../../services/api/fetchers/huggingface-details';
 import { hasSource } from '../../utils/sourceHelpers';
+import { isHostedBuild } from '../../utils/hosted';
 
 export function useModelDetails(model: Model | null) {
   const [modelDetails, setModelDetails] = useState<CivitasBayDetails | null>(null);
@@ -46,7 +47,8 @@ export function useModelDetails(model: Model | null) {
       }
     };
 
-    if (hasSource(model, 'CivitasBay') || hasSource(model, 'HuggingFace')) {
+    // The hosted offline build shows only what the record already holds.
+    if (!isHostedBuild() && (hasSource(model, 'CivitasBay') || hasSource(model, 'HuggingFace'))) {
       loadDetails();
     }
   }, [model?.id, model?.source, model?.url]);

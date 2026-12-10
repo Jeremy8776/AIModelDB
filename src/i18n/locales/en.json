@@ -8,6 +8,12 @@
         "saveFailedDesc": "Your latest changes are only in memory. Export your data to keep a copy, then restart the app.",
         "saveFailedTitle": "Changes could not be saved"
     },
+    "hosted": {
+        "notice": "This is the offline web version. Sync, validation and API connections are turned off. Import a file to load your data.",
+        "download": "Get the desktop app",
+        "dismiss": "Dismiss",
+        "emptySection": "Import a file to add data to this section."
+    },
     "common": {
         "save": "Save",
         "cancel": "Cancel",

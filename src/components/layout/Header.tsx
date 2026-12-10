@@ -22,7 +22,8 @@ export interface HeaderProps {
     searchPlaceholder?: string;
     searchSuggestions?: SearchSuggestion[];
     isSyncing: boolean;
-    onSync: () => void;
+    /** Omit to hide the sync button (the hosted offline build has no sync). */
+    onSync?: () => void;
     onAddModel: () => void;
     onImport: () => void;
     onSettings: () => void;
@@ -114,6 +115,7 @@ export function Header({
                     )}
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
+                    {onSync && (
                     <button
                         id="header-update-db-btn"
                         onClick={onSync}
@@ -124,6 +126,7 @@ export function Header({
                         <RefreshCw className={`size-4 ${isSyncing ? 'animate-spin' : ''}`} />
                         <span>{t('header.syncModels')}</span>
                     </button>
+                    )}
                     <button
                         onClick={onAddModel}
                         className="header-action-btn rounded-xl h-10 w-10 flex items-center justify-center border"

@@ -8,6 +8,12 @@
         "saveFailedDesc": "Vos dernières modifications ne sont qu'en mémoire. Exportez vos données pour en garder une copie, puis redémarrez l'application.",
         "saveFailedTitle": "Impossible d'enregistrer les modifications"
     },
+    "hosted": {
+        "notice": "Ceci est la version web hors ligne. La synchronisation, la validation et les connexions aux API sont désactivées. Importez un fichier pour charger vos données.",
+        "download": "Télécharger l'application de bureau",
+        "dismiss": "Fermer",
+        "emptySection": "Importez un fichier pour ajouter des données à cette section."
+    },
     "common": {
         "save": "Enregistrer",
         "cancel": "Annuler",
