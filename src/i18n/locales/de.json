@@ -1027,7 +1027,7 @@
         "licenseName": "Name",
         "licenseType": "Typ",
         "links": "Links",
-        "mcps": "MCP servers",
+        "mcps": "MCP-Server",
         "origin": "Herkunft",
         "plugins": "Plugins",
         "redistributable": "Weiterverteilbar",
