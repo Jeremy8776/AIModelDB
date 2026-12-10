@@ -19,7 +19,8 @@ const dns = require('dns');
 const net = require('net');
 const { isPrivateAddress, normaliseHost } = require('./net-guard');
 
-const CREDENTIAL_HEADERS = ['authorization', 'x-api-key', 'cookie'];
+// Every header that can carry a secret. Keep in step with ALLOWED_HEADERS in security.js.
+const CREDENTIAL_HEADERS = ['authorization', 'x-api-key', 'x-goog-api-key', 'cookie'];
 const DEFAULT_TIMEOUT_MS = 45000;
 
 async function assertPublicResolution(hostname, lookup) {

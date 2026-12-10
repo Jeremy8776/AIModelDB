@@ -113,6 +113,7 @@
     "domains": {
         "All": "全部",
         "LLM": "大语言模型",
+        "Multimodal": "多模态",
         "VLM": "视觉语言模型",
         "ImageGen": "图像生成",
         "VideoGen": "视频生成",
@@ -121,6 +122,7 @@
         "TTS": "文字转语音",
         "3D": "3D",
         "World/Sim": "世界/模拟",
+        "Decision": "决策",
         "LoRA": "LoRA",
         "FineTune": "微调",
         "BackgroundRemoval": "背景移除",

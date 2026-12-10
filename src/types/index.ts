@@ -5,6 +5,7 @@
  */
 export const DOMAINS = [
   "LLM",
+  "Multimodal",
   "VLM",
   "Vision",
   "ImageGen",
@@ -14,6 +15,7 @@ export const DOMAINS = [
   "TTS",
   "3D",
   "World/Sim",
+  "Decision",
   "LoRA",
   "FineTune",
   "BackgroundRemoval",
@@ -22,6 +24,26 @@ export const DOMAINS = [
 ] as const;
 
 export type Domain = typeof DOMAINS[number];
+
+/**
+ * Domains offered in filters and "add model" pickers. "Vision" is kept for
+ * legacy records only, so it is hidden here.
+ */
+export const SELECTABLE_DOMAINS: readonly Domain[] = DOMAINS.filter(d => d !== "Vision");
+
+/**
+ * Chat-style, token-priced domains. They share context-window and pricing
+ * rules, and the merge layer treats them as one family (see mergeLogic).
+ *
+ * - LLM: text in, text out.
+ * - VLM: a dedicated vision-language model (LLaVA, Pixtral, Qwen-VL).
+ * - Multimodal: a general-purpose model that also takes images, audio or video.
+ */
+export const LANGUAGE_DOMAINS: readonly Domain[] = ["LLM", "VLM", "Multimodal"];
+
+export function isLanguageDomain(domain?: Domain | null): boolean {
+  return !!domain && LANGUAGE_DOMAINS.includes(domain);
+}
 
 /**
  * Pricing information for a model

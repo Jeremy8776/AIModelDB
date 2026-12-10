@@ -1,9 +1,11 @@
 const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
 const { validateExternalUrl, validateImageUrl, isTrustedSenderUrl } = require('./security');
 const { registerProxyHandlers } = require('./ipc-proxy');
+const { checkDownloadedUpdate } = require('./update-verify');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -13,11 +15,18 @@ let mainWindow = null;
 let splashWindow = null;
 let revealState = null;
 
-const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+// Packaging alone decides dev mode. An installed app must never honour
+// NODE_ENV=development: it would load http://localhost:5173 and give whatever
+// is listening there the privileged IPC (key decryption, proxy).
+const isDev = !app.isPackaged;
 
 // Configure auto-updater
 autoUpdater.autoDownload = true; // Download automatically to fix black screen issues
-autoUpdater.autoInstallOnAppQuit = true;
+// Off until a downloaded update passes the signature check in update-verify.js. If this
+// started as true, quitting the app would install an update nobody has verified.
+autoUpdater.autoInstallOnAppQuit = false;
+// Path of the downloaded update that passed verification, or null. `install-update` needs it.
+let verifiedUpdateFile = null;
 
 // Logging for auto-updater
 autoUpdater.logger = require('electron').app.isPackaged ? null : console;
@@ -197,11 +206,13 @@ function createWindow() {
 }
 
 // Window Controls IPC
-ipcMain.on('window-minimize', () => {
+ipcMain.on('window-minimize', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) mainWindow.minimize();
 });
 
-ipcMain.on('window-maximize', () => {
+ipcMain.on('window-maximize', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) {
         if (mainWindow.isMaximized()) {
             mainWindow.unmaximize();
@@ -211,7 +222,8 @@ ipcMain.on('window-maximize', () => {
     }
 });
 
-ipcMain.on('window-close', () => {
+ipcMain.on('window-close', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) mainWindow.close();
 });
 
@@ -249,8 +261,29 @@ autoUpdater.on('download-progress', (progressObj) => {
     sendStatusToWindow('download-progress', progressObj);
 });
 
-autoUpdater.on('update-downloaded', (info) => {
-    console.log('[AutoUpdater] Update downloaded');
+// electron-updater has only checked the file against latest.yml, which sits on the same
+// release. Verify our own signature before the renderer is told an update is ready.
+autoUpdater.on('update-downloaded', async (info) => {
+    console.log('[AutoUpdater] Update downloaded, verifying signature');
+    verifiedUpdateFile = null;
+    autoUpdater.autoInstallOnAppQuit = false;
+
+    const result = await checkDownloadedUpdate({ filePath: info.downloadedFile, version: info.version });
+    if (!result.ok) {
+        console.error('[AutoUpdater] Update rejected:', result.reason);
+        if (result.discard && info.downloadedFile) {
+            await fs.promises.rm(info.downloadedFile, { force: true }).catch(() => {});
+        }
+        sendStatusToWindow('update-error', { message: result.message });
+        return;
+    }
+
+    verifiedUpdateFile = info.downloadedFile;
+    // Install on quit is allowed again, for this verified file only. electron-updater adds its
+    // quit handler when the download ends and only if the flag was already true, so add it now.
+    // (macOS has no such handler; there the update installs from the button only.)
+    autoUpdater.autoInstallOnAppQuit = true;
+    if (typeof autoUpdater.addQuitHandler === 'function') autoUpdater.addQuitHandler();
     sendStatusToWindow('update-downloaded', info);
 });
 
@@ -329,6 +362,10 @@ ipcMain.on('check-for-updates', (event) => {
 // Handle install update request
 ipcMain.on('install-update', (event) => {
     if (!isTrusted(event)) return;
+    if (!verifiedUpdateFile) {
+        sendStatusToWindow('update-error', { message: 'Update not installed. It has not passed verification.' });
+        return;
+    }
     autoUpdater.quitAndInstall();
 });
 
@@ -338,9 +375,17 @@ ipcMain.on('download-update', (event) => {
     autoUpdater.downloadUpdate();
 });
 
-// Handle translation request from renderer
+// Handle translation request from renderer. The text goes to Google Translate,
+// so cap its size and accept only a plain language code.
+const MAX_TRANSLATE_CHARS = 5000;
 ipcMain.handle('translate-text', async (event, text, targetLang = 'en') => {
     if (!isTrusted(event)) return { text: null, error: 'Untrusted sender' };
+    if (typeof text !== 'string' || text.length === 0 || text.length > MAX_TRANSLATE_CHARS) {
+        return { text: null, error: 'Invalid text' };
+    }
+    if (typeof targetLang !== 'string' || !/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/.test(targetLang)) {
+        return { text: null, error: 'Invalid language' };
+    }
     try {
         // Dynamic import for ESM package compatibility
         const { translate } = await import('@vitalets/google-translate-api');

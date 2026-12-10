@@ -67,6 +67,35 @@ function mcpPackageKeys(server: MCPServer): string[] {
         .filter(Boolean);
 }
 
+/**
+ * Registries where the publisher types the repository URL themselves, so the
+ * URL is a claim, not a fact. Anyone can publish a package that points at a
+ * popular server's repository.
+ */
+const SELF_DECLARED_MCP_SOURCES = new Set(['crates', 'pypi', 'npm']);
+
+function mcpSources(server: MCPServer): string[] {
+    return (server.source || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+/** True when every source of the record is a self-declared package registry. */
+export function isSelfDeclaredMCP(server: MCPServer): boolean {
+    const sources = mcpSources(server);
+    return sources.length > 0 && sources.every(s => SELF_DECLARED_MCP_SOURCES.has(s));
+}
+
+/**
+ * May a shared repository URL link these two records?
+ * Yes between records of the same trust level. Between a self-declared record
+ * and a curated one, only when they also share a package: that is the curated
+ * record naming the package, which a squatter cannot fake.
+ */
+function repoClaimLinks(existing: MCPServer, incoming: MCPServer): boolean {
+    if (isSelfDeclaredMCP(existing) === isSelfDeclaredMCP(incoming)) return true;
+    const keys = new Set(mcpPackageKeys(existing));
+    return mcpPackageKeys(incoming).some(key => keys.has(key));
+}
+
 export function matchMCPIndex(arr: MCPServer[], incoming: MCPServer): number {
     if (incoming.id) {
         const incomingId = incoming.id.toLowerCase();
@@ -76,7 +105,7 @@ export function matchMCPIndex(arr: MCPServer[], incoming: MCPServer): number {
 
     const incomingRepo = normalizeRepoUrl(incoming.repository?.url);
     if (incomingRepo) {
-        const repoMatch = arr.findIndex(existing => normalizeRepoUrl(existing.repository?.url) === incomingRepo);
+        const repoMatch = arr.findIndex(existing => normalizeRepoUrl(existing.repository?.url) === incomingRepo && repoClaimLinks(existing, incoming));
         if (repoMatch !== -1) return repoMatch;
     }
 
@@ -95,8 +124,15 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
     const incomingEdited = safeEditedFields(incoming.editedFields, MCP_EDITABLE_FIELDS);
     const editedFields = Array.from(new Set([...existingEdited, ...incomingEdited]));
     const isProtected = (field: keyof MCPServer) => existingEdited.includes(field);
-    const pick = <K extends keyof MCPServer>(field: K, existingVal: MCPServer[K], incomingVal: MCPServer[K]): MCPServer[K] =>
-        isProtected(field) ? existingVal : (hasValue(incomingVal) ? incomingVal : existingVal);
+    // A self-declared registry that is not yet credited on this record may add
+    // to it and fill blanks, but may not replace what the record already says.
+    const credited = new Set(mcpSources(existing));
+    const fillOnly = isSelfDeclaredMCP(incoming) && !mcpSources(incoming).some(s => credited.has(s));
+    const pick = <K extends keyof MCPServer>(field: K, existingVal: MCPServer[K], incomingVal: MCPServer[K]): MCPServer[K] => {
+        if (isProtected(field)) return existingVal;
+        if (fillOnly && hasValue(existingVal)) return existingVal;
+        return hasValue(incomingVal) ? incomingVal : existingVal;
+    };
 
     const merged: MCPServer = { ...existing };
     merged.id = existing.id;
@@ -192,7 +228,7 @@ class MCPMatchIndex {
         if (incomingRepo) {
             const hit = this.byRepo.get(incomingRepo);
             if (hit !== undefined) {
-                if (normalizeRepoUrl(base[hit].repository?.url) === incomingRepo) return hit;
+                if (normalizeRepoUrl(base[hit].repository?.url) === incomingRepo && repoClaimLinks(base[hit], incoming)) return hit;
                 return matchMCPIndex(base, incoming);
             }
         }

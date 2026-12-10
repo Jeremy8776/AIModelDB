@@ -10,6 +10,7 @@
 
 import { Model, LicenseInfo, Domain } from '../../../../types';
 import { isElectron } from '../../../../utils/electron';
+import { isDecisionName, isDedicatedVlmName, isMultimodalName } from '../../utils/domain-utils';
 
 /**
  * Cross-environment JSON fetch.
@@ -44,6 +45,33 @@ export async function fetchProviderJson<T>(
         throw new Error(`Provider request failed: ${r.status} ${r.statusText}`);
     }
     return (await r.json()) as T;
+}
+
+/**
+ * Same routing as fetchProviderJson, for plain-text bodies (README, CSV).
+ */
+export async function fetchProviderText(
+    url: string,
+    headers: Record<string, string> = {},
+    abortSignal?: AbortSignal
+): Promise<string> {
+    if (abortSignal?.aborted) {
+        throw new DOMException('Provider fetch aborted', 'AbortError');
+    }
+
+    if (isElectron() && window.electronAPI?.proxyRequest) {
+        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
+        if (!res.success) {
+            throw new Error(res.error || 'Provider proxy request failed');
+        }
+        return typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+    }
+
+    const r = await fetch(url, { headers, signal: abortSignal });
+    if (!r.ok) {
+        throw new Error(`Provider request failed: ${r.status} ${r.statusText}`);
+    }
+    return r.text();
 }
 
 /**
@@ -82,9 +110,11 @@ export function inferDomainFromId(id: string, fallback: Domain = 'LLM'): Domain 
     if (/(whisper|speech-to-text|stt|transcrib|asr)/.test(s)) return 'ASR';
     if (/(tts|text-to-speech|speech-?\d|voice|audio|sonic|playht|elevenlabs)/.test(s)) return 'TTS';
     if (/(dall-?e|image|flux|stable-?diffusion|sdxl|imagen|playground-v|kandinsky|recraft)/.test(s)) return 'ImageGen';
-    if (/(video|sora|veo|ltx|mochi|wan-?\d|kling)/.test(s)) return 'VideoGen';
-    if (/(vl\b|vlm|vision|llava|multimodal|-vl-|pixtral|moondream)/.test(s)) return 'VLM';
-    if (/(rerank|guard|moderation|classifier)/.test(s)) return 'Other';
+    if (/(video|sora|veo|ltx|mochi|wan-?\d|\bkling)/.test(s)) return 'VideoGen';
+    if (/rerank/.test(s)) return 'Other';
+    if (isDecisionName(s)) return 'Decision';
+    if (isDedicatedVlmName(s)) return 'VLM';
+    if (isMultimodalName(s)) return 'Multimodal';
     return fallback;
 }
 

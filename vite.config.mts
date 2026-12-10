@@ -1,11 +1,26 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
+// index.html carries one CSP for dev and production. The dev server needs any localhost port
+// (HTTP and the hot reload websocket). A built app does not: it only talks to Ollama on its
+// fixed port. Narrow the policy at build time so the shipped app cannot reach other local services.
+const productionCsp = (): Plugin => ({
+  name: 'production-csp',
+  apply: 'build',
+  transformIndexHtml(html) {
+    const narrowed = html
+      .replace(' http://localhost:* ', ' http://localhost:11434 ')
+      .replace(' ws://localhost:* ', ' ')
+    if (narrowed.includes('localhost:*')) throw new Error('production-csp: localhost wildcard still in the CSP')
+    return narrowed
+  },
+})
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), productionCsp()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

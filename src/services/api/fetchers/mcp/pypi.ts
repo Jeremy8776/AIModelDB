@@ -16,9 +16,9 @@
  *      be noise.
  *
  * Each enriched package maps to an MCPServer with a pre-filled `packages[]`
- * entry so the user gets `uvx <name>` for free in the Quick Start panel. When a
- * GitHub repository URL is present we derive a reverse-DNS `io.github.*` id so
- * the record merges with the official registry / github / npm sources.
+ * entry so the user gets `uvx <name>` for free in the Quick Start panel. The id
+ * is always `io.pypi.<name>`; the merge layer joins it to a curated record only
+ * when that record names the same package.
  */
 
 import { MCPServer, MCPPackage, LicenseInfo } from '../../../../types';
@@ -112,16 +112,6 @@ function resolveRepository(info: PyPIInfo): string | null {
     return null;
 }
 
-/** Extract `owner/repo` from a GitHub URL, else null. */
-function gitHubOwnerRepo(url: string | null): { owner: string; repo: string } | null {
-    if (!url) return null;
-    const m = url.match(/github\.com[/:]([^/]+)\/([^/#?]+)/i);
-    if (!m) return null;
-    const repo = m[2].replace(/\.git$/i, '');
-    if (!m[1] || !repo) return null;
-    return { owner: m[1], repo };
-}
-
 function normalizeKeywords(keywords: PyPIInfo['keywords']): string[] {
     if (!keywords) return [];
     if (Array.isArray(keywords)) return keywords.filter(Boolean);
@@ -141,17 +131,14 @@ function latestUploadTime(data: PyPIPackageResponse): string | null {
 /**
  * Map a per-package PyPI JSON response to our canonical MCPServer.
  *
- * Identity: prefer `io.github.<owner>/<repo>` from a GitHub project URL so the
- * record merges with registry/github/npm; otherwise `io.pypi.<name>` (PyPI
- * names are globally unique, so this is stable).
+ * Identity: `io.pypi.<name>` (PyPI names are globally unique, so this is stable).
  */
 export function mapPyPIPackageToMCPServer(data: PyPIPackageResponse): MCPServer {
     const info = data.info;
     const repoUrl = resolveRepository(info);
-    const gh = gitHubOwnerRepo(repoUrl);
-    const id = gh
-        ? `io.github.${gh.owner}/${gh.repo}`.toLowerCase()
-        : `io.pypi.${info.name}`.toLowerCase();
+    // Own namespace, never the repository's id: the repository URL is the
+    // publisher's claim (see SELF_DECLARED_MCP_SOURCES in entityMerge).
+    const id = `io.pypi.${info.name}`.toLowerCase();
 
     const pkg: MCPPackage = {
         registryType: 'pypi',

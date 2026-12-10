@@ -113,6 +113,7 @@
     "domains": {
         "All": "Tout",
         "LLM": "Grand Modèle de Langage",
+        "Multimodal": "Multimodal",
         "VLM": "Modèle Vision-Langage",
         "ImageGen": "Génération d'Images",
         "VideoGen": "Génération Vidéo",
@@ -121,6 +122,7 @@
         "TTS": "Synthèse Vocale",
         "3D": "3D",
         "World/Sim": "Monde/Simulation",
+        "Decision": "Décision",
         "LoRA": "LoRA",
         "FineTune": "Affinage",
         "BackgroundRemoval": "Suppression d'Arrière-plan",

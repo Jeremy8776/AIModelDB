@@ -25,10 +25,17 @@ function expectDefaultsOnlyAvailable(
     expect(Object.values(defaults).every(Boolean)).toBe(true);
 }
 
+function expectAvailable(sources: Array<{ key: string; status: 'available' | 'planned' }>, keys: string[]) {
+    for (const key of keys) {
+        expect(sources.find(source => source.key === key)?.status, key).toBe('available');
+    }
+}
+
 describe('entity source catalogs', () => {
     it('keeps a broad researched model source backlog while only defaulting wired sources on', () => {
         expect(MODEL_SOURCES.length).toBeGreaterThanOrEqual(40);
-        expect(MODEL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(30);
+        expect(MODEL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(25);
+        expectAvailable(MODEL_SOURCES, ['google-gemini', 'cohere', 'nvidia-ngc', 'onnx-model-zoo']);
         expect(MODEL_SOURCES.some(source => source.key === 'openrouter')).toBe(true);
         expect(MODEL_SOURCES.some(source => source.key === 'modelscope')).toBe(true);
         expect(MODEL_SOURCES.some(source => source.key === 'codesota')).toBe(true);
@@ -38,7 +45,8 @@ describe('entity source catalogs', () => {
 
     it('keeps a broad researched MCP source backlog while only defaulting wired sources on', () => {
         expect(MCP_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(MCP_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(15);
+        expect(MCP_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(12);
+        expectAvailable(MCP_SOURCES, ['smithery', 'crates', 'reference-servers', 'awesome-mcp']);
         expect(MCP_SOURCES.some(source => source.key === 'pulsemcp')).toBe(true);
         expect(MCP_SOURCES.some(source => source.key === 'mcp-so')).toBe(true);
         expect(MCP_SOURCES.some(source => source.key === 'pypi')).toBe(true);
@@ -48,7 +56,8 @@ describe('entity source catalogs', () => {
 
     it('keeps a broad researched skills source backlog while only defaulting wired sources on', () => {
         expect(SKILL_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(SKILL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(18);
+        expect(SKILL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(15);
+        expectAvailable(SKILL_SOURCES, ['awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions']);
         expect(SKILL_SOURCES.some(source => source.key === 'skills-directory')).toBe(true);
         expect(SKILL_SOURCES.some(source => source.key === 'claudskills')).toBe(true);
         expect(SKILL_SOURCES.some(source => source.key === 'cursor-directory')).toBe(true);

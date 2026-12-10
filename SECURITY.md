@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.4.x   | :white_check_mark: |
-| < 0.4   | :x:                |
+| 0.8.x   | :white_check_mark: |
+| < 0.8   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -36,8 +36,8 @@ We take security seriously. If you discover a security vulnerability in AI Model
 
 AI Model DB stores all data locally on your machine:
 
-- **API Keys**: Encrypted in localStorage
-- **Model Database**: Stored in localStorage
+- **API Keys**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
+- **Model Database**: Stored in IndexedDB
 - **Settings**: Stored in localStorage
 
 **No data is transmitted to any server except:**
@@ -46,7 +46,8 @@ AI Model DB stores all data locally on your machine:
 
 ### API Key Handling
 
-- API keys are stored using browser's localStorage with encryption
+- In the desktop app, API keys are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
+- **Keys are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
 - Keys are only used for direct API calls to their respective services
 - Keys are never logged or transmitted elsewhere
 
@@ -71,12 +72,58 @@ When you use LLM validation, the application connects to:
 - Preload scripts use contextBridge
 - Content Security Policy (CSP) is configured
 
+## Update and Download Verification
+
+The installers are not signed with a commercial code signing certificate. Two other checks are in place.
+
+### 1. Build provenance (for people downloading by hand)
+
+Each installer on a release has a GitHub artifact attestation. It is a signed, public record that the file was built by the release workflow in this repository. To check a download, install the [GitHub CLI](https://cli.github.com/) and run:
+
+```
+gh attestation verify AI-Model-DB-Setup.exe --repo Jeremy8776/AIModelDB
+```
+
+Use the name of the file you downloaded. If the file was changed after the build, or was built somewhere else, the command fails.
+
+### 2. Signed updates (inside the app)
+
+The auto-updater used to trust only `latest.yml` and the SHA-512 in it. Both sit on the GitHub release, so anyone able to edit a release could replace both.
+
+Now the release workflow also signs each installer with an Ed25519 key and uploads `<installer>.sig` beside it. The app holds the public half of that key. After an update downloads, the app:
+
+1. fetches the `.sig` file from the GitHub release (GitHub hosts only),
+2. checks the signature over the version, the file name and the file's SHA-512,
+3. only then offers "install", and only then allows install on quit.
+
+If the check fails, the update is not installed and the app shows an error. A file that fails its signature is deleted. Because the version is part of what is signed, an old installer cannot be offered again under a newer version number.
+
+A build with no public key set refuses every update. It never falls back to "allow".
+
+### Limits
+
+- **This does not remove the Windows SmartScreen warning**, or the macOS Gatekeeper prompt. Those need a certificate from a recognised authority. [SignPath Foundation](https://signpath.org/) offers free code signing to open source projects that meet its conditions. This project has not applied and may or may not qualify.
+- The private update key is stored as a GitHub Actions secret. The check protects against an edited release and a tampered download. It does not protect against a full takeover of the GitHub account or of the release workflow, because that would give access to the key.
+- macOS has no auto-update (the release has a `.dmg` only), so on macOS use `gh attestation verify`.
+
+### One-time setup (maintainer)
+
+1. Generate the key pair. The private key file must be outside the repository:
+   `node scripts/update-keygen.js C:\path\outside\repo\aimodeldb-update.pem`
+2. Add the contents of that file as the repository secret `UPDATE_SIGNING_KEY` (Settings > Secrets and variables > Actions). From a terminal, `gh secret set UPDATE_SIGNING_KEY --repo Jeremy8776/AIModelDB` reads the value from standard input, so pipe the file in. Then keep the file offline.
+3. Paste the public key the script printed into `UPDATE_PUBLIC_KEY` in `electron/update-verify.js` and commit it.
+4. In the repository settings, turn on **immutable releases**, so release assets and tags cannot be changed after publishing.
+5. Add a **tag ruleset** for `v*` (Settings > Rules > Rulesets): restrict creation, update and deletion to the maintainer.
+6. Optional: run the Release workflow by hand (Actions > Release > Run workflow) as a dry run. It signs but publishes nothing.
+
+The release workflow fails, and publishes nothing, if the secret is missing, if the app still has the placeholder key, or if the two are not a pair. To replace a key, ship a release that carries the new public key but is signed with the old one, then switch the secret.
+
 ## Best Practices
 
 1. **Keep Updated**: Always use the latest version for security fixes
 2. **API Key Safety**: Never share your API keys or configuration files
 3. **Download Source**: Only download from official GitHub releases
-4. **Verify Checksums**: Check file hashes if available
+4. **Verify Downloads**: Run `gh attestation verify` on the installer (see above)
 
 ## Dependencies
 

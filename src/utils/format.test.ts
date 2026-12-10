@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { dedupe } from '../utils/mergeLogic';
 import {
-    dedupe,
     normalizeNameForMatch,
     toCSV,
     parseCSV,
@@ -145,6 +145,11 @@ describe('toCSV', () => {
         expect(result).toContain('"Has ""quotes"""');
     });
 
+    it('neutralises spreadsheet formulas in text but keeps numbers numeric', () => {
+        const result = toCSV([{ name: '=HYPERLINK("http://x","y")', note: '@SUM(A1)', delta: -5, plus: '+1' }]);
+        expect(result.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"",""y"")",'@SUM(A1),-5,'+1`);
+    });
+
     it('should handle arrays by joining with semicolon', () => {
         const rows = [
             { name: 'Model', tags: ['tag1', 'tag2', 'tag3'] },
@@ -203,7 +208,14 @@ describe('mapDomain', () => {
     it('should map VLM-related terms', () => {
         expect(mapDomain('vlm')).toBe('VLM');
         expect(mapDomain('vision')).toBe('VLM');
-        expect(mapDomain('multimodal')).toBe('VLM');
+    });
+
+    it('should keep multimodal and decision models out of VLM', () => {
+        expect(mapDomain('multimodal')).toBe('Multimodal');
+        expect(mapDomain('Omni model')).toBe('Multimodal');
+        expect(mapDomain('Decision')).toBe('Decision');
+        expect(mapDomain('reinforcement learning')).toBe('Decision');
+        expect(mapDomain('time-series forecasting')).toBe('Decision');
     });
 
     it('should map LLM-related terms', () => {
@@ -311,5 +323,17 @@ describe('riskScore', () => {
         });
         const result = riskScore(model);
         expect(result.level).toBe('Green');
+    });
+});
+
+describe('normalizeNameForMatch vendor prefix', () => {
+    it('drops a "Vendor: " prefix so OpenRouter names match other sources', () => {
+        expect(normalizeNameForMatch('Anthropic: Claude Sonnet 4')).toBe(normalizeNameForMatch('Claude Sonnet 4'));
+        expect(normalizeNameForMatch('Meta: Llama 3.3 70B Instruct')).toBe('llama3370binstruct');
+    });
+
+    it('leaves colons that are not a vendor prefix alone', () => {
+        expect(normalizeNameForMatch('llama3:70b')).toBe('llama370b');
+        expect(normalizeNameForMatch('org/model:latest')).toBe('modellatest');
     });
 });

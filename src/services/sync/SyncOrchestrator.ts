@@ -12,6 +12,9 @@ import {
     openRouterFetcher,
     anthropicFetcher,
     mistralFetcher,
+    geminiFetcher,
+    cohereFetcher,
+    onnxModelZooFetcher,
     openAICompatProviderFetchers,
     // Legacy imports referenced in adapters
     fetchOpenModelDB, // Keeping if needed for types, but we use the fetcher object
@@ -49,6 +52,9 @@ export async function orchestrateSync(
         registry.register(openRouterFetcher);
         registry.register(anthropicFetcher);
         registry.register(mistralFetcher);
+        registry.register(geminiFetcher);
+        registry.register(cohereFetcher);
+        registry.register(onnxModelZooFetcher);
         openAICompatProviderFetchers.forEach(fetcher => registry.register(fetcher));
 
         // Register Adapters for Legacy Fetchers (to be converted later)

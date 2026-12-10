@@ -2,9 +2,10 @@ name: Release
 
 # Build every platform in parallel, then publish ONE release containing all of it.
 #
-#  - Tag push (v*)                    : build all three, verify the expected files exist, publish.
+#  - Tag push (v*)                    : build all three, sign and attest the installers, verify the
+#    expected files exist, publish.
 #  - Pull request touching this file  : build all three and keep the files as workflow artifacts
-#    only (electron-builder skips code signing on pull requests, so signing is not exercised).
+#    only. The update signing job does not run on pull requests.
 #  - Manual run (workflow_dispatch)   : same as a tag build but never publishes.
 #
 # Nothing is published unless every platform built. electron-builder is told `--publish never`
@@ -18,8 +19,8 @@ on:
     paths:
       - '.github/workflows/release.yml'
   # Manual dry run from the Actions tab (or `gh workflow run release.yml --ref main`): builds and signs
-  # exactly like a tag build, keeps the output as artifacts, publishes nothing. Unlike a pull request build,
-  # electron-builder does not skip code signing here, so this is the real test of the signing setup.
+  # updates exactly like a tag build, keeps the output as artifacts, publishes nothing. This is the
+  # real test of the update signing setup.
   workflow_dispatch:
 
 permissions: {}
@@ -31,7 +32,7 @@ concurrency:
 jobs:
   build:
     name: Build (${{ matrix.name }})
-    # Pull requests from forks never get the signing secrets, so they do not build.
+    # Pull requests from forks do not build.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -45,19 +46,15 @@ jobs:
           - name: Windows
             os: windows-2022
             script: electron:build:win
-            # The Windows installer is signed with the self-signed certificate in CSC_LINK.
-            sign: true
           - name: Linux
             os: ubuntu-24.04
             script: electron:build:linux
-            sign: false
           - name: macOS
             os: macos-15
             script: electron:build:mac
             # No Apple Developer ID is available, and a non-Apple certificate in the keychain fails
             # to unlock on recent runners. With no certificate electron-builder falls back to an
             # ad-hoc signature, which Apple Silicon requires in order to launch the app at all.
-            sign: false
 
     steps:
       - name: Checkout
@@ -75,17 +72,10 @@ jobs:
         run: npm ci
 
       # `--publish never` is appended to the electron-builder command in the npm script.
-      - name: Build Electron app (signed)
-        if: matrix.sign
-        run: npm run ${{ matrix.script }} -- --publish never
-        env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-
-      # The signing variables must be absent, not empty: electron-builder treats an empty CSC_LINK as a
-      # path ("not a file") instead of "no certificate".
-      - name: Build Electron app (no certificate)
-        if: ${{ !matrix.sign }}
+      # No code signing certificate is used on any platform. The old self-signed Windows certificate
+      # was retired: it gave no trust (SmartScreen warned anyway) and its file had been committed.
+      # Trust comes from the update signature and the attestation in the `sign` job below.
+      - name: Build Electron app
         run: npm run ${{ matrix.script }} -- --publish never
 
       - name: Upload build output
@@ -103,9 +93,70 @@ jobs:
             release/latest*.yml
             release/*.blockmap
 
+  # Signs each installer for the in-app update check and records where it was built.
+  # This job holds the update key and can write attestations, but it cannot write releases;
+  # the publish job can write releases but never sees the key.
+  sign:
+    name: Sign and attest
+    needs: build
+    # Tag builds and manual dry runs. Pull requests never get the update key.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # Sigstore identity for the attestation
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist-release
+          merge-multiple: true
+
+      # Writes <installer>.sig beside each installer, then checks each one against the public key
+      # inside the app. Fails if the secret is missing, if the app still has the placeholder key,
+      # if the two are not a pair, or if the tag does not match the package.json version.
+      # No dependencies are installed: the script uses Node's built-in crypto only.
+      - name: Sign installers with the update key
+        run: node scripts/sign-update.js dist-release ${TAG:+--tag "$TAG"}
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+
+      # Public, signed record that these exact files came from this workflow run in this repo.
+      # Anyone can check a download with `gh attestation verify <file> --repo <owner>/<repo>`.
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist-release/*.exe
+            dist-release/*.dmg
+            dist-release/*.AppImage
+
+      - name: Upload signatures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-signatures
+          if-no-files-found: error
+          retention-days: 7
+          path: dist-release/*.sig
+
   publish:
     name: Publish release
-    needs: build
+    needs: [build, sign]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -124,7 +175,7 @@ jobs:
           set -eu
           ls -la dist-release
           missing=0
-          for pattern in '*.exe' '*.dmg' '*.AppImage' 'latest.yml' 'latest-linux.yml'; do
+          for pattern in '*.exe' '*.dmg' '*.AppImage' 'latest.yml' 'latest-linux.yml' '*.exe.sig' '*.dmg.sig' '*.AppImage.sig'; do
             if ! ls dist-release/$pattern >/dev/null 2>&1; then
               echo "::error::No file matching $pattern in the build output"
               missing=1
@@ -144,8 +195,13 @@ jobs:
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for detailed changes.
 
             ### Downloads
-            - **Windows**: `AI-Model-DB-Setup.exe` (signed with a self-signed certificate, so SmartScreen will warn on first run)
+            - **Windows**: `AI-Model-DB-Setup.exe` (not code signed, so SmartScreen will warn on first run)
             - **macOS** (Apple Silicon): `.dmg` (ad-hoc signed, not notarized: right-click the app and choose Open the first time)
             - **Linux**: `.AppImage` or `.deb`
+
+            ### Verify a download
+            Each installer has a build provenance attestation. With the GitHub CLI:
+            `gh attestation verify <downloaded file> --repo ${{ github.repository }}`
+            The `.sig` files are for the app's own update check. See [SECURITY.md](https://github.com/${{ github.repository }}/blob/main/SECURITY.md).
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

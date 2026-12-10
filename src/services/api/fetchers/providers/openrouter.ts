@@ -11,6 +11,7 @@
 import { Model, Pricing } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { isModelComplete } from '../../filtering';
+import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -77,7 +78,10 @@ function domainFromArchitecture(raw: RawOpenRouterModel): Model['domain'] {
     const modality = (raw.architecture?.modality || '').toLowerCase();
 
     if (out.includes('image') || modality.includes('->image')) return 'ImageGen';
-    if (inp.includes('image') || modality.includes('image')) return 'VLM';
+    const takesAudioOrVideo = inp.includes('audio') || inp.includes('video');
+    if (inp.includes('image') || modality.includes('image')) return classifyImageInput(raw.id, takesAudioOrVideo);
+    // Text plus audio or video in, text out, is still a general multimodal model.
+    if (takesAudioOrVideo && inp.includes('text') && out.includes('text')) return 'Multimodal';
     if (inp.includes('audio') || out.includes('audio')) return 'Audio';
     // Fall back to id-based inference, defaulting to LLM.
     return inferDomainFromId(raw.id, 'LLM');

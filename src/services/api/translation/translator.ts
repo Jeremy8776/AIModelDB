@@ -174,7 +174,9 @@ function applyFallbackTranslation(models: Model[]): void {
         switch (m.domain) {
             case 'LLM': return 'Chinese Language Model';
             case 'ImageGen': return 'Chinese Image Generation Model';
-            case 'VLM': return 'Chinese Multimodal Model';
+            case 'Multimodal': return 'Chinese Multimodal Model';
+            case 'VLM': return 'Chinese Vision-Language Model';
+            case 'Decision': return 'Chinese Decision Model';
             case 'Vision': return 'Chinese Vision Model';
             case 'Audio': return 'Chinese Audio Model';
             case 'ASR': return 'Chinese Speech Recognition Model';

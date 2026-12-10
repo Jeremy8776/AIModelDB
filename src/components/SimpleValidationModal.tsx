@@ -17,6 +17,8 @@ interface SimpleValidationModalProps {
   hasApiProvider: boolean;
   onCancel?: () => void;
   isBusy?: boolean;
+  /** Re-pull every enabled source in full and fill blanks. Needs no AI provider. */
+  onFullSync?: () => void;
 }
 
 const NO_MODELS: Model[] = [];
@@ -28,7 +30,8 @@ export function SimpleValidationModal({
   models: allModels,
   hasApiProvider,
   onCancel,
-  isBusy
+  isBusy,
+  onFullSync
 }: SimpleValidationModalProps) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
@@ -542,6 +545,16 @@ export function SimpleValidationModal({
 
         {/* Footer */}
         <div className="p-5 border-t border-border bg-card/30 flex justify-end gap-3">
+          {onFullSync && (
+            <button
+              onClick={() => { onFullSync(); onClose(); }}
+              disabled={isValidating || isBusy}
+              title={t('simpleValidation.fullSyncHint', { defaultValue: 'Re-pull every enabled source in full, ignoring incremental sync. Merges the same model across sources and fills blank fields. No AI provider needed.' })}
+              className="mr-auto px-4 py-2 rounded-xl border text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t('simpleValidation.fullSync', { defaultValue: 'Full sync and fill gaps' })}
+            </button>
+          )}
           <button onClick={onClose} className={`px-4 py-2 rounded-xl border text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors`}>{t('simpleValidation.cancel')}</button>
           <button onClick={handleValidate} disabled={isValidating || !hasApiProvider} className="px-6 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 shadow-md shadow-violet-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2">
             {isValidating && <div className="size-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}

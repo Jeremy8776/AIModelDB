@@ -8,7 +8,9 @@
 import { useModal } from '../context/ModalContext';
 
 import React, { lazy, Suspense } from 'react';
-import { Model } from '../types';
+import { Model, SELECTABLE_DOMAINS } from '../types';
+
+const ADD_MODEL_DOMAINS = ['All', ...SELECTABLE_DOMAINS] as const;
 import { Settings } from '../context/SettingsContext';
 import { ModalState } from '../hooks/useModalState';
 import { UIState } from '../hooks/useUIState';
@@ -17,7 +19,7 @@ import { ValidationState } from '../hooks/useValidationState';
 import { ValidationSummary, ValidationJob } from '../types/validation';
 import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
-import { dedupe } from '../utils/format';
+import { dedupe } from '../utils/mergeLogic';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
 const AddModelModal = lazy(() => import('./AddModelModal').then(m => ({ default: m.AddModelModal })));
@@ -80,7 +82,9 @@ interface ModalManagerProps {
     onAddModel: (model: Model) => void;
     onImport: (models: Model[]) => void;
     onLiveSync: (options: any) => Promise<void>;
-    syncAll: (showSpinner?: boolean) => Promise<void>;
+    syncAll: (showSpinner?: boolean, options?: { fullRefresh?: boolean }) => Promise<void>;
+    /** Full re-pull of every enabled source across models, MCP and skills. */
+    onFullSync?: () => void;
 
     // Model Editor
     selectedModelForEdit: Model | null;
@@ -130,6 +134,7 @@ export function ModalManager({
     onImport,
     onLiveSync,
     syncAll,
+    onFullSync,
     selectedModelForEdit,
     showModelEditor,
     onCloseModelEditor,
@@ -176,7 +181,7 @@ export function ModalManager({
                 isOpen={modalState.showAddModel}
                 onClose={() => modalState.setShowAddModel(false)}
                 onAddModel={onAddModel}
-                domains={["All", "LLM", "VLM", "ImageGen", "VideoGen", "Audio", "ASR", "TTS", "3D", "World/Sim", "LoRA", "FineTune", "BackgroundRemoval", "Upscaler", "Other"] as const}
+                domains={ADD_MODEL_DOMAINS}
                 addConsoleLog={consoleLogging.addConsoleLog}
             />
 
@@ -263,6 +268,7 @@ export function ModalManager({
             <SimpleValidationModal
                 isOpen={showValidationModal}
                 onClose={closeValidationModal}
+                onFullSync={onFullSync}
                 onValidateAll={async (opts?: any) => {
                     const result = await validateEntireDatabase({
                         batchSize: opts?.batchSize ?? 50,

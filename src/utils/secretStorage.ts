@@ -22,6 +22,20 @@ export async function protectSecret(value: string): Promise<string> {
     return encrypted || PLAIN_PREFIX + value;
 }
 
+/**
+ * True when saved keys are encrypted with the OS keystore. False in a plain browser and
+ * when Electron reports the keystore is unavailable; the UI warns in that case.
+ */
+export async function isSecretEncryptionAvailable(): Promise<boolean> {
+    const api = typeof window !== 'undefined' ? window.electronAPI : undefined;
+    if (!api?.encryptString) return false;
+    try {
+        return Boolean(await api.encryptString('probe'));
+    } catch {
+        return false;
+    }
+}
+
 export async function revealSecret(stored: string): Promise<string> {
     if (!stored) return '';
     if (stored.startsWith(PLAIN_PREFIX)) return stored.slice(PLAIN_PREFIX.length);

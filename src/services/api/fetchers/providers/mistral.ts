@@ -11,6 +11,7 @@
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { isModelComplete } from '../../filtering';
+import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -48,8 +49,10 @@ interface MistralResponse {
 }
 
 function mistralDomain(raw: RawMistralModel): Model['domain'] {
-    if (raw.capabilities?.vision) return 'VLM';
+    // OCR models are dedicated vision-language models. General chat models
+    // with a vision flag are Multimodal unless the family is a VLM (Pixtral).
     if (raw.capabilities?.ocr) return 'VLM';
+    if (raw.capabilities?.vision) return classifyImageInput(raw.id);
     if (/embed/i.test(raw.id)) return 'Other';
     return inferDomainFromId(raw.id, 'LLM');
 }

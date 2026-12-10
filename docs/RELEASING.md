@@ -18,13 +18,16 @@ Releases are cut from `main` by pushing a version tag. Nothing else publishes an
 - A single `publish` job runs only if **all three** built, checks that every expected file exists
   (`.exe`, `.dmg`, `.AppImage`, `latest.yml`, `latest-linux.yml`) and creates the GitHub release.
   A failed platform therefore never leaves a half-published release that auto-update could pick up.
-- Only the Windows build receives the signing secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`).
+- A `sign` job then signs each installer with the update key (`UPDATE_SIGNING_KEY`), writes
+  `<installer>.sig`, and creates a build provenance attestation. It fails if the key is missing
+  or does not match the public key in `electron/update-verify.js`. See `SECURITY.md`.
+- No code signing certificate is used on any platform.
 
 ## Testing a change to the pipeline
 
 A pull request that touches `release.yml` runs the three builds and keeps the output as workflow
-artifacts (7 days) without publishing, but electron-builder skips code signing on pull requests.
-To exercise signing as well, run the workflow by hand on `main` (`gh workflow run release.yml --ref main`):
+artifacts (7 days) without publishing, but the `sign` job does not run on pull requests.
+To exercise update signing as well, run the workflow by hand on `main` (`gh workflow run release.yml --ref main`):
 it builds exactly like a tag build and publishes nothing. Do that before tagging a release when the
 pipeline or the signing setup changed.
 
@@ -39,6 +42,8 @@ pipeline or the signing setup changed.
 
 - No Apple Developer ID: the macOS build is ad-hoc signed and not notarized (right-click, Open).
   Only Apple Silicon is built.
-- The Windows installer is signed with a self-signed certificate (SmartScreen warns), and
-  `verifyUpdateCodeSignature` is `false`, so updates are not signature-checked.
+- The Windows installer is not code signed, so SmartScreen warns. `verifyUpdateCodeSignature` is
+  `false`; updates are checked with the app's own Ed25519 update key instead (see `SECURITY.md`).
+- Releases are immutable and `v*` tags are protected by a ruleset. A published release cannot be
+  edited, so "delete and tag again" above needs a new version number.
 - Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) proposes updates weekly.

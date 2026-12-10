@@ -5,6 +5,10 @@ import { fetchMCPServersFromGitHubTopics } from '../services/api/fetchers/mcp/gi
 import { fetchMCPServersFromNpm } from '../services/api/fetchers/mcp/npm-registry';
 import { fetchMCPServersFromGlama, GlamaAuthError } from '../services/api/fetchers/mcp/glama';
 import { fetchMCPServersFromPyPI } from '../services/api/fetchers/mcp/pypi';
+import { fetchMCPServersFromSmithery } from '../services/api/fetchers/mcp/smithery';
+import { fetchMCPServersFromCrates } from '../services/api/fetchers/mcp/crates';
+import { fetchMCPServersFromAwesomeList } from '../services/api/fetchers/mcp/awesome-mcp';
+import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference-servers';
 import { MCP_SOURCES } from '../services/sources/entitySources';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
@@ -121,8 +125,10 @@ export function useMCPServers() {
      * priority order (official registry first since it's canonical) and merged
      * into state as each completes. Progress is reported per source.
      */
-    const syncAll = useCallback(async () => {
+    const syncAll = useCallback(async (syncOptions?: { fullRefresh?: boolean }) => {
         if (isSyncing) return;
+        // `=== true` because this is also used as a click handler (event argument).
+        const fullRefresh = syncOptions?.fullRefresh === true || settings.incrementalSync === false;
         setIsSyncing(true);
 
         const controller = new AbortController();
@@ -141,7 +147,7 @@ export function useMCPServers() {
             setSourceProgress('mcp-registry', 0);
             // Only what changed since the last successful pull, unless incremental sync is off
             // or a full refresh is due (see services/sync/syncCursor.ts).
-            const plan = planSourceSync('mcp-registry', { fullRefresh: settings.incrementalSync === false });
+            const plan = planSourceSync('mcp-registry', { fullRefresh });
             const startedAt = Date.now();
             await fetchOfficialMCPRegistry({
                 pageSize: 100,
@@ -214,6 +220,30 @@ export function useMCPServers() {
             setSourceProgress('pypi', 1);
         };
 
+        const runSmithery = async () => {
+            setSourceProgress('smithery', 0);
+            await fetchMCPServersFromSmithery({
+                maxServers: 1000,
+                abortSignal: controller.signal,
+                onPage: (pageServers, pageIndex) => {
+                    totalFetched += pageServers.length;
+                    mergeServers(pageServers);
+                    setSourceProgress('smithery', pageIndex + 1);
+                },
+            });
+        };
+
+        /** Runner for a source that returns its whole list in one call. */
+        const runList = (source: string, fetchList: () => Promise<MCPServer[]>) => async () => {
+            setSourceProgress(source, 0);
+            const found = await fetchList();
+            if (found.length > 0) {
+                totalFetched += found.length;
+                mergeServers(found);
+            }
+            setSourceProgress(source, 1);
+        };
+
         // Source keys (from entitySources.ts) → runner, in execution priority.
         // Iteration order is meaningful (official registry first since it's
         // canonical), so this is an array of tuples rather than a plain object
@@ -225,6 +255,10 @@ export function useMCPServers() {
             ['packages', runNpm],
             ['glama', runGlama],
             ['pypi', runPyPI],
+            ['reference-servers', runList('reference-servers', () => fetchMCPReferenceServers({ gitHubToken, abortSignal: controller.signal }))],
+            ['smithery', runSmithery],
+            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal }))],
+            ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
         ];
 
         const errors: string[] = [];

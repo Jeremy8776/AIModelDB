@@ -4,7 +4,8 @@
  */
 
 // Formatting utilities
-export { fmtDate, kfmt, cleanId, normalizeNameForMatch, dedupe, cleanModelDescription, parseRelativeDate } from './format';
+export { fmtDate, kfmt, cleanId, normalizeNameForMatch, cleanModelDescription, parseRelativeDate } from './format';
+export { dedupe } from './mergeLogic';
 
 // CSV/TSV parsing
 export { toCSV, parseCSV, parseTSV } from './format';

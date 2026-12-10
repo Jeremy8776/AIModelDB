@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isHttpUrl, safeHref } from './external-links';
+import { isHttpUrl, safeHref, unlinkedSources } from './external-links';
 
 describe('isHttpUrl', () => {
     it('accepts http and https', () => {
@@ -27,5 +27,17 @@ describe('safeHref', () => {
         expect(safeHref('data:text/html,x')).toBeUndefined();
         expect(safeHref(null)).toBeUndefined();
         expect(safeHref('')).toBeUndefined();
+    });
+});
+
+describe('unlinkedSources', () => {
+    it('drops a source that already has a link of the same name', () => {
+        expect(unlinkedSources('HuggingFace', [{ label: 'HuggingFace' }])).toEqual([]);
+        expect(unlinkedSources('Hugging Face, OpenRouter', [{ label: 'huggingface' }])).toEqual(['OpenRouter']);
+    });
+
+    it('keeps sources with no link and removes repeats', () => {
+        expect(unlinkedSources('Civitai, civitai , Ollama,', [{ label: 'Repository' }])).toEqual(['Civitai', 'Ollama']);
+        expect(unlinkedSources(undefined, [])).toEqual([]);
     });
 });

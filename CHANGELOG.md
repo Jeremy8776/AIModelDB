@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Decision domain.** A new category for models whose output is a decision, action or prediction, not content: reinforcement learning and robot policies, tabular and time-series predictors, recommenders, and guard / moderation classifiers.
+- **Multimodal domain.** General-purpose models that also take images, audio or video (GPT-4o, Claude, Gemini) now have their own category.
+- **12 data sources moved from "planned" to live.** Models: Google Gemini API and Cohere (both use the key already in Settings > API Config), NVIDIA NIM catalog and ONNX Model Zoo (no key). MCP: Smithery, crates.io, Awesome MCP Lists, MCP Reference Servers. Skills: Awesome CursorRules, Cline Rules, System Prompt Repos, Goose Extensions.
+- **Full sync and fill gaps** (Validate dialog). Re-pulls every enabled source in full, ignoring incremental sync, merges the same model across sources, fills blank fields, and collapses duplicates already stored. Needs no AI provider.
+- The detail panel now lists every source that reported a model.
+- **Security: updates are verified before they install.** The release workflow signs each installer with an Ed25519 update key and uploads `<installer>.sig`. The app checks that signature against a public key built into it, and refuses the update if the check fails. Install on quit is off until the check passes. Before this, an update was trusted on `latest.yml` alone, which anyone able to edit a release could replace. A build with no key set refuses all updates.
+- **Build provenance attestations.** Each installer can be checked with `gh attestation verify <file> --repo Jeremy8776/AIModelDB`. See `SECURITY.md`.
+- Neither change removes the Windows SmartScreen warning. That needs a real code signing certificate.
+- **Security: Settings > Security now warns when API keys are not encrypted** (web version, or a desktop system with no key store). It used to say "API Keys Secured" in every case.
+- Security: the built app's Content Security Policy no longer allows every `localhost` port, only Ollama's.
+- Security: window minimise, maximise and close requests are accepted from the app's own page only.
+- The Windows installer is no longer signed with the self-signed certificate. It gave no trust, and its file had once been committed to the repository.
+- Maintainer setup before the next release (see `SECURITY.md`): generate the key with `scripts/update-keygen.js`, add the `UPDATE_SIGNING_KEY` secret, paste the public key into `electron/update-verify.js`, turn on immutable releases and a `v*` tag ruleset. The release workflow fails until the key is set.
+
+### Fixed
+- **Multimodal models were labelled VLM.** Any model with image input was filed under VLM. VLM is now only for dedicated vision-language models (LLaVA, Pixtral, Qwen-VL). One shared classifier decides the domain for every source, and exact task tags win over keyword guesses.
+- **Stored labels never updated.** A merge always kept the stored domain, so a re-sync could not correct it. The more specific label now wins inside the LLM / VLM / Multimodal family (unless you edited the domain by hand), and the three count as one family when matching duplicates across sources.
+- **A model from two sources lost data or showed one source.** While a sync was running, a newer source's record overwrote the stored one field by field, blanks included, so pricing, descriptions and context windows could be wiped. All merging now goes through one path: every source is credited, blanks are filled from whichever source has the value, and a known value is never replaced by an empty one.
+- **OpenRouter models never matched other sources** because OpenRouter names them "Anthropic: Claude Sonnet 4". The vendor prefix is now ignored when matching.
+- A hosting provider's generic "commercial API" licence no longer replaces a real licence (for example Apache-2.0 from Hugging Face).
+- **Security: a package could take over another MCP server's record.** crates.io, PyPI and npm let a publisher declare any repository URL. Such a record now joins a curated one only when the curated record names the same package, and then it may fill blanks but not replace values. PyPI and crates records keep their own id.
+- **Security: a hub upload could merge into another vendor's model by name** and change its licence and hosting flags. When either record comes from Hugging Face, Civitai or GitHub, the vendors must match.
+- **Security: the installed app no longer honours `NODE_ENV=development`.** With that variable set, it loaded `http://localhost:5173` and gave that page key decryption and the proxy.
+- **Security: CSV and TSV exports neutralise spreadsheet formulas** in text that came from third-party sources.
+- **Security: the optional local server compared origins by prefix**, so `http://localhost:5173.evil.example` passed. It now compares the parsed origin exactly.
+- Security: the translate bridge accepts only a plain language code and at most 5,000 characters.
+- A model id containing "inkling" was filed under Video Gen (it matched "kling").
+
 ## [0.8.0] - 2026-10-14
 
 ### Fixed

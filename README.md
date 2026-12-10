@@ -158,12 +158,12 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
 
 ### Data Sources
 
-Enable any of these sources in Settings:
-- **Hugging Face** - 10,000+ open-source models
-- **Civitai** - Image generation models and LoRAs  
-- **OpenModelDB** - Upscaler models
-- **Artificial Analysis** - LLM benchmarks and pricing
-- And more...
+More than 30 sources can be turned on in Settings. They cover three kinds of entry:
+- **Models** - Hugging Face, Civitai, OpenModelDB, Ollama, OpenRouter, Artificial Analysis (benchmarks and pricing), and provider catalogues such as OpenAI, Anthropic, Google Gemini, Cohere and NVIDIA NIM
+- **MCP servers** - the official MCP registry, npm, PyPI, crates.io, Smithery, Glama and curated lists
+- **Skills and rules** - curated prompt, rules and extension collections
+
+Some sources need an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live and what is planned.
 
 ---
 

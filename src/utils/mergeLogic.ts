@@ -1,10 +1,83 @@
-import { Model, Pricing, BenchmarkEntry } from '../types';
+import { Domain, LicenseInfo, Model, Pricing, BenchmarkEntry, isLanguageDomain } from '../types';
 import { normalizeNameForMatch } from './format';
 
 // Detects CJK characters (Han, Hiragana, Katakana, Hangul). Used to prefer
 // English (non-CJK) descriptions when merging records from mixed-locale sources.
 const CJK_REGEX = /[一-鿿぀-ヿ가-힯]/;
 const isCJK = (s?: string | null): boolean => !!s && CJK_REGEX.test(s);
+
+// Specificity of the chat-style domains. A higher rank is the more informed
+// label: sources with no capability data fall back to LLM, and older syncs
+// labelled every image-capable model VLM.
+const LANGUAGE_DOMAIN_RANK: Partial<Record<Domain, number>> = { LLM: 1, VLM: 2, Multimodal: 3 };
+
+/**
+ * Can two records with these domains be the same model? Exact match, or both
+ * in the LLM / VLM / Multimodal family (sources disagree on that label).
+ */
+export const domainsCompatible = (a?: Domain | null, b?: Domain | null): boolean => {
+    if (!a || !b || a === b) return true;
+    return isLanguageDomain(a) && isLanguageDomain(b);
+};
+
+/**
+ * Domain for a merged record. Existing wins, except where incoming is a
+ * refinement: "Other" gives way to any real domain, and inside the language
+ * family the more specific label wins. This is what lets a re-sync move a
+ * stored "VLM" record to "Multimodal".
+ */
+export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | null): Domain => {
+    if (!existing) return incoming || 'Other';
+    if (!incoming) return existing;
+    if (existing === 'Other') return incoming;
+    const exRank = LANGUAGE_DOMAIN_RANK[existing];
+    const incRank = LANGUAGE_DOMAIN_RANK[incoming];
+    if (exRank && incRank && incRank > exRank) return incoming;
+    return existing;
+};
+
+// Sources where anyone can upload a model under any name.
+const USER_UPLOAD_SOURCES = new Set(['huggingface', 'civitai', 'civitasbay', 'github']);
+const fromUserUploadHub = (m: Model): boolean =>
+    (m.source || '').toLowerCase().split(',').some(s => USER_UPLOAD_SOURCES.has(s.trim()));
+
+// Hub organisation names for vendors whose API name differs.
+// shortcut: a short hand-kept table; unknown vendors must match exactly, which
+// errs towards two rows, never towards a wrong merge.
+const VENDOR_ALIASES: Record<string, string> = {
+    metallama: 'meta', facebook: 'meta', mistralai: 'mistral', deepseekai: 'deepseek',
+    googledeepmind: 'google', qwen: 'alibaba', alibabanlp: 'alibaba', stabilityai: 'stability',
+};
+
+export const canonicalVendor = (provider?: string | null): string => {
+    const key = (provider || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return VENDOR_ALIASES[key] ?? key;
+};
+
+/**
+ * Provider check for a name match.
+ * When either record comes from a user-upload hub the vendors must be the
+ * same, so an upload named after a commercial model cannot merge into it and
+ * change its licence or hosting flags. Between curated sources the looser rule
+ * applies: hosts report the same model under their own provider label.
+ */
+export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength: number): boolean => {
+    if (fromUserUploadHub(inc) || fromUserUploadHub(existing)) {
+        const a = canonicalVendor(inc.provider);
+        return !!a && a === canonicalVendor(existing.provider);
+    }
+    const incProv = (inc.provider || '').toString().toLowerCase();
+    const exProv = (existing.provider || '').toString().toLowerCase();
+    if (incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv)) return true;
+    // A long, specific name (e.g. "llama-3-70b-instruct") is enough on its own.
+    return nameLength > 8;
+};
+
+/** True when a licence carries no real information about the model itself. */
+export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
+    if (!license?.name || license.name === 'Unknown') return true;
+    return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+};
 
 export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
     // 1) Match by exact id
@@ -27,28 +100,12 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
             // Require a minimum name length to avoid merging generic names like "chat"
             if (incBase.length < 3) return -1;
 
-            const incProv = (inc.provider || '').toString().toLowerCase();
-
-            idx = arr.findIndex(e => {
-                // Must be same domain (e.g. don't merge ImageGen 'Llama' with LLM 'Llama')
-                const sameDomain = !inc.domain || !e.domain ? true : inc.domain === e.domain;
-                if (!sameDomain) return false;
-
-                const exBase = normalizeNameForMatch(e.name);
-                if (exBase !== incBase) return false;
-
-                // Name matches! Now consider provider.
-                const exProv = (e.provider || '').toString().toLowerCase();
-
-                // If providers match reasonably, it's a definite hit
-                const provOk = incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv);
-                if (provOk) return true;
-
-                // If name is long enough (very specific), merge even if providers differ (e.g. "llama-3-70b-instruct")
-                if (incBase.length > 8) return true;
-
-                return false;
-            });
+            idx = arr.findIndex(e =>
+                // Same domain family (don't merge ImageGen 'Llama' with LLM 'Llama'),
+                // same normalised name, and a provider check that suits the sources.
+                domainsCompatible(inc.domain, e.domain)
+                && normalizeNameForMatch(e.name) === incBase
+                && providersAllowNameMerge(inc, e, incBase.length));
             if (idx !== -1) return idx;
         }
     }
@@ -112,7 +169,9 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     merged.provider = existing.provider;
     merged.url = existing.url || incoming.url;
     merged.repo = existing.repo || incoming.repo;
-    merged.domain = (existing.domain || incoming.domain);
+    merged.domain = isExistingProtected('domain')
+        ? existing.domain
+        : pickMergedDomain(existing.domain, incoming.domain);
 
     // 3. Dynamic single-value fields — incoming wins unless protected
     merged.parameters = pick('parameters', existing.parameters, incoming.parameters);
@@ -194,9 +253,13 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         merged.pricing = Array.from(pricingMap.values());
     }
 
-    // 8. License — incoming wins per-field unless protected
-    if (isExistingProtected('license')) {
+    // 8. License — incoming wins per-field unless protected. A placeholder
+    // (Unknown, or the generic "commercial API" licence a hosting provider
+    // reports) never replaces a real licence from another source.
+    if (isExistingProtected('license') || (isPlaceholderLicense(incoming.license) && !isPlaceholderLicense(existing.license))) {
         merged.license = existing.license;
+    } else if (isPlaceholderLicense(existing.license) && !isPlaceholderLicense(incoming.license)) {
+        merged.license = incoming.license;
     } else {
         merged.license = {
             name: incoming.license?.name || existing.license?.name || 'Unknown',
@@ -319,15 +382,11 @@ class ModelMatchIndex {
         const bucket = this.byName.get(incBase);
         if (!bucket) return -1;
 
-        const incProv = (inc.provider || '').toString().toLowerCase();
         for (const idx of bucket) {
             const e = arr[idx];
-            const sameDomain = !inc.domain || !e.domain ? true : inc.domain === e.domain;
+            const sameDomain = domainsCompatible(inc.domain, e.domain);
             if (!sameDomain) continue;
-            const exProv = (e.provider || '').toString().toLowerCase();
-            const provOk = incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv);
-            if (provOk) return idx;
-            if (incBase.length > 8) return idx;
+            if (providersAllowNameMerge(inc, e, incBase.length)) return idx;
         }
         return -1;
     }
@@ -379,3 +438,12 @@ export const performMergeBatch = (currentModels: Model[], newModels: Model[], au
         duplicates
     };
 };
+
+/**
+ * Collapse a list so each model appears once. Records for the same model from
+ * different sources go through `mergeRecords`: every source is credited, blanks
+ * are filled from whichever source has the value, and nothing already known is
+ * replaced by an empty value.
+ */
+export const dedupe = (items: Model[]): Model[] =>
+    performMergeBatch([], (items || []).filter(Boolean), true).models;

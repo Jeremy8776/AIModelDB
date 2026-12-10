@@ -12,6 +12,7 @@ import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { isModelComplete } from '../../filtering';
 import { normalizeDate } from '../../utils';
+import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
     namespacedId,
@@ -58,7 +59,7 @@ export function mapAnthropicModel(raw: RawAnthropicModel): Model {
         name: raw.display_name || raw.id,
         description: null,
         provider: 'Anthropic',
-        domain: supportsImage ? 'VLM' : 'LLM',
+        domain: supportsImage ? classifyImageInput(raw.id) : 'LLM',
         source: SOURCE,
         url: 'https://docs.anthropic.com/en/docs/about-claude/models',
         repo: null,

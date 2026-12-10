@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Model, ApiDir } from '../types';
 import { syncAllSources, syncWithLiveOptions } from '../services/syncService';
-import { dedupe } from '../utils/format';
+import { performMergeBatch } from '../utils/mergeLogic';
 import { Settings } from '../context/SettingsContext';
 
 interface SyncCallbacks {
@@ -10,7 +10,7 @@ interface SyncCallbacks {
     setSyncSummary: (summary: any) => void;
     addConsoleLog: (msg: string) => void;
     setModels: React.Dispatch<React.SetStateAction<Model[]>>;
-    mergeInModels: (models: Model[]) => void;
+    mergeInModels: (models: Model[], options?: { matchByName?: boolean; collapseStored?: boolean }) => void;
     setLastMergeStats: (stats: any) => void;
     setLastSync: (date: string) => void;
     setPage: (page: number) => void;
@@ -50,7 +50,10 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
     /**
      * Syncs model data from all configured sources
      */
-    const syncAll = useCallback(async (showSpinner = true) => {
+    const syncAll = useCallback(async (showSpinner = true, syncOptions?: { fullRefresh?: boolean }) => {
+        // A full sync ignores the per-source cursors and re-pulls everything, so
+        // sources can fill blanks left by earlier syncs.
+        const fullRefresh = syncOptions?.fullRefresh === true || settings.incrementalSync === false;
         try {
             if (showSpinner) setIsSyncing(true);
             setLastMergeStats(null);
@@ -74,13 +77,14 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                     ignoredModels: settings.ignoredModels || [],
                     systemPrompt: settings.systemPrompt,
                     // Per-source cursors decide what is fetched; this switches them off.
-                    fullRefresh: settings.incrementalSync === false
+                    fullRefresh
                 },
                 {
                     onProgress: setSyncProgress,
                     onLog: addConsoleLog,
                     onModelsUpdate: (newModels) => {
-                        setModels(prev => dedupe([...(prev || []), ...newModels]));
+                        // Same merge as the final pass: credit every source, fill blanks.
+                        setModels(prev => performMergeBatch(prev || [], newModels, true).models);
                     }
                 }
             );
@@ -90,7 +94,9 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                 flagged: result.flagged.length,
                 duplicates: result.duplicates || 0
             });
-            mergeInModels(result.complete);
+            // The same model arrives under a different id from each source, so a
+            // sync always matches by name too, whatever the import setting says.
+            mergeInModels(result.complete, { matchByName: true, collapseStored: syncOptions?.fullRefresh === true });
             setLastSync(new Date().toISOString());
             setPage(1);
 

@@ -125,6 +125,7 @@
     "domains": {
         "All": "All",
         "LLM": "LLM",
+        "Multimodal": "Multimodal",
         "VLM": "VLM",
         "ImageGen": "Image Gen",
         "VideoGen": "Video Gen",
@@ -133,6 +134,7 @@
         "TTS": "TTS",
         "3D": "3D",
         "World/Sim": "World/Sim",
+        "Decision": "Decision",
         "LoRA": "LoRA",
         "FineTune": "Fine-Tune",
         "BackgroundRemoval": "Background Removal",
@@ -231,7 +233,9 @@
             "contentFiltering": "Content Filtering",
             "apiSecurity": "API Security",
             "keysSecured": "API Keys Secured",
-            "keysSecuredDesc": "API keys are stored locally and never transmitted to external servers except for their intended API endpoints. Keys are encrypted in local storage.",
+            "keysSecuredDesc": "API keys are stored locally and never transmitted to external servers except for their intended API endpoints. Keys are encrypted with your operating system's key store.",
+            "keysNotEncrypted": "API keys are not encrypted",
+            "keysNotEncryptedDesc": "This device has no secure key store available, so API keys are saved as plain text in local storage. Anyone with access to this user account can read them. Use keys with narrow permissions, or use the desktop app on a system with a keyring.",
             "bestPractices": "Security Best Practices:",
             "bestPracticesList": {
                 "minimalPermissions": "Use API keys with minimal required permissions",
@@ -473,6 +477,8 @@
         "editTooltip": "Edit model details"
     },
     "simpleValidation": {
+        "fullSync": "Full sync and fill gaps",
+        "fullSyncHint": "Re-pull every enabled source in full, ignoring incremental sync. Merges the same model across sources and fills blank fields. No AI provider needed.",
         "title": "Validate Model Data",
         "description": "Enrich and verify metadata using {{provider}} • {{model}}",
         "filtersScope": "Filters & Scope",

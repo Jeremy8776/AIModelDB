@@ -53,6 +53,8 @@ export interface ProviderConfig {
     defaultDomain?: Domain;
     /** Brand/provider attributed to each model when `owned_by` is missing. */
     providerLabel?: string;
+    /** Set false for public catalogs: the fetch runs without a key, and sends one only if set. Default true. */
+    requiresKey?: boolean;
     /** Build auth headers from the key (default: Bearer). */
     authHeaders?: (key: string) => Record<string, string>;
     /** Hook to pull extra fields (pricing, context) into the mapped Model. */
@@ -118,7 +120,7 @@ export function pricingFromPerMillion(
 /**
  * Build a Fetcher for an OpenAI-compatible provider.
  *
- * Key-gated: `isEnabled` requires both the dataSources toggle AND a non-empty
+ * Key-gated unless `requiresKey` is false: `isEnabled` requires both the dataSources toggle AND a non-empty
  * key in `options.providerApiKeys[cfg.key]`. The fetch gates again (returns
  * empty) so a missing key never produces a 401 storm — mirroring the
  * ArtificialAnalysis precedent.
@@ -126,20 +128,21 @@ export function pricingFromPerMillion(
 export function buildOpenAICompatFetcher(cfg: ProviderConfig): Fetcher {
     const getKey = (options: SyncOptions): string =>
         (options.apiConfig?.[cfg.key]?.apiKey || '').trim();
+    const needsKey = cfg.requiresKey !== false;
 
     return {
         id: cfg.key,
         name: cfg.name,
         isEnabled: (options: SyncOptions) =>
-            options.dataSources?.[cfg.key] === true && getKey(options).length > 0,
+            options.dataSources?.[cfg.key] === true && (!needsKey || getKey(options).length > 0),
         async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
             const key = getKey(options);
-            if (!key) {
+            if (!key && needsKey) {
                 console.log(`[${cfg.name}] Skipping fetch: no API key provided`);
                 return { complete: [], flagged: [] };
             }
             try {
-                const headers = (cfg.authHeaders || defaultBearer)(key);
+                const headers = key ? (cfg.authHeaders || defaultBearer)(key) : {};
                 const data = await fetchProviderJson<OpenAICompatResponse | OpenAICompatModel[]>(
                     cfg.url,
                     headers,

@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { Model } from '../types';
 import { useSettings } from '../context/SettingsContext';
 import { toNormalizedModel } from '../utils/importNormalization';
-import { performMergeBatch } from '../utils/mergeLogic';
+import { dedupe, performMergeBatch } from '../utils/mergeLogic';
 
 /**
  * Merges synced or imported models into the database.
@@ -34,14 +34,17 @@ export function useModelMerge(
 
     const autoMergeDuplicates = settings.autoMergeDuplicates ?? false;
 
-    const mergeList = useCallback((incomingList: Model[]) => {
+    const mergeList = useCallback((incomingList: Model[], matchByName = autoMergeDuplicates, collapseStored = false) => {
         if (!incomingList || incomingList.length === 0) return;
         try {
             const base = modelsRef.current;
-            const result = performMergeBatch(base, incomingList, autoMergeDuplicates);
+            // A full sync also collapses duplicates that earlier syncs left in the
+            // stored list (the same model saved once per source).
+            const prepare = (list: Model[]) => (collapseStored ? dedupe(list) : list);
+            const result = performMergeBatch(prepare(base), incomingList, matchByName);
             // Usually nothing else touched the list, so the merge result is final. If a queued
             // update changed it meanwhile, redo the merge against the latest list instead.
-            setModels(prev => (prev === base ? result.models : performMergeBatch(prev, incomingList, autoMergeDuplicates).models));
+            setModels(prev => (prev === base ? result.models : performMergeBatch(prepare(prev), incomingList, matchByName).models));
             setLastMergeStats({ added: result.added, updated: result.updated, duplicates: result.duplicates });
             if (saveCallbackRef.current) void saveCallbackRef.current(result.models);
         } catch (err) {
@@ -49,9 +52,9 @@ export function useModelMerge(
         }
     }, [autoMergeDuplicates, setModels]);
 
-    const mergeInModels = useCallback((incomingList: Model[]) => {
-        mergeList(incomingList);
-    }, [mergeList]);
+    const mergeInModels = useCallback((incomingList: Model[], options?: { matchByName?: boolean; collapseStored?: boolean }) => {
+        mergeList(incomingList, options?.matchByName ?? autoMergeDuplicates, options?.collapseStored === true);
+    }, [mergeList, autoMergeDuplicates]);
 
     const importModels = useCallback((newModels: Model[]) => {
         mergeList((newModels || []).map((m: any, idx: number) => toNormalizedModel(m, idx)));

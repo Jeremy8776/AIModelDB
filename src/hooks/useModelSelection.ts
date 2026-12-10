@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Model } from '../types';
-import { dedupe } from '../utils/format';
+import { dedupe } from '../utils/mergeLogic';
 import { exportModels } from '../services/exportService';
 import { Settings } from '../context/SettingsContext';
 

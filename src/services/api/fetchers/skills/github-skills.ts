@@ -14,7 +14,7 @@
  * last push so the Release Date column has real dates.
  */
 
-import { Skill, LicenseInfo } from '../../../../types';
+import { Skill, SkillRuntime, SkillType, LicenseInfo } from '../../../../types';
 import { isElectron } from '../../../../utils/electron';
 import { proxyUrl } from '../../config';
 
@@ -68,17 +68,34 @@ interface GitHubSearchResponse {
     items?: GitHubRepo[];
 }
 
-const TOPIC_QUERIES = [
-    'topic:claude-code-skills',
-    'topic:claude-skills',
-    'topic:agent-skills',
-];
+/** What to search for, and how to label the repositories found. */
+export interface GitHubSkillProfile {
+    sourceKey: string;
+    queries: string[];
+    type: SkillType;
+    runtimes: SkillRuntime[];
+}
+
+export const SKILLS_PROFILE: GitHubSkillProfile = {
+    sourceKey: SOURCE_KEY,
+    queries: ['topic:claude-code-skills', 'topic:claude-skills', 'topic:agent-skills'],
+    type: 'skill',
+    runtimes: ['claude-code'],
+};
+
+/** Repositories of reusable system prompts and personas. */
+export const SYSTEM_PROMPTS_PROFILE: GitHubSkillProfile = {
+    sourceKey: 'system-prompts-github',
+    queries: ['topic:system-prompts', 'topic:system-prompt', 'topic:awesome-prompts'],
+    type: 'prompt',
+    runtimes: ['generic'],
+};
 
 /**
  * Map a GitHub repository to a canonical Skill record.
  * Exported pure for unit testing.
  */
-export function mapRepoToSkill(repo: GitHubRepo): Skill {
+export function mapRepoToSkill(repo: GitHubRepo, profile: GitHubSkillProfile = SKILLS_PROFILE): Skill {
     const owner = repo.owner?.login ?? repo.full_name.split('/')[0] ?? 'unknown';
     const repoName = repo.name || repo.full_name.split('/')[1] || 'unknown';
 
@@ -86,14 +103,14 @@ export function mapRepoToSkill(repo: GitHubRepo): Skill {
         id: `${owner}/${repoName}`.toLowerCase(),
         name: repoName,
         description: repo.description ?? null,
-        type: 'skill',
+        type: profile.type,
         origin: 'community-curated',
         family: null,
         triggers: undefined,
         capabilities: undefined,
-        requires: { runtimes: ['claude-code'] },
+        requires: { runtimes: profile.runtimes },
         install_command: null,
-        source: SOURCE_KEY,
+        source: profile.sourceKey,
         source_repo: { owner, repo: repoName, path: '' },
         redistributable: 'metadata-only',
         license: licenseFromSpdx(repo.license?.spdx_id, repo.license?.name),
@@ -102,7 +119,7 @@ export function mapRepoToSkill(repo: GitHubRepo): Skill {
         isFavorite: false,
         editedFields: [],
         _meta: {
-            [SOURCE_KEY]: {
+            [profile.sourceKey]: {
                 full_name: repo.full_name,
                 stars: repo.stargazers_count,
                 homepage: repo.homepage,
@@ -143,6 +160,8 @@ async function fetchSearchPage(query: string, token?: string): Promise<GitHubRep
 export interface GitHubSkillsFetchOptions {
     /** Optional GitHub PAT — without it you're limited to 60 req/hr (10 for search). */
     gitHubToken?: string;
+    /** Which topics to search and how to label hits. Default: Claude / agent skills. */
+    profile?: GitHubSkillProfile;
     /** Called with the merged batch of skills found across all topic queries. */
     onPage?: (skills: Skill[], pageIndex: number) => void;
     abortSignal?: AbortSignal;
@@ -157,16 +176,17 @@ export interface GitHubSkillsFetchOptions {
 export async function fetchSkillsFromGitHubTopics(
     options: GitHubSkillsFetchOptions = {}
 ): Promise<Skill[]> {
+    const profile = options.profile ?? SKILLS_PROFILE;
     const seen = new Map<string, Skill>();
 
-    for (const query of TOPIC_QUERIES) {
+    for (const query of profile.queries) {
         if (options.abortSignal?.aborted) {
             throw new DOMException('GitHub skills fetch aborted', 'AbortError');
         }
         try {
             const repos = await fetchSearchPage(query, options.gitHubToken);
             for (const repo of repos) {
-                const skill = mapRepoToSkill(repo);
+                const skill = mapRepoToSkill(repo, profile);
                 if (!seen.has(skill.id)) seen.set(skill.id, skill);
             }
         } catch (err) {
