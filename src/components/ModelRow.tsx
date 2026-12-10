@@ -176,7 +176,7 @@ export const ModelRow = memo(function ModelRow({
     const targetCurrency = settings.currency;
     const isSubscription = isSubscriptionPricing(pricing);
 
-    let summary = '';
+    let summary: string;
 
     if (pricing.flat != null) {
       const convertedAmount = convertCurrency(pricing.flat, sourceCurrency, targetCurrency);

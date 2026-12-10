@@ -61,7 +61,7 @@ async function safeFetch(startUrl, options = {}) {
         try {
             response = await fetchImpl(current, { ...requestInit, signal, redirect: 'manual' });
         } catch (error) {
-            if (deadline.aborted) throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+            if (deadline.aborted) throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`, { cause: error });
             throw error;
         }
         const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
