@@ -763,7 +763,14 @@
             "readyToSync": "准备同步",
             "connected": "已连接并就绪",
             "notConnected": "未连接"
-        }
+        },
+        "ollamaConnectHint": "连接到本地 Ollama 实例 ({{address}})",
+        "ollamaSelectModel": "选择用于验证的模型",
+        "ollamaModelHint": "此模型将用于本地翻译和元数据验证。",
+        "ollamaNotInstalled": "Ollama 未运行或未安装。",
+        "ollamaRunAndCheck": "运行并重新检查",
+        "ollamaNoModels": "服务正在运行，但未找到模型。",
+        "ollamaPullHint": "在终端中运行此命令以获取推荐的模型。"
     },
     "detailPanel": {
         "loadingDetails": "加载详细信息...",
@@ -832,7 +839,15 @@
         "licenseUrl": "许可文本",
         "providers": "托管方",
         "shareAlike": "相同方式共享",
-        "viewLicense": "查看条款"
+        "viewLicense": "查看条款",
+        "imageMenu": {
+            "copyImage": "复制图片",
+            "copyVideoUrl": "复制视频链接",
+            "saveImage": "保存图片",
+            "saveVideo": "保存视频",
+            "flagNSFW": "标记为NSFW",
+            "unflagNSFW": "取消NSFW标记"
+        }
     },
     "modelEditor": {
         "title": "编辑模型：{{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "确定要删除此模型吗？",
         "deleteSelected": "确定要删除 {{count}} 个选中的模型吗？",
         "resetDatabase": "确定要重置数据库吗？此操作无法撤销。",
-        "unsavedChanges": "您有未保存的更改。确定要离开吗？"
+        "unsavedChanges": "您有未保存的更改。确定要离开吗？",
+        "deleteDatabaseTitle": "删除所有本地数据库数据？",
+        "deleteDatabaseMessage": "这将删除模型、MCP 服务器、技能、同步元数据、缓存和本地数据库记录。设置和 API 密钥将保留。",
+        "deleteDatabaseConfirm": "删除所有数据"
     },
     "updates": {
         "checking": "正在检查更新...",
@@ -1064,5 +1082,16 @@
         "origin": "来源",
         "releaseDate": "发布日期",
         "type": "类型"
+    },
+    "emptyState": {
+        "title": "欢迎使用 AI Model Database",
+        "subtitle": "集中跟踪、整理和管理来自多个提供商和平台的 AI 模型。",
+        "setupSources": "设置数据源",
+        "setupSourcesDesc": "连接 Hugging Face、CivitAI 等平台",
+        "importFile": "从文件导入",
+        "importFileDesc": "从 JSON、CSV 或 Excel 文件加载模型",
+        "shortcutHint": "按 <kbd>?</kbd> 查看键盘快捷键",
+        "syncAll": "全部同步",
+        "importCustom": "导入自定义数据"
     }
 }

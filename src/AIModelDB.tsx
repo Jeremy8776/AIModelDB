@@ -159,10 +159,10 @@ function AIModelDBContent() {
 
   const handleGlobalDeleteDatabase = () => {
     modalState.setConfirmationToast({
-      title: 'Delete all local database data?',
-      message: 'This removes models, MCP servers, skills, sync metadata, caches, and local database records. Settings and API keys are preserved.',
+      title: t('confirmations.deleteDatabaseTitle'),
+      message: t('confirmations.deleteDatabaseMessage'),
       type: 'error',
-      confirmText: 'Delete all data',
+      confirmText: t('confirmations.deleteDatabaseConfirm'),
       onConfirm: () => {
         window.dispatchEvent(new CustomEvent('hard-reset'));
         mcp.clearAll();

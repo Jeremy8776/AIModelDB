@@ -763,7 +763,14 @@
             "readyToSync": "Ready to Sync",
             "connected": "Connected & Ready",
             "notConnected": "Not Connected"
-        }
+        },
+        "ollamaConnectHint": "Connect to local Ollama instance ({{address}})",
+        "ollamaSelectModel": "Select Model for Validation",
+        "ollamaModelHint": "This model will be used for local translation and metadata validation.",
+        "ollamaNotInstalled": "Ollama is not running or installed.",
+        "ollamaRunAndCheck": "Run & Check Again",
+        "ollamaNoModels": "Service running, but no models found.",
+        "ollamaPullHint": "Run this in your terminal to get the recommended model."
     },
     "detailPanel": {
         "loadingDetails": "Loading details...",
@@ -832,7 +839,15 @@
         "licenseUrl": "License text",
         "providers": "Hosted by",
         "shareAlike": "Share-alike",
-        "viewLicense": "View terms"
+        "viewLicense": "View terms",
+        "imageMenu": {
+            "copyImage": "Copy Image",
+            "copyVideoUrl": "Copy Video URL",
+            "saveImage": "Save Image",
+            "saveVideo": "Save Video",
+            "flagNSFW": "Flag as NSFW",
+            "unflagNSFW": "Unflag NSFW"
+        }
     },
     "modelEditor": {
         "title": "Edit Model: {{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "Are you sure you want to delete this model?",
         "deleteSelected": "Are you sure you want to delete {{count}} selected models?",
         "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
+        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
+        "deleteDatabaseTitle": "Delete all local database data?",
+        "deleteDatabaseMessage": "This removes models, MCP servers, skills, sync metadata, caches, and local database records. Settings and API keys are preserved.",
+        "deleteDatabaseConfirm": "Delete all data"
     },
     "updates": {
         "checking": "Checking for updates...",
@@ -1064,5 +1082,16 @@
         "origin": "Origin",
         "releaseDate": "Release Date",
         "type": "Type"
+    },
+    "emptyState": {
+        "title": "Welcome to AI Model Database",
+        "subtitle": "Your centralized hub for tracking, organizing, and managing AI models from multiple providers and platforms.",
+        "setupSources": "Setup Data Sources",
+        "setupSourcesDesc": "Connect to Hugging Face, CivitAI, and other platforms",
+        "importFile": "Import from File",
+        "importFileDesc": "Load models from JSON, CSV, or Excel files",
+        "shortcutHint": "Press <kbd>?</kbd> for keyboard shortcuts",
+        "syncAll": "Sync All",
+        "importCustom": "Import Custom Data"
     }
 }

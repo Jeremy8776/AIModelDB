@@ -763,7 +763,14 @@
             "readyToSync": "同期準備完了",
             "connected": "接続完了",
             "notConnected": "未接続"
-        }
+        },
+        "ollamaConnectHint": "ローカルのOllamaインスタンスに接続 ({{address}})",
+        "ollamaSelectModel": "検証に使用するモデルを選択",
+        "ollamaModelHint": "このモデルはローカルでの翻訳とメタデータの検証に使用されます。",
+        "ollamaNotInstalled": "Ollamaが実行されていないか、インストールされていません。",
+        "ollamaRunAndCheck": "起動して再確認",
+        "ollamaNoModels": "サービスは実行中ですが、モデルが見つかりません。",
+        "ollamaPullHint": "ターミナルでこのコマンドを実行すると、推奨モデルを取得できます。"
     },
     "detailPanel": {
         "loadingDetails": "詳細を読み込み中...",
@@ -832,7 +839,15 @@
         "licenseUrl": "ライセンス本文",
         "providers": "ホスト元",
         "shareAlike": "継承",
-        "viewLicense": "条項を表示"
+        "viewLicense": "条項を表示",
+        "imageMenu": {
+            "copyImage": "画像をコピー",
+            "copyVideoUrl": "動画のURLをコピー",
+            "saveImage": "画像を保存",
+            "saveVideo": "動画を保存",
+            "flagNSFW": "NSFWとしてフラグ",
+            "unflagNSFW": "NSFWフラグを解除"
+        }
     },
     "modelEditor": {
         "title": "モデルを編集: {{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "このモデルを削除してもよろしいですか？",
         "deleteSelected": "{{count}}個の選択したモデルを削除してもよろしいですか？",
         "resetDatabase": "データベースをリセットしてもよろしいですか？元に戻すことはできません。",
-        "unsavedChanges": "保存されていない変更があります。離れてもよろしいですか？"
+        "unsavedChanges": "保存されていない変更があります。離れてもよろしいですか？",
+        "deleteDatabaseTitle": "ローカルデータベースのデータをすべて削除しますか？",
+        "deleteDatabaseMessage": "モデル、MCPサーバー、スキル、同期メタデータ、キャッシュ、ローカルデータベースのレコードが削除されます。設定とAPIキーは保持されます。",
+        "deleteDatabaseConfirm": "すべてのデータを削除"
     },
     "updates": {
         "checking": "更新を確認中...",
@@ -1064,5 +1082,16 @@
         "origin": "出所",
         "releaseDate": "リリース日",
         "type": "種類"
+    },
+    "emptyState": {
+        "title": "AI Model Databaseへようこそ",
+        "subtitle": "複数のプロバイダーやプラットフォームのAIモデルを追跡、整理、管理するための一元的なハブです。",
+        "setupSources": "データソースを設定",
+        "setupSourcesDesc": "Hugging Face、CivitAIなどのプラットフォームに接続",
+        "importFile": "ファイルからインポート",
+        "importFileDesc": "JSON、CSV、Excelファイルからモデルを読み込む",
+        "shortcutHint": "<kbd>?</kbd> を押すとキーボードショートカットを表示",
+        "syncAll": "すべて同期",
+        "importCustom": "カスタムデータをインポート"
     }
 }

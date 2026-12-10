@@ -27,7 +27,7 @@ export function SectionEmptyState({ title, description, onSyncAll, onImportCusto
                         className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium bg-accent text-white hover:bg-accent-dark"
                     >
                         <RefreshCw className="size-4" />
-                        Sync All
+                        {t('emptyState.syncAll')}
                     </button>
                     )}
                     <button
@@ -36,7 +36,7 @@ export function SectionEmptyState({ title, description, onSyncAll, onImportCusto
                         className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium border border-border bg-bg-card text-text hover:bg-bg/70"
                     >
                         <Upload className="size-4" />
-                        Import Custom Data
+                        {t('emptyState.importCustom')}
                     </button>
                 </div>
             </div>

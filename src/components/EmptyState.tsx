@@ -7,9 +7,9 @@
  * @module EmptyState
  */
 
-import React, { useContext } from 'react';
+import React from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Database, Upload, RefreshCw, Sparkles } from 'lucide-react';
-import ThemeContext from '../context/ThemeContext';
 
 interface EmptyStateProps {
     /** Omit to hide the data sources card (the hosted offline build has no sources). */
@@ -18,7 +18,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
-    const { theme } = useContext(ThemeContext);
+    const { t } = useTranslation();
 
     return (
         <div className="flex flex-col items-center justify-center py-16 px-4">
@@ -61,7 +61,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
 
             {/* Title */}
             <h2 className="text-2xl font-bold mb-2">
-                Welcome to AI Model Database
+                {t('emptyState.title')}
             </h2>
 
             {/* Subtitle */}
@@ -69,8 +69,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                 className="text-center max-w-md mb-8"
                 style={{ color: 'var(--textSecondary)' }}
             >
-                Your centralized hub for tracking, organizing, and managing AI models
-                from multiple providers and platforms.
+                {t('emptyState.subtitle')}
             </p>
 
             {/* Quick Action Cards */}
@@ -98,9 +97,9 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                         >
                             <RefreshCw size={20} style={{ color: 'var(--accent)' }} />
                         </div>
-                        <h3 className="font-semibold mb-1">Setup Data Sources</h3>
+                        <h3 className="font-semibold mb-1">{t('emptyState.setupSources')}</h3>
                         <p className="text-sm" style={{ color: 'var(--textSecondary)' }}>
-                            Connect to Hugging Face, CivitAI, and other platforms
+                            {t('emptyState.setupSourcesDesc')}
                         </p>
                     </div>
                 </button>
@@ -128,9 +127,9 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                         >
                             <Upload size={20} style={{ color: 'var(--accent)' }} />
                         </div>
-                        <h3 className="font-semibold mb-1">Import from File</h3>
+                        <h3 className="font-semibold mb-1">{t('emptyState.importFile')}</h3>
                         <p className="text-sm" style={{ color: 'var(--textSecondary)' }}>
-                            Load models from JSON, CSV, or Excel files
+                            {t('emptyState.importFileDesc')}
                         </p>
                     </div>
                 </button>
@@ -141,13 +140,20 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                 className="mt-8 text-xs"
                 style={{ color: 'var(--textSubtle)' }}
             >
-                Press <kbd
-                    className="px-1.5 py-0.5 rounded text-[10px] font-mono mx-1"
-                    style={{
-                        backgroundColor: 'var(--bgCard)',
-                        border: '1px solid var(--border)'
+                <Trans
+                    i18nKey="emptyState.shortcutHint"
+                    components={{
+                        kbd: (
+                            <kbd
+                                className="px-1.5 py-0.5 rounded text-[10px] font-mono mx-1"
+                                style={{
+                                    backgroundColor: 'var(--bgCard)',
+                                    border: '1px solid var(--border)'
+                                }}
+                            />
+                        ),
                     }}
-                >?</kbd> for keyboard shortcuts
+                />
             </p>
 
             {/* CSS for float animation */}

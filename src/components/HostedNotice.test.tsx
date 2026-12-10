@@ -8,7 +8,10 @@ vi.mock('../utils/hosted', async (original) => ({
     ...(await original<typeof import('../utils/hosted')>()),
     isHostedBuild: () => hosted.on,
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+    Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey,
+}));
 
 import { HostedNotice, HOSTED_NOTICE_KEY } from './HostedNotice';
 import { Header } from './layout/Header';
@@ -77,18 +80,18 @@ describe('hosted build has no dead sync buttons', () => {
         const { rerender } = render(
             <SectionEmptyState title="Empty" description="Use Sync All" onSyncAll={() => { }} onImportCustom={() => { }} />
         );
-        expect(screen.queryByText('Sync All')).not.toBeInTheDocument();
+        expect(screen.queryByText('emptyState.syncAll')).not.toBeInTheDocument();
         expect(screen.getByText('hosted.emptySection')).toBeInTheDocument();
-        expect(screen.getByText('Import Custom Data')).toBeInTheDocument();
+        expect(screen.getByText('emptyState.importCustom')).toBeInTheDocument();
 
         hosted.on = false;
         rerender(<SectionEmptyState title="Empty" description="Use Sync All" onSyncAll={() => { }} onImportCustom={() => { }} />);
-        expect(screen.getByText('Sync All')).toBeInTheDocument();
+        expect(screen.getByText('emptyState.syncAll')).toBeInTheDocument();
     });
 
     it('EmptyState hides the data sources card when no handler is passed', () => {
         render(<EmptyState onImport={() => { }} />);
-        expect(screen.queryByText('Setup Data Sources')).not.toBeInTheDocument();
-        expect(screen.getByText('Import from File')).toBeInTheDocument();
+        expect(screen.queryByText('emptyState.setupSources')).not.toBeInTheDocument();
+        expect(screen.getByText('emptyState.importFile')).toBeInTheDocument();
     });
 });

@@ -4,6 +4,7 @@
  * State lives in `useImageContextMenu`; this component only draws the menu.
  */
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { EyeOff, Download, Copy } from 'lucide-react';
 import { ContextMenuState } from '../../hooks/useImageContextMenu';
 
@@ -17,6 +18,8 @@ interface ImageContextMenuProps {
 }
 
 export function ImageContextMenu({ contextMenu, isFlagged, onCopy, onSave, onToggleNSFW }: ImageContextMenuProps) {
+  const { t } = useTranslation();
+  const isVideo = contextMenu.imageUrl.endsWith('.mp4') || contextMenu.imageUrl.endsWith('.webm');
   return createPortal(
     <div
       className="fixed z-[9999] min-w-[160px] overflow-hidden rounded-lg border bg-white p-1 text-sm shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
@@ -28,22 +31,14 @@ export function ImageContextMenu({ contextMenu, isFlagged, onCopy, onSave, onTog
         className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
         <Copy className="size-4 opacity-70" />
-        <span>
-          {(contextMenu.imageUrl.endsWith('.mp4') || contextMenu.imageUrl.endsWith('.webm'))
-            ? 'Copy Video URL'
-            : 'Copy Image'}
-        </span>
+        <span>{isVideo ? t('detailPanel.imageMenu.copyVideoUrl') : t('detailPanel.imageMenu.copyImage')}</span>
       </button>
       <button
         onClick={() => onSave(contextMenu.imageUrl)}
         className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
         <Download className="size-4 opacity-70" />
-        <span>
-          {(contextMenu.imageUrl.endsWith('.mp4') || contextMenu.imageUrl.endsWith('.webm'))
-            ? 'Save Video'
-            : 'Save Image'}
-        </span>
+        <span>{isVideo ? t('detailPanel.imageMenu.saveVideo') : t('detailPanel.imageMenu.saveImage')}</span>
       </button>
       {onToggleNSFW && (
         <>
@@ -56,7 +51,7 @@ export function ImageContextMenu({ contextMenu, isFlagged, onCopy, onSave, onTog
               }`}
           >
             <EyeOff className="size-4 opacity-70" />
-            <span>{isFlagged ? 'Unflag NSFW' : 'Flag as NSFW'}</span>
+            <span>{isFlagged ? t('detailPanel.imageMenu.unflagNSFW') : t('detailPanel.imageMenu.flagNSFW')}</span>
           </button>
         </>
       )}
