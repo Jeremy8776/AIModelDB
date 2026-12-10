@@ -6,7 +6,7 @@ import ThemeContext from '../context/ThemeContext';
 import { Model } from '../types';
 import { Badge, DomainIcon } from './UI';
 import { fmtDate, kfmt } from '../utils/format';
-import { handleExternalLink, safeHref } from '../utils/external-links';
+import { handleExternalLink, safeHref, unlinkedSources } from '../utils/external-links';
 import { fetchCivitasBayDetails, CivitasBayDetails } from '../services/api/fetchers/image-platforms/civitas-bay-details';
 import { fetchHuggingFaceDetails } from '../services/api/fetchers/huggingface-details';
 import { GalleryImage } from './detail/GalleryImage';
@@ -605,10 +605,12 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
                   <div className={`text-[10px] font-bold uppercase tracking-widest mb-3 ${textSubtle} opacity-60`}>
                     {t('detailPanel.links.sources', 'Credited Sources & Links')}
                   </div>
-                  {/* Every source that reported this model, linked or not. */}
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {model.source.split(',').map(s => s.trim()).filter(Boolean).map(s => <Badge key={s}>{s}</Badge>)}
-                  </div>
+                  {/* Sources that reported this model but have no link below. A linked source is not repeated. */}
+                  {unlinkedSources(model.source, displayLinks).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      {unlinkedSources(model.source, displayLinks).map(s => <Badge key={s}>{s}</Badge>)}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {displayLinks.map((btn, i) => (
                       <a

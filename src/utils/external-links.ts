@@ -43,3 +43,20 @@ export function handleExternalLink(e: React.MouseEvent, url: string) {
     e.preventDefault();
     openExternal(url);
 }
+
+/**
+ * Source names that have no link button of the same name. The detail panel shows
+ * these as plain chips; a source that already has a link is not shown twice.
+ * Names match ignoring case, spaces and punctuation ("Hugging Face" = "HuggingFace").
+ */
+export function unlinkedSources(source: string | null | undefined, links: { label: string }[]): string[] {
+    const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const linked = new Set(links.map((link) => key(link.label || '')));
+    const seen = new Set<string>();
+    return (source || '').split(',').map((s) => s.trim()).filter((name) => {
+        const k = key(name);
+        if (!name || linked.has(k) || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+    });
+}
