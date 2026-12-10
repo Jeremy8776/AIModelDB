@@ -763,7 +763,14 @@
             "readyToSync": "동기화 준비 완료",
             "connected": "연결됨 & 준비 완료",
             "notConnected": "연결되지 않음"
-        }
+        },
+        "ollamaConnectHint": "로컬 Ollama 인스턴스에 연결 ({{address}})",
+        "ollamaSelectModel": "검증에 사용할 모델 선택",
+        "ollamaModelHint": "이 모델은 로컬 번역과 메타데이터 검증에 사용됩니다.",
+        "ollamaNotInstalled": "Ollama가 실행 중이 아니거나 설치되어 있지 않습니다.",
+        "ollamaRunAndCheck": "실행 후 다시 확인",
+        "ollamaNoModels": "서비스는 실행 중이지만 모델을 찾을 수 없습니다.",
+        "ollamaPullHint": "터미널에서 이 명령을 실행하면 권장 모델을 받을 수 있습니다."
     },
     "detailPanel": {
         "loadingDetails": "세부 정보 로딩 중...",
@@ -832,7 +839,15 @@
         "licenseUrl": "라이선스 전문",
         "providers": "호스팅",
         "shareAlike": "동일조건변경허락",
-        "viewLicense": "약관 보기"
+        "viewLicense": "약관 보기",
+        "imageMenu": {
+            "copyImage": "이미지 복사",
+            "copyVideoUrl": "동영상 URL 복사",
+            "saveImage": "이미지 저장",
+            "saveVideo": "동영상 저장",
+            "flagNSFW": "NSFW로 플래그 지정",
+            "unflagNSFW": "NSFW 플래그 해제"
+        }
     },
     "modelEditor": {
         "title": "모델 편집: {{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "이 모델을 삭제하시겠습니까?",
         "deleteSelected": "{{count}}개의 선택한 모델을 삭제하시겠습니까?",
         "resetDatabase": "데이터베이스를 재설정하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
-        "unsavedChanges": "저장되지 않은 변경 사항이 있습니다. 나가시겠습니까?"
+        "unsavedChanges": "저장되지 않은 변경 사항이 있습니다. 나가시겠습니까?",
+        "deleteDatabaseTitle": "로컬 데이터베이스의 모든 데이터를 삭제할까요?",
+        "deleteDatabaseMessage": "모델, MCP 서버, 스킬, 동기화 메타데이터, 캐시, 로컬 데이터베이스 레코드가 삭제됩니다. 설정과 API 키는 유지됩니다.",
+        "deleteDatabaseConfirm": "모든 데이터 삭제"
     },
     "updates": {
         "checking": "업데이트 확인 중...",
@@ -1064,5 +1082,16 @@
         "origin": "출처",
         "releaseDate": "출시일",
         "type": "유형"
+    },
+    "emptyState": {
+        "title": "AI Model Database에 오신 것을 환영합니다",
+        "subtitle": "여러 제공업체와 플랫폼의 AI 모델을 추적, 정리, 관리하는 중앙 허브입니다.",
+        "setupSources": "데이터 소스 설정",
+        "setupSourcesDesc": "Hugging Face, CivitAI 및 기타 플랫폼에 연결",
+        "importFile": "파일에서 가져오기",
+        "importFileDesc": "JSON, CSV 또는 Excel 파일에서 모델 불러오기",
+        "shortcutHint": "<kbd>?</kbd> 키를 누르면 키보드 단축키가 표시됩니다",
+        "syncAll": "모두 동기화",
+        "importCustom": "사용자 지정 데이터 가져오기"
     }
 }

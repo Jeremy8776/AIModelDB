@@ -463,7 +463,7 @@
     },
     "validation": {
         "title": "Validação",
-        "validating": "Validating models...",
+        "validating": "Validando modelos...",
         "complete": "Validação concluída",
         "failed": "Validation failed",
         "progress": "Validating {{current}} of {{total}}",
@@ -763,7 +763,14 @@
             "readyToSync": "Pronto para Sincronizar",
             "connected": "Conectado e Pronto",
             "notConnected": "Não Conectado"
-        }
+        },
+        "ollamaConnectHint": "Conectar à instância local do Ollama ({{address}})",
+        "ollamaSelectModel": "Selecionar modelo para validação",
+        "ollamaModelHint": "Este modelo será usado para tradução local e validação de metadados.",
+        "ollamaNotInstalled": "O Ollama não está em execução ou não está instalado.",
+        "ollamaRunAndCheck": "Executar e verificar novamente",
+        "ollamaNoModels": "O serviço está em execução, mas nenhum modelo foi encontrado.",
+        "ollamaPullHint": "Execute isto no seu terminal para obter o modelo recomendado."
     },
     "detailPanel": {
         "loadingDetails": "Carregando detalhes...",
@@ -832,7 +839,15 @@
         "licenseUrl": "Texto da licença",
         "providers": "Alojado por",
         "shareAlike": "Partilha nos mesmos termos",
-        "viewLicense": "Ver termos"
+        "viewLicense": "Ver termos",
+        "imageMenu": {
+            "copyImage": "Copiar imagem",
+            "copyVideoUrl": "Copiar URL do vídeo",
+            "saveImage": "Salvar imagem",
+            "saveVideo": "Salvar vídeo",
+            "flagNSFW": "Sinalizar como NSFW",
+            "unflagNSFW": "Remover sinalização NSFW"
+        }
     },
     "modelEditor": {
         "title": "Editar Modelo: {{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "Are you sure you want to delete this model?",
         "deleteSelected": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
         "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
+        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
+        "deleteDatabaseTitle": "Excluir todos os dados do banco de dados local?",
+        "deleteDatabaseMessage": "Isso remove modelos, servidores MCP, skills, metadados de sincronização, caches e registros do banco de dados local. As configurações e as chaves de API são preservadas.",
+        "deleteDatabaseConfirm": "Excluir todos os dados"
     },
     "updates": {
         "checking": "Verificando atualizações...",
@@ -1064,5 +1082,16 @@
         "origin": "Origem",
         "releaseDate": "Data de lançamento",
         "type": "Tipo"
+    },
+    "emptyState": {
+        "title": "Bem-vindo ao AI Model Database",
+        "subtitle": "Seu ponto central para acompanhar, organizar e gerenciar modelos de IA de vários provedores e plataformas.",
+        "setupSources": "Configurar fontes de dados",
+        "setupSourcesDesc": "Conecte-se ao Hugging Face, CivitAI e outras plataformas",
+        "importFile": "Importar de arquivo",
+        "importFileDesc": "Carregue modelos de arquivos JSON, CSV ou Excel",
+        "shortcutHint": "Pressione <kbd>?</kbd> para ver os atalhos de teclado",
+        "syncAll": "Sincronizar tudo",
+        "importCustom": "Importar dados personalizados"
     }
 }

@@ -763,7 +763,14 @@
             "readyToSync": "Prêt à synchroniser",
             "connected": "Connecté et prêt",
             "notConnected": "Non connecté"
-        }
+        },
+        "ollamaConnectHint": "Se connecter à l'instance Ollama locale ({{address}})",
+        "ollamaSelectModel": "Sélectionner le modèle de validation",
+        "ollamaModelHint": "Ce modèle sera utilisé pour la traduction locale et la validation des métadonnées.",
+        "ollamaNotInstalled": "Ollama n'est pas lancé ou n'est pas installé.",
+        "ollamaRunAndCheck": "Lancer et revérifier",
+        "ollamaNoModels": "Le service fonctionne, mais aucun modèle trouvé.",
+        "ollamaPullHint": "Exécutez cette commande dans votre terminal pour obtenir le modèle recommandé."
     },
     "detailPanel": {
         "loadingDetails": "Chargement des détails...",
@@ -832,7 +839,15 @@
         "licenseUrl": "Texte de la licence",
         "providers": "Hébergé par",
         "shareAlike": "Partage à l'identique",
-        "viewLicense": "Voir les conditions"
+        "viewLicense": "Voir les conditions",
+        "imageMenu": {
+            "copyImage": "Copier l'image",
+            "copyVideoUrl": "Copier l'URL de la vidéo",
+            "saveImage": "Enregistrer l'image",
+            "saveVideo": "Enregistrer la vidéo",
+            "flagNSFW": "Signaler comme NSFW",
+            "unflagNSFW": "Retirer le signalement NSFW"
+        }
     },
     "modelEditor": {
         "title": "Modifier le Modèle : {{name}}",
@@ -895,7 +910,10 @@
         "deleteModel": "Are you sure you want to delete this model?",
         "deleteSelected": "Êtes-vous sûr de vouloir supprimer {{count}} modèles sélectionnés ?",
         "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
+        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
+        "deleteDatabaseTitle": "Supprimer toutes les données de la base locale ?",
+        "deleteDatabaseMessage": "Cette action supprime les modèles, les serveurs MCP, les skills, les métadonnées de synchronisation, les caches et les enregistrements de la base locale. Les paramètres et les clés API sont conservés.",
+        "deleteDatabaseConfirm": "Supprimer toutes les données"
     },
     "updates": {
         "checking": "Recherche de mises à jour...",
@@ -1064,5 +1082,16 @@
         "origin": "Origine",
         "releaseDate": "Date de sortie",
         "type": "Type"
+    },
+    "emptyState": {
+        "title": "Bienvenue dans AI Model Database",
+        "subtitle": "Votre espace central pour suivre, organiser et gérer des modèles d'IA de plusieurs fournisseurs et plateformes.",
+        "setupSources": "Configurer les sources de données",
+        "setupSourcesDesc": "Connectez-vous à Hugging Face, CivitAI et d'autres plateformes",
+        "importFile": "Importer depuis un fichier",
+        "importFileDesc": "Chargez des modèles depuis des fichiers JSON, CSV ou Excel",
+        "shortcutHint": "Appuyez sur <kbd>?</kbd> pour les raccourcis clavier",
+        "syncAll": "Tout synchroniser",
+        "importCustom": "Importer des données personnalisées"
     }
 }

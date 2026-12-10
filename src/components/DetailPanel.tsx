@@ -6,7 +6,7 @@
  * `./detail/`. Hooks run before the `!model` early return, so their order is
  * the same whether or not a model is open.
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Model } from '../types';
 import { useImageContextMenu } from '../hooks/useImageContextMenu';
 import { DetailHeader } from './detail/DetailHeader';
@@ -46,22 +46,6 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
 
     return () => clearTimeout(timer);
   }, [triggerElement]);
-
-  // Simple sticky positioning - account for header height
-  const stickyStyle = useMemo((): React.CSSProperties => {
-    if (!debouncedTriggerElement) {
-      return {
-        height: '100%',
-      };
-    }
-
-    return {
-      position: 'sticky',
-      top: '80px', // Account for header height (header is ~60-80px)
-      height: 'calc(100vh - 100px)', // Account for header (80px) + small bottom padding (20px)
-      maxHeight: 'calc(100vh - 100px)', // Ensure it doesn't exceed available space
-    };
-  }, [debouncedTriggerElement]);
 
   // Handle animation state for smoother transitions
   useEffect(() => {

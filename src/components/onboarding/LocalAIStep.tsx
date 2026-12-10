@@ -54,7 +54,7 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
                         </div>
                         <div>
                             <h4 className="font-medium text-lg">{t('onboarding.enableOllama')}</h4>
-                            <p className="text-xs text-zinc-500">Connect to local Ollama instance (127.0.0.1:11434)</p>
+                            <p className="text-xs text-zinc-500">{t('onboarding.ollamaConnectHint', { address: '127.0.0.1:11434' })}</p>
                         </div>
                     </div>
                 </div>
@@ -67,7 +67,7 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
                                 {ollamaStatus === 'checking' && <span className="text-xs text-yellow-500 animate-pulse">{t('onboarding.ollamaChecking')}</span>}
                                 {ollamaStatus === 'running' && <span className="flex items-center gap-1 text-xs text-green-400"><CheckCircle size={12} /> {t('onboarding.ollamaRunning')}</span>}
                                 {ollamaStatus === 'down' && <span className="flex items-center gap-1 text-xs text-red-400"><AlertCircle size={12} /> {t('onboarding.ollamaDown')}</span>}
-                                <button onClick={checkOllamaStatus} className="p-1 hover:bg-zinc-700 rounded text-zinc-400">
+                                <button onClick={checkOllamaStatus} aria-label={t('settings.apiConfig.ollama.checkAgain')} className="p-1 hover:bg-zinc-700 rounded text-zinc-400">
                                     <RefreshCw size={14} className={ollamaStatus === 'checking' ? 'animate-spin' : ''} />
                                 </button>
                             </div>
@@ -75,7 +75,7 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
 
                         {ollamaStatus === 'running' && ollamaModelCount > 0 && (
                             <div className="mb-4">
-                                <label className="block text-xs font-medium text-zinc-400 mb-1">Select Model for Validation</label>
+                                <label className="block text-xs font-medium text-zinc-400 mb-1">{t('onboarding.ollamaSelectModel')}</label>
                                 <select
                                     value={selectedOllamaModel}
                                     onChange={(e) => setSelectedOllamaModel(e.target.value)}
@@ -83,31 +83,31 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
                                 >
                                     {ollamaModels.map((m: any) => (
                                         <option key={m.name} value={m.name}>
-                                            {m.name} ({m.details?.parameter_size || 'Unknown'})
+                                            {m.name} ({m.details?.parameter_size || t('common.unknown')})
                                         </option>
                                     ))}
                                 </select>
                                 <p className="text-[10px] text-zinc-500 mt-1">
-                                    This model will be used for local translation and metadata validation.
+                                    {t('onboarding.ollamaModelHint')}
                                 </p>
                             </div>
                         )}
 
                         {ollamaStatus === 'down' && (
                             <div className="text-sm text-zinc-400 mb-2 p-3 bg-red-900/10 border border-red-900/30 rounded">
-                                <p className="mb-2 font-medium text-red-400">Ollama is not running or installed.</p>
+                                <p className="mb-2 font-medium text-red-400">{t('onboarding.ollamaNotInstalled')}</p>
                                 <div className="flex gap-2">
                                     <button
                                         onClick={() => window.electronAPI?.openExternal('https://ollama.com/download')}
                                         className="text-xs bg-white text-black font-semibold px-4 py-2 rounded hover:bg-gray-200 transition-colors"
                                     >
-                                        Download Installer
+                                        {t('settings.apiConfig.ollama.downloadInstaller')}
                                     </button>
                                     <button
                                         onClick={checkOllamaStatus}
                                         className="text-xs bg-zinc-800 text-white px-4 py-2 rounded hover:bg-zinc-700 transition-colors"
                                     >
-                                        Run & Check Again
+                                        {t('onboarding.ollamaRunAndCheck')}
                                     </button>
                                 </div>
                             </div>
@@ -115,11 +115,11 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
 
                         {ollamaStatus === 'running' && ollamaModelCount === 0 && (
                             <div className="text-sm mb-2 p-3 bg-yellow-900/10 border border-yellow-900/30 rounded text-yellow-200">
-                                <p className="mb-2 font-medium">Service running, but no models found.</p>
+                                <p className="mb-2 font-medium">{t('onboarding.ollamaNoModels')}</p>
                                 <div className="bg-black/50 p-2 rounded border border-yellow-900/30 font-mono text-xs select-all text-zinc-300 mb-2">
                                     ollama pull llama3
                                 </div>
-                                <p className="text-xs opacity-70">Run this in your terminal to get the recommended model.</p>
+                                <p className="text-xs opacity-70">{t('onboarding.ollamaPullHint')}</p>
                             </div>
                         )}
 
