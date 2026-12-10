@@ -93,7 +93,7 @@ export interface CratesFetchOptions {
 export async function fetchMCPServersFromCrates(options: CratesFetchOptions = {}): Promise<MCPServer[]> {
     const maxCrates = options.maxCrates ?? 400;
     const seen = new Map<string, MCPServer>();
-    const headers = { 'User-Agent': 'ai-model-db-pro (model catalog; github.com/Jeremy8776/AIModelDB)' };
+    const headers = { 'User-Agent': 'ai-model-db-pro' };
 
     for (const query of QUERIES) {
         if (options.abortSignal?.aborted) throw new DOMException('crates.io fetch aborted', 'AbortError');
