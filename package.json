@@ -34,8 +34,8 @@
     "electron:build:linux": "npm run build && electron-builder --linux",
     "electron:start": "cross-env NODE_ENV=production electron .",
     "electron:publish": "npm run build && electron-builder --publish always",
-    "lint": "eslint src --ext .ts,.tsx --max-warnings 50",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix"
+    "lint": "eslint src electron server scripts e2e --max-warnings 50",
+    "lint:fix": "eslint src electron server scripts e2e --fix"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.20",

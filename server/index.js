@@ -1,4 +1,3 @@
-/* eslint-disable */
 /**
  * Optional local web server: serves the built app and mirrors the Vite dev
  * proxies so the browser build can reach provider APIs without CORS problems.
