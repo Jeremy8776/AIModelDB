@@ -13,7 +13,7 @@ import React from 'react';
  * Props for the LazyLoadSentinel component
  */
 export interface LazyLoadSentinelProps {
-    sentinelRef: React.RefObject<HTMLDivElement>;
+    sentinelRef: React.RefObject<HTMLDivElement | null>;
     displayCount: number;
     totalCount: number;
     theme: 'light' | 'dark';

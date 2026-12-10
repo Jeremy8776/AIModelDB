@@ -50,7 +50,7 @@ export const ModelRow = memo(function ModelRow({
   const textSecondary = 'text-text-secondary';
   const subtleText = 'text-text-subtle';
 
-  const getCostDisplay = (model: Model): JSX.Element => {
+  const getCostDisplay = (model: Model): React.JSX.Element => {
     // Check if model is open-source
     const isOpenSource = (model.license?.type === 'OSI' || model.license?.type === 'Copyleft') && model.license?.name && model.license.name !== 'Proprietary';
 

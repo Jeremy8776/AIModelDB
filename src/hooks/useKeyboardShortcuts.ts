@@ -1,7 +1,7 @@
 import { useEffect, RefObject } from 'react';
 
 interface KeyboardShortcutsOptions {
-    searchRef: RefObject<HTMLInputElement>;
+    searchRef: RefObject<HTMLInputElement | null>;
     onRefresh: () => void;
     onShowShortcuts?: () => void;
     onOpenSettings?: () => void;
@@ -20,7 +20,7 @@ interface KeyboardShortcutsOptions {
  * @param onRefresh - Callback function to execute when refresh shortcut is triggered
  */
 export function useKeyboardShortcuts(
-    searchRef: RefObject<HTMLInputElement>,
+    searchRef: RefObject<HTMLInputElement | null>,
     onRefresh: () => void,
     options?: { onShowShortcuts?: () => void; onOpenSettings?: () => void }
 ): void {
