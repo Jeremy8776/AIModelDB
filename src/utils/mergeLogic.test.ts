@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dedupe, domainsCompatible, isPlaceholderLicense, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain } from '../utils/mergeLogic';
+import { dedupe, domainsCompatible, isPlaceholderLicense, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain, pickRicherDescription } from '../utils/mergeLogic';
 import { Model, LicenseInfo, Hosting } from '../types';
 
 // Helper to create a minimal valid model
@@ -461,5 +461,26 @@ describe('the same model from several sources', () => {
         expect(isPlaceholderLicense(apache)).toBe(false);
         expect(dedupe([hub, host])[0].license.name).toBe('Apache-2.0');
         expect(dedupe([host, hub])[0].license.name).toBe('Apache-2.0');
+    });
+});
+
+describe('descriptions from several sources', () => {
+    const rich = 'A 70B instruction-tuned model with a 128k context window, trained for tool use and long documents.';
+    const oneLine = 'Llama 3 - benchmarked LLM model (Rank #4, ELO: 1210)';
+
+    it('keeps the fuller description when a newer source sends a one-liner', () => {
+        const merged = mergeRecords(createModel({ description: rich }), createModel({ description: oneLine, source: 'artificialanalysis' }));
+        expect(merged.description).toBe(rich);
+    });
+
+    it('takes the fuller description when it arrives second', () => {
+        const merged = mergeRecords(createModel({ description: oneLine }), createModel({ description: rich }));
+        expect(merged.description).toBe(rich);
+    });
+
+    it('lets the incoming text win a tie, ignoring white space', () => {
+        expect(pickRicherDescription('same  length', 'SAME length')).toBe('SAME length');
+        expect(pickRicherDescription('short', 'short      ')).toBe('short      ');
+        expect(pickRicherDescription('a longer text', 'short')).toBe('a longer text');
     });
 });
