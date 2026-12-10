@@ -18,7 +18,7 @@ import { SearchSuggestion } from "../../utils/searchSuggestions";
 export interface HeaderProps {
     query: string;
     onQueryChange: (query: string) => void;
-    searchRef: React.RefObject<HTMLInputElement>;
+    searchRef: React.RefObject<HTMLInputElement | null>;
     searchPlaceholder?: string;
     searchSuggestions?: SearchSuggestion[];
     isSyncing: boolean;

@@ -26,7 +26,7 @@ export interface ModelTableProps {
     onSortChange: (key: SortKey, direction: 'asc' | 'desc') => void;
     onModelOpen: (model: Model, element: HTMLElement) => void;
     hasMore: boolean;
-    sentinelRef: React.RefObject<HTMLDivElement>;
+    sentinelRef: React.RefObject<HTMLDivElement | null>;
     displayCount: number;
     totalCount: number;
     theme: 'light' | 'dark';
