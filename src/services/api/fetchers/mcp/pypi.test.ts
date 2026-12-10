@@ -17,7 +17,7 @@ describe('mapPyPIPackageToMCPServer', () => {
             },
         });
 
-        expect(server.id).toBe('io.github.acme/mcp-server-demo');
+        expect(server.id).toBe('io.pypi.mcp-server-demo');
         expect(server.source).toBe('pypi');
         expect(server.packages?.[0]).toMatchObject({ registryType: 'pypi', identifier: 'mcp-server-demo' });
         expect(server.updatedAt).toBe('2026-01-02T03:04:05Z');

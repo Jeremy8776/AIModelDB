@@ -12,7 +12,7 @@
 
 import { MCPPackage, MCPServer } from '../../../../types';
 import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE, gitHubServerId } from './_shared';
+import { UNKNOWN_LICENSE } from './_shared';
 
 const CRATES_URL = 'https://crates.io/api/v1/crates';
 const QUERIES = ['q=mcp-server', 'keyword=mcp-server', 'keyword=mcp', 'keyword=model-context-protocol'];
@@ -54,7 +54,9 @@ export function mapCrateToMCPServer(crate: CratesIoCrate): MCPServer {
     };
 
     return {
-        id: gitHubServerId(crate.repository) ?? `io.crates/${crate.name}`.toLowerCase(),
+        // Own namespace, never the repository's id: the repository field is the
+        // publisher's claim (see SELF_DECLARED_MCP_SOURCES in entityMerge).
+        id: `io.crates/${crate.name}`.toLowerCase(),
         name: crate.name,
         description: crate.description?.trim() || null,
         version,

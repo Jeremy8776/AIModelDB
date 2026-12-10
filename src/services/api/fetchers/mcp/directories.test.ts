@@ -36,11 +36,11 @@ describe('crates.io mapping', () => {
         expect(isMCPCrate({ name: 'mcproto', description: 'Minecraft protocol' })).toBe(false);
     });
 
-    it('uses the GitHub id when there is a repository, else an io.crates id', () => {
+    it('always uses its own io.crates id, never the claimed repository id', () => {
         const withRepo = mapCrateToMCPServer({
             name: 'mcp-server-foo', repository: 'https://github.com/acme/foo', max_stable_version: '1.2.0', downloads: 99,
         });
-        expect(withRepo.id).toBe('io.github.acme/foo');
+        expect(withRepo.id).toBe('io.crates/mcp-server-foo');
         expect(withRepo.version).toBe('1.2.0');
         expect(withRepo.packages?.[0]).toMatchObject({ identifier: 'mcp-server-foo', runtimeHint: 'binary' });
         expect(mapCrateToMCPServer({ name: 'Mcp-Bar' }).id).toBe('io.crates/mcp-bar');

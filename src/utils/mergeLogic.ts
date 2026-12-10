@@ -36,6 +36,43 @@ export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | n
     return existing;
 };
 
+// Sources where anyone can upload a model under any name.
+const USER_UPLOAD_SOURCES = new Set(['huggingface', 'civitai', 'civitasbay', 'github']);
+const fromUserUploadHub = (m: Model): boolean =>
+    (m.source || '').toLowerCase().split(',').some(s => USER_UPLOAD_SOURCES.has(s.trim()));
+
+// Hub organisation names for vendors whose API name differs.
+// shortcut: a short hand-kept table; unknown vendors must match exactly, which
+// errs towards two rows, never towards a wrong merge.
+const VENDOR_ALIASES: Record<string, string> = {
+    metallama: 'meta', facebook: 'meta', mistralai: 'mistral', deepseekai: 'deepseek',
+    googledeepmind: 'google', qwen: 'alibaba', alibabanlp: 'alibaba', stabilityai: 'stability',
+};
+
+export const canonicalVendor = (provider?: string | null): string => {
+    const key = (provider || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return VENDOR_ALIASES[key] ?? key;
+};
+
+/**
+ * Provider check for a name match.
+ * When either record comes from a user-upload hub the vendors must be the
+ * same, so an upload named after a commercial model cannot merge into it and
+ * change its licence or hosting flags. Between curated sources the looser rule
+ * applies: hosts report the same model under their own provider label.
+ */
+export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength: number): boolean => {
+    if (fromUserUploadHub(inc) || fromUserUploadHub(existing)) {
+        const a = canonicalVendor(inc.provider);
+        return !!a && a === canonicalVendor(existing.provider);
+    }
+    const incProv = (inc.provider || '').toString().toLowerCase();
+    const exProv = (existing.provider || '').toString().toLowerCase();
+    if (incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv)) return true;
+    // A long, specific name (e.g. "llama-3-70b-instruct") is enough on its own.
+    return nameLength > 8;
+};
+
 /** True when a licence carries no real information about the model itself. */
 export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
     if (!license?.name || license.name === 'Unknown') return true;
@@ -63,28 +100,12 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
             // Require a minimum name length to avoid merging generic names like "chat"
             if (incBase.length < 3) return -1;
 
-            const incProv = (inc.provider || '').toString().toLowerCase();
-
-            idx = arr.findIndex(e => {
-                // Must be same domain (e.g. don't merge ImageGen 'Llama' with LLM 'Llama')
-                const sameDomain = domainsCompatible(inc.domain, e.domain);
-                if (!sameDomain) return false;
-
-                const exBase = normalizeNameForMatch(e.name);
-                if (exBase !== incBase) return false;
-
-                // Name matches! Now consider provider.
-                const exProv = (e.provider || '').toString().toLowerCase();
-
-                // If providers match reasonably, it's a definite hit
-                const provOk = incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv);
-                if (provOk) return true;
-
-                // If name is long enough (very specific), merge even if providers differ (e.g. "llama-3-70b-instruct")
-                if (incBase.length > 8) return true;
-
-                return false;
-            });
+            idx = arr.findIndex(e =>
+                // Same domain family (don't merge ImageGen 'Llama' with LLM 'Llama'),
+                // same normalised name, and a provider check that suits the sources.
+                domainsCompatible(inc.domain, e.domain)
+                && normalizeNameForMatch(e.name) === incBase
+                && providersAllowNameMerge(inc, e, incBase.length));
             if (idx !== -1) return idx;
         }
     }
@@ -361,15 +382,11 @@ class ModelMatchIndex {
         const bucket = this.byName.get(incBase);
         if (!bucket) return -1;
 
-        const incProv = (inc.provider || '').toString().toLowerCase();
         for (const idx of bucket) {
             const e = arr[idx];
             const sameDomain = domainsCompatible(inc.domain, e.domain);
             if (!sameDomain) continue;
-            const exProv = (e.provider || '').toString().toLowerCase();
-            const provOk = incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv);
-            if (provOk) return idx;
-            if (incBase.length > 8) return idx;
+            if (providersAllowNameMerge(inc, e, incBase.length)) return idx;
         }
         return -1;
     }

@@ -18,6 +18,8 @@ All notable changes to this project will be documented in this file.
 - **A model from two sources lost data or showed one source.** While a sync was running, a newer source's record overwrote the stored one field by field, blanks included, so pricing, descriptions and context windows could be wiped. All merging now goes through one path: every source is credited, blanks are filled from whichever source has the value, and a known value is never replaced by an empty one.
 - **OpenRouter models never matched other sources** because OpenRouter names them "Anthropic: Claude Sonnet 4". The vendor prefix is now ignored when matching.
 - A hosting provider's generic "commercial API" licence no longer replaces a real licence (for example Apache-2.0 from Hugging Face).
+- **Security: a package could take over another MCP server's record.** crates.io, PyPI and npm let a publisher declare any repository URL. Such a record now joins a curated one only when the curated record names the same package, and then it may fill blanks but not replace values. PyPI and crates records keep their own id.
+- **Security: a hub upload could merge into another vendor's model by name** and change its licence and hosting flags. When either record comes from Hugging Face, Civitai or GitHub, the vendors must match.
 - A model id containing "inkling" was filed under Video Gen (it matched "kling").
 
 ## [0.8.0] - 2026-10-14
