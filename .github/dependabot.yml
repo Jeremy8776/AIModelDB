@@ -28,3 +28,7 @@ updates:
         update-types: ['version-update:semver-major']
       # Pinned exactly on purpose (see the release fix in #18); bump by hand after a test build.
       - dependency-name: electron-builder
+      # Parts of electron-builder, locked to its version. A bump of either drags electron-builder
+      # off its pin (#22, #41, #43), so they move only when electron-builder is bumped by hand.
+      - dependency-name: app-builder-lib
+      - dependency-name: builder-util-runtime
