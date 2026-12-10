@@ -8,6 +8,12 @@
         "saveFailedDesc": "Ihre letzten Änderungen sind nur im Arbeitsspeicher. Exportieren Sie Ihre Daten als Kopie und starten Sie die App neu.",
         "saveFailedTitle": "Änderungen konnten nicht gespeichert werden"
     },
+    "hosted": {
+        "notice": "Dies ist die Offline-Webversion. Synchronisierung, Validierung und API-Verbindungen sind deaktiviert. Importieren Sie eine Datei, um Ihre Daten zu laden.",
+        "download": "Desktop-App herunterladen",
+        "dismiss": "Schließen",
+        "emptySection": "Importieren Sie eine Datei, um diesem Bereich Daten hinzuzufügen."
+    },
     "common": {
         "save": "Speichern",
         "cancel": "Abbrechen",

@@ -12,7 +12,8 @@ import { Database, Upload, RefreshCw, Sparkles } from 'lucide-react';
 import ThemeContext from '../context/ThemeContext';
 
 interface EmptyStateProps {
-    onSetupSources: () => void;
+    /** Omit to hide the data sources card (the hosted offline build has no sources). */
+    onSetupSources?: () => void;
     onImport: () => void;
 }
 
@@ -73,8 +74,9 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
             </p>
 
             {/* Quick Action Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl w-full">
+            <div className={onSetupSources ? "grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl w-full" : "grid grid-cols-1 gap-4 max-w-xs w-full"}>
                 {/* Setup Sources Card */}
+                {onSetupSources && (
                 <button
                     onClick={onSetupSources}
                     className="group relative overflow-hidden rounded-xl p-5 text-left transition-all duration-300 hover:scale-[1.02]"
@@ -102,6 +104,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                         </p>
                     </div>
                 </button>
+                )}
 
                 {/* Import Card */}
                 <button

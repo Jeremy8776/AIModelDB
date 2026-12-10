@@ -14,6 +14,7 @@ import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
 import { appendMCPServers, restoreMCPServers } from '../utils/entityMerge';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
+import { isHostedBuild } from '../utils/hosted';
 
 /**
  * Source keys the catalog marks `available`. A fetcher/runner may exist for a
@@ -126,7 +127,7 @@ export function useMCPServers() {
      * into state as each completes. Progress is reported per source.
      */
     const syncAll = useCallback(async (syncOptions?: { fullRefresh?: boolean }) => {
-        if (isSyncing) return;
+        if (isSyncing || isHostedBuild()) return; // offline web build: no sync
         // `=== true` because this is also used as a click handler (event argument).
         const fullRefresh = syncOptions?.fullRefresh === true || settings.incrementalSync === false;
         setIsSyncing(true);

@@ -7,6 +7,7 @@ import { X, Upload, AlertTriangle, Download, FileText, Globe, Clipboard } from "
 import ThemeContext from "../context/ThemeContext";
 import type { WorkBook } from "xlsx";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
+import { isHostedBuild } from "../utils/hosted";
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -244,6 +245,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
               <FileText size={16} />
               {t('import.tabs.file')}
             </button>
+            {!isHostedBuild() && (
             <button
               className={`${tabStyle} ${activeTab === "url" ? tabActiveStyle : ""} flex items-center gap-1`}
               onClick={() => setActiveTab("url")}
@@ -251,6 +253,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
               <Globe size={16} />
               {t('import.tabs.url')}
             </button>
+            )}
             <button
               className={`${tabStyle} ${activeTab === "paste" ? tabActiveStyle : ""} flex items-center gap-1`}
               onClick={() => setActiveTab("paste")}

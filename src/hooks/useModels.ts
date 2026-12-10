@@ -4,6 +4,7 @@ import { useModelPersistence } from './useModelPersistence';
 import { useModelCRUD } from './useModelCRUD';
 import { useModelMerge } from './useModelMerge';
 import { useModelValidation } from './useModelValidation';
+import { isHostedBuild } from '../utils/hosted';
 
 // Function to check if a model has missing or incomplete data
 export function isModelIncomplete(model: Model): boolean {
@@ -38,6 +39,7 @@ export function useModels() {
 
   // Legacy wrapper for validateModels
   const validateModels = async () => {
+    if (isHostedBuild()) return; // offline web build: validation needs an API
     validation.openValidationModal();
     // Incomplete model filtering logic is now handled in the modal or caller
   };

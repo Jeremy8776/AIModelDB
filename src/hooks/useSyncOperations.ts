@@ -3,6 +3,7 @@ import { Model, ApiDir } from '../types';
 import { syncAllSources, syncWithLiveOptions } from '../services/syncService';
 import { performMergeBatch } from '../utils/mergeLogic';
 import { Settings } from '../context/SettingsContext';
+import { isHostedBuild } from '../utils/hosted';
 
 interface SyncCallbacks {
     setIsSyncing: (syncing: boolean) => void;
@@ -51,6 +52,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
      * Syncs model data from all configured sources
      */
     const syncAll = useCallback(async (showSpinner = true, syncOptions?: { fullRefresh?: boolean }) => {
+        if (isHostedBuild()) return; // offline web build: no sync, also covers the keyboard shortcut
         // A full sync ignores the per-source cursors and re-pulls everything, so
         // sources can fill blanks left by earlier syncs.
         const fullRefresh = syncOptions?.fullRefresh === true || settings.incrementalSync === false;
@@ -134,6 +136,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
         systemPrompt?: string,
         apiConfig?: ApiDir
     }) => {
+        if (isHostedBuild()) return; // offline web build: no sync
         if (options?.systemPrompt && options?.apiConfig) {
             setIsSyncing(true);
             setLastMergeStats(null);

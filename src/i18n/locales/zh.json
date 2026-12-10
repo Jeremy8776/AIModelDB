@@ -8,6 +8,12 @@
         "saveFailedDesc": "您最近的更改仅保存在内存中。请导出数据以保留副本，然后重启应用。",
         "saveFailedTitle": "无法保存更改"
     },
+    "hosted": {
+        "notice": "这是离线网页版。同步、验证和 API 连接已关闭。请导入文件以加载数据。",
+        "download": "获取桌面应用",
+        "dismiss": "关闭",
+        "emptySection": "导入文件以向此部分添加数据。"
+    },
     "common": {
         "save": "保存",
         "cancel": "取消",

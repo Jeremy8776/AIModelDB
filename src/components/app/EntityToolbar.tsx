@@ -5,6 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Toolbar } from '../layout/Toolbar';
+import { isHostedBuild } from '../../utils/hosted';
 import { McpListState } from '../../hooks/useMcpListState';
 import { SkillListState } from '../../hooks/useSkillListState';
 import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types';
@@ -22,7 +23,9 @@ interface EntityToolbarProps {
 
 export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, skillList, handleGlobalExport, handleGlobalDeleteDatabase }: EntityToolbarProps) {
   const { t } = useTranslation();
-  const { theme, validateModels } = controller;
+  const { theme } = controller;
+  // No validation in the hosted offline build: without a handler the Toolbar hides the button.
+  const validateModels = isHostedBuild() ? undefined : controller.validateModels;
 
   if (activeEntity === 'models') {
     const { syncState, isSaving, persistedLastSync, uiState, setPage, page, totalPages, models } = controller;

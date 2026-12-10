@@ -8,6 +8,12 @@
         "saveFailedDesc": "Tus últimos cambios solo están en memoria. Exporta tus datos para conservar una copia y reinicia la aplicación.",
         "saveFailedTitle": "No se pudieron guardar los cambios"
     },
+    "hosted": {
+        "notice": "Esta es la versión web sin conexión. La sincronización, la validación y las conexiones a API están desactivadas. Importa un archivo para cargar tus datos.",
+        "download": "Descargar la aplicación de escritorio",
+        "dismiss": "Cerrar",
+        "emptySection": "Importa un archivo para añadir datos a esta sección."
+    },
     "common": {
         "save": "Guardar",
         "cancel": "Cancelar",

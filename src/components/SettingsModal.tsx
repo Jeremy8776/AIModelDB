@@ -16,6 +16,10 @@ import { SecuritySection } from './settings/SecuritySection';
 import { SystemSection } from './settings/SystemSection';
 import { HistorySection } from './settings/HistorySection';
 import { Model } from '../types';
+import { isHostedBuild } from '../utils/hosted';
+
+// Tabs that only configure network features. The hosted offline build hides them.
+const ONLINE_ONLY_TABS = new Set(['data-sources', 'api-config', 'validation']);
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -32,7 +36,8 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
   const { theme } = useContext(ThemeContext);
   const { settings } = useSettings();
   const { updateAvailable } = useUpdate();
-  const [activeTab, setActiveTab] = useState('data-sources');
+  const hosted = isHostedBuild();
+  const [activeTab, setActiveTab] = useState(hosted ? 'display' : 'data-sources');
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -51,10 +56,10 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
     { id: 'display', label: t('settings.tabs.display'), icon: Palette },
     { id: 'security', label: t('settings.tabs.security'), icon: Shield },
     { id: 'system', label: t('settings.tabs.system'), icon: Settings, hasNotification: updateAvailable },
-  ];
+  ].filter(tab => !hosted || !ONLINE_ONLY_TABS.has(tab.id));
 
   const renderActiveSection = () => {
-    switch (activeTab) {
+    switch (hosted && ONLINE_ONLY_TABS.has(activeTab) ? 'display' : activeTab) {
       case 'data-sources':
         return <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} />;
       case 'history':
@@ -70,7 +75,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
       case 'system':
         return <SystemSection />;
       default:
-        return <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} />;
+        return hosted ? <DisplaySection /> : <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} />;
     }
   };
 

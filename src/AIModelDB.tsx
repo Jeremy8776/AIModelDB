@@ -27,6 +27,8 @@ import { countQueryMatches } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
 import { buildDatabaseExportBundle } from "./utils/exportBundle";
 import { isElectron } from "./utils/electron";
+import { isHostedBuild } from "./utils/hosted";
+import { HostedNotice } from "./components/HostedNotice";
 import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
 
 /**
@@ -177,7 +179,7 @@ function AIModelDBContent() {
   // render their own card chrome.
   const contentNode = showDatabaseWelcome ? (
     <EmptyState
-      onSetupSources={() => modalState.setShowOnboarding(true)}
+      onSetupSources={isHostedBuild() ? undefined : () => modalState.setShowOnboarding(true)}
       onImport={() => modalState.setShowImport(true)}
     />
   ) : (
@@ -237,7 +239,9 @@ function AIModelDBContent() {
           onDismiss={() => setShowUpdateProgress(false)}
         />
 
-        {!isOnline && (
+        <HostedNotice />
+
+        {!isOnline && !isHostedBuild() && (
           <div className="bg-amber-500/90 backdrop-blur text-white text-xs font-bold text-center py-1 sticky top-0 z-50">
             {t('app.offlineMode')}
           </div>
@@ -255,7 +259,7 @@ function AIModelDBContent() {
                 : t('header.searchPlaceholderAll', { defaultValue: 'Search models, MCP servers, and skills…' })
           }
           isSyncing={syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving}
-          onSync={handleSync}
+          onSync={isHostedBuild() ? undefined : handleSync}
           onAddModel={() => modalState.setShowAddModel(true)}
           onImport={() => modalState.setShowImport(true)}
           onSettings={() => modalState.setShowSync(true)}

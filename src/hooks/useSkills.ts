@@ -10,6 +10,7 @@ import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
 import { appendSkills, restoreSkills } from '../utils/entityMerge';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
+import { isHostedBuild } from '../utils/hosted';
 
 const AVAILABLE_SKILL_KEYS = new Set(
     SKILL_SOURCES.filter(source => source.status === 'available').map(source => source.key)
@@ -91,7 +92,7 @@ export function useSkills() {
     }, [isSyncing, mergeSkills, flushSkills]);
 
     const syncAll = useCallback(async () => {
-        if (isSyncing) return;
+        if (isSyncing || isHostedBuild()) return; // offline web build: no sync
         setIsSyncing(true);
 
         const controller = new AbortController();

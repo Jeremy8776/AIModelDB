@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
+import { rewriteCspForHosted } from './src/utils/hostedCsp'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
@@ -19,8 +20,18 @@ const productionCsp = (): Plugin => ({
   },
 })
 
+// The GitHub Pages build (VITE_HOSTED=true, set only in .github/workflows/deploy.yml) is an
+// offline app. Lock connect-src to 'self' so the browser blocks every API call. Runs after
+// production-csp. `src/utils/hosted.ts` reads the same variable for the app code.
+const hosted = process.env.VITE_HOSTED === 'true' || process.env.VITE_HOSTED === '1'
+const hostedCsp = (): Plugin => ({
+  name: 'hosted-csp',
+  apply: 'build',
+  transformIndexHtml: html => rewriteCspForHosted(html),
+})
+
 export default defineConfig({
-  plugins: [react(), productionCsp()],
+  plugins: [react(), productionCsp(), ...(hosted ? [hostedCsp()] : [])],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
