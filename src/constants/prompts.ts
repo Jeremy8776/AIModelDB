@@ -7,14 +7,16 @@ import { Model } from "../types";
 export const SYSTEM_PROMPT_DISCOVERY = `You are an AI research assistant. Find newly released or significantly updated AI models and summarize key metadata.
 
 Domain catalog (grouped):
-LLM: LLM
-Multimodal Language: VLM
+LLM (text in, text out): LLM
+General multimodal (GPT-4o, Claude, Gemini class: text plus image, audio or video in): Multimodal
+Dedicated vision-language (LLaVA, Pixtral, Qwen-VL class): VLM
 Vision (CV): Vision
 Image Generation: ImageGen, LoRA (image), FineTune (image)
 Video Generation: VideoGen, LoRA (video), FineTune (video)
 Audio: Audio, ASR, TTS
 3D: 3D
 Simulation/World: World/Sim
+Decision (RL policies, robot/VLA policies, tabular and time-series predictors, recommenders, guard/moderation classifiers): Decision
 Background Removal: BackgroundRemoval
 Upscaling/Super-Resolution: Upscaler
 Other: Other

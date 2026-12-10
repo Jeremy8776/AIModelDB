@@ -4,6 +4,7 @@ import { loggers } from '../../../../utils/logger';
 import { parseRelativeDate } from '../../../../utils';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { commitSourceSync, planSourceSync } from '../../../sync/syncCursor';
+import { classifyImageInput } from '../../utils/domain-utils';
 
 const logger = loggers.sync;
 
@@ -106,8 +107,10 @@ export const ollamaLibraryFetcher: Fetcher = {
 
                 // Initial domain detection
                 const lowerDesc = description.toLowerCase();
-                if (lowerDesc.includes('vision') || lowerDesc.includes('image')) {
-                    model.domain = 'VLM';
+                if (lowerDesc.includes('multimodal')) {
+                    model.domain = 'Multimodal';
+                } else if (lowerDesc.includes('vision') || lowerDesc.includes('image')) {
+                    model.domain = classifyImageInput(model.name);
                 } else if (lowerDesc.includes('code') || lowerDesc.includes('coding')) {
                     model.domain = 'LLM';
                     model.tags?.push('coding');
@@ -199,7 +202,7 @@ export const ollamaLibraryFetcher: Fetcher = {
                         const $row = $table.find('tbody tr').first();
                         const rowText = $row.text().toLowerCase();
                         if (rowText.includes('vision') || rowText.includes('image')) {
-                            model.domain = 'VLM';
+                            model.domain = classifyImageInput(model.name);
                         }
 
                         // Extra Tags from Badges (blue pills)

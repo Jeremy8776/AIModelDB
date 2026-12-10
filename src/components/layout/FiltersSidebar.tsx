@@ -9,7 +9,7 @@
 
 import { ThemedSelect } from "../ThemedSelect";
 import { RoundCheckbox } from "../RoundCheckbox";
-import { Domain } from "../../types";
+import { Domain, SELECTABLE_DOMAINS } from "../../types";
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -62,11 +62,8 @@ export function FiltersSidebar({
     theme
 }: FiltersSidebarProps) {
     const { t } = useTranslation();
-    // Available domains - consolidate Vision under VLM for selection (Vision kept for legacy data but hidden here)
-    const DOMAINS: (Domain | "All")[] = [
-        "All", "LLM", "VLM", "ImageGen", "VideoGen",
-        "Audio", "ASR", "TTS", "3D", "World/Sim", "LoRA", "FineTune", "BackgroundRemoval", "Upscaler", "Other"
-    ];
+    // Vision is kept for legacy data but hidden here (see SELECTABLE_DOMAINS).
+    const DOMAINS: (Domain | "All")[] = ["All", ...SELECTABLE_DOMAINS];
 
     // Styling based on theme
     const bgCard = "border-border bg-bg-card";

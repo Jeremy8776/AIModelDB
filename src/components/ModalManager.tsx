@@ -8,7 +8,9 @@
 import { useModal } from '../context/ModalContext';
 
 import React, { lazy, Suspense } from 'react';
-import { Model } from '../types';
+import { Model, SELECTABLE_DOMAINS } from '../types';
+
+const ADD_MODEL_DOMAINS = ['All', ...SELECTABLE_DOMAINS] as const;
 import { Settings } from '../context/SettingsContext';
 import { ModalState } from '../hooks/useModalState';
 import { UIState } from '../hooks/useUIState';
@@ -176,7 +178,7 @@ export function ModalManager({
                 isOpen={modalState.showAddModel}
                 onClose={() => modalState.setShowAddModel(false)}
                 onAddModel={onAddModel}
-                domains={["All", "LLM", "VLM", "ImageGen", "VideoGen", "Audio", "ASR", "TTS", "3D", "World/Sim", "LoRA", "FineTune", "BackgroundRemoval", "Upscaler", "Other"] as const}
+                domains={ADD_MODEL_DOMAINS}
                 addConsoleLog={consoleLogging.addConsoleLog}
             />
 

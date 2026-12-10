@@ -243,7 +243,9 @@ export function pick(obj: Record<string, unknown>, keys: string[]): unknown {
 
 export function mapDomain(v?: unknown, sheetName?: string): Domain {
   const s = String(v || sheetName || '').toLowerCase();
-  if (s.includes('vlm') || s.includes('vision') || s.includes('multimodal')) return 'VLM';
+  if (s.includes('multimodal') || s.includes('multi-modal') || s.includes('omni')) return 'Multimodal';
+  if (s.includes('decision') || s.includes('reinforcement') || s.includes('tabular') || s.includes('forecast') || s.includes('recommend') || s.includes('robot')) return 'Decision';
+  if (s.includes('vlm') || s.includes('vision')) return 'VLM';
   if (s.includes('llm') || s.includes('language') || s.includes('chat')) return 'LLM';
   if (s.includes('text-to-image') || s.includes('image')) return 'ImageGen';
   if (s.includes('video')) return 'VideoGen';

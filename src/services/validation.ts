@@ -1,4 +1,4 @@
-import { Model } from "../types";
+import { Model, isLanguageDomain } from "../types";
 import { ValidationSource, ValidationJobStatus, ValidationJob } from "../types/validation";
 import { parseCSV } from "../utils/format";
 
@@ -271,8 +271,8 @@ export function getMissingFields(model: Model): string[] {
   if (!model.provider) missingFields.push('provider');
   if (!model.domain) missingFields.push('domain');
   if (!model.description) missingFields.push('description');
-  if (!model.parameters && (model.domain === 'LLM' || model.domain === 'VLM' || model.domain === 'ImageGen')) missingFields.push('parameters');
-  if (!model.context_window && (model.domain === 'LLM' || model.domain === 'VLM')) missingFields.push('context_window');
+  if (!model.parameters && (isLanguageDomain(model.domain) || model.domain === 'ImageGen')) missingFields.push('parameters');
+  if (!model.context_window && isLanguageDomain(model.domain)) missingFields.push('context_window');
   if (!model.license) {
     missingFields.push('license');
   } else {

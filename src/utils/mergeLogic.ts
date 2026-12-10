@@ -1,4 +1,4 @@
-import { Model, Pricing, BenchmarkEntry } from '../types';
+import { Domain, Model, Pricing, BenchmarkEntry, isLanguageDomain } from '../types';
 import { normalizeNameForMatch } from './format';
 
 // Detects CJK characters (Han, Hiragana, Katakana, Hangul). Used to prefer
@@ -6,7 +6,37 @@ import { normalizeNameForMatch } from './format';
 const CJK_REGEX = /[一-鿿぀-ヿ가-힯]/;
 const isCJK = (s?: string | null): boolean => !!s && CJK_REGEX.test(s);
 
-export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
+// Specificity of the chat-style domains. A higher rank is the more informed
+// label: sources with no capability data fall back to LLM, and older syncs
+// labelled every image-capable model VLM.
+const LANGUAGE_DOMAIN_RANK: Partial<Record<Domain, number>> = { LLM: 1, VLM: 2, Multimodal: 3 };
+
+/**
+ * Can two records with these domains be the same model? Exact match, or both
+ * in the LLM / VLM / Multimodal family (sources disagree on that label).
+ */
+export const domainsCompatible = (a?: Domain | null, b?: Domain | null): boolean => {
+    if (!a || !b || a === b) return true;
+    return isLanguageDomain(a) && isLanguageDomain(b);
+};
+
+/**
+ * Domain for a merged record. Existing wins, except where incoming is a
+ * refinement: "Other" gives way to any real domain, and inside the language
+ * family the more specific label wins. This is what lets a re-sync move a
+ * stored "VLM" record to "Multimodal".
+ */
+export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | null): Domain => {
+    if (!existing) return incoming || 'Other';
+    if (!incoming) return existing;
+    if (existing === 'Other') return incoming;
+    const exRank = LANGUAGE_DOMAIN_RANK[existing];
+    const incRank = LANGUAGE_DOMAIN_RANK[incoming];
+    if (exRank && incRank && incRank > exRank) return incoming;
+    return existing;
+};
+
+export const matchExistingIndex =(arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
     // 1) Match by exact id
     let idx = arr.findIndex(e => e.id && inc.id && e.id === inc.id);
     if (idx !== -1) return idx;
@@ -31,7 +61,7 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
 
             idx = arr.findIndex(e => {
                 // Must be same domain (e.g. don't merge ImageGen 'Llama' with LLM 'Llama')
-                const sameDomain = !inc.domain || !e.domain ? true : inc.domain === e.domain;
+                const sameDomain = domainsCompatible(inc.domain, e.domain);
                 if (!sameDomain) return false;
 
                 const exBase = normalizeNameForMatch(e.name);
@@ -112,7 +142,9 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     merged.provider = existing.provider;
     merged.url = existing.url || incoming.url;
     merged.repo = existing.repo || incoming.repo;
-    merged.domain = (existing.domain || incoming.domain);
+    merged.domain = isExistingProtected('domain')
+        ? existing.domain
+        : pickMergedDomain(existing.domain, incoming.domain);
 
     // 3. Dynamic single-value fields — incoming wins unless protected
     merged.parameters = pick('parameters', existing.parameters, incoming.parameters);
@@ -322,7 +354,7 @@ class ModelMatchIndex {
         const incProv = (inc.provider || '').toString().toLowerCase();
         for (const idx of bucket) {
             const e = arr[idx];
-            const sameDomain = !inc.domain || !e.domain ? true : inc.domain === e.domain;
+            const sameDomain = domainsCompatible(inc.domain, e.domain);
             if (!sameDomain) continue;
             const exProv = (e.provider || '').toString().toLowerCase();
             const provOk = incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv);

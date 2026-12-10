@@ -1,5 +1,5 @@
 import React, { useContext, useEffect } from 'react';
-import { Brain, Box, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Wrench, X } from 'lucide-react';
+import { Brain, Box, Route, Shapes, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Wrench, X } from 'lucide-react';
 import { Domain } from '../types';
 import ThemeContext from '../context/ThemeContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
@@ -8,6 +8,10 @@ export function DomainIcon({ d, className }: { d: Domain, className?: string }) 
   switch (d) {
     case "LLM":
       return <Brain className={className || "h-4 w-4 align-middle"} />;
+    case "Multimodal":
+      return <Shapes className={className || "h-4 w-4 align-middle"} />;
+    case "Decision":
+      return <Route className={className || "h-4 w-4 align-middle"} />;
     case "VLM":
       return <Globe className={className || "h-4 w-4 align-middle"} />;
     case "Vision":

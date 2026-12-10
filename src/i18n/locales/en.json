@@ -125,6 +125,7 @@
     "domains": {
         "All": "All",
         "LLM": "LLM",
+        "Multimodal": "Multimodal",
         "VLM": "VLM",
         "ImageGen": "Image Gen",
         "VideoGen": "Video Gen",
@@ -133,6 +134,7 @@
         "TTS": "TTS",
         "3D": "3D",
         "World/Sim": "World/Sim",
+        "Decision": "Decision",
         "LoRA": "LoRA",
         "FineTune": "Fine-Tune",
         "BackgroundRemoval": "Background Removal",

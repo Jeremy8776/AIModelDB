@@ -1,43 +1,8 @@
-import { Domain, Model } from '../../../types';
+import { Model } from '../../../types';
 import { cleanId } from '../../../utils/format';
 import { proxyUrl } from '../config';
-import { determineType, determineCommercialUse } from '../utils';
+import { determineType, determineCommercialUse, determineDomainFromTopics } from '../utils';
 import { isModelComplete } from '../filtering';
-
-/**
- * Helper function to determine domain from GitHub repository topics
- */
-function determineDomainFromTopics(topics: string[]): Domain {
-    const topicsStr = topics.join(' ').toLowerCase();
-
-    if (topicsStr.includes('text-to-image') || topicsStr.includes('diffusion') || topicsStr.includes('image-generation')) {
-        return 'ImageGen';
-    } else if (topicsStr.includes('llm') || topicsStr.includes('language-model') || topicsStr.includes('gpt') ||
-        topicsStr.includes('chatbot') || topicsStr.includes('transformers')) {
-        return 'LLM';
-    } else if (topicsStr.includes('computer-vision') || topicsStr.includes('object-detection') ||
-        topicsStr.includes('image-recognition') || topicsStr.includes('multimodal') || topicsStr.includes('vlm')) {
-        return 'VLM';
-    } else if (topicsStr.includes('lora') || topicsStr.includes('peft') || topicsStr.includes('adapter')) {
-        return 'LoRA';
-    } else if (topicsStr.includes('fine-tune') || topicsStr.includes('finetune') || topicsStr.includes('fine-tuned') || topicsStr.includes('sft')) {
-        return 'FineTune';
-    } else if (topicsStr.includes('text-to-speech')) {
-        return 'TTS';
-    } else if (topicsStr.includes('text-to-video') || topicsStr.includes('video-generation')) {
-        return 'VideoGen';
-    } else if (topicsStr.includes('audio') || topicsStr.includes('music-generation')) {
-        return 'Audio';
-    } else if (topicsStr.includes('speech-recognition') || topicsStr.includes('asr')) {
-        return 'ASR';
-    } else if (topicsStr.includes('3d') || topicsStr.includes('3d-generation')) {
-        return '3D';
-    } else if (topicsStr.includes('world-model') || topicsStr.includes('simulation')) {
-        return 'World/Sim';
-    }
-
-    return 'Other';
-}
 
 /**
  * Fetches popular generative AI repositories from GitHub API

@@ -1,20 +1,92 @@
 /**
- * Domain classification utilities for determining model domains from tags and topics
+ * Domain classification: the one place that decides which Domain a model gets.
+ *
+ * Rules that every fetcher shares:
+ * - "Multimodal" is a general-purpose model that also takes images, audio or
+ *   video (GPT-4o, Claude, Gemini). "VLM" is only for dedicated vision-language
+ *   models (LLaVA, Pixtral, Qwen-VL). Image input alone does not make a VLM.
+ * - "Decision" is a model whose output is a decision, action or prediction, not
+ *   content: reinforcement learning, robot policies, tabular and time-series
+ *   predictors, recommenders, and guard / moderation classifiers.
+ * - Exact task tags (Hugging Face pipeline tags) win over substring guesses.
  */
 
 import { Domain } from '../../../types';
+
+/** Model families built as vision-language models (image + text in, text out). */
+const VLM_NAME_PATTERN =
+    /(\bvlm\b|llava|bakllava|moondream|pixtral|paligemma|florence|internvl|cogvlm|cogagent|minicpm-?v|smolvlm|idefics|blip|kosmos|molmo|qwen[\w.]*-?vl|-vl\b|-vl-|\bvl\d|vision)/;
+
+/**
+ * General-purpose families known to take non-text input. Used only where the
+ * source gives no capability data (bare OpenAI-style `/models` lists).
+ * shortcut: a hand-kept list, replace it when those sources expose modalities.
+ */
+const MULTIMODAL_NAME_PATTERN =
+    /(multimodal|multi-modal|\bomni\b|-omni|gpt-4o|gpt-4\.1|gpt-5|gemini|claude-(3|4|opus|sonnet|haiku)|llama-?4|gemma-?3n?\b|phi-[34](\.5)?-multimodal|nova-(lite|pro|premier)|any-to-any)/;
+
+const DECISION_NAME_PATTERN =
+    /(decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|llama-?guard|shieldgemma|\bguard\b|moderation|classifier)/;
+
+const MULTIMODAL_TASKS = new Set(['any-to-any', 'audio-text-to-text', 'multimodal']);
+const VLM_TASKS = new Set([
+    'image-text-to-text', 'visual-question-answering', 'document-question-answering',
+    'video-text-to-text', 'image-to-text', 'vlm',
+]);
+const DECISION_TASKS = new Set([
+    'reinforcement-learning', 'robotics', 'tabular-classification', 'tabular-regression',
+    'time-series-forecasting', 'decision-transformer', 'recommender-system', 'recommendation',
+]);
+
+export function isDedicatedVlmName(name: string): boolean {
+    return VLM_NAME_PATTERN.test((name || '').toLowerCase());
+}
+
+export function isMultimodalName(name: string): boolean {
+    return MULTIMODAL_NAME_PATTERN.test((name || '').toLowerCase());
+}
+
+export function isDecisionName(name: string): boolean {
+    return DECISION_NAME_PATTERN.test((name || '').toLowerCase());
+}
+
+/**
+ * Domain for a language model that is known to accept image input.
+ * A dedicated vision-language family is a VLM. Anything else is Multimodal.
+ * Pass `extraModalities` when it also takes audio or video: that is always
+ * Multimodal.
+ */
+export function classifyImageInput(name: string, extraModalities = false): Domain {
+    if (extraModalities) return 'Multimodal';
+    return isDedicatedVlmName(name) ? 'VLM' : 'Multimodal';
+}
+
+/** Exact-match task tags, with an optional `task:` prefix stripped. */
+function domainFromExactTags(tags: string[]): Domain | null {
+    const set = new Set(tags.map(t => String(t).toLowerCase().replace(/^task:/, '')));
+    const has = (wanted: Set<string>) => Array.from(wanted).some(t => set.has(t));
+    if (has(DECISION_TASKS)) return 'Decision';
+    if (has(MULTIMODAL_TASKS)) return 'Multimodal';
+    if (has(VLM_TASKS)) return 'VLM';
+    return null;
+}
 
 /**
  * Determine model domain from tags
  */
 export function determineDomain(tags: string[]): Domain {
+    const exact = domainFromExactTags(tags || []);
+    if (exact) return exact;
+
     const tagStr = (tags || []).join(' ').toLowerCase();
 
     if (tagStr.includes('text-to-image') || tagStr.includes('diffusion') || tagStr.includes('stable-diffusion')) {
         return 'ImageGen';
+    } else if (tagStr.includes('multimodal') || tagStr.includes('omni')) {
+        return 'Multimodal';
     } else if (tagStr.includes('text-generation') || tagStr.includes('llm') || tagStr.includes('gpt') || tagStr.includes('chat')) {
         return 'LLM';
-    } else if (tagStr.includes('vision') || tagStr.includes('multimodal') || tagStr.includes('vlm')) {
+    } else if (tagStr.includes('vision') || tagStr.includes('vlm')) {
         return 'VLM';
     } else if (tagStr.includes('lora') || tagStr.includes('peft') || tagStr.includes('adapter')) {
         return 'LoRA';
@@ -45,15 +117,23 @@ export function determineDomain(tags: string[]): Domain {
  * Determine domain from GitHub repository topics
  */
 export function determineDomainFromTopics(topics: string[]): Domain {
-    const topicsStr = topics.join(' ').toLowerCase();
+    const exact = domainFromExactTags(topics || []);
+    if (exact) return exact;
+
+    const topicsStr = (topics || []).join(' ').toLowerCase();
 
     if (topicsStr.includes('text-to-image') || topicsStr.includes('diffusion') || topicsStr.includes('image-generation')) {
         return 'ImageGen';
+    } else if (topicsStr.includes('decision-transformer') || topicsStr.includes('reinforcement-learning') ||
+        topicsStr.includes('time-series') || topicsStr.includes('recommender')) {
+        return 'Decision';
+    } else if (topicsStr.includes('multimodal')) {
+        return 'Multimodal';
     } else if (topicsStr.includes('llm') || topicsStr.includes('language-model') || topicsStr.includes('gpt') ||
         topicsStr.includes('chatbot') || topicsStr.includes('transformers')) {
         return 'LLM';
     } else if (topicsStr.includes('computer-vision') || topicsStr.includes('object-detection') ||
-        topicsStr.includes('image-recognition') || topicsStr.includes('multimodal') || topicsStr.includes('vlm')) {
+        topicsStr.includes('image-recognition') || topicsStr.includes('vlm')) {
         return 'VLM';
     } else if (topicsStr.includes('lora') || topicsStr.includes('peft') || topicsStr.includes('adapter')) {
         return 'LoRA';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Model, Domain } from '../types';
+import { Model, Domain, DOMAINS } from '../types';
 import ThemeContext from '../context/ThemeContext';
 
 interface ModelEditorProps {
@@ -18,10 +18,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
   const [error, setError] = useState<string | null>(null);
 
   // Available domains for selection
-  const domains: Domain[] = [
-    "LLM", "VLM", "Vision", "ImageGen", "VideoGen",
-    "Audio", "ASR", "TTS", "3D", "World/Sim", "Other"
-  ];
+  const domains: readonly Domain[] = DOMAINS;
 
   // Reset form when model changes
   useEffect(() => {

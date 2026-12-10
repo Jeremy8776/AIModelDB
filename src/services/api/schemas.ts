@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { MCPServer, Skill } from '../../types';
+import { DOMAINS, MCPServer, Skill } from '../../types';
 
 // ============================================================================
 // Common Schemas
@@ -51,10 +51,7 @@ export const PricingSchema = z.object({
 /**
  * Model domain enumeration
  */
-export const DomainSchema = z.enum([
-    'LLM', 'VLM', 'Vision', 'ImageGen', 'VideoGen', 'Audio', 'ASR', 'TTS',
-    '3D', 'World/Sim', 'BackgroundRemoval', 'Upscaler', 'LoRA', 'FineTune', 'Other'
-]).optional().default('Other');
+export const DomainSchema = z.enum(DOMAINS).optional().default('Other');
 
 // ============================================================================
 // Model Schema

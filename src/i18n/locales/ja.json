@@ -113,6 +113,7 @@
     "domains": {
         "All": "すべて",
         "LLM": "大規模言語モデル",
+        "Multimodal": "マルチモーダル",
         "VLM": "視覚言語モデル",
         "ImageGen": "画像生成",
         "VideoGen": "動画生成",
@@ -121,6 +122,7 @@
         "TTS": "テキスト読み上げ",
         "3D": "3D",
         "World/Sim": "ワールド/シミュレーション",
+        "Decision": "意思決定",
         "LoRA": "LoRA",
         "FineTune": "ファインチューニング",
         "BackgroundRemoval": "背景除去",

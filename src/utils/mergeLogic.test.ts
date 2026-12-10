@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchExistingIndex, mergeRecords, performMergeBatch } from '../utils/mergeLogic';
+import { domainsCompatible, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain } from '../utils/mergeLogic';
 import { Model, LicenseInfo, Hosting } from '../types';
 
 // Helper to create a minimal valid model
@@ -376,5 +376,27 @@ describe('performMergeBatch', () => {
         performMergeBatch(current, newModels, false);
 
         expect(current.length).toBe(originalLength);
+    });
+});
+
+describe('domain refinement on merge', () => {
+    it('treats LLM, VLM and Multimodal as one family for matching', () => {
+        expect(domainsCompatible('VLM', 'Multimodal')).toBe(true);
+        expect(domainsCompatible('LLM', 'Multimodal')).toBe(true);
+        expect(domainsCompatible('LLM', 'ImageGen')).toBe(false);
+        expect(domainsCompatible('Decision', 'LLM')).toBe(false);
+        expect(domainsCompatible(undefined, 'LLM')).toBe(true);
+    });
+
+    it('lets a re-sync move a stored VLM record to Multimodal', () => {
+        expect(pickMergedDomain('VLM', 'Multimodal')).toBe('Multimodal');
+        expect(pickMergedDomain('LLM', 'VLM')).toBe('VLM');
+        expect(pickMergedDomain('Other', 'Decision')).toBe('Decision');
+    });
+
+    it('does not downgrade a more specific stored domain', () => {
+        expect(pickMergedDomain('Multimodal', 'LLM')).toBe('Multimodal');
+        expect(pickMergedDomain('ImageGen', 'LLM')).toBe('ImageGen');
+        expect(pickMergedDomain('Decision', 'Other')).toBe('Decision');
     });
 });

@@ -14,7 +14,7 @@ describe('mapAnthropicModel', () => {
         expect(model.id).toBe('anthropic:claude-sonnet-4-20250514');
         expect(model.name).toBe('Claude Sonnet 4');
         expect(model.source).toBe('Anthropic');
-        expect(model.domain).toBe('VLM');
+        expect(model.domain).toBe('Multimodal');
         expect(model.release_date).toBe('2025-05-14');
         expect(model.tags).toEqual(expect.arrayContaining(['api', 'commercial', 'anthropic', 'vision', 'pdf-input']));
     });

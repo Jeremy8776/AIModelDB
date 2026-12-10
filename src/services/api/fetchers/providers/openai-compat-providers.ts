@@ -11,6 +11,7 @@
 import { Model } from '../../../../types';
 import { Fetcher } from '../../../sync/SyncTypes';
 import { inferDomainFromId } from './_shared';
+import { classifyImageInput } from '../../utils/domain-utils';
 import {
     buildOpenAICompatFetcher,
     pricingFromPerMillion,
@@ -153,7 +154,7 @@ export const fireworksFetcher: Fetcher = buildOpenAICompatFetcher({
         const shortId = raw.id.includes('/') ? raw.id.split('/').pop() || raw.id : raw.id;
         model.name = raw.display_name || shortId;
         if (raw.context_length != null) model.context_window = String(raw.context_length);
-        if (raw.supports_image_input) model.domain = 'VLM';
+        if (raw.supports_image_input) model.domain = classifyImageInput(raw.id);
         return model;
     },
 });

@@ -203,7 +203,14 @@ describe('mapDomain', () => {
     it('should map VLM-related terms', () => {
         expect(mapDomain('vlm')).toBe('VLM');
         expect(mapDomain('vision')).toBe('VLM');
-        expect(mapDomain('multimodal')).toBe('VLM');
+    });
+
+    it('should keep multimodal and decision models out of VLM', () => {
+        expect(mapDomain('multimodal')).toBe('Multimodal');
+        expect(mapDomain('Omni model')).toBe('Multimodal');
+        expect(mapDomain('Decision')).toBe('Decision');
+        expect(mapDomain('reinforcement learning')).toBe('Decision');
+        expect(mapDomain('time-series forecasting')).toBe('Decision');
     });
 
     it('should map LLM-related terms', () => {

@@ -148,7 +148,7 @@ export function validateModelCost(
   // Validation rules based on domain and pricing type
   if (pricing.input || pricing.output) {
     // API token pricing validation
-    if (domain === 'LLM' || domain === 'VLM') {
+    if (domain === 'LLM' || domain === 'VLM' || domain === 'Multimodal') {
       if (usdAmount > 0.1) {
         validation.issues.push('Token cost seems unusually high for LLM');
         validation.confidence = 'low';
