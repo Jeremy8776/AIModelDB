@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Model, Domain, DOMAINS } from '../types';
@@ -13,6 +14,7 @@ interface ModelEditorProps {
 export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
+  const dialogProps = useDialog();
   const [editedModel, setEditedModel] = useState<Model | null>(null);
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +128,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div {...dialogProps} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div
         className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-4 border-border bg-bg text-text"
       >

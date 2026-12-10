@@ -11,6 +11,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, RefreshCw, CheckCircle, AlertCircle, X, Loader2, Sparkles } from 'lucide-react';
 import { useUpdate } from '../context/UpdateContext';
+import { useTranslation } from 'react-i18next';
 
 interface UpdateProgressProps {
     /** Whether to show the component */
@@ -22,6 +23,7 @@ interface UpdateProgressProps {
 type UpdateStatus = 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'error';
 
 export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
+    const { t } = useTranslation();
     const {
         checking,
         updateAvailable,
@@ -231,7 +233,7 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
         <div className="fixed bottom-20 right-4 z-50 animate-in slide-in-from-right-5 fade-in duration-300">
             <div className="relative bg-zinc-900/95 backdrop-blur-xl border border-zinc-700 rounded-2xl shadow-2xl p-4 min-w-[320px] max-w-[400px]">
                 {/* Close button */}
-                <button
+                <button aria-label={t('common.close')}
                     onClick={onDismiss}
                     className="absolute top-2 right-2 p-1 rounded-full hover:bg-zinc-700/50 transition-colors text-zinc-400 hover:text-zinc-200"
                 >

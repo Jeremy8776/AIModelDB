@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlusCircle } from 'lucide-react';
@@ -16,6 +17,7 @@ interface AddModelModalProps {
 
 export function AddModelModal({ isOpen, onClose, onAddModel, domains, addConsoleLog }: AddModelModalProps) {
   const { t } = useTranslation();
+  const dialogProps = useDialog();
   const { theme } = useContext(ThemeContext);
 
   // Lock body scroll when modal is open
@@ -108,7 +110,7 @@ export function AddModelModal({ isOpen, onClose, onAddModel, domains, addConsole
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
       <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-4 border-border bg-bg text-text">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">

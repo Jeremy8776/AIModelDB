@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
@@ -14,6 +15,7 @@ interface FlagReasonModalProps {
 export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagReasonModalProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
+    const dialogProps = useDialog();
     const [reason, setReason] = useState('');
 
     if (!isOpen) return null;
@@ -24,14 +26,14 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
     const bgInput = theme === 'dark' ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-zinc-300';
 
     return createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className={`w-full max-w-md rounded-xl border p-6 shadow-2xl ${bgCard} animate-in fade-in zoom-in-95 duration-200`}>
                 <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-2 text-amber-500">
                         <AlertCircle className="size-5" />
                         <h3 className={`text-lg font-semibold ${textMain}`}>Flagging Model as NSFW</h3>
                     </div>
-                    <button onClick={onClose} className="text-zinc-500 hover:text-zinc-300">
+                    <button aria-label={t('common.close')} onClick={onClose} className="text-zinc-500 hover:text-zinc-300">
                         <X className="size-5" />
                     </button>
                 </div>

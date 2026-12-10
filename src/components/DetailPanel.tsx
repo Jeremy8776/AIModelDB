@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import { createPortal } from 'react-dom';
 import React, { useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ interface DetailPanelProps {
 export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggleFavorite, onToggleNSFWFlag, onToggleImageNSFW, hideNSFW = true, className = "" }: DetailPanelProps) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
+  const lightboxProps = useDialog(model?.name);
   const [isAnimating, setIsAnimating] = useState(false);
   const [modelDetails, setModelDetails] = useState<CivitasBayDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
@@ -665,11 +667,11 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
       {/* Lightbox Overlay */}
       {selectedImageIndex !== null && displayImages.length > 0 && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/45 backdrop-blur-md animate-in fade-in duration-200"
+          {...lightboxProps} className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/45 backdrop-blur-md animate-in fade-in duration-200"
           onClick={() => setSelectedImageIndex(null)}
         >
           {/* Close Button */}
-          <button
+          <button aria-label={t('common.close')}
             className="absolute top-4 right-4 z-50 p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-all"
             onClick={(e) => {
               e.stopPropagation();
@@ -683,7 +685,7 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
           <div className="relative flex-1 w-full flex items-center justify-center p-8 min-h-0 overflow-hidden">
             {/* Previous Button */}
             {displayImages.length > 1 && (
-              <button
+              <button aria-label={t('common.back')}
                 className="absolute left-4 top-1/2 -translate-y-1/2 p-3 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-all z-10"
                 onClick={handlePrevImage}
               >
@@ -753,7 +755,7 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
 
             {/* Next Button */}
             {displayImages.length > 1 && (
-              <button
+              <button aria-label={t('common.next')}
                 className="absolute right-4 top-1/2 -translate-y-1/2 p-3 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-all z-10"
                 onClick={handleNextImage}
               >

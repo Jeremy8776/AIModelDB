@@ -130,6 +130,14 @@ export function GalleryImage({
                     autoPlay
                     playsInline
                     onClick={onClick}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                    }
+                }}
                     onError={() => setError(true)}
                 />
                 {isFlagged && hideNSFW && <NSFWOverlay />}
@@ -149,6 +157,14 @@ export function GalleryImage({
                 loading="lazy"
                 onError={() => setError(true)}
                 onClick={onClick}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                    }
+                }}
             />
             {isFlagged && hideNSFW && <NSFWOverlay />}
         </div>

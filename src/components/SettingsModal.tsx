@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useState } from 'react';
 import { X, Settings, Database, Shield, Server, Palette, Info, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ interface SettingsModalProps {
 
 export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentModels, onRestore }: SettingsModalProps) {
   const { t } = useTranslation();
+  const dialogProps = useDialog();
   const { theme } = useContext(ThemeContext);
   const { settings } = useSettings();
   const { updateAvailable } = useUpdate();
@@ -73,7 +75,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
       <div
         className={`settings-modal-container w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-2xl border ${bgModal} bg-bg`}
         onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check, X } from 'lucide-react';
@@ -25,6 +26,7 @@ export function ConfirmationToast({
   onCancel
 }: ConfirmationToastProps) {
   const { t } = useTranslation();
+  const dialogProps = useDialog(title);
   const { theme } = useContext(ThemeContext);
 
   const finalConfirmText = confirmText || t('common.confirm');
@@ -65,7 +67,7 @@ export function ConfirmationToast({
       />
 
       {/* Toast */}
-      <div className={`fixed top-20 left-1/2 transform -translate-x-1/2 z-50 rounded-xl border px-4 py-3 shadow-lg max-w-md w-full mx-4 ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
+      <div {...dialogProps} className={`fixed top-20 left-1/2 transform -translate-x-1/2 z-50 rounded-xl border px-4 py-3 shadow-lg max-w-md w-full mx-4 ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
         <div className="flex items-start gap-3">
           {getIcon()}
           <div className="flex-1 min-w-0">

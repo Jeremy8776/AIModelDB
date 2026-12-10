@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import { Model } from "../types";
@@ -30,6 +31,7 @@ async function readWorkbookRows(data: ArrayBuffer): Promise<any[]> {
 
 export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: ImportModalProps) {
   const { t } = useTranslation();
+  const dialogProps = useDialog();
   const { theme } = useContext(ThemeContext);
 
   // Lock body scroll when modal is open
@@ -218,7 +220,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
   const tabActiveStyle = "border-b-2 border-violet-500 font-medium";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
       <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-4 border-border bg-bg text-text" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ export function ValidationResultsModal({
 }: ValidationResultsModalProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
+    const dialogProps = useDialog();
 
     // BACKWARD COMPATIBILITY / DEMO MODE:
     // If we have stats but no detailed updates (e.g. from a job run before this feature was added),
@@ -75,7 +77,7 @@ export function ValidationResultsModal({
     const isSimulated = summary.modelsUpdated > 0 && (!summary.updates || summary.updates.length === 0);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className={`w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border ${bgModal} shadow-2xl`}>
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-border shrink-0">
@@ -90,7 +92,7 @@ export function ValidationResultsModal({
                             </span>
                         )}
                     </div>
-                    <button
+                    <button aria-label={t('common.close')}
                         onClick={onClose}
                         className={`rounded-xl ${bgInput} p-2 hover:opacity-80 transition-opacity`}
                     >

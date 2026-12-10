@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useState, useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Database, Key, CheckCircle, ArrowRight, ArrowLeft, X, Cpu, RefreshCw, AlertCircle } from 'lucide-react';
@@ -24,6 +25,7 @@ interface OnboardingWizardProps {
 export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 }: OnboardingWizardProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
+    const dialogProps = useDialog();
     const { settings, saveSettings } = useSettings();
     const [step, setStep] = useState(initialStep);
     const [activeSourceCategory, setActiveSourceCategory] = useState<EntitySourceCategory>('models');
@@ -267,7 +269,7 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
             <div className={`w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl border ${bgModal} shadow-2xl`} onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-border">

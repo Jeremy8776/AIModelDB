@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useState, useEffect } from 'react';
 import { X, Download, FileJson, FileSpreadsheet, FileText, Database, FileCode } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,7 @@ export function ExportModal({
     theme
 }: ExportModalProps) {
     const { t } = useTranslation();
+    const dialogProps = useDialog();
     const [scope, setScope] = useState<ExportScope>('custom');
     const [format, setFormat] = useState<ExportFormat>('json');
 
@@ -81,7 +83,7 @@ export function ExportModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className={`w-full max-w-2xl rounded-2xl border shadow-xl ${bgCard} flex flex-col max-h-[90vh] overflow-hidden`}>
 
                 {/* Header */}

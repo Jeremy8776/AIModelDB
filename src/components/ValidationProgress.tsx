@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useState } from 'react';
 import { ValidationJob, ValidationJobStatus } from '../services/validation';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -21,6 +22,7 @@ export function ValidationProgress({
 }: ValidationProgressProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const dialogProps = useDialog();
   // Allow other components to programmatically expand/collapse
   React.useEffect(() => {
     const open = () => setIsExpanded(true);
@@ -272,7 +274,7 @@ export function ValidationProgress({
 
       {/* Details Modal */}
       {showDetailsModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div {...dialogProps} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[80vh] overflow-hidden">
             <div className="p-4 border-b border-gray-200 dark:border-zinc-700">
               <div className="flex justify-between items-center">

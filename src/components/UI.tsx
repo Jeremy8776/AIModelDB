@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useEffect } from 'react';
 import { Brain, Box, Route, Shapes, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Wrench, X } from 'lucide-react';
 import { Domain } from '../types';
@@ -65,6 +66,7 @@ export const Modal: React.FC<ModalProps> = ({
   className = '',
 }) => {
   useBodyScrollLock(open);
+  const dialogProps = useDialog(typeof title === 'string' ? title : undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300"
         onClick={onClose}
