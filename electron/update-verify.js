@@ -34,7 +34,7 @@ const { safeFetch, readCapped } = require('./safe-fetch');
 // to a key kept offline (or a real certificate, for example through SignPath Foundation) when
 // releases can be signed by hand.
 const KEY_PLACEHOLDER = 'REPLACE_WITH_UPDATE_PUBLIC_KEY';
-const UPDATE_PUBLIC_KEY = KEY_PLACEHOLDER;
+const UPDATE_PUBLIC_KEY = 'MCowBQYDK2VwAyEAg2mXCvHffblWe0TFXp+a2K4/AeKOVv4zMD3KLINCaA8=';
 
 const MESSAGE_PREFIX = 'aimodeldb-update-v1';
 const RELEASE_BASE = 'https://github.com/Jeremy8776/AIModelDB/releases/download';
