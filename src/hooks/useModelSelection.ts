@@ -3,6 +3,8 @@ import { Model } from '../types';
 import { dedupe } from '../utils/mergeLogic';
 import { exportModels } from '../services/exportService';
 import { Settings } from '../context/SettingsContext';
+import { useTranslation } from 'react-i18next';
+import { showConfirmation } from '../utils/confirmation';
 
 interface UseSelectionOptions {
     models: Model[];
@@ -27,6 +29,7 @@ export function useModelSelection({
     settings,
     saveSettings
 }: UseSelectionOptions) {
+    const { t } = useTranslation();
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
     /**
@@ -132,15 +135,20 @@ export function useModelSelection({
     }, [setModels, setUndoToast, settings, saveSettings]);
 
     /**
-     * Bulk delete selected models
+     * Bulk delete selected models, after the user confirms in the themed dialog
      */
     const handleBulkDelete = useCallback(() => {
-        if (window.confirm(`Are you sure you want to delete ${selectedIds.size} models?`)) {
-            const modelsToDelete = models.filter(m => selectedIds.has(m.id));
-            handleUndoableDelete(modelsToDelete);
-            addConsoleLog(`Bulk deleted ${selectedIds.size} models.`);
-        }
-    }, [models, selectedIds, handleUndoableDelete, addConsoleLog]);
+        showConfirmation({
+            title: t('confirmations.deleteSelected', { count: selectedIds.size }),
+            confirmText: t('common.delete'),
+            cancelText: t('common.cancel'),
+            onConfirm: () => {
+                const modelsToDelete = models.filter(m => selectedIds.has(m.id));
+                handleUndoableDelete(modelsToDelete);
+                addConsoleLog(`Bulk deleted ${selectedIds.size} models.`);
+            },
+        });
+    }, [models, selectedIds, handleUndoableDelete, addConsoleLog, t]);
 
     /**
      * Bulk export selected models

@@ -66,8 +66,9 @@ export function useWindowEvents(handlers: WindowEventHandlers): void {
                 title,
                 message,
                 type: type || 'confirm',
-                confirmText: confirmText || 'Confirm',
-                cancelText: cancelText || 'Cancel',
+                // No English fallback here: ConfirmationToast supplies the translated default.
+                confirmText,
+                cancelText,
                 onConfirm
             });
         };

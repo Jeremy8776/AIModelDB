@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 import React, { useState, useContext, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, CheckCircle, AlertTriangle, Settings, Clock, Coins, Filter, Search } from 'lucide-react';
@@ -35,6 +36,7 @@ export function SimpleValidationModal({
 }: SimpleValidationModalProps) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
+  const dialogProps = useDialog();
   const { settings } = useSettings();
   // This modal stays mounted while closed, and every sync changes `models`. Without this the
   // filters below (and a CSV of the whole database) were recomputed for every update, which
@@ -298,7 +300,7 @@ export function SimpleValidationModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className={`w-full max-w-3xl rounded-2xl border ${bgModal} shadow-2xl flex flex-col max-h-[90vh]`}>
 
         {/* Header */}
@@ -312,7 +314,7 @@ export function SimpleValidationModal({
               <div className={`text-sm ${textSecondary} mt-0.5`}>{t('simpleValidation.description', { provider: providerKey, model: modelName })}</div>
             </div>
           </div>
-          <button onClick={onClose} className={`rounded-xl ${bgInput} p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors`}>
+          <button aria-label={t('common.close')} onClick={onClose} className={`rounded-xl ${bgInput} p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors`}>
             <X className="size-5" />
           </button>
         </div>
@@ -369,13 +371,13 @@ export function SimpleValidationModal({
                           )}
                         </div>
                       ) : (
-                        <div
+                        <button type="button"
                           onClick={() => setFilterProvider('all')}
                           className={`w-full ${bgInput} rounded-lg py-2 pl-9 pr-3 text-xs flex items-center justify-between cursor-pointer hover:opacity-80`}
                         >
                           <span className="font-medium text-violet-500">{filterProvider}</span>
                           <X className="size-3 opacity-50" />
-                        </div>
+                        </button>
                       )}
                     </div>
                   </div>

@@ -93,7 +93,7 @@ export function registerScrape(app) {
 
         const pathAndQuery = u.pathname + u.search + u.hash;
         // Sanitize the path/query parameters via regex check to clear CodeQL taint
-        if (!/^[a-zA-Z0-9_\-\/\.\?\&\=\#\:\%\+]+$/.test(pathAndQuery)) {
+        if (!/^[a-zA-Z0-9_\-/.?&=#:%+]+$/.test(pathAndQuery)) {
           return res.status(400).json({ error: 'URL contains unsafe characters' });
         }
 
@@ -288,7 +288,7 @@ export function registerScrape(app) {
       // Extract author/creator information
       // First try to extract from HuggingFace URL pattern
       if (url.includes('huggingface.co') && !author) {
-        const hfMatch = url.match(/huggingface\.co\/([^\/]+)\/[^\/]+/);
+        const hfMatch = url.match(/huggingface\.co\/([^/]+)\/[^/]+/);
         if (hfMatch && hfMatch[1]) {
           author = hfMatch[1]; // Extract "pyannote" from "huggingface.co/pyannote/model-name"
         }
@@ -298,7 +298,7 @@ export function registerScrape(app) {
       if (!author) {
         const authorPatterns = [
           /(created|made|by|author|developer)[:\s-]+([a-zA-Z0-9_\-\s@.]{1,80})/i,
-          /@([a-zA-Z0-9_\-]{1,80})/,
+          /@([a-zA-Z0-9_-]{1,80})/,
           /model by[:\s]+([a-zA-Z0-9_\-\s]{1,80})/i,
         ];
         for (const pattern of authorPatterns) {

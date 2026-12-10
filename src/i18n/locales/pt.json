@@ -4,7 +4,9 @@
         "tagline": "O aplicativo de desktop definitivo para rastrear, gerenciar e validar modelos de IA",
         "loadingTitle": "Carregando Banco de Dados de Modelos",
         "loadingDesc": "Por favor aguarde enquanto carregamos seus modelos...",
-        "offlineMode": "⚠️ MODO OFFLINE - Recursos de rede desativados"
+        "offlineMode": "⚠️ MODO OFFLINE - Recursos de rede desativados",
+        "saveFailedDesc": "As suas últimas alterações estão apenas na memória. Exporte os dados para guardar uma cópia e reinicie a aplicação.",
+        "saveFailedTitle": "Não foi possível guardar as alterações"
     },
     "common": {
         "save": "Salvar",
@@ -44,9 +46,6 @@
         "paste": "Colar",
         "undo": "Desfazer",
         "redo": "Refazer",
-        "runCheck": "Executar Verificação",
-        "runLlmCheck": "Executar verificação NSFW com IA?",
-        "runLlmCheckMessage": "Encontrados {{modelCount}} modelos para escanear. Isso levará aproximadamente {{time}}. Pular para sincronização mais rápida?",
         "approve": "Approve",
         "deny": "Deny",
         "reject": "Reject",
@@ -58,20 +57,30 @@
         "varies": "Varies",
         "unnamed": "Unnamed",
         "saveAndApprove": "Save & Approve",
+        "runCheck": "Executar Verificação",
+        "runLlmCheck": "Executar verificação NSFW com IA?",
+        "runLlmCheckMessage": "Encontrados {{modelCount}} modelos para escanear. Isso levará aproximadamente {{time}}. Pular para sincronização mais rápida?",
         "favorite": "Favorite",
         "favorited": "Favorited",
         "flag": "Flag",
         "flagged": "Flagged",
         "unflag": "Unflag",
         "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites"
+        "removeFromFavorites": "Remove from favorites",
+        "allowed": "Permitido",
+        "notAllowed": "Não permitido",
+        "other": "Outro",
+        "dismiss": "Dispensar"
     },
     "header": {
         "searchPlaceholder": "Pesquisar modelos...",
         "addModel": "Adicionar Modelo",
         "importModels": "Importar",
         "syncModels": "Sincronizar",
-        "openSettings": "Configurações"
+        "openSettings": "Configurações",
+        "searchPlaceholderAll": "Pesquisar modelos, servidores MCP e skills…",
+        "searchPlaceholderMcp": "Pesquisar servidores MCP, modelos e skills…",
+        "searchPlaceholderSkills": "Pesquisar skills, modelos e servidores MCP…"
     },
     "toolbar": {
         "showing": "Mostrando",
@@ -80,7 +89,11 @@
         "pageSize": "Tamanho da Página",
         "export": "Exportar",
         "validate": "Validar",
-        "deleteDatabase": "Excluir Banco de Dados"
+        "deleteDatabase": "Excluir Banco de Dados",
+        "idle": "Inativo",
+        "neverSynced": "Ainda não sincronizado",
+        "synced": "Sincronizado",
+        "syncing": "A sincronizar"
     },
     "filters": {
         "title": "Filtros",
@@ -106,9 +119,9 @@
         "releaseDate": "Data de Lançamento",
         "updatedAt": "Atualizado",
         "actions": "Ações",
+        "search": "Search",
         "noResults": "Nenhum modelo encontrado",
-        "noResultsHint": "Ajuste os filtros ou sincronize para adicionar modelos",
-        "search": "Search"
+        "noResultsHint": "Ajuste os filtros ou sincronize para adicionar modelos"
     },
     "domains": {
         "All": "Todos",
@@ -187,6 +200,8 @@
             "ollama": "Biblioteca Ollama",
             "syncModels": "Sincronizar Modelos",
             "syncModelsDesc": "Buscar modelos mais recentes de fontes ativadas",
+            "incremental": "Sincronização incremental",
+            "incrementalDesc": "Obtém apenas o que mudou desde a última sincronização de cada fonte, do mais recente para o mais antigo. Uma atualização completa continua a ser executada automaticamente a cada 14 dias.",
             "syncNow": "Sincronizar Agora",
             "syncing": "Sincronizando...",
             "done": "Pronto",
@@ -200,7 +215,12 @@
                 "openmodeldb": "Banco de dados de modelos aberto",
                 "civitasbay": "Marketplace de modelos de IA",
                 "ollamaLibrary": "Principais modelos da biblioteca Ollama"
-            }
+            },
+            "mcpSources": "Fontes de servidores MCP",
+            "selectAll": "Selecionar tudo",
+            "selectNone": "Não selecionar nada",
+            "skillSources": "Fontes de skills",
+            "soon": "Em breve"
         },
         "security": {
             "title": "Segurança e Filtragem de Conteúdo",
@@ -215,6 +235,8 @@
             "apiSecurity": "Segurança da API",
             "keysSecured": "Chaves de API Protegidas",
             "keysSecuredDesc": "As chaves de API são armazenadas localmente e nunca são transmitidas para servidores externos, exceto para seus endpoints de API pretendidos. As chaves são criptografadas no armazenamento local.",
+            "keysNotEncrypted": "As chaves de API não estão encriptadas",
+            "keysNotEncryptedDesc": "Este dispositivo não tem um armazenamento seguro de chaves, por isso as chaves de API são guardadas em texto simples no armazenamento local. Qualquer pessoa com acesso a esta conta de utilizador pode lê-las. Use chaves com permissões limitadas ou a aplicação de ambiente de trabalho num sistema com porta-chaves.",
             "bestPractices": "Melhores Práticas de Segurança:",
             "bestPracticesList": {
                 "minimalPermissions": "Use chaves de API com permissões mínimas necessárias",
@@ -247,12 +269,6 @@
         "display": {
             "title": "Configurações de Exibição",
             "description": "Personalize a aparência e o comportamento da interface.",
-            "theme": "Tema",
-            "themeAuto": "Automático",
-            "themeLight": "Claro",
-            "themeDark": "Escuro",
-            "compactMode": "Modo Compacto",
-            "showConsoleButton": "Mostrar Botão do Console",
             "language": "Idioma",
             "customColors": "Cores de UI Personalizadas",
             "autoSaving": "Salvando automaticamente na predefinição",
@@ -283,16 +299,30 @@
             "defaultCurrency": "Moeda Padrão",
             "showCostValidation": "Mostrar validação de custos e estimativas",
             "interfaceOptions": "Opções de Interface",
+            "showConsoleButton": "Mostrar Botão do Console",
             "showConsoleButtonDesc": "Exibir o botão do console para depuração",
             "autoExpandSections": "Expandir Seções Automaticamente",
             "autoExpandSectionsDesc": "Expandir automaticamente seções recolhíveis",
             "pagination": "Paginação",
-            "defaultPageSize": "Tamanho Padrão da Página"
+            "defaultPageSize": "Tamanho Padrão da Página",
+            "theme": "Tema",
+            "themeAuto": "Automático",
+            "themeLight": "Claro",
+            "themeDark": "Escuro",
+            "compactMode": "Modo Compacto"
         },
         "apiConfig": {
             "title": "Configuração da API",
             "subtitle": "Configure chaves de API LLM para validação e enriquecimento impulsionados por IA.",
             "alpha": "Alpha",
+            "apiDiscovery": {
+                "title": "AI Cloud Discovery",
+                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+            },
+            "localDiscovery": {
+                "title": "Local Model Discovery",
+                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+            },
             "preferredProvider": {
                 "title": "Provedor de Modelos Preferido",
                 "description": "Selecione qual provedor usar para validação automatizada."
@@ -353,14 +383,6 @@
                 "noModelsFound": "Nenhum modelo encontrado na resposta",
                 "genericFetchError": "Erro ao buscar modelos",
                 "apiKeyRequired": "Chave de API necessária"
-            },
-            "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
-            },
-            "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
             }
         },
         "system": {
@@ -428,114 +450,26 @@
         "syncComplete": "Sincronização Concluída",
         "syncFailed": "Sincronização Falhou",
         "foundModels": "{{count}} modelos encontrados",
-        "noChanges": "Nenhuma alteração detectada",
         "addedModels": "Added {{count}} new models",
         "updatedModels": "Updated {{count}} models",
-        "flaggedModels": "Flagged {{count}} models"
+        "flaggedModels": "Flagged {{count}} models",
+        "noChanges": "Nenhuma alteração detectada"
     },
     "validation": {
         "title": "Validação",
-        "complete": "Validação concluída",
         "validating": "Validating models...",
+        "complete": "Validação concluída",
         "failed": "Validation failed",
         "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}"
-    },
-    "export": {
-        "title": "Exportar Modelos",
-        "exportButton": "Exportar",
-        "format": "Format",
-        "scope": "Scope",
-        "entireDatabase": "Entire Database",
-        "customFilter": "Custom Filter"
-    },
-    "import": {
-        "title": "Importar Modelos",
-        "importButton": "Importar",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
-        "dropzone": "Drag and drop your file here, or click to browse",
-        "supportedFormats": "Supported formats: JSON, CSV, TSV, XLSX",
-        "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
-        },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
-    },
-    "onboarding": {
-        "welcome": "Bem-vindo ao Model Database",
-        "subtitle": "Vamos configurar suas fontes de dados",
-        "steps": {
-            "sources": "Fontes",
-            "localAI": "IA Local",
-            "apiKeys": "Chaves de API",
-            "discovery": "Descoberta",
-            "done": "Concluído"
-        },
-        "back": "Voltar",
-        "next": "Próximo",
-        "skip": "Pular configuração",
-        "sourcesTitle": "Selecionar Fontes de Dados",
-        "sourcesDesc": "Escolha as plataformas das quais sincronizar modelos.",
-        "localAITitle": "Validação de IA Local",
-        "localAIDesc": "Execute modelos localmente para traduzir conteúdo e validar metadados sem custos de API.",
-        "enableOllama": "Ativar integração Ollama",
-        "ollamaStatus": "Verificando Status",
-        "ollamaRunning": "Executando",
-        "ollamaDown": "Não Detectado",
-        "ollamaChecking": "Verificando...",
-        "ollamaReady": "Pronto para usar!",
-        "ollamaFoundModels": "{{count}} modelos locais encontrados.",
-        "apiKeysTitle": "Chaves de API (Opcional)",
-        "apiKeysDesc": "Essas fontes funcionam sem chaves, mas tokens de API podem aumentar os limites de taxa.",
-        "sourceDescs": {
-            "huggingface": "Modelos de código aberto populares",
-            "github": "Repositórios e projetos de IA",
-            "artificialanalysis": "Benchmarks de modelos",
-            "civitai": "Modelos de IA da comunidade",
-            "openmodeldb": "Banco de dados de modelos aberto",
-            "civitasbay": "Marketplace de modelos de IA",
-            "ollamaLibrary": "Principais modelos da biblioteca Ollama"
-        },
-        "discovery": {
-            "title": "Validação de IA",
-            "alpha": "Alpha",
-            "desc": "Adicione uma chave de API LLM para ativar a validação impulsionada por IA. Isso é opcional e experimental.",
-            "enableDiscovery": "Ativar Descoberta de Modelos por LLM",
-            "enableDiscoveryDesc": "Use IA para descobrir e classificar automaticamente modelos de fontes não estruturadas. Uma chave de API é necessária abaixo.",
-            "skip": "Você pode pular esta etapa e adicionar chaves de API mais tarde nas Configurações.",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine."
-        },
-        "apiKeys": {
-            "noneNeeded": "Nenhuma das fontes selecionadas requer chaves de API. Clique em Próximo para continuar.",
-            "githubHint": "Opcional - aumenta o limite de 60 para 5000 solicitações/hora.",
-            "aaHint": "Opcional - ativa dados de benchmark.",
-            "getToken": "Obter token",
-            "getFreeKey": "Obter chave gratuita",
-            "allReady": "Todas as fontes selecionadas estão prontas!"
-        },
-        "status": {
-            "readyToSync": "Pronto para Sincronizar",
-            "connected": "Conectado e Pronto",
-            "notConnected": "Não Conectado"
-        },
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status"
+        "estimatedTime": "Estimated time: {{time}}",
+        "noProvidersTitle": "Nenhum provedor de LLM ativado está disponível para validação.",
+        "noProvidersDesc": "Configure as chaves de API nas configurações de sincronização.",
+        "noModelsSelected": "Nenhum modelo selecionado para validação.",
+        "noSourcesSelected": "Nenhuma fonte de validação selecionada."
     },
     "flagged": {
         "title": "Modelos Sinalizados para Aprovação",
+        "showMore": "Mostrar mais ({{remaining}} restantes)",
         "approveAll": "Aprovar Todos",
         "rejectAll": "Rejeitar Todos",
         "noFlagged": "Nenhum modelo sinalizado para revisar",
@@ -548,11 +482,16 @@
         "editTooltip": "Editar detalhes do modelo"
     },
     "simpleValidation": {
+        "fullSync": "Sincronização completa e preencher lacunas",
+        "fullSyncHint": "Volta a obter por completo cada fonte ativada, ignorando a sincronização incremental. Junta o mesmo modelo entre fontes e preenche os campos vazios. Não precisa de fornecedor de IA.",
         "title": "Validar Dados do Modelo",
+        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
+        "filtersScope": "Filters & Scope",
         "execution": "Execução",
         "estimatedCost": "Custo Estimado",
         "livePricing": "Preços em Tempo Real",
         "filterCandidates": "Filtrar Candidatos",
+        "missing": "Missing",
         "missingFields": {
             "parameters": "Parâmetros",
             "license": "Licença",
@@ -562,24 +501,21 @@
         "validationScope": "Escopo de Validação",
         "allMatches": "Todas as Correspondências",
         "limitCount": "Limitar Contagem",
-        "prioritizeBy": "Priorizar Por",
-        "manualConfig": "Configuração Manual",
-        "defaultSettings": "Configurações Padrão",
-        "advanced": "Avançado",
-        "autoOptimization": "Otimização Auto Ativa",
-        "running": "Executando...",
-        "eta": "ETA",
-        "tokens": "Tokens",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
-        "missing": "Missing",
         "limitApplied": "Limit applied to validation candidates",
+        "prioritizeBy": "Priorizar Por",
         "ordering": {
             "incomplete": "Most Incomplete First",
             "recent": "Most Recent First",
             "oldest": "Oldest First"
         },
+        "manualConfig": "Configuração Manual",
+        "defaultSettings": "Configurações Padrão",
+        "advanced": "Avançado",
+        "autoOptimization": "Otimização Auto Ativa",
         "validateModels": "Validate {{count}} Models",
+        "running": "Executando...",
+        "eta": "ETA",
+        "tokens": "Tokens",
         "modelsVia": "Estimating for {{count}} models via {{provider}}",
         "free": "Free",
         "cancel": "Cancel",
@@ -707,6 +643,122 @@
         "tagsPlaceholder": "p.ex., transformer, otimizado, 8-bit",
         "addModelButton": "Adicionar Modelo"
     },
+    "export": {
+        "title": "Exportar Modelos",
+        "format": "Format",
+        "scope": "Scope",
+        "entireDatabase": "Entire Database",
+        "customFilter": "Custom Filter",
+        "exportButton": "Exportar",
+        "customFilterDesc": "Exportar apenas os modelos que correspondem à pesquisa e aos filtros atuais"
+    },
+    "import": {
+        "title": "Importar Modelos",
+        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
+        "dropzone": "Drag and drop your file here, or click to browse",
+        "supportedFormats": "Supported formats: JSON, CSV, TSV, XLSX",
+        "importButton": "Importar",
+        "tabs": {
+            "file": "File Upload",
+            "url": "From URL",
+            "paste": "Paste"
+        },
+        "browse": "Browse Files",
+        "process": "Process File",
+        "enterUrl": "Enter URL",
+        "pasteData": "Paste Data",
+        "pastePlaceholder": "Paste JSON or CSV data here...",
+        "fetch": "Fetch from URL",
+        "preview": "Preview ({{count}} items found)"
+    },
+    "modelDetail": {
+        "description": "Description",
+        "license": "License",
+        "hosting": "Hosting",
+        "weightsAvailable": "Weights Available",
+        "apiAvailable": "API Available",
+        "onPremiseFriendly": "On-Premise Friendly",
+        "parameters": "Parameters",
+        "contextWindow": "Context Window",
+        "pricing": "Pricing",
+        "tags": "Tags",
+        "source": "Source",
+        "lastUpdated": "Last Updated",
+        "releaseDate": "Release Date",
+        "viewOnSource": "View on {{source}}",
+        "editModel": "Edit Model",
+        "deleteModel": "Delete Model",
+        "licenseAndIP": "License & IP",
+        "benchmarks": "Benchmarks",
+        "analytics": "Analytics",
+        "linksAndDates": "Links & Dates"
+    },
+    "onboarding": {
+        "welcome": "Bem-vindo ao Model Database",
+        "subtitle": "Vamos configurar suas fontes de dados",
+        "steps": {
+            "sources": "Fontes",
+            "localAI": "IA Local",
+            "apiKeys": "Chaves de API",
+            "discovery": "Descoberta",
+            "done": "Concluído"
+        },
+        "back": "Voltar",
+        "next": "Próximo",
+        "skip": "Pular configuração",
+        "sourcesTitle": "Selecionar Fontes de Dados",
+        "sourcesDesc": "Escolha as plataformas das quais sincronizar modelos.",
+        "localAITitle": "Validação de IA Local",
+        "localAIDesc": "Execute modelos localmente para traduzir conteúdo e validar metadados sem custos de API.",
+        "enableOllama": "Ativar integração Ollama",
+        "ollamaStatus": "Verificando Status",
+        "ollamaRunning": "Executando",
+        "ollamaDown": "Não Detectado",
+        "ollamaChecking": "Verificando...",
+        "ollamaReady": "Pronto para usar!",
+        "ollamaFoundModels": "{{count}} modelos locais encontrados.",
+        "apiKeysTitle": "Chaves de API (Opcional)",
+        "apiKeysDesc": "Essas fontes funcionam sem chaves, mas tokens de API podem aumentar os limites de taxa.",
+        "completionTitle": "You're All Set!",
+        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
+        "startSyncing": "Start Syncing",
+        "selectedSources": "Selected Sources",
+        "localAIStatus": "Local AI Status",
+        "sourceDescs": {
+            "huggingface": "Modelos de código aberto populares",
+            "github": "Repositórios e projetos de IA",
+            "artificialanalysis": "Benchmarks de modelos",
+            "civitai": "Modelos de IA da comunidade",
+            "openmodeldb": "Banco de dados de modelos aberto",
+            "civitasbay": "Marketplace de modelos de IA",
+            "ollamaLibrary": "Principais modelos da biblioteca Ollama"
+        },
+        "discovery": {
+            "title": "Validação de IA",
+            "alpha": "Alpha",
+            "desc": "Adicione uma chave de API LLM para ativar a validação impulsionada por IA. Isso é opcional e experimental.",
+            "apiTitle": "AI Cloud Discovery",
+            "apiDesc": "Discover new models using AI providers.",
+            "localTitle": "Local Discovery",
+            "localDesc": "Find models installed on your machine.",
+            "enableDiscovery": "Ativar Descoberta de Modelos por LLM",
+            "enableDiscoveryDesc": "Use IA para descobrir e classificar automaticamente modelos de fontes não estruturadas. Uma chave de API é necessária abaixo.",
+            "skip": "Você pode pular esta etapa e adicionar chaves de API mais tarde nas Configurações."
+        },
+        "apiKeys": {
+            "noneNeeded": "Nenhuma das fontes selecionadas requer chaves de API. Clique em Próximo para continuar.",
+            "githubHint": "Opcional - aumenta o limite de 60 para 5000 solicitações/hora.",
+            "aaHint": "Opcional - ativa dados de benchmark.",
+            "getToken": "Obter token",
+            "getFreeKey": "Obter chave gratuita",
+            "allReady": "Todas as fontes selecionadas estão prontas!"
+        },
+        "status": {
+            "readyToSync": "Pronto para Sincronizar",
+            "connected": "Conectado e Pronto",
+            "notConnected": "Não Conectado"
+        }
+    },
     "detailPanel": {
         "loadingDetails": "Carregando detalhes...",
         "viewOnCivitAI": "Ver no CivitAI",
@@ -741,7 +793,8 @@
             "parameters": "Parâmetros",
             "context": "Contexto",
             "benchmarks": "Benchmarks",
-            "analytics": "Análises"
+            "analytics": "Análises",
+            "perSource": "Estatísticas por fonte"
         },
         "licenseIPDeployment": "Licença, PI e Implantação",
         "dataProvenance": "Proveniência dos dados",
@@ -749,6 +802,7 @@
         "api": "API disponível",
         "onPrem": "Amigável para On-Premise",
         "usageRestrictions": "Restrições de uso",
+        "gallery": "Gallery",
         "tags": "Tags do Modelo",
         "links": {
             "modelPage": "Página do Modelo",
@@ -768,7 +822,11 @@
             "Proprietary": "Licença específica do fornecedor. Verifique os termos para uso comercial e redistribuição.",
             "Unknown": "License information not available. Review the model page for details."
         },
-        "gallery": "Gallery"
+        "licenseNotes": "Notas de licença",
+        "licenseUrl": "Texto da licença",
+        "providers": "Alojado por",
+        "shareAlike": "Partilha nos mesmos termos",
+        "viewLicense": "Ver termos"
     },
     "modelEditor": {
         "title": "Editar Modelo: {{name}}",
@@ -811,56 +869,10 @@
         "downloads": "Downloads (aprox)",
         "saveChanges": "Salvar Alterações"
     },
-    "comparison": {
-        "title": "Comparar Modelos",
-        "free": "Grátis",
-        "tokens": "tokens",
-        "best": "Melhor",
-        "done": "Concluído",
-        "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
-        },
-        "attributes": {
-            "provider": "Provedor",
-            "domain": "Domínio",
-            "source": "Fonte",
-            "releaseDate": "Data de Lançamento",
-            "downloads": "Downloads",
-            "parameters": "Parâmetros",
-            "contextWindow": "Janela de Contexto",
-            "apiAvailable": "API Disponível",
-            "openWeights": "Pesos Abertos",
-            "license": "Licença",
-            "commercialUse": "Uso Comercial",
-            "attributionRequired": "Atribuição Obrigatória",
-            "pricing": "Preços (Entrada/Saída por 1M)"
-        },
-        "comparing_count": "Comparing {{count}} models",
-        "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
-        },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
-        "specification": "Specification",
-        "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
-        },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type"
-    },
     "errors": {
         "networkError": "Erro de rede.",
-        "unknownError": "Ocorreu um erro desconhecido",
         "apiError": "API error: {{message}}",
+        "unknownError": "Ocorreu um erro desconhecido",
         "modelNotFound": "Model not found",
         "invalidFormat": "Invalid format",
         "importFailed": "Import failed: {{reason}}",
@@ -873,12 +885,18 @@
         "parsePaste": "Failed to parse pasted content: {{error}}",
         "noDataToImport": "No valid data to import"
     },
+    "confirmations": {
+        "deleteModel": "Are you sure you want to delete this model?",
+        "deleteSelected": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
+        "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
+        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
+    },
     "updates": {
         "checking": "Verificando atualizações...",
-        "upToDate": "Você está atualizado!",
         "available": "Update available: v{{version}}",
         "downloading": "Downloading update...",
         "downloaded": "Update downloaded. Restart to install.",
+        "upToDate": "Você está atualizado!",
         "error": "Update check failed"
     },
     "console": {
@@ -893,32 +911,152 @@
         "settings": "Open Settings",
         "escape": "Close Modal / Deselect"
     },
-    "modelDetail": {
-        "description": "Description",
+    "comparison": {
+        "title": "Comparar Modelos",
+        "comparing_count": "Comparing {{count}} models",
+        "tabs": {
+            "overview": "Overview",
+            "capabilities": "Capabilities",
+            "technical": "Technical Specs",
+            "pricing": "Pricing & Costs"
+        },
+        "downloads": "Downloads",
         "license": "License",
-        "hosting": "Hosting",
-        "weightsAvailable": "Weights Available",
-        "apiAvailable": "API Available",
-        "onPremiseFriendly": "On-Premise Friendly",
-        "parameters": "Parameters",
-        "contextWindow": "Context Window",
-        "pricing": "Pricing",
-        "tags": "Tags",
-        "source": "Source",
-        "lastUpdated": "Last Updated",
-        "releaseDate": "Release Date",
-        "viewOnSource": "View on {{source}}",
-        "editModel": "Edit Model",
-        "deleteModel": "Delete Model",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
+        "capability": "Capability",
+        "capabilities": {
+            "weights": "Model Weights",
+            "api": "API Access",
+            "on_prem": "On-Premise Friendly"
+        },
+        "specification": "Specification",
+        "technical": {
+            "parameters": "Parameters",
+            "context": "Context Window",
+            "domain": "Domain"
+        },
+        "estimated_cost": "Estimated Cost",
+        "currency": "Currency",
+        "license_type": "License Type",
+        "free": "Grátis",
+        "tokens": "tokens",
+        "best": "Melhor",
+        "done": "Concluído",
+        "attributes": {
+            "provider": "Provedor",
+            "domain": "Domínio",
+            "source": "Fonte",
+            "releaseDate": "Data de Lançamento",
+            "downloads": "Downloads",
+            "parameters": "Parâmetros",
+            "contextWindow": "Janela de Contexto",
+            "apiAvailable": "API Disponível",
+            "openWeights": "Pesos Abertos",
+            "license": "Licença",
+            "commercialUse": "Uso Comercial",
+            "attributionRequired": "Atribuição Obrigatória",
+            "pricing": "Preços (Entrada/Saída por 1M)"
+        }
     },
-    "confirmations": {
-        "deleteModel": "Are you sure you want to delete this model?",
-        "deleteSelected": "Are you sure you want to delete {{count}} selected models?",
-        "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
+    "entityTabs": {
+        "mcp": "Servidores MCP",
+        "mcpDesc": "Servidores Model Context Protocol",
+        "models": "Modelos",
+        "modelsDesc": "Modelos de IA de vários fornecedores",
+        "skills": "Skills",
+        "skillsDesc": "Skills do Claude, plugins e capacidades de agentes"
+    },
+    "mcp": {
+        "empty": {
+            "desc": "Use Sincronizar tudo para atualizar cada fonte ativada, ou importe dados próprios se quiser gerir esta secção manualmente.",
+            "noMatches": "Nenhum servidor MCP corresponde aos filtros atuais.",
+            "title": "Não há servidores MCP na base de dados local"
+        }
+    },
+    "mcpDetail": {
+        "description": "Descrição",
+        "downloads": "Transferências",
+        "license": "Licença",
+        "links": "Ligações",
+        "meta": "Outro",
+        "namespaceVerified": "Sinal de propriedade do espaço de nomes do editor. Não é uma auditoria de segurança.",
+        "packages": "Pacotes",
+        "provenanceHelp": "Estas verificações mostram sinais de origem ou de propriedade. Não garantem que o servidor é seguro ou auditado.",
+        "published": "Publicado",
+        "quickStart": "Início rápido",
+        "quickStartHelp": "Cole na configuração do seu cliente MCP. Antes de executar, adicione as variáveis de ambiente ou cabeçalhos necessários indicados abaixo.",
+        "remotes": "Endpoints remotos",
+        "repository": "Repositório",
+        "sources": "Fontes",
+        "tags": "Etiquetas",
+        "timestamps": "Datas",
+        "updated": "Atualizado",
+        "verification": "Proveniência",
+        "website": "Site"
+    },
+    "mcpFilters": {
+        "directoryVerified": "Listado em diretório",
+        "hasPackages": "Pacotes instaláveis",
+        "hasRemotes": "Tem endpoints remotos",
+        "imageVerified": "Imagem Docker",
+        "namespaceVerified": "Espaço de nomes do editor",
+        "registry": "Registo de pacotes",
+        "transport": "Transporte",
+        "verified": "Proveniência"
+    },
+    "mcpTable": {
+        "name": "Nome",
+        "releaseDate": "Data de lançamento",
+        "runtime": "Como executar",
+        "runtimeHint": "Instalação local (node, python, docker, …) ou endpoint remoto (HTTP, SSE, WebSocket).",
+        "setup": "Configuração",
+        "setupHint": "O que tem de fornecer antes de executar: chaves de API, variáveis de ambiente ou cabeçalhos. Nenhum significa que não é preciso mais nada.",
+        "verified": "Proveniência"
+    },
+    "skills": {
+        "empty": {
+            "desc": "Use Sincronizar tudo para atualizar cada fonte ativada, ou importe dados próprios se quiser gerir esta secção manualmente.",
+            "noMatches": "Nenhuma skill corresponde aos filtros atuais.",
+            "title": "Não há skills na base de dados local"
+        }
+    },
+    "skillsDetail": {
+        "apiKeys": "Chaves de API",
+        "category": "Categoria",
+        "classification": "Classificação",
+        "commercialUse": "Uso comercial",
+        "description": "Descrição",
+        "homepage": "Página inicial",
+        "install": "Instalar",
+        "license": "Licença",
+        "licenseName": "Nome",
+        "licenseType": "Tipo",
+        "links": "Ligações",
+        "mcps": "Servidores MCP",
+        "origin": "Origem",
+        "plugins": "Plugins",
+        "redistributable": "Redistribuível",
+        "repoPath": "Caminho",
+        "repoSha": "Commit",
+        "requirements": "Requer",
+        "runtimes": "Ambientes de execução",
+        "sources": "Fontes",
+        "tags": "Etiquetas",
+        "timestamps": "Atualizado",
+        "triggers": "Ativa quando",
+        "triggersHelp": "Frases de exemplo que ativam esta skill numa conversa.",
+        "type": "Tipo",
+        "viewLicense": "Ver termos"
+    },
+    "skillsFilters": {
+        "family": "Categoria",
+        "origin": "Origem",
+        "type": "Tipo"
+    },
+    "skillsTable": {
+        "family": "Categoria",
+        "name": "Nome",
+        "origin": "Origem",
+        "releaseDate": "Data de lançamento",
+        "type": "Tipo"
     }
 }

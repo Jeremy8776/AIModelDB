@@ -343,7 +343,47 @@ function getRateLimitStats() {
     return stats;
 }
 
+/**
+ * Headers that carry a secret. A proxy route forwards only the ones its
+ * upstream expects; the rest are dropped so a key for one provider never
+ * reaches another host.
+ */
+const CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'x-api-key', 'x-goog-api-key', 'cookie'];
+
+/**
+ * The redirect follower (follow-redirects) drops these on a cross-host
+ * redirect. Any other credential header would be replayed to the new host.
+ */
+const REDIRECT_SAFE_CREDENTIALS = ['authorization', 'proxy-authorization', 'cookie'];
+
+/**
+ * Remove every credential header the route does not allow. Mutates and returns `headers`.
+ *
+ * @param {Object} headers - Lower-cased request headers (Node style)
+ * @param {string[]} allowed - Credential headers this upstream expects
+ */
+function stripCredentialHeaders(headers, allowed = []) {
+    const keep = new Set(allowed.map((h) => h.toLowerCase()));
+    for (const name of Object.keys(headers)) {
+        const lower = name.toLowerCase();
+        if (CREDENTIAL_HEADERS.includes(lower) && !keep.has(lower)) delete headers[name];
+    }
+    return headers;
+}
+
+/**
+ * Redirects are followed only when every credential the route forwards is one
+ * the follower strips on a host change.
+ *
+ * @param {string[]} allowed - Credential headers this upstream expects
+ */
+function canFollowRedirects(allowed = []) {
+    return allowed.every((h) => REDIRECT_SAFE_CREDENTIALS.includes(h.toLowerCase()));
+}
+
 module.exports = {
+    stripCredentialHeaders,
+    canFollowRedirects,
     proxyValidationMiddleware,
     getClientIp,
     getRateLimitStats,

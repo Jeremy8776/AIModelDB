@@ -60,3 +60,21 @@ export function unlinkedSources(source: string | null | undefined, links: { labe
         return true;
     });
 }
+
+/**
+ * Link buttons for the detail panel. A model's own `links` win; without them
+ * the primary url (labelled with the first source name) and the repo are used.
+ */
+export function resolveDisplayLinks(model: {
+    links?: { label: string; url: string }[];
+    url?: string | null;
+    repo?: string | null;
+    source: string;
+}): { label: string; url: string }[] {
+    const allLinks = model.links || [];
+    if (allLinks.length > 0) return allLinks;
+    return [
+        ...(model.url ? [{ label: model.source.split(',')[0].trim(), url: model.url }] : []),
+        ...(model.repo ? [{ label: 'Repository', url: model.repo }] : []),
+    ];
+}

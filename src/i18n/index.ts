@@ -51,6 +51,22 @@ i18n
         }
     });
 
+/** Text direction for a language code such as "ar" or "ar-EG". */
+export function directionFor(code: string | undefined): 'rtl' | 'ltr' {
+    const base = (code || 'en').split('-')[0];
+    return SUPPORTED_LANGUAGES.some((l) => l.code === base && 'rtl' in l && l.rtl) ? 'rtl' : 'ltr';
+}
+
+// Keep <html lang> and <html dir> in step with the active language, so Arabic
+// lays out right to left and screen readers pick the right voice.
+function applyDocumentLanguage(code: string | undefined): void {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = (code || 'en').split('-')[0];
+    document.documentElement.dir = directionFor(code);
+}
+i18n.on('languageChanged', applyDocumentLanguage);
+applyDocumentLanguage(i18n.language);
+
 type LoadableLanguage = Exclude<LanguageCode, 'en'>;
 
 const LANGUAGE_LOADERS: Record<LoadableLanguage, () => Promise<{ default: Record<string, unknown> }>> = {

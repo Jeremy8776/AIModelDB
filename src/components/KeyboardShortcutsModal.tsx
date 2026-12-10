@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 /**
  * Keyboard Shortcuts Modal Component
  * 
@@ -22,6 +23,7 @@ interface KeyboardShortcutsModalProps {
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
+    const dialogProps = useDialog();
 
     const SHORTCUT_GROUPS = [
         {
@@ -66,7 +68,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
 
     return (
         <div
-            className="fixed inset-0 z-[200] flex items-center justify-center"
+            {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center"
             onClick={onClose}
         >
             {/* Backdrop */}

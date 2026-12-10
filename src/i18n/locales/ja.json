@@ -4,7 +4,9 @@
         "tagline": "AIモデルの追跡、管理、検証のための究極のデスクトップアプリ",
         "loadingTitle": "モデルデータベースを読み込み中",
         "loadingDesc": "モデルを読み込んでいます...お待ちください",
-        "offlineMode": "⚠️ オフラインモード - ネットワーク機能は無効です"
+        "offlineMode": "⚠️ オフラインモード - ネットワーク機能は無効です",
+        "saveFailedDesc": "最新の変更はメモリ内にのみあります。データをエクスポートしてコピーを保存し、アプリを再起動してください。",
+        "saveFailedTitle": "変更を保存できませんでした"
     },
     "common": {
         "save": "保存",
@@ -44,9 +46,6 @@
         "paste": "貼り付け",
         "undo": "元に戻す",
         "redo": "やり直し",
-        "runCheck": "チェックを実行",
-        "runLlmCheck": "LLM NSFWチェックを実行しますか？",
-        "runLlmCheckMessage": "{{modelCount}}個のモデルをスキャンします。約{{time}}かかります。高速化のためにスキップしますか？",
         "approve": "Approve",
         "deny": "Deny",
         "reject": "Reject",
@@ -58,20 +57,30 @@
         "varies": "Varies",
         "unnamed": "Unnamed",
         "saveAndApprove": "Save & Approve",
+        "runCheck": "チェックを実行",
+        "runLlmCheck": "LLM NSFWチェックを実行しますか？",
+        "runLlmCheckMessage": "{{modelCount}}個のモデルをスキャンします。約{{time}}かかります。高速化のためにスキップしますか？",
         "favorite": "Favorite",
         "favorited": "Favorited",
         "flag": "Flag",
         "flagged": "Flagged",
         "unflag": "Unflag",
         "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites"
+        "removeFromFavorites": "Remove from favorites",
+        "allowed": "許可",
+        "notAllowed": "不許可",
+        "other": "その他",
+        "dismiss": "閉じる"
     },
     "header": {
         "searchPlaceholder": "モデルを検索...",
         "addModel": "モデルを追加",
         "importModels": "インポート",
         "syncModels": "同期",
-        "openSettings": "設定"
+        "openSettings": "設定",
+        "searchPlaceholderAll": "モデル、MCP サーバー、スキルを検索…",
+        "searchPlaceholderMcp": "MCP サーバー、モデル、スキルを検索…",
+        "searchPlaceholderSkills": "スキル、モデル、MCP サーバーを検索…"
     },
     "toolbar": {
         "showing": "表示中",
@@ -80,7 +89,11 @@
         "pageSize": "ページサイズ",
         "export": "エクスポート",
         "validate": "検証",
-        "deleteDatabase": "データベースを削除"
+        "deleteDatabase": "データベースを削除",
+        "idle": "待機中",
+        "neverSynced": "未同期",
+        "synced": "同期済み",
+        "syncing": "同期中"
     },
     "filters": {
         "title": "フィルター",
@@ -106,9 +119,9 @@
         "releaseDate": "リリース日",
         "updatedAt": "更新日",
         "actions": "アクション",
+        "search": "Search",
         "noResults": "モデルが見つかりません",
-        "noResultsHint": "フィルターを調整するか、同期してモデルを追加してください",
-        "search": "Search"
+        "noResultsHint": "フィルターを調整するか、同期してモデルを追加してください"
     },
     "domains": {
         "All": "すべて",
@@ -187,6 +200,8 @@
             "ollama": "Ollamaライブラリ",
             "syncModels": "モデルを同期",
             "syncModelsDesc": "有効なソースから最新のモデルを取得",
+            "incremental": "増分同期",
+            "incrementalDesc": "各ソースの前回の同期以降に変更されたものだけを、新しい順に取得します。完全更新は引き続き 14 日ごとに自動で実行されます。",
             "syncNow": "今すぐ同期",
             "syncing": "同期中...",
             "done": "完了",
@@ -200,7 +215,12 @@
                 "openmodeldb": "オープンモデルデータベース",
                 "civitasbay": "AIモデルマーケットプレイス",
                 "ollamaLibrary": "Ollamaライブラリのトップモデル"
-            }
+            },
+            "mcpSources": "MCP サーバーのソース",
+            "selectAll": "すべて選択",
+            "selectNone": "選択を解除",
+            "skillSources": "スキルのソース",
+            "soon": "近日公開"
         },
         "security": {
             "title": "セキュリティとコンテンツフィルタリング",
@@ -215,6 +235,8 @@
             "apiSecurity": "APIセキュリティ",
             "keysSecured": "APIキーは保護されています",
             "keysSecuredDesc": "APIキーはローカルに保存され、意図されたAPIエンドポイント以外には送信されません。キーはローカルストレージに暗号化されています。",
+            "keysNotEncrypted": "API キーは暗号化されていません",
+            "keysNotEncryptedDesc": "このデバイスには安全なキーストアがないため、API キーはローカルストレージに平文で保存されます。このユーザーアカウントにアクセスできる人は誰でも読み取れます。権限を絞ったキーを使うか、キーリングのあるシステムでデスクトップアプリを使用してください。",
             "bestPractices": "セキュリティのベストプラクティス:",
             "bestPracticesList": {
                 "minimalPermissions": "必要最小限の権限を持つAPIキーを使用する",
@@ -247,12 +269,6 @@
         "display": {
             "title": "表示設定",
             "description": "インターフェースの外観と動作をカスタマイズします。",
-            "theme": "テーマ",
-            "themeAuto": "自動",
-            "themeLight": "ライト",
-            "themeDark": "ダーク",
-            "compactMode": "コンパクトモード",
-            "showConsoleButton": "コンソールボタンを表示",
             "language": "言語",
             "customColors": "カスタムUIカラー",
             "autoSaving": "プリセットに自動保存",
@@ -283,16 +299,30 @@
             "defaultCurrency": "デフォルト通貨",
             "showCostValidation": "コスト検証と見積もりを表示",
             "interfaceOptions": "インターフェースオプション",
+            "showConsoleButton": "コンソールボタンを表示",
             "showConsoleButtonDesc": "デバッグ用のコンソールボタンを表示",
             "autoExpandSections": "セクションを自動展開",
             "autoExpandSectionsDesc": "折りたたみ可能なセクションを自動的に展開",
             "pagination": "ページネーション",
-            "defaultPageSize": "デフォルトのページサイズ"
+            "defaultPageSize": "デフォルトのページサイズ",
+            "theme": "テーマ",
+            "themeAuto": "自動",
+            "themeLight": "ライト",
+            "themeDark": "ダーク",
+            "compactMode": "コンパクトモード"
         },
         "apiConfig": {
             "title": "API構成",
             "subtitle": "AIによる検証と強化のためにLLM APIキーを構成します。",
             "alpha": "アルファ",
+            "apiDiscovery": {
+                "title": "AI Cloud Discovery",
+                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+            },
+            "localDiscovery": {
+                "title": "Local Model Discovery",
+                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+            },
             "preferredProvider": {
                 "title": "優先モデルプロバイダー",
                 "description": "自動検証に使用するプロバイダーを選択します。"
@@ -353,14 +383,6 @@
                 "noModelsFound": "レスポンスにモデルが見つかりません",
                 "genericFetchError": "モデルの取得中にエラーが発生しました",
                 "apiKeyRequired": "APIキーが必要です"
-            },
-            "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
-            },
-            "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
             }
         },
         "system": {
@@ -439,125 +461,15 @@
         "complete": "検証完了",
         "failed": "検証失敗",
         "progress": "{{current}} / {{total}} を検証中",
-        "estimatedTime": "推定時間: {{time}}"
-    },
-    "export": {
-        "title": "モデルをエクスポート",
-        "format": "フォーマット",
-        "scope": "範囲",
-        "entireDatabase": "データベース全体",
-        "customFilter": "カスタムフィルター",
-        "exportButton": "エクスポート"
-    },
-    "import": {
-        "title": "モデルをインポート",
-        "dropzone": "ファイルをここにドロップするか、クリックして参照",
-        "supportedFormats": "サポートされているフォーマット: JSON、CSV",
-        "importButton": "インポート",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
-        "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
-        },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
-    },
-    "modelDetail": {
-        "description": "説明",
-        "license": "ライセンス",
-        "hosting": "ホスティング",
-        "weightsAvailable": "重みが利用可能",
-        "apiAvailable": "APIが利用可能",
-        "onPremiseFriendly": "オンプレミス対応",
-        "parameters": "パラメータ",
-        "contextWindow": "コンテキストウィンドウ",
-        "pricing": "価格",
-        "tags": "タグ",
-        "source": "ソース",
-        "lastUpdated": "最終更新",
-        "releaseDate": "リリース日",
-        "viewOnSource": "{{source}}で表示",
-        "editModel": "モデルを編集",
-        "deleteModel": "モデルを削除",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
-    },
-    "onboarding": {
-        "welcome": "Model Databaseへようこそ",
-        "subtitle": "データソースを設定しましょう",
-        "steps": {
-            "sources": "ソース",
-            "localAI": "ローカルAI",
-            "apiKeys": "APIキー",
-            "discovery": "発見",
-            "done": "完了"
-        },
-        "back": "戻る",
-        "next": "次へ",
-        "skip": "セットアップをスキップ",
-        "sourcesTitle": "データソースを選択",
-        "sourcesDesc": "モデルを同期するプラットフォームを選択してください。",
-        "localAITitle": "ローカルAI検証",
-        "localAIDesc": "APIコストをかけずに、モデルをローカルで実行して翻訳や検証を行います。",
-        "enableOllama": "Ollama統合を有効化",
-        "ollamaStatus": "ステータス確認",
-        "ollamaRunning": "実行中",
-        "ollamaDown": "検出されません",
-        "ollamaChecking": "確認中...",
-        "ollamaReady": "準備完了！",
-        "ollamaFoundModels": "{{count}}個のローカルモデルが見つかりました。",
-        "apiKeysTitle": "APIキー（オプション）",
-        "apiKeysDesc": "キーなしでも動作しますが、APIトークンを使用するとレート制限が緩和されます。",
-        "sourceDescs": {
-            "huggingface": "人気のあるオープンソースモデル",
-            "github": "AIリポジトリとプロジェクト",
-            "artificialanalysis": "モデルベンチマーク",
-            "civitai": "コミュニティAIモデル",
-            "openmodeldb": "オープンモデルデータベース",
-            "civitasbay": "AIモデルマーケットプレイス",
-            "ollamaLibrary": "Ollamaライブラリのトップモデル"
-        },
-        "discovery": {
-            "title": "AI検証",
-            "alpha": "アルファ",
-            "desc": "LLM APIキーを追加して、AI駆動の検証を有効にします。これはオプションで実験的な機能です。",
-            "enableDiscovery": "LLMによるモデル発見を有効化",
-            "enableDiscoveryDesc": "AIを使用して、非構造化ソースからモデルを自動的に発見・分類します。以下にAPIキーが必要です。",
-            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine."
-        },
-        "apiKeys": {
-            "noneNeeded": "選択したソースにはAPIキーは不要です。「次へ」をクリックして続行してください。",
-            "githubHint": "オプション - レート制限を60から5000リクエスト/時に増加します。",
-            "aaHint": "オプション - ベンチマークデータを有効にします。",
-            "getToken": "トークンを取得",
-            "getFreeKey": "無料キーを取得",
-            "allReady": "選択したすべてのソースが使用可能です！"
-        },
-        "status": {
-            "readyToSync": "同期準備完了",
-            "connected": "接続完了",
-            "notConnected": "未接続"
-        },
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status"
+        "estimatedTime": "推定時間: {{time}}",
+        "noProvidersTitle": "検証に使用できる有効な LLM プロバイダーがありません。",
+        "noProvidersDesc": "同期設定で API キーを設定してください。",
+        "noModelsSelected": "検証するモデルが選択されていません。",
+        "noSourcesSelected": "検証ソースが選択されていません。"
     },
     "flagged": {
         "title": "承認待ちのフラグ付きモデル",
+        "showMore": "さらに表示（残り {{remaining}} 件）",
         "approveAll": "すべて承認",
         "rejectAll": "すべて拒否",
         "noFlagged": "確認するフラグ付きモデルはありません",
@@ -570,11 +482,16 @@
         "editTooltip": "モデルの詳細を編集"
     },
     "simpleValidation": {
+        "fullSync": "完全同期して不足を補完",
+        "fullSyncHint": "有効なすべてのソースを、増分同期を無視して完全に再取得します。複数のソースにある同じモデルを統合し、空欄を埋めます。AI プロバイダーは不要です。",
         "title": "モデルデータを検証",
+        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
+        "filtersScope": "Filters & Scope",
         "execution": "実行",
         "estimatedCost": "推定コスト",
         "livePricing": "ライブ価格",
         "filterCandidates": "候補をフィルタリング",
+        "missing": "Missing",
         "missingFields": {
             "parameters": "パラメータ",
             "license": "ライセンス",
@@ -584,24 +501,21 @@
         "validationScope": "検証範囲",
         "allMatches": "すべての一致",
         "limitCount": "数を制限",
-        "prioritizeBy": "優先順位",
-        "manualConfig": "手動設定",
-        "defaultSettings": "デフォルト設定",
-        "advanced": "詳細",
-        "autoOptimization": "自動最適化が有効",
-        "running": "実行中...",
-        "eta": "残り時間",
-        "tokens": "トークン",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
-        "missing": "Missing",
         "limitApplied": "Limit applied to validation candidates",
+        "prioritizeBy": "優先順位",
         "ordering": {
             "incomplete": "Most Incomplete First",
             "recent": "Most Recent First",
             "oldest": "Oldest First"
         },
+        "manualConfig": "手動設定",
+        "defaultSettings": "デフォルト設定",
+        "advanced": "詳細",
+        "autoOptimization": "自動最適化が有効",
         "validateModels": "Validate {{count}} Models",
+        "running": "実行中...",
+        "eta": "残り時間",
+        "tokens": "トークン",
         "modelsVia": "Estimating for {{count}} models via {{provider}}",
         "free": "Free",
         "cancel": "Cancel",
@@ -729,6 +643,122 @@
         "tagsPlaceholder": "例: transformer, optimized, 8-bit",
         "addModelButton": "モデルを追加"
     },
+    "export": {
+        "title": "モデルをエクスポート",
+        "format": "フォーマット",
+        "scope": "範囲",
+        "entireDatabase": "データベース全体",
+        "customFilter": "カスタムフィルター",
+        "exportButton": "エクスポート",
+        "customFilterDesc": "現在の検索とフィルターに一致するモデルのみをエクスポート"
+    },
+    "import": {
+        "title": "モデルをインポート",
+        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
+        "dropzone": "ファイルをここにドロップするか、クリックして参照",
+        "supportedFormats": "サポートされているフォーマット: JSON、CSV",
+        "importButton": "インポート",
+        "tabs": {
+            "file": "File Upload",
+            "url": "From URL",
+            "paste": "Paste"
+        },
+        "browse": "Browse Files",
+        "process": "Process File",
+        "enterUrl": "Enter URL",
+        "pasteData": "Paste Data",
+        "pastePlaceholder": "Paste JSON or CSV data here...",
+        "fetch": "Fetch from URL",
+        "preview": "Preview ({{count}} items found)"
+    },
+    "modelDetail": {
+        "description": "説明",
+        "license": "ライセンス",
+        "hosting": "ホスティング",
+        "weightsAvailable": "重みが利用可能",
+        "apiAvailable": "APIが利用可能",
+        "onPremiseFriendly": "オンプレミス対応",
+        "parameters": "パラメータ",
+        "contextWindow": "コンテキストウィンドウ",
+        "pricing": "価格",
+        "tags": "タグ",
+        "source": "ソース",
+        "lastUpdated": "最終更新",
+        "releaseDate": "リリース日",
+        "viewOnSource": "{{source}}で表示",
+        "editModel": "モデルを編集",
+        "deleteModel": "モデルを削除",
+        "licenseAndIP": "License & IP",
+        "benchmarks": "Benchmarks",
+        "analytics": "Analytics",
+        "linksAndDates": "Links & Dates"
+    },
+    "onboarding": {
+        "welcome": "Model Databaseへようこそ",
+        "subtitle": "データソースを設定しましょう",
+        "steps": {
+            "sources": "ソース",
+            "localAI": "ローカルAI",
+            "apiKeys": "APIキー",
+            "discovery": "発見",
+            "done": "完了"
+        },
+        "back": "戻る",
+        "next": "次へ",
+        "skip": "セットアップをスキップ",
+        "sourcesTitle": "データソースを選択",
+        "sourcesDesc": "モデルを同期するプラットフォームを選択してください。",
+        "localAITitle": "ローカルAI検証",
+        "localAIDesc": "APIコストをかけずに、モデルをローカルで実行して翻訳や検証を行います。",
+        "enableOllama": "Ollama統合を有効化",
+        "ollamaStatus": "ステータス確認",
+        "ollamaRunning": "実行中",
+        "ollamaDown": "検出されません",
+        "ollamaChecking": "確認中...",
+        "ollamaReady": "準備完了！",
+        "ollamaFoundModels": "{{count}}個のローカルモデルが見つかりました。",
+        "apiKeysTitle": "APIキー（オプション）",
+        "apiKeysDesc": "キーなしでも動作しますが、APIトークンを使用するとレート制限が緩和されます。",
+        "completionTitle": "You're All Set!",
+        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
+        "startSyncing": "Start Syncing",
+        "selectedSources": "Selected Sources",
+        "localAIStatus": "Local AI Status",
+        "sourceDescs": {
+            "huggingface": "人気のあるオープンソースモデル",
+            "github": "AIリポジトリとプロジェクト",
+            "artificialanalysis": "モデルベンチマーク",
+            "civitai": "コミュニティAIモデル",
+            "openmodeldb": "オープンモデルデータベース",
+            "civitasbay": "AIモデルマーケットプレイス",
+            "ollamaLibrary": "Ollamaライブラリのトップモデル"
+        },
+        "discovery": {
+            "title": "AI検証",
+            "alpha": "アルファ",
+            "desc": "LLM APIキーを追加して、AI駆動の検証を有効にします。これはオプションで実験的な機能です。",
+            "apiTitle": "AI Cloud Discovery",
+            "apiDesc": "Discover new models using AI providers.",
+            "localTitle": "Local Discovery",
+            "localDesc": "Find models installed on your machine.",
+            "enableDiscovery": "LLMによるモデル発見を有効化",
+            "enableDiscoveryDesc": "AIを使用して、非構造化ソースからモデルを自動的に発見・分類します。以下にAPIキーが必要です。",
+            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。"
+        },
+        "apiKeys": {
+            "noneNeeded": "選択したソースにはAPIキーは不要です。「次へ」をクリックして続行してください。",
+            "githubHint": "オプション - レート制限を60から5000リクエスト/時に増加します。",
+            "aaHint": "オプション - ベンチマークデータを有効にします。",
+            "getToken": "トークンを取得",
+            "getFreeKey": "無料キーを取得",
+            "allReady": "選択したすべてのソースが使用可能です！"
+        },
+        "status": {
+            "readyToSync": "同期準備完了",
+            "connected": "接続完了",
+            "notConnected": "未接続"
+        }
+    },
     "detailPanel": {
         "loadingDetails": "詳細を読み込み中...",
         "viewOnCivitAI": "CivitAIで表示",
@@ -763,7 +793,8 @@
             "parameters": "パラメータ",
             "context": "コンテキスト",
             "benchmarks": "ベンチマーク",
-            "analytics": "分析"
+            "analytics": "分析",
+            "perSource": "ソース別の統計"
         },
         "licenseIPDeployment": "ライセンス、IP、および展開",
         "dataProvenance": "データの出所",
@@ -771,6 +802,7 @@
         "api": "API利用可能",
         "onPrem": "オンプレミス対応",
         "usageRestrictions": "使用制限",
+        "gallery": "Gallery",
         "tags": "モデルタグ",
         "links": {
             "modelPage": "モデルページ",
@@ -790,7 +822,11 @@
             "Proprietary": "ベンダー固有のライセンス。商用利用および再配布については条項を確認してください。",
             "Unknown": "License information not available. Review the model page for details."
         },
-        "gallery": "Gallery"
+        "licenseNotes": "ライセンスの注記",
+        "licenseUrl": "ライセンス本文",
+        "providers": "ホスト元",
+        "shareAlike": "継承",
+        "viewLicense": "条項を表示"
     },
     "modelEditor": {
         "title": "モデルを編集: {{name}}",
@@ -833,52 +869,6 @@
         "downloads": "ダウンロード数（概算）",
         "saveChanges": "変更を保存"
     },
-    "comparison": {
-        "title": "モデル比較",
-        "free": "無料",
-        "tokens": "トークン",
-        "best": "ベスト",
-        "done": "完了",
-        "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
-        },
-        "attributes": {
-            "provider": "プロバイダー",
-            "domain": "ドメイン",
-            "source": "ソース",
-            "releaseDate": "リリース日",
-            "downloads": "ダウンロード数",
-            "parameters": "パラメータ",
-            "contextWindow": "コンテキストウィンドウ",
-            "apiAvailable": "API利用可能",
-            "openWeights": "オープンウェイト",
-            "license": "ライセンス",
-            "commercialUse": "商用利用",
-            "attributionRequired": "帰属表示必須",
-            "pricing": "価格 (入力/出力 1Mあたり)"
-        },
-        "comparing_count": "Comparing {{count}} models",
-        "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
-        },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
-        "specification": "Specification",
-        "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
-        },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type"
-    },
     "errors": {
         "networkError": "ネットワークエラー。接続を確認してください。",
         "apiError": "APIエラー: {{message}}",
@@ -920,5 +910,153 @@
         "sync": "モデルを同期",
         "settings": "設定を開く",
         "escape": "モーダルを閉じる / 選択解除"
+    },
+    "comparison": {
+        "title": "モデル比較",
+        "comparing_count": "Comparing {{count}} models",
+        "tabs": {
+            "overview": "Overview",
+            "capabilities": "Capabilities",
+            "technical": "Technical Specs",
+            "pricing": "Pricing & Costs"
+        },
+        "downloads": "Downloads",
+        "license": "License",
+        "capability": "Capability",
+        "capabilities": {
+            "weights": "Model Weights",
+            "api": "API Access",
+            "on_prem": "On-Premise Friendly"
+        },
+        "specification": "Specification",
+        "technical": {
+            "parameters": "Parameters",
+            "context": "Context Window",
+            "domain": "Domain"
+        },
+        "estimated_cost": "Estimated Cost",
+        "currency": "Currency",
+        "license_type": "License Type",
+        "free": "無料",
+        "tokens": "トークン",
+        "best": "ベスト",
+        "done": "完了",
+        "attributes": {
+            "provider": "プロバイダー",
+            "domain": "ドメイン",
+            "source": "ソース",
+            "releaseDate": "リリース日",
+            "downloads": "ダウンロード数",
+            "parameters": "パラメータ",
+            "contextWindow": "コンテキストウィンドウ",
+            "apiAvailable": "API利用可能",
+            "openWeights": "オープンウェイト",
+            "license": "ライセンス",
+            "commercialUse": "商用利用",
+            "attributionRequired": "帰属表示必須",
+            "pricing": "価格 (入力/出力 1Mあたり)"
+        }
+    },
+    "entityTabs": {
+        "mcp": "MCP サーバー",
+        "mcpDesc": "Model Context Protocol サーバー",
+        "models": "モデル",
+        "modelsDesc": "多数のプロバイダーの AI モデル",
+        "skills": "スキル",
+        "skillsDesc": "Claude のスキル、プラグイン、エージェント機能"
+    },
+    "mcp": {
+        "empty": {
+            "desc": "「すべて同期」で有効なすべてのソースを更新するか、このセクションを手動で管理する場合はカスタムデータをインポートしてください。",
+            "noMatches": "現在のフィルターに一致する MCP サーバーはありません。",
+            "title": "ローカルデータベースに MCP サーバーがありません"
+        }
+    },
+    "mcpDetail": {
+        "description": "説明",
+        "downloads": "ダウンロード数",
+        "license": "ライセンス",
+        "links": "リンク",
+        "meta": "その他",
+        "namespaceVerified": "発行者の名前空間の所有を示すシグナルです。セキュリティ監査ではありません。",
+        "packages": "パッケージ",
+        "provenanceHelp": "これらのチェックは出所や所有のシグナルを示します。サーバーが安全である、または監査済みであることを保証するものではありません。",
+        "published": "公開日",
+        "quickStart": "クイックスタート",
+        "quickStartHelp": "MCP クライアントの設定に貼り付けてください。実行前に、下記の必要な環境変数やヘッダーを追加してください。",
+        "remotes": "リモートエンドポイント",
+        "repository": "リポジトリ",
+        "sources": "ソース",
+        "tags": "タグ",
+        "timestamps": "タイムスタンプ",
+        "updated": "更新日",
+        "verification": "来歴",
+        "website": "ウェブサイト"
+    },
+    "mcpFilters": {
+        "directoryVerified": "ディレクトリ掲載",
+        "hasPackages": "インストール可能なパッケージ",
+        "hasRemotes": "リモートエンドポイントあり",
+        "imageVerified": "Docker イメージ",
+        "namespaceVerified": "発行者の名前空間",
+        "registry": "パッケージレジストリ",
+        "transport": "トランスポート",
+        "verified": "来歴"
+    },
+    "mcpTable": {
+        "name": "名前",
+        "releaseDate": "リリース日",
+        "runtime": "実行方法",
+        "runtimeHint": "ローカルインストール（node、python、docker など）またはリモートエンドポイント（HTTP、SSE、WebSocket）。",
+        "setup": "セットアップ",
+        "setupHint": "実行前に用意するもの：API キー、環境変数、ヘッダー。「なし」は追加で何も必要ないことを意味します。",
+        "verified": "来歴"
+    },
+    "skills": {
+        "empty": {
+            "desc": "「すべて同期」で有効なすべてのソースを更新するか、このセクションを手動で管理する場合はカスタムデータをインポートしてください。",
+            "noMatches": "現在のフィルターに一致するスキルはありません。",
+            "title": "ローカルデータベースにスキルがありません"
+        }
+    },
+    "skillsDetail": {
+        "apiKeys": "API キー",
+        "category": "カテゴリ",
+        "classification": "分類",
+        "commercialUse": "商用利用",
+        "description": "説明",
+        "homepage": "ホームページ",
+        "install": "インストール",
+        "license": "ライセンス",
+        "licenseName": "名前",
+        "licenseType": "種類",
+        "links": "リンク",
+        "mcps": "MCP サーバー",
+        "origin": "出所",
+        "plugins": "プラグイン",
+        "redistributable": "再配布可能",
+        "repoPath": "パス",
+        "repoSha": "コミット",
+        "requirements": "必要なもの",
+        "runtimes": "ランタイム",
+        "sources": "ソース",
+        "tags": "タグ",
+        "timestamps": "更新日",
+        "triggers": "起動条件",
+        "triggersHelp": "会話でこのスキルを起動するフレーズの例。",
+        "type": "種類",
+        "viewLicense": "条項を表示"
+    },
+    "skillsFilters": {
+        "family": "カテゴリ",
+        "origin": "出所",
+        "type": "種類"
+    },
+    "skillsTable": {
+        "family": "カテゴリ",
+        "name": "名前",
+        "origin": "出所",
+        "releaseDate": "リリース日",
+        "type": "種類"
     }
 }

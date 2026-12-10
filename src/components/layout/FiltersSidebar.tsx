@@ -81,7 +81,7 @@ export function FiltersSidebar({
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
                         <RoundCheckbox
-                            checked={favoritesOnly}
+                            checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')}
                             onChange={onFavoritesOnlyChange}
                         />
                         <span className="text-sm font-medium text-text transition-colors">
@@ -97,7 +97,7 @@ export function FiltersSidebar({
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
                         <RoundCheckbox
-                            checked={hideNSFW}
+                            checked={hideNSFW} ariaLabel={t('filters.hideNSFW')}
                             onChange={onHideNSFWChange}
                         />
                         <span className="text-sm font-medium text-text transition-colors">

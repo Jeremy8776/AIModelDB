@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 10/12/2026. Branch for the current batch: `feat/domains-and-sources`.
+Last updated: 10/12/2026. Branch for the current batch: `chore/sweep-followups`.
 
 ## Done in this batch
 
@@ -12,6 +12,7 @@ Last updated: 10/12/2026. Branch for the current batch: `feat/domains-and-source
 | Open "coming soon" sources | 12 sources live (see below). |
 | Cross-source merge | One merge path. Every source credited, blanks filled, nothing scrubbed. OpenRouter "Vendor: Name" now matches other sources. |
 | Full sync and fill gaps | Button in the Validate dialog. Full re-pull of every source, plus a collapse of stored duplicates. |
+| Descriptions from several sources | The fuller text wins in one language. A generated one-liner no longer replaces prose. |
 | Refinements | One domain list for filters, editor and schema. Duplicate GitHub classifier removed. Shared MCP id and GitHub helpers. "inkling" no longer matches "kling". |
 
 ### Sources opened
@@ -36,7 +37,6 @@ Last updated: 10/12/2026. Branch for the current batch: `feat/domains-and-source
 Ordered by value for effort.
 
 1. **Test the new sources in the app.** They are unit-tested against real payloads, but not yet run inside Electron. Check Gemini and Cohere with real keys.
-2. **Descriptions from several sources.** On a conflict the newest source wins. Artificial Analysis writes a generated one-line description that can replace a better one. Prefer the richer text.
 2. **Show "needs a key" in the source list.** Key-gated model sources (Gemini, Cohere, Groq, and others) skip quietly when the key is missing. Add a badge and a link to API Config.
 3. **Replicate** (models). Needs a token field. The API is paged and large, so cap it like Smithery.
 4. **PulseMCP** (MCP). The v0beta API was retired in 2026. Port to the v0.1 API.

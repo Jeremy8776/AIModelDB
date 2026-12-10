@@ -53,7 +53,7 @@ export function SkillsFiltersSidebar({
                         onClick={() => onFavoritesOnlyChange(!favoritesOnly)}
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
-                        <RoundCheckbox checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
+                        <RoundCheckbox checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')} onChange={onFavoritesOnlyChange} />
                         <span className="text-sm font-medium text-text">
                             {t('filters.favoritesOnly', { defaultValue: 'Favorites only' })}
                         </span>

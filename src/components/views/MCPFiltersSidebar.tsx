@@ -61,7 +61,7 @@ export function MCPFiltersSidebar({
                         onClick={() => onFavoritesOnlyChange(!favoritesOnly)}
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
-                        <RoundCheckbox checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
+                        <RoundCheckbox checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')} onChange={onFavoritesOnlyChange} />
                         <span className="text-sm font-medium text-text transition-colors">
                             {t('filters.favoritesOnly', { defaultValue: 'Favorites only' })}
                         </span>
@@ -74,7 +74,7 @@ export function MCPFiltersSidebar({
                         onClick={() => onHasPackagesOnlyChange(!hasPackagesOnly)}
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
-                        <RoundCheckbox checked={hasPackagesOnly} onChange={onHasPackagesOnlyChange} />
+                        <RoundCheckbox checked={hasPackagesOnly} ariaLabel={t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })} onChange={onHasPackagesOnlyChange} />
                         <span className="text-sm font-medium text-text transition-colors">
                             {t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })}
                         </span>
@@ -87,7 +87,7 @@ export function MCPFiltersSidebar({
                         onClick={() => onHasRemotesOnlyChange(!hasRemotesOnly)}
                         className="flex items-center gap-3 cursor-pointer select-none group"
                     >
-                        <RoundCheckbox checked={hasRemotesOnly} onChange={onHasRemotesOnlyChange} />
+                        <RoundCheckbox checked={hasRemotesOnly} ariaLabel={t('mcpFilters.hasRemotes', { defaultValue: 'Has remote endpoints' })} onChange={onHasRemotesOnlyChange} />
                         <span className="text-sm font-medium text-text transition-colors">
                             {t('mcpFilters.hasRemotes', { defaultValue: 'Has remote endpoints' })}
                         </span>

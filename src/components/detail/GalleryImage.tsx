@@ -10,6 +10,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { EyeOff } from 'lucide-react';
+import { isVideoUrl } from '../../utils/media';
 
 interface GalleryImageProps {
     /** Image or video source URL */
@@ -42,7 +43,7 @@ export function GalleryImage({
     const [loading, setLoading] = useState(true);
 
     // Check if this is a video file
-    const isVideo = src.endsWith('.mp4') || src.endsWith('.webm') || src.endsWith('.mov');
+    const isVideo = isVideoUrl(src);
 
     useEffect(() => {
         let cancelled = false;
@@ -130,6 +131,14 @@ export function GalleryImage({
                     autoPlay
                     playsInline
                     onClick={onClick}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                    }
+                }}
                     onError={() => setError(true)}
                 />
                 {isFlagged && hideNSFW && <NSFWOverlay />}
@@ -149,6 +158,14 @@ export function GalleryImage({
                 loading="lazy"
                 onError={() => setError(true)}
                 onClick={onClick}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                    }
+                }}
             />
             {isFlagged && hideNSFW && <NSFWOverlay />}
         </div>

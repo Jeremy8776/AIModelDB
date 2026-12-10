@@ -69,7 +69,8 @@
         "removeFromFavorites": "Remove from favorites",
         "allowed": "Allowed",
         "notAllowed": "Not allowed",
-        "other": "Other"
+        "other": "Other",
+        "dismiss": "Dismiss"
     },
     "header": {
         "searchPlaceholder": "Search models...",
@@ -460,7 +461,11 @@
         "complete": "Validation complete",
         "failed": "Validation failed",
         "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}"
+        "estimatedTime": "Estimated time: {{time}}",
+        "noProvidersTitle": "No enabled LLM providers available for validation.",
+        "noProvidersDesc": "Please set up API keys in the sync settings.",
+        "noModelsSelected": "No models selected for validation.",
+        "noSourcesSelected": "No validation sources selected."
     },
     "flagged": {
         "title": "Flagged Models for Approval",

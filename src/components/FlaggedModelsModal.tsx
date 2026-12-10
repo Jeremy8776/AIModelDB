@@ -1,3 +1,4 @@
+import { useDialog } from '../hooks/useDialog';
 
 import React, { useState, useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	const { theme } = useContext(ThemeContext);
 	const { settings } = useSettings();
 	const { t } = useTranslation();
+	const dialogProps = useDialog();
 	const [editingModel, setEditingModel] = useState<Model | null>(null);
 	// A sync can flag thousands of models. Each card is heavy (about 15 translated labels), so render in pages.
 	const [visibleCount, setVisibleCount] = useState(FLAGGED_PAGE_SIZE);
@@ -88,7 +90,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	};
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+		<div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
 			<div
 				className={`w-full max-w-6xl h-[90vh] rounded-2xl border border-border bg-bg text-text shadow-2xl flex flex-col`}
 				onClick={(e) => e.stopPropagation()}

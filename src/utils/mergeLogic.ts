@@ -6,6 +6,18 @@ import { normalizeNameForMatch } from './format';
 const CJK_REGEX = /[一-鿿぀-ヿ가-힯]/;
 const isCJK = (s?: string | null): boolean => !!s && CJK_REGEX.test(s);
 
+/**
+ * Choose between two descriptions in the same locale. The longer text wins,
+ * measured after collapsing white space; on a tie the incoming one wins because
+ * it is fresher. This stops a source that writes a generated one-line
+ * description from replacing a fuller one.
+ * shortcut: length stands in for quality; upgrade if a source starts padding text.
+ */
+export const pickRicherDescription = (existing: string, incoming: string): string => {
+    const weight = (s: string) => s.replace(/\s+/g, ' ').trim().length;
+    return weight(incoming) >= weight(existing) ? incoming : existing;
+};
+
 // Specificity of the chat-style domains. A higher rank is the more informed
 // label: sources with no capability data fall back to LLM, and older syncs
 // labelled every image-capable model VLM.
@@ -179,7 +191,7 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     merged.indemnity = pick('indemnity', existing.indemnity, incoming.indemnity);
     merged.data_provenance = pick('data_provenance', existing.data_provenance, incoming.data_provenance);
 
-    // 3a. Description — prefer non-CJK; else incoming-wins; unless protected
+    // 3a. Description — prefer non-CJK; else the richer text; unless protected
     if (isExistingProtected('description')) {
         merged.description = existing.description;
     } else if (isIncomingProtected('description') && hasValue(incoming.description)) {
@@ -191,7 +203,7 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         else if (!ex) merged.description = inc;
         else if (isCJK(ex) && !isCJK(inc)) merged.description = inc;
         else if (!isCJK(ex) && isCJK(inc)) merged.description = ex;
-        else merged.description = inc; // both same locale: incoming wins (fresher)
+        else merged.description = pickRicherDescription(ex, inc);
     }
 
     // 4. Release date — earliest wins (true first appearance); updated_at — latest wins

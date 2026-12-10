@@ -190,7 +190,7 @@ export function Toolbar({
                         ariaLabel={t('toolbar.pageSize')}
                     />
                 </div>
-                <button
+                <button aria-label={t('common.back')}
                     disabled={pageSafe <= 1}
                     onClick={() => onPageChange(Math.max(1, page - 1))}
                     className="rounded-lg px-1.5 py-1 disabled:opacity-40 border bg-bg-card border-border text-text"
@@ -198,7 +198,7 @@ export function Toolbar({
                     <ChevronLeft className="size-4" />
                 </button>
                 <span className={`text-xs ${textSubtle} tabular-nums`}>{pageSafe} / {totalPages}</span>
-                <button
+                <button aria-label={t('common.next')}
                     disabled={pageSafe >= totalPages}
                     onClick={() => onPageChange(Math.min(totalPages, page + 1))}
                     className="rounded-lg px-1.5 py-1 disabled:opacity-40 border bg-bg-card border-border text-text"

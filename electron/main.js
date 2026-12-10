@@ -6,6 +6,7 @@ const { pathToFileURL } = require('url');
 const { validateExternalUrl, validateImageUrl, isTrustedSenderUrl } = require('./security');
 const { registerProxyHandlers } = require('./ipc-proxy');
 const { checkDownloadedUpdate } = require('./update-verify');
+const { translateText } = require('./translate');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -387,10 +388,7 @@ ipcMain.handle('translate-text', async (event, text, targetLang = 'en') => {
         return { text: null, error: 'Invalid language' };
     }
     try {
-        // Dynamic import for ESM package compatibility
-        const { translate } = await import('@vitalets/google-translate-api');
-        const res = await translate(text, { to: targetLang });
-        return { text: res.text, error: null };
+        return { text: await translateText(text, targetLang), error: null };
     } catch (error) {
         console.error('Translation error:', error);
         return { text: null, error: error.message };

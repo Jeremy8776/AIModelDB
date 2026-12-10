@@ -20,6 +20,13 @@ All notable changes to this project will be documented in this file.
 - The Windows installer is no longer signed with the self-signed certificate. It gave no trust, and its file had once been committed to the repository.
 - Maintainer setup before the next release (see `SECURITY.md`): generate the key with `scripts/update-keygen.js`, add the `UPDATE_SIGNING_KEY` secret, paste the public key into `electron/update-verify.js`, turn on immutable releases and a `v*` tag ruleset. The release workflow fails until the key is set.
 
+- **Accessibility.** Every modal is now announced as a dialog, takes its name from its heading, keeps Tab inside, and returns focus when it closes. Icon-only buttons and the filter checkboxes have names for screen readers. Gallery images open from the keyboard.
+- **Arabic renders right to left.** The page language and direction now follow the chosen language.
+- **Translations.** The 111 strings that were English-only are translated in all nine other languages.
+- **Descriptions from several sources.** When two sources describe the same model, the fuller text is kept. A generated one-line description no longer replaces a better one.
+- Security: the optional local server forwards a credential header only to the provider that expects it, and does not follow redirects on routes that carry `x-api-key`.
+- Security: translation requests go through the app's guarded fetch, pinned to `translate.google.com`, with a timeout and a size cap. The `@vitalets/google-translate-api` dependency is removed.
+- Tooling: type checking now covers test files, `e2e` and the config files. Lint now covers `electron`, `server`, `scripts` and `e2e`.
 ### Fixed
 - **Multimodal models were labelled VLM.** Any model with image input was filed under VLM. VLM is now only for dedicated vision-language models (LLaVA, Pixtral, Qwen-VL). One shared classifier decides the domain for every source, and exact task tags win over keyword guesses.
 - **Stored labels never updated.** A merge always kept the stored domain, so a re-sync could not correct it. The more specific label now wins inside the LLM / VLM / Multimodal family (unless you edited the domain by hand), and the three count as one family when matching duplicates across sources.

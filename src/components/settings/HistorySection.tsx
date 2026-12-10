@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { History, RotateCcw, Trash2, HardDrive, AlertTriangle } from 'lucide-react';
 import { useSyncHistory, HistoryItem } from '../../hooks/useSyncHistory';
 import { Model } from '../../types';
+import { showConfirmation } from '../../utils/confirmation';
 
 interface HistorySectionProps {
     currentModels: Model[];
@@ -21,16 +22,22 @@ export function HistorySection({ currentModels, onRestore, addConsoleLog }: Hist
         addConsoleLog(t('settings.history.createdManual'));
     };
 
-    const handleRestore = async (item: HistoryItem) => {
-        if (window.confirm(t('settings.history.confirmRestore', { date: item.dateStr }))) {
-            const models = await restoreSnapshot(item.id);
-            if (models) {
-                onRestore(models);
-                addConsoleLog(t('settings.history.restored', { desc: item.description }));
-            } else {
-                addConsoleLog(t('settings.history.restoreFailed', { id: item.id }));
-            }
-        }
+    const handleRestore = (item: HistoryItem) => {
+        showConfirmation({
+            title: t('settings.history.restore'),
+            message: t('settings.history.confirmRestore', { date: item.dateStr }),
+            confirmText: t('settings.history.restore'),
+            cancelText: t('common.cancel'),
+            onConfirm: async () => {
+                const models = await restoreSnapshot(item.id);
+                if (models) {
+                    onRestore(models);
+                    addConsoleLog(t('settings.history.restored', { desc: item.description }));
+                } else {
+                    addConsoleLog(t('settings.history.restoreFailed', { id: item.id }));
+                }
+            },
+        });
     };
 
     const formatBytes = (bytes: number) => {

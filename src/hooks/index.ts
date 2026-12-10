@@ -33,3 +33,4 @@ export { useOnlineStatus } from './useOnlineStatus';
 // Dashboard Controller
 export { useDashboardController, type DashboardController } from './useDashboardController';
 
+export { useDialog } from './useDialog';

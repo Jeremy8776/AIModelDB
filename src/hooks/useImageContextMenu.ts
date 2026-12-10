@@ -5,6 +5,7 @@
  */
 
 import { useState, useCallback, useEffect } from 'react';
+import { isVideoUrl } from '../utils/media';
 
 export interface ContextMenuState {
     /** X coordinate of menu */
@@ -44,7 +45,7 @@ export function useImageContextMenu() {
     const handleCopyImage = useCallback(async (url: string) => {
         try {
             // Check if it's a video or incompatible type
-            const isVideo = url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.mov');
+            const isVideo = isVideoUrl(url);
 
             if (isVideo) {
                 // For videos, just copy the URL text
