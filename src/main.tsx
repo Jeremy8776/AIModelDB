@@ -4,6 +4,11 @@ import App from './App'
 import './index.css'
 import './i18n'; // Initialize i18n
 import { migrateLocalStorageKeys } from './utils/migration';
+import { isHostedBuild } from './utils/hosted';
+import { installHostedNetworkGuard } from './utils/networkGuard';
+
+// The hosted (GitHub Pages) build is offline: refuse every outbound request before the app starts.
+if (isHostedBuild()) installHostedNetworkGuard();
 
 // Run one-time migration from old key prefix (aiModelDBPro_) to new (aiModelDB_)
 migrateLocalStorageKeys();
