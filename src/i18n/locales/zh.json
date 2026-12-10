@@ -4,7 +4,9 @@
         "tagline": "追踪、管理和验证AI模型的终极桌面应用",
         "loadingTitle": "正在加载模型数据库",
         "loadingDesc": "请稍候，我们正在加载您的模型...",
-        "offlineMode": "⚠️ 离线模式 - 网络功能已禁用"
+        "offlineMode": "⚠️ 离线模式 - 网络功能已禁用",
+        "saveFailedDesc": "您最近的更改仅保存在内存中。请导出数据以保留副本，然后重启应用。",
+        "saveFailedTitle": "无法保存更改"
     },
     "common": {
         "save": "保存",
@@ -64,14 +66,21 @@
         "flagged": "已标记",
         "unflag": "取消标记",
         "addToFavorites": "添加到收藏",
-        "removeFromFavorites": "从收藏中移除"
+        "removeFromFavorites": "从收藏中移除",
+        "allowed": "允许",
+        "notAllowed": "不允许",
+        "other": "其他",
+        "dismiss": "关闭"
     },
     "header": {
         "searchPlaceholder": "搜索模型...",
         "addModel": "添加模型",
         "importModels": "导入",
         "syncModels": "同步",
-        "openSettings": "设置"
+        "openSettings": "设置",
+        "searchPlaceholderAll": "搜索模型、MCP 服务器和技能…",
+        "searchPlaceholderMcp": "搜索 MCP 服务器、模型和技能…",
+        "searchPlaceholderSkills": "搜索技能、模型和 MCP 服务器…"
     },
     "toolbar": {
         "showing": "显示",
@@ -80,7 +89,11 @@
         "pageSize": "每页数量",
         "export": "导出",
         "validate": "验证",
-        "deleteDatabase": "删除数据库"
+        "deleteDatabase": "删除数据库",
+        "idle": "空闲",
+        "neverSynced": "尚未同步",
+        "synced": "已同步",
+        "syncing": "正在同步"
     },
     "filters": {
         "title": "筛选器",
@@ -106,9 +119,9 @@
         "releaseDate": "发布日期",
         "updatedAt": "更新时间",
         "actions": "操作",
+        "search": "Search",
         "noResults": "未找到模型",
-        "noResultsHint": "尝试调整筛选条件或同步以添加模型",
-        "search": "Search"
+        "noResultsHint": "尝试调整筛选条件或同步以添加模型"
     },
     "domains": {
         "All": "全部",
@@ -187,6 +200,8 @@
             "ollama": "Ollama库",
             "syncModels": "同步模型",
             "syncModelsDesc": "从启用的源获取最新模型",
+            "incremental": "增量同步",
+            "incrementalDesc": "仅获取每个来源自上次同步以来的更改，最新的优先。完整刷新仍会每 14 天自动运行一次。",
             "syncNow": "立即同步",
             "syncing": "同步中...",
             "done": "完成",
@@ -200,7 +215,12 @@
                 "openmodeldb": "开放模型数据库",
                 "civitasbay": "AI 模型市场",
                 "ollamaLibrary": "Ollama 库中的热门模型"
-            }
+            },
+            "mcpSources": "MCP 服务器来源",
+            "selectAll": "全选",
+            "selectNone": "全不选",
+            "skillSources": "技能来源",
+            "soon": "即将推出"
         },
         "security": {
             "title": "安全与内容过滤",
@@ -215,6 +235,8 @@
             "apiSecurity": "API 安全",
             "keysSecured": "API 密钥已保护",
             "keysSecuredDesc": "API 密钥存储在本地，除其预期的 API 端点外，绝不会传输到外部服务器。密钥在本地存储中已加密。",
+            "keysNotEncrypted": "API 密钥未加密",
+            "keysNotEncryptedDesc": "此设备没有可用的安全密钥存储，因此 API 密钥以明文形式保存在本地存储中。任何能访问此用户账户的人都可以读取它们。请使用权限范围较小的密钥，或在带有密钥环的系统上使用桌面应用。",
             "bestPractices": "安全最佳实践：",
             "bestPracticesList": {
                 "minimalPermissions": "使用具有最低所需权限的 API 密钥",
@@ -293,6 +315,14 @@
             "title": "API 配置",
             "subtitle": "配置 LLM API 密钥以进行 AI 驱动的验证和丰富。",
             "alpha": "Alpha",
+            "apiDiscovery": {
+                "title": "AI Cloud Discovery",
+                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+            },
+            "localDiscovery": {
+                "title": "Local Model Discovery",
+                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+            },
             "preferredProvider": {
                 "title": "首选模型提供商",
                 "description": "选择用于自动验证的提供商。"
@@ -353,14 +383,6 @@
                 "noModelsFound": "响应中未找到模型",
                 "genericFetchError": "获取模型时出错",
                 "apiKeyRequired": "需要 API 密钥"
-            },
-            "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
-            },
-            "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
             }
         },
         "system": {
@@ -443,6 +465,7 @@
     },
     "flagged": {
         "title": "待审批的标记模型",
+        "showMore": "显示更多（剩余 {{remaining}} 项）",
         "approveAll": "全部批准",
         "rejectAll": "全部驳回",
         "noFlagged": "没有待审核的标记模型",
@@ -455,11 +478,16 @@
         "editTooltip": "编辑模型详情"
     },
     "simpleValidation": {
+        "fullSync": "完整同步并填补空缺",
+        "fullSyncHint": "完整重新拉取每个已启用的来源，忽略增量同步。合并不同来源中的同一模型并填充空白字段。无需 AI 提供商。",
         "title": "验证模型数据",
+        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
+        "filtersScope": "Filters & Scope",
         "execution": "执行",
         "estimatedCost": "预计成本",
         "livePricing": "实时定价",
         "filterCandidates": "筛选候选",
+        "missing": "Missing",
         "missingFields": {
             "parameters": "参数",
             "license": "许可证",
@@ -469,24 +497,21 @@
         "validationScope": "验证范围",
         "allMatches": "所有匹配项",
         "limitCount": "限制数量",
-        "prioritizeBy": "优先排序",
-        "manualConfig": "手动配置",
-        "defaultSettings": "默认设置",
-        "advanced": "高级",
-        "autoOptimization": "自动优化已激活",
-        "running": "运行中...",
-        "eta": "预计剩余时间",
-        "tokens": "词元",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
-        "missing": "Missing",
         "limitApplied": "Limit applied to validation candidates",
+        "prioritizeBy": "优先排序",
         "ordering": {
             "incomplete": "Most Incomplete First",
             "recent": "Most Recent First",
             "oldest": "Oldest First"
         },
+        "manualConfig": "手动配置",
+        "defaultSettings": "默认设置",
+        "advanced": "高级",
+        "autoOptimization": "自动优化已激活",
         "validateModels": "Validate {{count}} Models",
+        "running": "运行中...",
+        "eta": "预计剩余时间",
+        "tokens": "词元",
         "modelsVia": "Estimating for {{count}} models via {{provider}}",
         "free": "Free",
         "cancel": "Cancel",
@@ -620,7 +645,8 @@
         "scope": "范围",
         "entireDatabase": "整个数据库",
         "customFilter": "自定义筛选",
-        "exportButton": "导出"
+        "exportButton": "导出",
+        "customFilterDesc": "仅导出符合当前搜索和筛选条件的模型"
     },
     "import": {
         "title": "导入模型",
@@ -763,7 +789,8 @@
             "parameters": "参数",
             "context": "上下文",
             "benchmarks": "基准测试",
-            "analytics": "分析"
+            "analytics": "分析",
+            "perSource": "各来源统计"
         },
         "licenseIPDeployment": "许可证、知识产权与部署",
         "dataProvenance": "数据来源",
@@ -771,6 +798,7 @@
         "api": "API 可用",
         "onPrem": "适合本地部署",
         "usageRestrictions": "使用限制",
+        "gallery": "Gallery",
         "tags": "模型标签",
         "links": {
             "modelPage": "模型页面",
@@ -790,7 +818,11 @@
             "Proprietary": "供应商专用许可证。查看商业用途和再分发的条款。",
             "Unknown": "License information not available. Review the model page for details."
         },
-        "gallery": "Gallery"
+        "licenseNotes": "许可说明",
+        "licenseUrl": "许可文本",
+        "providers": "托管方",
+        "shareAlike": "相同方式共享",
+        "viewLicense": "查看条款"
     },
     "modelEditor": {
         "title": "编辑模型：{{name}}",
@@ -877,15 +909,34 @@
     },
     "comparison": {
         "title": "比较模型",
-        "free": "免费",
-        "tokens": "词元",
-        "best": "最佳",
-        "done": "完成",
+        "comparing_count": "Comparing {{count}} models",
+        "tabs": {
+            "overview": "Overview",
+            "capabilities": "Capabilities",
+            "technical": "Technical Specs",
+            "pricing": "Pricing & Costs"
+        },
+        "downloads": "Downloads",
+        "license": "License",
+        "capability": "Capability",
         "capabilities": {
             "weights": "Model Weights",
             "api": "API Access",
             "on_prem": "On-Premise Friendly"
         },
+        "specification": "Specification",
+        "technical": {
+            "parameters": "Parameters",
+            "context": "Context Window",
+            "domain": "Domain"
+        },
+        "estimated_cost": "Estimated Cost",
+        "currency": "Currency",
+        "license_type": "License Type",
+        "free": "免费",
+        "tokens": "词元",
+        "best": "最佳",
+        "done": "完成",
         "attributes": {
             "provider": "提供商",
             "domain": "领域",
@@ -900,25 +951,108 @@
             "commercialUse": "商业用途",
             "attributionRequired": "需署名",
             "pricing": "定价 (输入/输出 每百万)"
-        },
-        "comparing_count": "Comparing {{count}} models",
-        "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
-        },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
-        "specification": "Specification",
-        "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
-        },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type"
+        }
+    },
+    "entityTabs": {
+        "mcp": "MCP 服务器",
+        "mcpDesc": "Model Context Protocol 服务器",
+        "models": "模型",
+        "modelsDesc": "来自众多提供商的 AI 模型",
+        "skills": "技能",
+        "skillsDesc": "Claude 技能、插件和智能体能力"
+    },
+    "mcp": {
+        "empty": {
+            "desc": "使用“全部同步”刷新每个已启用的来源，或在需要手动管理此部分时导入自定义数据。",
+            "noMatches": "没有符合当前筛选条件的 MCP 服务器。",
+            "title": "本地数据库中没有 MCP 服务器"
+        }
+    },
+    "mcpDetail": {
+        "description": "描述",
+        "downloads": "下载量",
+        "license": "许可证",
+        "links": "链接",
+        "meta": "其他",
+        "namespaceVerified": "发布者命名空间所有权信号。不是安全审计。",
+        "packages": "软件包",
+        "provenanceHelp": "这些检查显示来源或所有权信号。它们不保证服务器安全或经过审计。",
+        "published": "发布时间",
+        "quickStart": "快速开始",
+        "quickStartHelp": "粘贴到您的 MCP 客户端配置中。运行前请添加下方所需的环境变量或请求头。",
+        "remotes": "远程端点",
+        "repository": "代码仓库",
+        "sources": "来源",
+        "tags": "标签",
+        "timestamps": "时间戳",
+        "updated": "更新时间",
+        "verification": "来源证明",
+        "website": "网站"
+    },
+    "mcpFilters": {
+        "directoryVerified": "已列入目录",
+        "hasPackages": "可安装的软件包",
+        "hasRemotes": "有远程端点",
+        "imageVerified": "Docker 镜像",
+        "namespaceVerified": "发布者命名空间",
+        "registry": "软件包注册表",
+        "transport": "传输方式",
+        "verified": "来源证明"
+    },
+    "mcpTable": {
+        "name": "名称",
+        "releaseDate": "发布日期",
+        "runtime": "运行方式",
+        "runtimeHint": "本地安装（node、python、docker 等）或远程端点（HTTP、SSE、WebSocket）。",
+        "setup": "设置",
+        "setupHint": "运行前需要提供的内容：API 密钥、环境变量或请求头。“无”表示不需要额外内容。",
+        "verified": "来源证明"
+    },
+    "skills": {
+        "empty": {
+            "desc": "使用“全部同步”刷新每个已启用的来源，或在需要手动管理此部分时导入自定义数据。",
+            "noMatches": "没有符合当前筛选条件的技能。",
+            "title": "本地数据库中没有技能"
+        }
+    },
+    "skillsDetail": {
+        "apiKeys": "API 密钥",
+        "category": "类别",
+        "classification": "分类",
+        "commercialUse": "商业用途",
+        "description": "描述",
+        "homepage": "主页",
+        "install": "安装",
+        "license": "许可证",
+        "licenseName": "名称",
+        "licenseType": "类型",
+        "links": "链接",
+        "mcps": "MCP servers",
+        "origin": "来源",
+        "plugins": "插件",
+        "redistributable": "可再分发",
+        "repoPath": "路径",
+        "repoSha": "提交",
+        "requirements": "需要",
+        "runtimes": "运行时",
+        "sources": "来源",
+        "tags": "标签",
+        "timestamps": "更新时间",
+        "triggers": "触发条件",
+        "triggersHelp": "在对话中触发此技能的示例短语。",
+        "type": "类型",
+        "viewLicense": "查看条款"
+    },
+    "skillsFilters": {
+        "family": "类别",
+        "origin": "来源",
+        "type": "类型"
+    },
+    "skillsTable": {
+        "family": "类别",
+        "name": "名称",
+        "origin": "来源",
+        "releaseDate": "发布日期",
+        "type": "类型"
     }
 }

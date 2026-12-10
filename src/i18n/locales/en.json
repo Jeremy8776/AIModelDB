@@ -69,7 +69,8 @@
         "removeFromFavorites": "Remove from favorites",
         "allowed": "Allowed",
         "notAllowed": "Not allowed",
-        "other": "Other"
+        "other": "Other",
+        "dismiss": "Dismiss"
     },
     "header": {
         "searchPlaceholder": "Search models...",
