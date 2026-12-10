@@ -233,7 +233,9 @@
             "contentFiltering": "Content Filtering",
             "apiSecurity": "API Security",
             "keysSecured": "API Keys Secured",
-            "keysSecuredDesc": "API keys are stored locally and never transmitted to external servers except for their intended API endpoints. Keys are encrypted in local storage.",
+            "keysSecuredDesc": "API keys are stored locally and never transmitted to external servers except for their intended API endpoints. Keys are encrypted with your operating system's key store.",
+            "keysNotEncrypted": "API keys are not encrypted",
+            "keysNotEncryptedDesc": "This device has no secure key store available, so API keys are saved as plain text in local storage. Anyone with access to this user account can read them. Use keys with narrow permissions, or use the desktop app on a system with a keyring.",
             "bestPractices": "Security Best Practices:",
             "bestPracticesList": {
                 "minimalPermissions": "Use API keys with minimal required permissions",

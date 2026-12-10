@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.
 - **Security: updates are verified before they install.** The release workflow signs each installer with an Ed25519 update key and uploads `<installer>.sig`. The app checks that signature against a public key built into it, and refuses the update if the check fails. Install on quit is off until the check passes. Before this, an update was trusted on `latest.yml` alone, which anyone able to edit a release could replace. A build with no key set refuses all updates.
 - **Build provenance attestations.** Each installer can be checked with `gh attestation verify <file> --repo Jeremy8776/AIModelDB`. See `SECURITY.md`.
 - Neither change removes the Windows SmartScreen warning. That needs a real code signing certificate.
+- **Security: Settings > Security now warns when API keys are not encrypted** (web version, or a desktop system with no key store). It used to say "API Keys Secured" in every case.
+- Security: the built app's Content Security Policy no longer allows every `localhost` port, only Ollama's.
+- Security: window minimise, maximise and close requests are accepted from the app's own page only.
+- The Windows installer is no longer signed with the self-signed certificate. It gave no trust, and its file had once been committed to the repository.
 - Maintainer setup before the next release (see `SECURITY.md`): generate the key with `scripts/update-keygen.js`, add the `UPDATE_SIGNING_KEY` secret, paste the public key into `electron/update-verify.js`, turn on immutable releases and a `v*` tag ruleset. The release workflow fails until the key is set.
 
 ### Fixed

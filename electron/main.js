@@ -206,11 +206,13 @@ function createWindow() {
 }
 
 // Window Controls IPC
-ipcMain.on('window-minimize', () => {
+ipcMain.on('window-minimize', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) mainWindow.minimize();
 });
 
-ipcMain.on('window-maximize', () => {
+ipcMain.on('window-maximize', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) {
         if (mainWindow.isMaximized()) {
             mainWindow.unmaximize();
@@ -220,7 +222,8 @@ ipcMain.on('window-maximize', () => {
     }
 });
 
-ipcMain.on('window-close', () => {
+ipcMain.on('window-close', (event) => {
+    if (!isTrusted(event)) return;
     if (mainWindow) mainWindow.close();
 });
 

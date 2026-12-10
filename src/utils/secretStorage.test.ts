@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { protectSecret, revealSecret } from './secretStorage';
+import { isSecretEncryptionAvailable, protectSecret, revealSecret } from './secretStorage';
 
 const CIPHERTEXT = 'ab'.repeat(120);
 
@@ -53,5 +53,21 @@ describe('revealSecret', () => {
     it('returns empty when real ciphertext cannot be decrypted', async () => {
         stubElectron({ decryptString: vi.fn().mockResolvedValue(null) });
         expect(await revealSecret(CIPHERTEXT)).toBe('');
+    });
+});
+
+describe('isSecretEncryptionAvailable', () => {
+    it('is true only when the keystore returns ciphertext', async () => {
+        stubElectron({ encryptString: vi.fn().mockResolvedValue(CIPHERTEXT) });
+        expect(await isSecretEncryptionAvailable()).toBe(true);
+        stubElectron({ encryptString: vi.fn().mockResolvedValue(null) });
+        expect(await isSecretEncryptionAvailable()).toBe(false);
+        stubElectron({ encryptString: vi.fn().mockRejectedValue(new Error('boom')) });
+        expect(await isSecretEncryptionAvailable()).toBe(false);
+    });
+
+    it('is false in a plain browser', async () => {
+        stubElectron(undefined);
+        expect(await isSecretEncryptionAvailable()).toBe(false);
     });
 });

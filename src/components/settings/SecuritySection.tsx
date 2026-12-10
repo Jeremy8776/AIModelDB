@@ -1,8 +1,9 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shield, AlertTriangle, Check } from 'lucide-react';
 import ThemeContext from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
+import { isSecretEncryptionAvailable } from '../../utils/secretStorage';
 
 export function SecuritySection() {
   const { t } = useTranslation();
@@ -10,6 +11,14 @@ export function SecuritySection() {
   const { settings, saveSettings } = useSettings();
 
   const bgCard = 'border-border bg-bg-card';
+
+  // null while the check runs, so neither the green nor the amber box flashes wrongly.
+  const [keysEncrypted, setKeysEncrypted] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    isSecretEncryptionAvailable().then((ok) => { if (active) setKeysEncrypted(ok); });
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -100,17 +109,32 @@ export function SecuritySection() {
       <div className={`rounded-xl border p-4 ${bgCard}`}>
         <h4 className="font-medium mb-4">{t('settings.security.apiSecurity')}</h4>
         <div className="space-y-4">
-          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
-            <div className="flex items-center gap-2 mb-2">
-              <Shield size={16} className="text-accent" />
-              <span className="font-medium text-green-500 text-sm">
-                {t('settings.security.keysSecured')}
-              </span>
+          {keysEncrypted === true && (
+            <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
+              <div className="flex items-center gap-2 mb-2">
+                <Shield size={16} className="text-accent" />
+                <span className="font-medium text-green-500 text-sm">
+                  {t('settings.security.keysSecured')}
+                </span>
+              </div>
+              <p className="text-xs text-green-500">
+                {t('settings.security.keysSecuredDesc')}
+              </p>
             </div>
-            <p className="text-xs text-green-500">
-              {t('settings.security.keysSecuredDesc')}
-            </p>
-          </div>
+          )}
+          {keysEncrypted === false && (
+            <div role="alert" className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle size={16} className="text-amber-500" />
+                <span className="font-medium text-amber-500 text-sm">
+                  {t('settings.security.keysNotEncrypted', 'API keys are not encrypted')}
+                </span>
+              </div>
+              <p className="text-xs text-amber-500">
+                {t('settings.security.keysNotEncryptedDesc', 'This device has no secure key store available, so API keys are saved as plain text in local storage. Anyone with access to this user account can read them. Use keys with narrow permissions, or use the desktop app on a system with a keyring.')}
+              </p>
+            </div>
+          )}
 
           <div className="text-sm text-text-secondary">
             <h5 className="font-medium mb-2">{t('settings.security.bestPractices')}</h5>

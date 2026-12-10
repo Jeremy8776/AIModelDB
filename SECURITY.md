@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.4.x   | :white_check_mark: |
-| < 0.4   | :x:                |
+| 0.8.x   | :white_check_mark: |
+| < 0.8   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -36,8 +36,8 @@ We take security seriously. If you discover a security vulnerability in AI Model
 
 AI Model DB stores all data locally on your machine:
 
-- **API Keys**: Encrypted in localStorage
-- **Model Database**: Stored in localStorage
+- **API Keys**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
+- **Model Database**: Stored in IndexedDB
 - **Settings**: Stored in localStorage
 
 **No data is transmitted to any server except:**
@@ -46,7 +46,8 @@ AI Model DB stores all data locally on your machine:
 
 ### API Key Handling
 
-- API keys are stored using browser's localStorage with encryption
+- In the desktop app, API keys are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
+- **Keys are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
 - Keys are only used for direct API calls to their respective services
 - Keys are never logged or transmitted elsewhere
 
