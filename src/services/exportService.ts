@@ -74,7 +74,7 @@ export function exportModels(options: ExportOptions): void {
         }
     } catch (error) {
         console.error(`Failed to export models as ${format}:`, error);
-        throw new Error(`Export failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        throw new Error(`Export failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });
     }
 }
 

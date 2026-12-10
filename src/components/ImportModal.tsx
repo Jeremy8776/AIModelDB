@@ -135,7 +135,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
             throw new Error('Private or loopback URLs are not allowed.');
           }
         } catch (e: any) {
-          throw new Error(e.message || 'Invalid URL');
+          throw new Error(e.message || 'Invalid URL', { cause: e });
         }
 
         const response = await fetch(effectiveUrl);

@@ -11,7 +11,7 @@ export async function runSafetyCheck(
 
     // Default result
     let complete = [...models];
-    let flagged: Model[] = [];
+    let flagged: Model[];
 
     // NSFW Detection and Filtering
     // This ALWAYS runs to tag NSFW models

@@ -21,12 +21,12 @@ export function buildProviderRequest(
     const isOllama = cfg.protocol === 'ollama' || key === 'ollama';
     const baseUrl = cfg.baseUrl?.replace(/\/$/, '') || '';
 
-    let url = '';
+    let url: string;
     let headers: Record<string, string> = {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
     };
-    let body: any = {};
+    let body: any;
 
     // 1. Handling Custom or Protocol-based overrides
     if (cfg.isCustom || (cfg.baseUrl && cfg.baseUrl.trim() !== '')) {

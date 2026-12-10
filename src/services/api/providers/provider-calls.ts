@@ -156,8 +156,8 @@ export async function callProvider(key: ProviderKey, cfg: ProviderCfg, systemPro
     // Apply rate limiting before making the request
     await globalRateLimiter.waitForSlot();
 
-    let url = '';
-    let headers: Record<string, string> = {};
+    let url: string;
+    let headers: Record<string, string>;
 
     // Define provider-specific endpoints and headers
     switch (key) {

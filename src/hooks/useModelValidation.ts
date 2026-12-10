@@ -119,17 +119,12 @@ export function useModelValidation(
                         throw new Error('No enabled LLM providers available for validation');
                     }
 
-                    // Use the first available provider
-                    let providerKey = enabledProviders[0];
-                    let providerConfig = currentConfig[providerKey] as ProviderCfg;
-
                     // Try each provider until we find one that works
                     let enrichedModelsResult = null;
                     let lastError = null;
 
-                    for (const key of enabledProviders) {
-                        providerKey = key;
-                        providerConfig = currentConfig[providerKey] as ProviderCfg;
+                    for (const providerKey of enabledProviders) {
+                        const providerConfig = currentConfig[providerKey] as ProviderCfg;
 
                         try {
                             const systemPrompt = SYSTEM_PROMPT_ENRICHMENT;
