@@ -13,7 +13,10 @@ let mainWindow = null;
 let splashWindow = null;
 let revealState = null;
 
-const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+// Packaging alone decides dev mode. An installed app must never honour
+// NODE_ENV=development: it would load http://localhost:5173 and give whatever
+// is listening there the privileged IPC (key decryption, proxy).
+const isDev = !app.isPackaged;
 
 // Configure auto-updater
 autoUpdater.autoDownload = true; // Download automatically to fix black screen issues
@@ -338,9 +341,17 @@ ipcMain.on('download-update', (event) => {
     autoUpdater.downloadUpdate();
 });
 
-// Handle translation request from renderer
+// Handle translation request from renderer. The text goes to Google Translate,
+// so cap its size and accept only a plain language code.
+const MAX_TRANSLATE_CHARS = 5000;
 ipcMain.handle('translate-text', async (event, text, targetLang = 'en') => {
     if (!isTrusted(event)) return { text: null, error: 'Untrusted sender' };
+    if (typeof text !== 'string' || text.length === 0 || text.length > MAX_TRANSLATE_CHARS) {
+        return { text: null, error: 'Invalid text' };
+    }
+    if (typeof targetLang !== 'string' || !/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/.test(targetLang)) {
+        return { text: null, error: 'Invalid language' };
+    }
     try {
         // Dynamic import for ESM package compatibility
         const { translate } = await import('@vitalets/google-translate-api');

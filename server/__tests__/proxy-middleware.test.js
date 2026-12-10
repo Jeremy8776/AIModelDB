@@ -62,6 +62,15 @@ describe('Proxy Validation Middleware', () => {
             expect(res.status).not.toHaveBeenCalledWith(403);
         });
 
+        test('should block an origin that only starts with an allowed one', () => {
+            req.headers.origin = 'http://localhost:5173.evil.example';
+
+            middleware(req, res, next);
+
+            expect(res.status).toHaveBeenCalledWith(403);
+            expect(next).not.toHaveBeenCalled();
+        });
+
         test('should block requests from disallowed origins', () => {
             req.headers.origin = 'http://malicious-site.com';
 

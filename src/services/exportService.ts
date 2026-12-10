@@ -8,7 +8,7 @@
  */
 
 import { Model } from '../types';
-import { toCSV } from '../utils/format';
+import { FORMULA_START, toCSV } from '../utils/format';
 
 /**
  * Supported export formats for model data
@@ -263,7 +263,8 @@ function exportMarkdown(models: Model[], filename: string): void {
 }
 
 function escapeTSV(str: string): string {
-    return str.replace(/[\t\r\n]+/g, ' ');
+    const flat = str.replace(/[\t\r\n]+/g, ' ');
+    return FORMULA_START.test(flat) ? "'" + flat : flat;
 }
 
 function escapeMarkdownCell(str: string): string {

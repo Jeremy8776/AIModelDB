@@ -89,12 +89,18 @@ export function normalizeNameForMatch(name?: string | null): string {
 }
 
 // CSV/TSV conversion
+/** A cell starting with one of these is run as a formula by spreadsheet apps. */
+export const FORMULA_START = /^[=+\-@\t\r]/;
+
 export function toCSV(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
   const headers = Object.keys(rows[0]);
   const esc = (v: unknown): string => {
     if (v == null) return "";
-    const s = String(Array.isArray(v) ? v.join(";") : v);
+    let s = String(Array.isArray(v) ? v.join(";") : v);
+    // Text from third-party sources must not run as a spreadsheet formula.
+    // Real numbers are left alone so negative values stay numeric.
+    if (typeof v !== 'number' && FORMULA_START.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const out = [headers.join(",")];

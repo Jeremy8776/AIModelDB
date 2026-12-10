@@ -20,6 +20,10 @@ All notable changes to this project will be documented in this file.
 - A hosting provider's generic "commercial API" licence no longer replaces a real licence (for example Apache-2.0 from Hugging Face).
 - **Security: a package could take over another MCP server's record.** crates.io, PyPI and npm let a publisher declare any repository URL. Such a record now joins a curated one only when the curated record names the same package, and then it may fill blanks but not replace values. PyPI and crates records keep their own id.
 - **Security: a hub upload could merge into another vendor's model by name** and change its licence and hosting flags. When either record comes from Hugging Face, Civitai or GitHub, the vendors must match.
+- **Security: the installed app no longer honours `NODE_ENV=development`.** With that variable set, it loaded `http://localhost:5173` and gave that page key decryption and the proxy.
+- **Security: CSV and TSV exports neutralise spreadsheet formulas** in text that came from third-party sources.
+- **Security: the optional local server compared origins by prefix**, so `http://localhost:5173.evil.example` passed. It now compares the parsed origin exactly.
+- Security: the translate bridge accepts only a plain language code and at most 5,000 characters.
 - A model id containing "inkling" was filed under Video Gen (it matched "kling").
 
 ## [0.8.0] - 2026-10-14

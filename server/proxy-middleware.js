@@ -206,7 +206,15 @@ function validateOrigin(req) {
     }
 
     // Check if origin is in allowed list
-    return ALLOWED_ORIGINS.some(allowed => origin.startsWith(allowed));
+    // Compare the parsed origin exactly. A prefix test would accept
+    // http://localhost:5173.evil.example.
+    let parsed;
+    try {
+        parsed = new URL(origin).origin;
+    } catch {
+        return false;
+    }
+    return ALLOWED_ORIGINS.includes(parsed);
 }
 
 /**

@@ -145,6 +145,11 @@ describe('toCSV', () => {
         expect(result).toContain('"Has ""quotes"""');
     });
 
+    it('neutralises spreadsheet formulas in text but keeps numbers numeric', () => {
+        const result = toCSV([{ name: '=HYPERLINK("http://x","y")', note: '@SUM(A1)', delta: -5, plus: '+1' }]);
+        expect(result.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"",""y"")",'@SUM(A1),-5,'+1`);
+    });
+
     it('should handle arrays by joining with semicolon', () => {
         const rows = [
             { name: 'Model', tags: ['tag1', 'tag2', 'tag3'] },
