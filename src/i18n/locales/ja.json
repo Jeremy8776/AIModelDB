@@ -461,7 +461,11 @@
         "complete": "検証完了",
         "failed": "検証失敗",
         "progress": "{{current}} / {{total}} を検証中",
-        "estimatedTime": "推定時間: {{time}}"
+        "estimatedTime": "推定時間: {{time}}",
+        "noProvidersTitle": "検証に使用できる有効な LLM プロバイダーがありません。",
+        "noProvidersDesc": "同期設定で API キーを設定してください。",
+        "noModelsSelected": "検証するモデルが選択されていません。",
+        "noSourcesSelected": "検証ソースが選択されていません。"
     },
     "flagged": {
         "title": "承認待ちのフラグ付きモデル",

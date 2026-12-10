@@ -461,7 +461,11 @@
         "complete": "Validação concluída",
         "failed": "Validation failed",
         "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}"
+        "estimatedTime": "Estimated time: {{time}}",
+        "noProvidersTitle": "Nenhum provedor de LLM ativado está disponível para validação.",
+        "noProvidersDesc": "Configure as chaves de API nas configurações de sincronização.",
+        "noModelsSelected": "Nenhum modelo selecionado para validação.",
+        "noSourcesSelected": "Nenhuma fonte de validação selecionada."
     },
     "flagged": {
         "title": "Modelos Sinalizados para Aprovação",
@@ -883,7 +887,7 @@
     },
     "confirmations": {
         "deleteModel": "Are you sure you want to delete this model?",
-        "deleteSelected": "Are you sure you want to delete {{count}} selected models?",
+        "deleteSelected": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
         "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
         "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?"
     },

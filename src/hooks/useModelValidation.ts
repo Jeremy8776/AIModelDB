@@ -4,6 +4,8 @@ import { ValidationJob, ValidationQueue, ValidationSource } from '../services/va
 import { ValidationSummary, ValidationUpdateEvent } from '../types/validation';
 export type { ValidationSummary, ValidationUpdateEvent };
 import { callProviderLLM } from '../services/api';
+import { useTranslation } from 'react-i18next';
+import { showAlert } from '../utils/confirmation';
 
 // Helper to create an empty validation summary
 function createEmptySummary(): ValidationSummary {
@@ -79,6 +81,7 @@ export function useModelValidation(
     setLastSync: React.Dispatch<React.SetStateAction<string | null>>
 ) {
     // Validation state
+    const { t } = useTranslation();
     const [isValidating, setIsValidating] = useState(false);
     const [validationJobs, setValidationJobs] = useState<ValidationJob[]>([]);
     const [validationProgress, setValidationProgress] = useState<{ current: number, total: number } | null>(null);
@@ -249,17 +252,17 @@ export function useModelValidation(
         const enabledProviders = getEnabledProviders();
 
         if (enabledProviders.length === 0) {
-            alert('No enabled LLM providers available for validation. Please set up API keys in the sync settings.');
+            showAlert(t('validation.noProvidersTitle'), { message: t('validation.noProvidersDesc'), confirmText: t('common.ok') });
             return;
         }
 
         if (modelsToValidate.length === 0) {
-            alert('No models selected for validation.');
+            showAlert(t('validation.noModelsSelected'), { confirmText: t('common.ok') });
             return;
         }
 
         if (sources.length === 0) {
-            alert('No validation sources selected.');
+            showAlert(t('validation.noSourcesSelected'), { confirmText: t('common.ok') });
             return;
         }
 

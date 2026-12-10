@@ -1,13 +1,15 @@
 /**
  * "Add custom provider" form. The key is the name in lower case with spaces
  * as underscores; a name that maps to an existing key is refused, and so are
- * custom headers that are not valid JSON. On success the form clears.
+ * custom headers that are not valid JSON (both shown in the themed alert).
+ * On success the form clears.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { useSettings } from '../../../context/SettingsContext';
 import { ThemedSelect } from '../../ThemedSelect';
+import { showAlert } from '../../../utils/confirmation';
 import { BG_CARD as bgCard, BG_INPUT as bgInput } from './styles';
 
 export function CustomProviderForm() {
@@ -23,7 +25,7 @@ export function CustomProviderForm() {
     const key = customProviderName.toLowerCase().replace(/\s+/g, '_');
 
     if (settings.apiConfig?.[key]) {
-      alert(t('settings.apiConfig.custom.existsError'));
+      showAlert(t('settings.apiConfig.custom.existsError'), { confirmText: t('common.ok') });
       return;
     }
 
@@ -33,7 +35,7 @@ export function CustomProviderForm() {
         parsedHeaders = JSON.parse(customProviderHeaders);
       }
     } catch (e) {
-      alert(t('settings.apiConfig.custom.jsonError'));
+      showAlert(t('settings.apiConfig.custom.jsonError'), { confirmText: t('common.ok') });
       return;
     }
 

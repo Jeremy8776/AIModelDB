@@ -461,7 +461,11 @@
         "complete": "Validación completa",
         "failed": "Validación fallida",
         "progress": "Validando {{current}} de {{total}}",
-        "estimatedTime": "Tiempo estimado: {{time}}"
+        "estimatedTime": "Tiempo estimado: {{time}}",
+        "noProvidersTitle": "No hay proveedores de LLM habilitados para la validación.",
+        "noProvidersDesc": "Configura las claves de API en los ajustes de sincronización.",
+        "noModelsSelected": "No hay modelos seleccionados para la validación.",
+        "noSourcesSelected": "No hay fuentes de validación seleccionadas."
     },
     "flagged": {
         "title": "Modelos Marcados para Aprobación",

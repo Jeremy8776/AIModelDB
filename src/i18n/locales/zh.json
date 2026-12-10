@@ -461,7 +461,11 @@
         "complete": "验证完成",
         "failed": "验证失败",
         "progress": "正在验证 {{current}} / {{total}}",
-        "estimatedTime": "预计时间：{{time}}"
+        "estimatedTime": "预计时间：{{time}}",
+        "noProvidersTitle": "没有可用于验证的已启用 LLM 提供商。",
+        "noProvidersDesc": "请在同步设置中配置 API 密钥。",
+        "noModelsSelected": "未选择要验证的模型。",
+        "noSourcesSelected": "未选择验证来源。"
     },
     "flagged": {
         "title": "待审批的标记模型",

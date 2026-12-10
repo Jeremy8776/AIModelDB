@@ -461,7 +461,11 @@
         "complete": "검증 완료",
         "failed": "검증 실패",
         "progress": "{{total}} 중 {{current}} 검증 중",
-        "estimatedTime": "예상 시간: {{time}}"
+        "estimatedTime": "예상 시간: {{time}}",
+        "noProvidersTitle": "검증에 사용할 수 있는 활성화된 LLM 제공자가 없습니다.",
+        "noProvidersDesc": "동기화 설정에서 API 키를 설정하세요.",
+        "noModelsSelected": "검증할 모델이 선택되지 않았습니다.",
+        "noSourcesSelected": "검증 소스가 선택되지 않았습니다."
     },
     "flagged": {
         "title": "승인 대기 중인 플래그된 모델",
