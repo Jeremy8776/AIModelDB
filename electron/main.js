@@ -1,9 +1,11 @@
 const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
 const { validateExternalUrl, validateImageUrl, isTrustedSenderUrl } = require('./security');
 const { registerProxyHandlers } = require('./ipc-proxy');
+const { checkDownloadedUpdate } = require('./update-verify');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -20,7 +22,11 @@ const isDev = !app.isPackaged;
 
 // Configure auto-updater
 autoUpdater.autoDownload = true; // Download automatically to fix black screen issues
-autoUpdater.autoInstallOnAppQuit = true;
+// Off until a downloaded update passes the signature check in update-verify.js. If this
+// started as true, quitting the app would install an update nobody has verified.
+autoUpdater.autoInstallOnAppQuit = false;
+// Path of the downloaded update that passed verification, or null. `install-update` needs it.
+let verifiedUpdateFile = null;
 
 // Logging for auto-updater
 autoUpdater.logger = require('electron').app.isPackaged ? null : console;
@@ -252,8 +258,29 @@ autoUpdater.on('download-progress', (progressObj) => {
     sendStatusToWindow('download-progress', progressObj);
 });
 
-autoUpdater.on('update-downloaded', (info) => {
-    console.log('[AutoUpdater] Update downloaded');
+// electron-updater has only checked the file against latest.yml, which sits on the same
+// release. Verify our own signature before the renderer is told an update is ready.
+autoUpdater.on('update-downloaded', async (info) => {
+    console.log('[AutoUpdater] Update downloaded, verifying signature');
+    verifiedUpdateFile = null;
+    autoUpdater.autoInstallOnAppQuit = false;
+
+    const result = await checkDownloadedUpdate({ filePath: info.downloadedFile, version: info.version });
+    if (!result.ok) {
+        console.error('[AutoUpdater] Update rejected:', result.reason);
+        if (result.discard && info.downloadedFile) {
+            await fs.promises.rm(info.downloadedFile, { force: true }).catch(() => {});
+        }
+        sendStatusToWindow('update-error', { message: result.message });
+        return;
+    }
+
+    verifiedUpdateFile = info.downloadedFile;
+    // Install on quit is allowed again, for this verified file only. electron-updater adds its
+    // quit handler when the download ends and only if the flag was already true, so add it now.
+    // (macOS has no such handler; there the update installs from the button only.)
+    autoUpdater.autoInstallOnAppQuit = true;
+    if (typeof autoUpdater.addQuitHandler === 'function') autoUpdater.addQuitHandler();
     sendStatusToWindow('update-downloaded', info);
 });
 
@@ -332,6 +359,10 @@ ipcMain.on('check-for-updates', (event) => {
 // Handle install update request
 ipcMain.on('install-update', (event) => {
     if (!isTrusted(event)) return;
+    if (!verifiedUpdateFile) {
+        sendStatusToWindow('update-error', { message: 'Update not installed. It has not passed verification.' });
+        return;
+    }
     autoUpdater.quitAndInstall();
 });
 

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **12 data sources moved from "planned" to live.** Models: Google Gemini API and Cohere (both use the key already in Settings > API Config), NVIDIA NIM catalog and ONNX Model Zoo (no key). MCP: Smithery, crates.io, Awesome MCP Lists, MCP Reference Servers. Skills: Awesome CursorRules, Cline Rules, System Prompt Repos, Goose Extensions.
 - **Full sync and fill gaps** (Validate dialog). Re-pulls every enabled source in full, ignoring incremental sync, merges the same model across sources, fills blank fields, and collapses duplicates already stored. Needs no AI provider.
 - The detail panel now lists every source that reported a model.
+- **Security: updates are verified before they install.** The release workflow signs each installer with an Ed25519 update key and uploads `<installer>.sig`. The app checks that signature against a public key built into it, and refuses the update if the check fails. Install on quit is off until the check passes. Before this, an update was trusted on `latest.yml` alone, which anyone able to edit a release could replace. A build with no key set refuses all updates.
+- **Build provenance attestations.** Each installer can be checked with `gh attestation verify <file> --repo Jeremy8776/AIModelDB`. See `SECURITY.md`.
+- Neither change removes the Windows SmartScreen warning. That needs a real code signing certificate.
+- Maintainer setup before the next release (see `SECURITY.md`): generate the key with `scripts/update-keygen.js`, add the `UPDATE_SIGNING_KEY` secret, paste the public key into `electron/update-verify.js`, turn on immutable releases and a `v*` tag ruleset. The release workflow fails until the key is set.
 
 ### Fixed
 - **Multimodal models were labelled VLM.** Any model with image input was filed under VLM. VLM is now only for dedicated vision-language models (LLaVA, Pixtral, Qwen-VL). One shared classifier decides the domain for every source, and exact task tags win over keyword guesses.

@@ -2,7 +2,8 @@ name: Release
 
 # Build every platform in parallel, then publish ONE release containing all of it.
 #
-#  - Tag push (v*)                    : build all three, verify the expected files exist, publish.
+#  - Tag push (v*)                    : build all three, sign and attest the installers, verify the
+#    expected files exist, publish.
 #  - Pull request touching this file  : build all three and keep the files as workflow artifacts
 #    only (electron-builder skips code signing on pull requests, so signing is not exercised).
 #  - Manual run (workflow_dispatch)   : same as a tag build but never publishes.
@@ -103,9 +104,70 @@ jobs:
             release/latest*.yml
             release/*.blockmap
 
+  # Signs each installer for the in-app update check and records where it was built.
+  # This job holds the update key and can write attestations, but it cannot write releases;
+  # the publish job can write releases but never sees the key.
+  sign:
+    name: Sign and attest
+    needs: build
+    # Tag builds and manual dry runs. Pull requests never get the update key.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # Sigstore identity for the attestation
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist-release
+          merge-multiple: true
+
+      # Writes <installer>.sig beside each installer, then checks each one against the public key
+      # inside the app. Fails if the secret is missing, if the app still has the placeholder key,
+      # if the two are not a pair, or if the tag does not match the package.json version.
+      # No dependencies are installed: the script uses Node's built-in crypto only.
+      - name: Sign installers with the update key
+        run: node scripts/sign-update.js dist-release ${TAG:+--tag "$TAG"}
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+
+      # Public, signed record that these exact files came from this workflow run in this repo.
+      # Anyone can check a download with `gh attestation verify <file> --repo <owner>/<repo>`.
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist-release/*.exe
+            dist-release/*.dmg
+            dist-release/*.AppImage
+
+      - name: Upload signatures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-signatures
+          if-no-files-found: error
+          retention-days: 7
+          path: dist-release/*.sig
+
   publish:
     name: Publish release
-    needs: build
+    needs: [build, sign]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -124,7 +186,7 @@ jobs:
           set -eu
           ls -la dist-release
           missing=0
-          for pattern in '*.exe' '*.dmg' '*.AppImage' 'latest.yml' 'latest-linux.yml'; do
+          for pattern in '*.exe' '*.dmg' '*.AppImage' 'latest.yml' 'latest-linux.yml' '*.exe.sig' '*.dmg.sig' '*.AppImage.sig'; do
             if ! ls dist-release/$pattern >/dev/null 2>&1; then
               echo "::error::No file matching $pattern in the build output"
               missing=1
@@ -147,5 +209,10 @@ jobs:
             - **Windows**: `AI-Model-DB-Setup.exe` (signed with a self-signed certificate, so SmartScreen will warn on first run)
             - **macOS** (Apple Silicon): `.dmg` (ad-hoc signed, not notarized: right-click the app and choose Open the first time)
             - **Linux**: `.AppImage` or `.deb`
+
+            ### Verify a download
+            Each installer has a build provenance attestation. With the GitHub CLI:
+            `gh attestation verify <downloaded file> --repo ${{ github.repository }}`
+            The `.sig` files are for the app's own update check. See [SECURITY.md](https://github.com/${{ github.repository }}/blob/main/SECURITY.md).
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
