@@ -189,3 +189,23 @@ describe('getClientIp', () => {
         expect(getClientIp(req({}))).toBe('10.1.2.3');
     });
 });
+
+describe('credential header forwarding', () => {
+    const { stripCredentialHeaders, canFollowRedirects } = require('../proxy-middleware.js');
+
+    it('drops every credential header a route does not allow', () => {
+        const headers = { authorization: 'Bearer a', 'x-api-key': 'k', 'X-Goog-Api-Key': 'g', cookie: 'c', accept: 'application/json' };
+        expect(stripCredentialHeaders(headers, [])).toEqual({ accept: 'application/json' });
+    });
+
+    it('keeps only the allowed credential header', () => {
+        const headers = { authorization: 'Bearer a', 'x-api-key': 'k' };
+        expect(stripCredentialHeaders(headers, ['X-Api-Key'])).toEqual({ 'x-api-key': 'k' });
+    });
+
+    it('follows redirects only when the follower strips the forwarded credentials', () => {
+        expect(canFollowRedirects([])).toBe(true);
+        expect(canFollowRedirects(['authorization'])).toBe(true);
+        expect(canFollowRedirects(['x-api-key'])).toBe(false);
+    });
+});

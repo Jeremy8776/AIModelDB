@@ -39,7 +39,6 @@
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.20",
-    "@vitalets/google-translate-api": "^9.2.1",
     "electron-updater": "^6.6.2",
     "i18next": "^26.4.6",
     "i18next-browser-languagedetector": "^8.2.1",
@@ -106,17 +105,11 @@
       ],
       "icon": "public/icons/win/icon.ico",
       "artifactName": "AI-Model-DB-Setup.exe",
-      "asarUnpack": [
-        "**/node_modules/@vitalets/google-translate-api"
-      ],
       "verifyUpdateCodeSignature": false
     },
     "mac": {
       "target": "dmg",
       "icon": "public/icons/mac/icon.icns",
-      "asarUnpack": [
-        "**/node_modules/@vitalets/google-translate-api"
-      ],
       "category": "public.app-category.developer-tools",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
