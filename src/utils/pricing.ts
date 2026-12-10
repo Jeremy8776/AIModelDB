@@ -57,6 +57,19 @@ export const getPricingType = (pricing: any): string => {
 };
 
 /**
+ * Splits pricing entries into the three groups the detail panel shows.
+ * Every entry lands in exactly one group; order within a group is kept.
+ */
+export const groupPricingByType = <T,>(pricing: T[] | null | undefined): { apiPricing: T[]; subPricing: T[]; otherPricing: T[] } => {
+    const all = pricing || [];
+    return {
+        apiPricing: all.filter(p => getPricingType(p) === 'API'),
+        subPricing: all.filter(p => getPricingType(p) === 'Subscription'),
+        otherPricing: all.filter(p => !['API', 'Subscription'].includes(getPricingType(p))),
+    };
+};
+
+/**
  * Common formatting for release dates
  */
 export const formatReleaseDate = (model: Model) => {

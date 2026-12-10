@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isHttpUrl, safeHref, unlinkedSources } from './external-links';
+import { isHttpUrl, safeHref, unlinkedSources, resolveDisplayLinks } from './external-links';
 
 describe('isHttpUrl', () => {
     it('accepts http and https', () => {
@@ -39,5 +39,23 @@ describe('unlinkedSources', () => {
     it('keeps sources with no link and removes repeats', () => {
         expect(unlinkedSources('Civitai, civitai , Ollama,', [{ label: 'Repository' }])).toEqual(['Civitai', 'Ollama']);
         expect(unlinkedSources(undefined, [])).toEqual([]);
+    });
+});
+
+describe('resolveDisplayLinks', () => {
+    it('uses the model links when there are any', () => {
+        const links = [{ label: 'Docs', url: 'https://example.com/docs' }];
+        expect(resolveDisplayLinks({ links, url: 'https://example.com', repo: 'https://example.com/repo', source: 'HuggingFace' })).toBe(links);
+    });
+
+    it('falls back to the primary url, labelled with the first source, then the repo', () => {
+        expect(resolveDisplayLinks({ links: [], url: 'https://hf.co/m', repo: 'https://github.com/o/r', source: 'HuggingFace, GitHub' })).toEqual([
+            { label: 'HuggingFace', url: 'https://hf.co/m' },
+            { label: 'Repository', url: 'https://github.com/o/r' },
+        ]);
+    });
+
+    it('returns an empty list when the model has nothing to link to', () => {
+        expect(resolveDisplayLinks({ source: 'Manual' })).toEqual([]);
     });
 });
