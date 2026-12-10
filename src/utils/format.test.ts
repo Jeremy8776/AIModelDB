@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { dedupe } from '../utils/mergeLogic';
 import {
-    dedupe,
     normalizeNameForMatch,
     toCSV,
     parseCSV,
@@ -318,5 +318,17 @@ describe('riskScore', () => {
         });
         const result = riskScore(model);
         expect(result.level).toBe('Green');
+    });
+});
+
+describe('normalizeNameForMatch vendor prefix', () => {
+    it('drops a "Vendor: " prefix so OpenRouter names match other sources', () => {
+        expect(normalizeNameForMatch('Anthropic: Claude Sonnet 4')).toBe(normalizeNameForMatch('Claude Sonnet 4'));
+        expect(normalizeNameForMatch('Meta: Llama 3.3 70B Instruct')).toBe('llama3370binstruct');
+    });
+
+    it('leaves colons that are not a vendor prefix alone', () => {
+        expect(normalizeNameForMatch('llama3:70b')).toBe('llama370b');
+        expect(normalizeNameForMatch('org/model:latest')).toBe('modellatest');
     });
 });

@@ -9,10 +9,15 @@ All notable changes to this project will be documented in this file.
 - **Decision domain.** A new category for models whose output is a decision, action or prediction, not content: reinforcement learning and robot policies, tabular and time-series predictors, recommenders, and guard / moderation classifiers.
 - **Multimodal domain.** General-purpose models that also take images, audio or video (GPT-4o, Claude, Gemini) now have their own category.
 - **12 data sources moved from "planned" to live.** Models: Google Gemini API and Cohere (both use the key already in Settings > API Config), NVIDIA NIM catalog and ONNX Model Zoo (no key). MCP: Smithery, crates.io, Awesome MCP Lists, MCP Reference Servers. Skills: Awesome CursorRules, Cline Rules, System Prompt Repos, Goose Extensions.
+- **Full sync and fill gaps** (Validate dialog). Re-pulls every enabled source in full, ignoring incremental sync, merges the same model across sources, fills blank fields, and collapses duplicates already stored. Needs no AI provider.
+- The detail panel now lists every source that reported a model.
 
 ### Fixed
 - **Multimodal models were labelled VLM.** Any model with image input was filed under VLM. VLM is now only for dedicated vision-language models (LLaVA, Pixtral, Qwen-VL). One shared classifier decides the domain for every source, and exact task tags win over keyword guesses.
 - **Stored labels never updated.** A merge always kept the stored domain, so a re-sync could not correct it. The more specific label now wins inside the LLM / VLM / Multimodal family (unless you edited the domain by hand), and the three count as one family when matching duplicates across sources.
+- **A model from two sources lost data or showed one source.** While a sync was running, a newer source's record overwrote the stored one field by field, blanks included, so pricing, descriptions and context windows could be wiped. All merging now goes through one path: every source is credited, blanks are filled from whichever source has the value, and a known value is never replaced by an empty one.
+- **OpenRouter models never matched other sources** because OpenRouter names them "Anthropic: Claude Sonnet 4". The vendor prefix is now ignored when matching.
+- A hosting provider's generic "commercial API" licence no longer replaces a real licence (for example Apache-2.0 from Hugging Face).
 - A model id containing "inkling" was filed under Video Gen (it matched "kling").
 
 ## [0.8.0] - 2026-10-14

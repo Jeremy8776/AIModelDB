@@ -125,8 +125,10 @@ export function useMCPServers() {
      * priority order (official registry first since it's canonical) and merged
      * into state as each completes. Progress is reported per source.
      */
-    const syncAll = useCallback(async () => {
+    const syncAll = useCallback(async (syncOptions?: { fullRefresh?: boolean }) => {
         if (isSyncing) return;
+        // `=== true` because this is also used as a click handler (event argument).
+        const fullRefresh = syncOptions?.fullRefresh === true || settings.incrementalSync === false;
         setIsSyncing(true);
 
         const controller = new AbortController();
@@ -145,7 +147,7 @@ export function useMCPServers() {
             setSourceProgress('mcp-registry', 0);
             // Only what changed since the last successful pull, unless incremental sync is off
             // or a full refresh is due (see services/sync/syncCursor.ts).
-            const plan = planSourceSync('mcp-registry', { fullRefresh: settings.incrementalSync === false });
+            const plan = planSourceSync('mcp-registry', { fullRefresh });
             const startedAt = Date.now();
             await fetchOfficialMCPRegistry({
                 pageSize: 100,

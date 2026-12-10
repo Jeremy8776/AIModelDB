@@ -1,4 +1,4 @@
-import { Domain, Model, Pricing, BenchmarkEntry, isLanguageDomain } from '../types';
+import { Domain, LicenseInfo, Model, Pricing, BenchmarkEntry, isLanguageDomain } from '../types';
 import { normalizeNameForMatch } from './format';
 
 // Detects CJK characters (Han, Hiragana, Katakana, Hangul). Used to prefer
@@ -36,7 +36,13 @@ export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | n
     return existing;
 };
 
-export const matchExistingIndex =(arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
+/** True when a licence carries no real information about the model itself. */
+export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
+    if (!license?.name || license.name === 'Unknown') return true;
+    return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+};
+
+export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
     // 1) Match by exact id
     let idx = arr.findIndex(e => e.id && inc.id && e.id === inc.id);
     if (idx !== -1) return idx;
@@ -226,9 +232,13 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         merged.pricing = Array.from(pricingMap.values());
     }
 
-    // 8. License — incoming wins per-field unless protected
-    if (isExistingProtected('license')) {
+    // 8. License — incoming wins per-field unless protected. A placeholder
+    // (Unknown, or the generic "commercial API" licence a hosting provider
+    // reports) never replaces a real licence from another source.
+    if (isExistingProtected('license') || (isPlaceholderLicense(incoming.license) && !isPlaceholderLicense(existing.license))) {
         merged.license = existing.license;
+    } else if (isPlaceholderLicense(existing.license) && !isPlaceholderLicense(incoming.license)) {
+        merged.license = incoming.license;
     } else {
         merged.license = {
             name: incoming.license?.name || existing.license?.name || 'Unknown',
@@ -411,3 +421,12 @@ export const performMergeBatch = (currentModels: Model[], newModels: Model[], au
         duplicates
     };
 };
+
+/**
+ * Collapse a list so each model appears once. Records for the same model from
+ * different sources go through `mergeRecords`: every source is credited, blanks
+ * are filled from whichever source has the value, and nothing already known is
+ * replaced by an empty value.
+ */
+export const dedupe = (items: Model[]): Model[] =>
+    performMergeBatch([], (items || []).filter(Boolean), true).models;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Model } from '../types';
-import { dedupe } from '../utils/format';
+import { dedupe } from '../utils/mergeLogic';
 
 export function useModelCRUD(setModels: React.Dispatch<React.SetStateAction<Model[]>>) {
     const [selectedModelForEdit, setSelectedModelForEdit] = useState<Model | null>(null);

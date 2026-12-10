@@ -371,6 +371,20 @@ function AIModelDBContent() {
     skills.syncAll();                  // Skills (every enabled source)
   };
 
+  // "Full sync and fill gaps" (Validate dialog): same as handleSync, but every
+  // source is re-pulled in full so it can fill blanks left by earlier syncs.
+  const handleFullSync = () => {
+    globalSyncStartCounts.current = {
+      models: models.length,
+      mcp: mcp.servers.length,
+      skills: skills.skills.length,
+    };
+    globalSyncWasSyncing.current = false;
+    syncAll(true, { fullRefresh: true });
+    mcp.syncAll({ fullRefresh: true });
+    skills.syncAll();                  // Skills have no cursors: always a full pull
+  };
+
   const handleGlobalExport = () => {
     const bundle = buildDatabaseExportBundle(models, mcp.servers, skills.skills);
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
@@ -865,6 +879,7 @@ function AIModelDBContent() {
           onImport={importModels}
           onLiveSync={handleLiveSync}
           syncAll={syncAll}
+          onFullSync={handleFullSync}
           selectedModelForEdit={selectedModelForEdit}
           showModelEditor={showModelEditor}
           onCloseModelEditor={closeModelEditor}

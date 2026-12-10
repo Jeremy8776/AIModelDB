@@ -73,6 +73,11 @@ export function normalizeNameForMatch(name?: string | null): string {
     s = parts[parts.length - 1];
   }
 
+  // 2a. Drop a "Vendor: " prefix. OpenRouter names models "Anthropic: Claude
+  // Sonnet 4"; every other source says "Claude Sonnet 4". The vendor is
+  // compared separately through `provider`.
+  s = s.replace(/^[^:]{2,40}:\s+(?=\S)/, '');
+
   // 3. Remove version prefixes like 'v' if followed by a digit (e.g. "v1.5" -> "1.5")
   s = s.replace(/^v(?=\d)/, '');
 
@@ -82,39 +87,6 @@ export function normalizeNameForMatch(name?: string | null): string {
 
   return s.trim();
 }
-
-// Collection utilities
-export const dedupe = (items: Model[]) => {
-  const map = new Map<string, Model>();
-  for (const m of items) {
-    if (!m) continue;
-    const nameKey = normalizeNameForMatch(m.name || m.id || "");
-    const providerKey = (m.provider || "").toLowerCase();
-    const key = nameKey
-      ? `${providerKey}|${nameKey}`
-      : (m.id || m.repo || m.url || Math.random().toString());
-
-    const existing = map.get(key);
-    if (!existing) {
-      map.set(key, m);
-      continue;
-    }
-
-    const existingSources = new Set((existing.source || "").split(",").map(s => s.trim()).filter(Boolean));
-    (m.source || "").split(",").map(s => s.trim()).filter(Boolean).forEach(s => existingSources.add(s));
-    map.set(key, {
-      ...existing,
-      ...m,
-      id: existing.id,
-      name: existing.name,
-      provider: existing.provider,
-      source: Array.from(existingSources).sort().join(", "),
-      isFavorite: existing.isFavorite ?? m.isFavorite,
-      editedFields: existing.editedFields ?? m.editedFields,
-    });
-  }
-  return Array.from(map.values());
-};
 
 // CSV/TSV conversion
 export function toCSV(rows: Record<string, unknown>[]): string {

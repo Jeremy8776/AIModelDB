@@ -475,6 +475,8 @@
         "editTooltip": "Edit model details"
     },
     "simpleValidation": {
+        "fullSync": "Full sync and fill gaps",
+        "fullSyncHint": "Re-pull every enabled source in full, ignoring incremental sync. Merges the same model across sources and fills blank fields. No AI provider needed.",
         "title": "Validate Model Data",
         "description": "Enrich and verify metadata using {{provider}} • {{model}}",
         "filtersScope": "Filters & Scope",

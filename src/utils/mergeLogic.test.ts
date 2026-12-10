@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { domainsCompatible, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain } from '../utils/mergeLogic';
+import { dedupe, domainsCompatible, isPlaceholderLicense, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain } from '../utils/mergeLogic';
 import { Model, LicenseInfo, Hosting } from '../types';
 
 // Helper to create a minimal valid model
@@ -398,5 +398,68 @@ describe('domain refinement on merge', () => {
         expect(pickMergedDomain('Multimodal', 'LLM')).toBe('Multimodal');
         expect(pickMergedDomain('ImageGen', 'LLM')).toBe('ImageGen');
         expect(pickMergedDomain('Decision', 'Other')).toBe('Decision');
+    });
+});
+
+describe('the same model from several sources', () => {
+    const apiLicense: LicenseInfo = {
+        name: 'Proprietary', type: 'Proprietary', commercial_use: true, attribution_required: true,
+        share_alike: false, copyleft: false, notes: 'Commercial API access; see provider terms.',
+    };
+    const openRouter = createModel({
+        id: 'openrouter:anthropic/claude-sonnet-4', name: 'Anthropic: Claude Sonnet 4', provider: 'Anthropic',
+        domain: 'Multimodal', source: 'OpenRouter', url: 'https://openrouter.ai/anthropic/claude-sonnet-4',
+        description: 'A real description.', context_window: '200000', license: apiLicense,
+        pricing: [{ unit: '1M tokens', input: 3, output: 15, currency: 'USD' }],
+    });
+    const artificialAnalysis = createModel({
+        id: 'aa-claude-sonnet-4', name: 'Claude Sonnet 4', provider: 'Anthropic', domain: 'LLM',
+        source: 'ArtificialAnalysis', url: 'https://artificialanalysis.ai/models/claude-sonnet-4',
+        description: null, context_window: null, pricing: [], license: apiLicense,
+        benchmarks: [{ name: 'Quality Index', score: 60, source: 'ArtificialAnalysis' }],
+    });
+
+    it('matches OpenRouter\'s "Vendor: Name" against the plain name from other sources', () => {
+        expect(dedupe([openRouter, artificialAnalysis])).toHaveLength(1);
+        expect(dedupe([artificialAnalysis, openRouter])).toHaveLength(1);
+    });
+
+    it('credits every source and keeps a link for each', () => {
+        const [merged] = dedupe([openRouter, artificialAnalysis]);
+        expect(merged.source).toBe('ArtificialAnalysis, OpenRouter');
+        expect(merged.links?.map(l => l.url)).toEqual([
+            'https://openrouter.ai/anthropic/claude-sonnet-4',
+            'https://artificialanalysis.ai/models/claude-sonnet-4',
+        ]);
+    });
+
+    it('fills blanks from either side and never scrubs a known value with an empty one', () => {
+        for (const order of [[openRouter, artificialAnalysis], [artificialAnalysis, openRouter]]) {
+            const [merged] = dedupe(order);
+            expect(merged.description).toBe('A real description.');
+            expect(merged.context_window).toBe('200000');
+            expect(merged.pricing).toHaveLength(1);
+            expect(merged.benchmarks?.[0].name).toBe('Quality Index');
+            expect(merged.domain).toBe('Multimodal');
+        }
+    });
+
+    it('keeps the stored record intact when a sparse source arrives later (live sync update)', () => {
+        const stored = performMergeBatch([], [openRouter], true).models;
+        const after = performMergeBatch(stored, [artificialAnalysis], true).models;
+        expect(after).toHaveLength(1);
+        expect(after[0].id).toBe(openRouter.id);
+        expect(after[0].pricing).toHaveLength(1);
+        expect(after[0].source).toBe('ArtificialAnalysis, OpenRouter');
+    });
+
+    it('does not let a placeholder licence replace a real one, in either order', () => {
+        const apache: LicenseInfo = { name: 'Apache-2.0', type: 'OSI', commercial_use: true, attribution_required: true, share_alike: false, copyleft: false };
+        const hub = createModel({ id: 'meta/llama-x', name: 'Llama X 70B Instruct', provider: 'meta', source: 'HuggingFace', license: apache });
+        const host = createModel({ id: 'groq:llama-x-70b-instruct', name: 'llama-x-70b-instruct', provider: 'Meta', source: 'Groq', license: apiLicense });
+        expect(isPlaceholderLicense(apiLicense)).toBe(true);
+        expect(isPlaceholderLicense(apache)).toBe(false);
+        expect(dedupe([hub, host])[0].license.name).toBe('Apache-2.0');
+        expect(dedupe([host, hub])[0].license.name).toBe('Apache-2.0');
     });
 });

@@ -605,6 +605,10 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
                   <div className={`text-[10px] font-bold uppercase tracking-widest mb-3 ${textSubtle} opacity-60`}>
                     {t('detailPanel.links.sources', 'Credited Sources & Links')}
                   </div>
+                  {/* Every source that reported this model, linked or not. */}
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {model.source.split(',').map(s => s.trim()).filter(Boolean).map(s => <Badge key={s}>{s}</Badge>)}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {displayLinks.map((btn, i) => (
                       <a
