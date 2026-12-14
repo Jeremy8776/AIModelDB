@@ -35,7 +35,7 @@ describe('placeholders', () => {
     });
 
     it('treats "None" as a real value for free-text facts such as indemnity', () => {
-        const merged = mergeRecords(model({ indemnity: 'Full' }), model({ indemnity: 'None' }));
+        const merged = mergeRecords(model({ indemnity: 'VendorProgram' }), model({ indemnity: 'None' }));
         expect(merged.indemnity).toBe('None');
     });
 });

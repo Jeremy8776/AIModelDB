@@ -62,7 +62,7 @@ interface Candidate {
 const COMMERCIAL_OK_TYPES = new Set(['OSI', 'Copyleft']);
 
 function licenceChecks(licence: Model['license'] | undefined): string[] {
-    if (isPlaceholderLicense(licence)) return [];
+    if (!licence || isPlaceholderLicense(licence)) return [];
     const checks: string[] = [];
     if (COMMERCIAL_OK_TYPES.has(licence.type) && licence.commercial_use === false) {
         checks.push(`license: "${licence.name}" is typed ${licence.type} but marked no commercial use. Confirm which is right.`);
