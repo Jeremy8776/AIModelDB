@@ -10,6 +10,7 @@ import { useSkills } from "./hooks/useSkills";
 import { useMcpListState } from "./hooks/useMcpListState";
 import { useSkillListState } from "./hooks/useSkillListState";
 import { useGlobalSync } from "./hooks/useGlobalSync";
+import { useMcpAgentBridge } from "./hooks/useMcpAgentBridge";
 import { ModalManager } from "./components/ModalManager";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { Header } from "./components/layout/Header";
@@ -51,6 +52,16 @@ function AIModelDBContent() {
   const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
   const skillList = useSkillListState(skills.skills, controller.uiState.query);
   const { anyGlobalSyncing, handleSync, handleFullSync } = useGlobalSync(controller, mcp, skills);
+  useMcpAgentBridge({
+    models: controller.models,
+    setModels: controller.setModels,
+    servers: mcp.servers,
+    setServers: mcp.setServers,
+    skills: skills.skills,
+    setSkills: skills.setSkills,
+    isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
+    log: controller.consoleLogging.addConsoleLog,
+  });
 
   const {
     t,

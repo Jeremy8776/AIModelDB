@@ -20,12 +20,14 @@ import { ValidationSummary, ValidationJob } from '../types/validation';
 import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
 import { dedupe } from '../utils/mergeLogic';
+import { useAgentReviewPopup } from '../hooks/useAgentReviewPopup';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
 const AddModelModal = lazy(() => import('./AddModelModal').then(m => ({ default: m.AddModelModal })));
 const ImportModal = lazy(() => import('./ImportModal').then(m => ({ default: m.ImportModal })));
 const SettingsModal = lazy(() => import('./SettingsModal').then(m => ({ default: m.SettingsModal })));
 const FlaggedModelsModal = lazy(() => import('./FlaggedModelsModal').then(m => ({ default: m.FlaggedModelsModal })));
+const AgentReviewModal = lazy(() => import('./AgentReviewModal').then(m => ({ default: m.AgentReviewModal })));
 const TerminalConsole = lazy(() => import('./TerminalConsole').then(m => ({ default: m.TerminalConsole })));
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 const ValidationProgress = lazy(() => import('./ValidationProgress').then(m => ({ default: m.ValidationProgress })));
@@ -147,6 +149,9 @@ export function ModalManager({
 }: ModalManagerProps) {
     const modalState = useModal();
 
+    // Agent edits and flags (MCP) have their own pop-up, which opens when one arrives.
+    useAgentReviewPopup(() => modalState.setShowAgentReview(true));
+
     // Internal Handlers for Flagged Models
     const onApproveFlagged = (model: Model) => {
         setModels((prev: Model[]) => dedupe([...prev, model]));
@@ -215,6 +220,11 @@ export function ModalManager({
                 onEdit={onEditFlagged}
                 onClose={() => modalState.setShowFlaggedModal(false)}
                 addConsoleLog={consoleLogging.addConsoleLog}
+            />
+
+            <AgentReviewModal
+                isOpen={modalState.showAgentReview}
+                onClose={() => modalState.setShowAgentReview(false)}
             />
 
             <ModelEditor

@@ -11,3 +11,4 @@ export { SecuritySection } from './SecuritySection';
 export { SystemSection } from './SystemSection';
 export { HistorySection } from './HistorySection';
 export { SystemHealthSection } from './SystemHealthSection';
+export { AgentAccessSection } from './AgentAccessSection';

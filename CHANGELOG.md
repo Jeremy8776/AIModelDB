@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Agent Access (MCP).** Settings > Agent Access turns on a local MCP server, so agents such as Claude Code or Cursor can search models, MCP servers and skills, list models with missing fields, and fill those fields or add new models. Off by default. Localhost only, bearer token, browser requests refused. Writes use the sync merge (hand edits kept, evidence URL recorded) and a History snapshot is taken before an agent's first change.
+- **One-click agent connect.** Agent Access finds Claude Code, Claude Desktop, Codex, Cursor, Windsurf, VS Code, Kiro, LM Studio, Gemini CLI and Hermes Agent on this computer and adds the server to their MCP config with one click. Config files with comments are left alone; the first write keeps a backup.
+- **Sign in with one click (OAuth).** An MCP client given only the URL can sign in: the app shows an Allow / Deny prompt and the client gets its own token. Loopback or app-scheme callbacks only, PKCE required, tokens stored as hashes, revocable in Settings.
+- **Agents can enrich MCP servers and skills.** New tools `enrich_mcp_server`, `add_mcp_server` and `enrich_skill` follow the same rules as models: zod-checked input, evidence URL required, hand edits kept, source credited `mcp-agent`.
+- **Validation by agents.** `get_validation_queue` ranks records worth checking (gaps, inconsistent licences, future dates, flags, never or long ago validated) and says what to check. `submit_validation` records confirmed, corrected or flagged. Corrections go through the enrich path; flags wait in the agent review pop-up. Each record keeps its last-validated date.
+- **Trust settings.** Agent Access can apply agent edits directly or queue them for your review, with a review list showing who proposed each change, before and after values, and the evidence. Each connection (the static token and every signed-in app) can be read-only; the sign-in prompt offers "Allow read-only".
+- **Richer agent output.** Every tool declares an `outputSchema` that its structured result matches. Results link records as resources (`aimodeldb://model/<id>` and others), and records can be listed and read as MCP resources. Three prompts: `enrich-gaps`, `validate-licences`, `compare-models`. A new `compare_models` tool. Output settings choose JSON or Markdown text, compact or full rows, and which model fields to include.
+- **MCP Apps views.** Clients that support the MCP Apps extension show a model card, a comparison table and a validation review with Confirm and Flag buttons. Other clients get the same results as text.
+- **Agent review pop-up.** When an agent edit or flag arrives, the app opens a review pop-up with the before and after values, the evidence, and Approve and Reject (Keep and Remove for a flag). Settings > Agent Access opens it again. Agent flags on models no longer join the sync's flagged-models list; they live in the pop-up with every other agent change.
+- **Approve in chat.** Each agent write shows a review card in clients that support MCP Apps. A new access level, "Read-write, can approve in chat", lets that card approve or reject the change through the app-only `review_change` tool. Off by default, set per connection; other connections see the card read only.
+
+### Fixed
+- Merging models no longer lowercases link URLs. Case-sensitive links (Hugging Face and GitHub file paths) stayed broken after a sync.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

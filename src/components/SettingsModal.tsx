@@ -1,6 +1,6 @@
 import { useDialog } from '../hooks/useDialog';
 import React, { useContext, useState } from 'react';
-import { X, Settings, Database, Shield, Server, Palette, Info, History } from 'lucide-react';
+import { X, Settings, Database, Shield, Server, Palette, Info, History, Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ThemeContext from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -15,11 +15,12 @@ import { DisplaySection } from './settings/DisplaySection';
 import { SecuritySection } from './settings/SecuritySection';
 import { SystemSection } from './settings/SystemSection';
 import { HistorySection } from './settings/HistorySection';
+import { AgentAccessSection } from './settings/AgentAccessSection';
 import { Model } from '../types';
 import { isHostedBuild } from '../utils/hosted';
 
 // Tabs that only configure network features. The hosted offline build hides them.
-const ONLINE_ONLY_TABS = new Set(['data-sources', 'api-config', 'validation']);
+const ONLINE_ONLY_TABS = new Set(['data-sources', 'api-config', 'validation', 'agent-access']);
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
     { id: 'api-config', label: t('settings.tabs.apiConfig'), icon: Server },
     { id: 'validation', label: t('settings.tabs.validation'), icon: Shield },
     { id: 'display', label: t('settings.tabs.display'), icon: Palette },
+    { id: 'agent-access', label: t('settings.tabs.agentAccess'), icon: Bot },
     { id: 'security', label: t('settings.tabs.security'), icon: Shield },
     { id: 'system', label: t('settings.tabs.system'), icon: Settings, hasNotification: updateAvailable },
   ].filter(tab => !hosted || !ONLINE_ONLY_TABS.has(tab.id));
@@ -70,6 +72,8 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
         return <ValidationSection />;
       case 'display':
         return <DisplaySection />;
+      case 'agent-access':
+        return <AgentAccessSection />;
       case 'security':
         return <SecuritySection />;
       case 'system':

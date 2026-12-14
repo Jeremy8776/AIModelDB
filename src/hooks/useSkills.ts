@@ -253,5 +253,7 @@ export function useSkills() {
         clearAll,
         exportSkills,
         mergeSkills,
+        /** Replaces the list in one step (agent writes over MCP, already merged). */
+        setSkills: setSkillsState,
     };
 }

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validation review</title>
+<!-- AIMDB_SHARED -->
+</head>
+<body>
+<main id="root" aria-live="polite"><p class="muted">Loading records to check…</p></main>
+<script>
+(function () {
+    'use strict';
+    var A = window.AIMDB, el = A.el;
+    var state = { kind: 'model', items: [], total: 0, offset: 0, limit: 20 };
+
+    function submit(item, verdict, evidenceInput, notesInput, status, buttons) {
+        var evidence = evidenceInput.value.trim();
+        var notes = notesInput.value.trim();
+        if (!A.isHttp(evidence)) { status.textContent = 'Add the page you checked (an http or https link).'; evidenceInput.focus(); return; }
+        if (verdict === 'flagged' && !notes) { status.textContent = 'Say what is wrong before flagging.'; notesInput.focus(); return; }
+        buttons.forEach(function (b) { b.disabled = true; });
+        status.textContent = 'Saving…';
+        var args = { kind: item.kind, id: item.id, verdict: verdict, evidence_url: evidence };
+        if (notes) args.notes = notes;
+        A.callTool('submit_validation', args).then(function (result) {
+            var value = result.structuredContent || {};
+            status.textContent = value.status === 'queued_for_review'
+                ? 'Sent to the review list in AI Model DB.'
+                : (verdict === 'flagged' ? 'Flagged. AI Model DB will ask you to keep or remove it.' : 'Recorded as confirmed.');
+        }).catch(function (error) {
+            status.textContent = error.message;
+            buttons.forEach(function (b) { b.disabled = false; });
+        }).then(A.resized);
+    }
+
+    function card(item) {
+        var evidence = el('input', { type: 'url', value: item.url || '', placeholder: 'Page you checked (https://…)', 'aria-label': 'Evidence link for ' + item.name });
+        var notes = el('input', { type: 'text', placeholder: 'Notes (needed to flag)', 'aria-label': 'Notes for ' + item.name });
+        var status = el('div', { className: 'status', role: 'status' }, []);
+        var confirm = el('button', { className: 'primary' }, ['Confirm facts']);
+        var flag = el('button', {}, ['Flag']);
+        var buttons = [confirm, flag];
+        confirm.addEventListener('click', function () { submit(item, 'confirmed', evidence, notes, status, buttons); });
+        flag.addEventListener('click', function () { submit(item, 'flagged', evidence, notes, status, buttons); });
+        var last = item.last_validated ? 'Last ' + item.last_validated.verdict + ' ' + String(item.last_validated.at).slice(0, 10) : 'Never validated';
+        return el('div', { className: 'card' }, [
+            el('strong', {}, [item.name]),
+            el('div', { className: 'muted' }, [item.reasons.join(', ') + ' · ' + last]),
+            el('ul', { className: 'checks' }, item.checks.map(function (c) { return el('li', {}, [c]); })),
+            el('div', { className: 'row' }, [evidence]),
+            el('div', { className: 'row' }, [notes, confirm, flag]),
+            status,
+        ]);
+    }
+
+    // Load more appends cards rather than redrawing, so a card the user already
+    // answered keeps its status and disabled buttons and cannot be sent twice.
+    function loadMore(button, summary, list) {
+        button.disabled = true;
+        button.textContent = 'Loading…';
+        // Keep the first page's filters, so later pages mean the same thing.
+        var args = { kind: state.kind, offset: state.offset + state.items.length, limit: state.limit };
+        if (state.reason) args.reason = state.reason;
+        if (state.stale_days) args.stale_days = state.stale_days;
+        A.callTool('get_validation_queue', args)
+            .then(function (result) {
+                var value = result.structuredContent || {};
+                var added = value.items || [];
+                state.items = state.items.concat(added);
+                state.total = value.total || state.total;
+                added.forEach(function (item) { list.appendChild(card(item)); });
+                summary.textContent = summaryText();
+                button.disabled = false;
+                button.textContent = 'Load more';
+                if (added.length === 0 || state.offset + state.items.length >= state.total) button.remove();
+                A.resized();
+            })
+            .catch(function (error) { button.disabled = false; button.textContent = error.message + ' Try again.'; });
+    }
+
+    function summaryText() {
+        return 'Showing ' + state.items.length + ' of ' + state.total + '. Confirm what is right, or flag what is wrong. Corrections need an agent: ask it to submit them.';
+    }
+
+    function draw() {
+        var root = document.getElementById('root');
+        root.textContent = '';
+        root.appendChild(el('h1', {}, ['Records to check']));
+        var summary = el('p', { className: 'muted' }, [summaryText()]);
+        root.appendChild(summary);
+        if (state.items.length === 0) root.appendChild(el('p', {}, ['Nothing to check right now.']));
+        var list = el('div', {}, state.items.map(card));
+        root.appendChild(list);
+        if (state.offset + state.items.length < state.total) {
+            var more = el('button', {}, ['Load more']);
+            more.addEventListener('click', function () { loadMore(more, summary, list); });
+            root.appendChild(more);
+        }
+        A.resized();
+    }
+
+    A.start(function (value) {
+        state = {
+            kind: value.kind || 'model', reason: value.reason || null, stale_days: value.stale_days || null,
+            items: value.items || [], total: value.total || 0, offset: value.offset || 0, limit: value.limit || 20,
+        };
+        draw();
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+/**
+ * Answers tool calls from agents connected over MCP (electron/mcp).
+ *
+ * The main process forwards each tools/call (and resources/list, resources/read)
+ * here because the data lives in the renderer. Reads run against the latest
+ * lists. Writes either land at once or, in "Queue for my review" mode, become
+ * pending changes the user approves in the review pop-up (AgentReviewModal),
+ * or in the agent's chat (review_change) for clients trusted to approve there.
+ *
+ * Invariants:
+ * - Before the first agent change to the models list in a session, the current
+ *   models are saved as a history snapshot, so Settings > History can roll the
+ *   agent's edits back. A failed snapshot fails the write. If that snapshot is
+ *   deleted later (Settings > History), the next write takes a new one.
+ * - dataRef is updated synchronously after a write, so back-to-back writes from
+ *   an agent build on each other instead of racing React's render.
+ * - If a sync changed a list meanwhile, the same tool is re-run on the newer list.
+ *   That re-run happens inside React's state updater, so it must not throw: if
+ *   it fails, the newer list is kept as it is and the failure is logged.
+ *   shortcut: the agent has already been told the write succeeded; upgrade by
+ *   re-running outside the updater if syncs during agent writes become common.
+ * - Each change goes to its own list: models, MCP servers or skills.
+ * - Does nothing outside Electron (no window.electronAPI.mcp).
+ */
+import { useEffect, useRef } from 'react';
+import { Model, MCPServer, Skill } from '../types';
+import { AgentData, AgentToolResult, runAgentTool } from '../services/mcp/agentTools';
+import { readOutputOptions } from '../services/mcp/agentRows';
+import { buildFlagChange, buildPendingChange, hasWrites, PendingChange, queuedValue, withoutRecord } from '../services/mcp/agentReview';
+import { addPending, getReviewState, loadReviewStore, recordValidation, setReviewApplier } from '../services/mcp/agentReviewStore';
+import { REVIEW_TOOL, runReviewChange } from '../services/mcp/agentReviewTool';
+import { buildMeta, getSnapshots, saveSnapshot } from '../services/storage/historyStorage';
+
+type Setter<T> = React.Dispatch<React.SetStateAction<T[]>>;
+
+interface Options {
+    models: Model[];
+    setModels: Setter<Model>;
+    servers: MCPServer[];
+    setServers: Setter<MCPServer>;
+    skills: Skill[];
+    setSkills: Setter<Skill>;
+    isLoading: boolean;
+    log: (message: string) => void;
+}
+
+interface Lists { models: Model[]; servers: MCPServer[]; skills: Skill[] }
+
+export function useMcpAgentBridge(options: Options) {
+    const { models, servers, skills, isLoading } = options;
+    const dataRef = useRef<Lists & { isLoading: boolean }>({ models, servers, skills, isLoading });
+    dataRef.current = { models, servers, skills, isLoading };
+    const optionsRef = useRef(options);
+    optionsRef.current = options;
+    const snapshotId = useRef<string | null>(null);
+
+    useEffect(() => {
+        const bridge = window.electronAPI?.mcp;
+        if (!bridge) return undefined;
+        void loadReviewStore();
+
+        const agentData = (): AgentData => ({ ...dataRef.current, validations: getReviewState().validations });
+
+        async function snapshotModels(current: Model[]) {
+            const taken = snapshotId.current;
+            if (taken && (await getSnapshots()).some(meta => meta.id === taken)) return;
+            const meta = buildMeta(current, 'Before agent edits (MCP)');
+            await saveSnapshot(meta, current);
+            snapshotId.current = meta.id;
+        }
+
+        /** Stores a write result in the right list(s). */
+        async function applyResult(name: string, args: unknown, result: AgentToolResult, data: AgentData) {
+            const { setModels, setServers, setSkills } = optionsRef.current;
+            // Runs inside a state updater, so it must not throw (see the header).
+            const rerun = (lists: Partial<Lists>): AgentToolResult => {
+                try {
+                    return runAgentTool(name, args, { ...data, ...lists });
+                } catch (error) {
+                    optionsRef.current.log(`[MCP] ${name} could not be re-applied after a sync: ${error instanceof Error ? error.message : String(error)}`);
+                    return { value: null };
+                }
+            };
+            if (result.nextModels) {
+                await snapshotModels(data.models);
+                const next = result.nextModels;
+                dataRef.current = { ...dataRef.current, models: next };
+                setModels(prev => (prev === data.models ? next : rerun({ models: prev }).nextModels ?? prev));
+            }
+            if (result.nextServers) {
+                const next = result.nextServers;
+                dataRef.current = { ...dataRef.current, servers: next };
+                setServers(prev => (prev === data.servers ? next : rerun({ servers: prev }).nextServers ?? prev));
+            }
+            if (result.nextSkills) {
+                const next = result.nextSkills;
+                dataRef.current = { ...dataRef.current, skills: next };
+                setSkills(prev => (prev === data.skills ? next : rerun({ skills: prev }).nextSkills ?? prev));
+            }
+            if (result.validation) recordValidation(result.validation);
+            optionsRef.current.log(`[MCP] ${name}: ${JSON.stringify(result.value)}`);
+        }
+
+        setReviewApplier({
+            approve: async (change: PendingChange) => {
+                const data = agentData();
+                const result = runAgentTool(change.tool, change.args, data, { client: change.client });
+                await applyResult(change.tool, change.args, result, data);
+            },
+            resolveFlag: async (change: PendingChange, keep: boolean) => {
+                if (keep) return;
+                const { setModels, setServers, setSkills, log } = optionsRef.current;
+                const data = dataRef.current;
+                if (change.kind === 'model') {
+                    await snapshotModels(data.models);
+                    dataRef.current = { ...data, models: withoutRecord(data.models, change.recordId) };
+                    setModels(prev => withoutRecord(prev, change.recordId));
+                } else if (change.kind === 'mcp_server') {
+                    dataRef.current = { ...data, servers: withoutRecord(data.servers, change.recordId) };
+                    setServers(prev => withoutRecord(prev, change.recordId));
+                } else {
+                    dataRef.current = { ...data, skills: withoutRecord(data.skills, change.recordId) };
+                    setSkills(prev => withoutRecord(prev, change.recordId));
+                }
+                log(`[MCP] Removed flagged ${change.kind} ${change.recordName}`);
+            },
+        });
+
+        const unsubscribe = bridge.onToolCall(async ({ callId, name, args, options: callOptions }) => {
+            try {
+                if (dataRef.current.isLoading) throw new Error('The database is still loading. Try again in a few seconds.');
+                const client = typeof callOptions?.client === 'string' ? callOptions.client : undefined;
+                const approveInChat = callOptions?.approveInChat === true;
+                if (name === REVIEW_TOOL) {
+                    const answer = await runReviewChange(args, { approveInChat });
+                    optionsRef.current.log(`[MCP] review_change: ${JSON.stringify(answer)}`);
+                    bridge.sendToolResult({ callId, ok: true, value: answer });
+                    return;
+                }
+                const reviewMode = callOptions?.writeMode === 'review';
+                const data = agentData();
+                const result = runAgentTool(name, args, data, { output: readOutputOptions(callOptions?.output), client });
+                let value = result.value;
+
+                if (hasWrites(result)) {
+                    if (reviewMode) {
+                        const change = buildPendingChange({ id: crypto.randomUUID(), tool: name, args, result, data, client });
+                        addPending(change);
+                        value = { ...(value as object), ...queuedValue(change, approveInChat) };
+                    } else {
+                        await applyResult(name, args, result, data);
+                    }
+                } else if (result.validation) {
+                    recordValidation(result.validation);
+                }
+                if (result.flag) {
+                    const flag = buildFlagChange(crypto.randomUUID(), result.flag, client);
+                    addPending(flag);
+                    value = { ...(value as object), ...queuedValue(flag, approveInChat) };
+                }
+                bridge.sendToolResult({ callId, ok: true, value });
+            } catch (error) {
+                bridge.sendToolResult({ callId, ok: false, error: error instanceof Error ? error.message : String(error) });
+            }
+        });
+        return () => {
+            unsubscribe();
+            setReviewApplier(null);
+        };
+    }, []);
+}

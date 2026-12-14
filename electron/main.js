@@ -7,6 +7,7 @@ const { validateExternalUrl, validateImageUrl, isTrustedSenderUrl } = require('.
 const { registerProxyHandlers } = require('./ipc-proxy');
 const { checkDownloadedUpdate } = require('./update-verify');
 const { translateText } = require('./translate');
+const { registerMcpServer } = require('./mcp');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -15,6 +16,8 @@ const RENDERER_READY_TIMEOUT_MS = 6000;
 let mainWindow = null;
 let splashWindow = null;
 let revealState = null;
+// Local MCP server for agents (electron/mcp). Off until the user enables it.
+let mcpServer = null;
 
 // Packaging alone decides dev mode. An installed app must never honour
 // NODE_ENV=development: it would load http://localhost:5173 and give whatever
@@ -311,6 +314,13 @@ app.whenReady().then(() => {
     }
 
     createWindow();
+    // After the window exists, so an agent's first call does not meet "window
+    // not open". A failure here must not stop the app from opening.
+    try {
+        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
+    } catch (error) {
+        console.error('[MCP] Could not set up the local MCP server:', error);
+    }
 
     app.on('activate', () => {
         // On macOS, re-create a window when dock icon is clicked
@@ -318,6 +328,10 @@ app.whenReady().then(() => {
             createWindow();
         }
     });
+});
+
+app.on('will-quit', () => {
+    if (mcpServer) mcpServer.stop();
 });
 
 // Quit when all windows are closed, except on macOS

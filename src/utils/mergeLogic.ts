@@ -85,9 +85,30 @@ export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength:
     return nameLength > 8;
 };
 
+/**
+ * Source used for facts an agent wrote over MCP. It is a credit, not a data
+ * source: it never becomes a record's primary source, so download counts and
+ * link labels stay with the real sources.
+ */
+export const AGENT_SOURCE = 'mcp-agent';
+
+/** First real source of a record ('' when the agent is its only source). */
+export const primarySource = (source: string | null | undefined): string =>
+    (source || '').split(',').map(s => s.trim()).find(s => s && s !== AGENT_SOURCE) ?? '';
+
+/** Single-value text a source sends when it does not know: "0", "unknown", "n/a". */
+export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|none|-)$/i.test(value.trim());
+
+/**
+ * Licence names that say nothing about the actual terms: Ollama's generic
+ * "Open Weights" and Hugging Face's "other" tag. They never replace a real
+ * licence, in either merge order.
+ */
+const PLACEHOLDER_LICENSE_NAMES = /^(unknown|open weights|other|license:other)$/i;
+
 /** True when a licence carries no real information about the model itself. */
 export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
-    if (!license?.name || license.name === 'Unknown') return true;
+    if (!license?.name || PLACEHOLDER_LICENSE_NAMES.test(license.name.trim())) return true;
     return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
 };
 
@@ -144,12 +165,17 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     const isExistingProtected = (field: string) => existingEditedFields.has(field);
     const isIncomingProtected = (field: string) => incomingEditedFields.has(field);
     const hasValue = <T>(value: T): boolean => value !== null && value !== undefined && value !== '';
+    // For numeric-ish facts only (parameters, context window), a placeholder
+    // ("0" context from Ollama, "unknown") is no value, so a sync cannot
+    // overwrite a checked fact with it. Free text such as indemnity "None" is a
+    // real value and keeps the plain check.
+    const hasNumericValue = <T>(value: T): boolean => hasValue(value)
+        && !(typeof value === 'string' && isPlaceholderText(value));
 
-    // pick: protected → existing; else incoming if truthy, else existing
-    const pick = <T>(field: string, existingVal: T, incomingVal: T): T => {
+    // pick: protected → existing; else incoming if it has a value, else existing
+    const pick = <T>(field: string, existingVal: T, incomingVal: T, has: (v: T) => boolean = hasValue): T => {
         if (isExistingProtected(field)) return existingVal;
-        if (isIncomingProtected(field) && hasValue(incomingVal)) return incomingVal;
-        return hasValue(incomingVal) ? incomingVal : existingVal;
+        return has(incomingVal) ? incomingVal : existingVal;
     };
 
     const merged: Model = { ...existing } as Model;
@@ -158,22 +184,34 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     const sources = new Set<string>();
     existing.source.split(',').forEach(s => sources.add(s.trim()));
     incoming.source.split(',').forEach(s => sources.add(s.trim()));
-    merged.source = Array.from(sources).sort().join(', ');
+    sources.delete('');
+    // The agent credit goes last, so the first source is always a real one.
+    merged.source = Array.from(sources)
+        .sort((a, b) => Number(a === AGENT_SOURCE) - Number(b === AGENT_SOURCE) || a.localeCompare(b))
+        .join(', ');
 
     // Links — accumulate, dedupe by normalized URL
-    const linkMap = new Map<string, string>();
-    const addLink = (url: string | null | undefined, label: string) => {
+    // Keyed by a case-folded URL for dedupe, but the stored URL keeps its case:
+    // paths are case-sensitive on most hosts (Hugging Face, GitHub raw files).
+    // Older versions stored links lowercased, so on a case-only clash the
+    // incoming (fresher) casing repairs the stored URL; the label stays.
+    const linkMap = new Map<string, { url: string; label: string }>();
+    const addLink = (url: string | null | undefined, label: string, refreshCase = false) => {
         if (!url) return;
-        const normalized = url.trim().toLowerCase().replace(/\/$/, '');
-        if (!linkMap.has(normalized)) linkMap.set(normalized, label);
+        const trimmed = url.trim().replace(/\/$/, '');
+        const normalized = trimmed.toLowerCase();
+        const entry = linkMap.get(normalized);
+        if (!entry) linkMap.set(normalized, { url: trimmed, label });
+        else if (refreshCase && entry.url !== trimmed) linkMap.set(normalized, { ...entry, url: trimmed });
     };
+    const urlLabel = (m: Model) => primarySource(m.source) || 'Website';
     (existing.links || []).forEach(l => addLink(l.url, l.label));
-    (incoming.links || []).forEach(l => addLink(l.url, l.label));
-    addLink(existing.url, existing.source.split(',')[0].trim());
+    (incoming.links || []).forEach(l => addLink(l.url, l.label, true));
+    addLink(existing.url, urlLabel(existing));
     addLink(existing.repo, 'Repository');
-    addLink(incoming.url, incoming.source.split(',')[0].trim());
-    addLink(incoming.repo, 'Repository');
-    merged.links = Array.from(linkMap.entries()).map(([url, label]) => ({ url, label }));
+    addLink(incoming.url, urlLabel(incoming), true);
+    addLink(incoming.repo, 'Repository', true);
+    merged.links = Array.from(linkMap.values());
 
     // 2. Identity — existing wins (these anchor the record)
     merged.id = existing.id;
@@ -186,8 +224,8 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         : pickMergedDomain(existing.domain, incoming.domain);
 
     // 3. Dynamic single-value fields — incoming wins unless protected
-    merged.parameters = pick('parameters', existing.parameters, incoming.parameters);
-    merged.context_window = pick('context_window', existing.context_window, incoming.context_window);
+    merged.parameters = pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
+    merged.context_window = pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
     merged.indemnity = pick('indemnity', existing.indemnity, incoming.indemnity);
     merged.data_provenance = pick('data_provenance', existing.data_provenance, incoming.data_provenance);
 
@@ -230,10 +268,10 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         ...(incoming.source_stats || {})
     };
     const addStat = (m: Model) => {
-        const primarySource = m.source.split(',')[0].trim();
-        if (primarySource && m.downloads != null) {
-            if (!stats[primarySource] || (m.updated_at && (!stats[primarySource].updated_at || new Date(m.updated_at) > new Date(stats[primarySource].updated_at!)))) {
-                stats[primarySource] = { downloads: m.downloads, updated_at: m.updated_at || undefined };
+        const primary = primarySource(m.source);
+        if (primary && m.downloads != null) {
+            if (!stats[primary] || (m.updated_at && (!stats[primary].updated_at || new Date(m.updated_at) > new Date(stats[primary].updated_at!)))) {
+                stats[primary] = { downloads: m.downloads, updated_at: m.updated_at || undefined };
             }
         }
     };
@@ -267,8 +305,11 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
 
     // 8. License — incoming wins per-field unless protected. A placeholder
     // (Unknown, or the generic "commercial API" licence a hosting provider
-    // reports) never replaces a real licence from another source.
-    if (isExistingProtected('license') || (isPlaceholderLicense(incoming.license) && !isPlaceholderLicense(existing.license))) {
+    // reports) never replaces a real licence from another source. When both are
+    // placeholders the stored one stays, so two sources' placeholders do not
+    // keep replacing each other.
+    if (isExistingProtected('license')
+        || (isPlaceholderLicense(incoming.license) && (!isPlaceholderLicense(existing.license) || existing.license?.name))) {
         merged.license = existing.license;
     } else if (isPlaceholderLicense(existing.license) && !isPlaceholderLicense(incoming.license)) {
         merged.license = incoming.license;
@@ -404,6 +445,15 @@ class ModelMatchIndex {
     }
 }
 
+/** Adds the 'unreleased' and 'future-release' tags when release_date is in the future. */
+export const applyFutureDateTags = (model: Model, now = new Date()): Model => {
+    if (!model.release_date || !(new Date(model.release_date) > now)) return model;
+    const tags = [...(model.tags || [])];
+    if (!tags.includes('unreleased')) tags.push('unreleased');
+    if (!tags.includes('future-release')) tags.push('future-release');
+    return { ...model, tags };
+};
+
 export const performMergeBatch = (currentModels: Model[], newModels: Model[], autoMergeDuplicates: boolean) => {
     const base = [...currentModels];
     const index = new ModelMatchIndex(base);
@@ -411,25 +461,11 @@ export const performMergeBatch = (currentModels: Model[], newModels: Model[], au
     let updated = 0;
     let duplicates = 0;
 
-    // Apply future-date tags ('unreleased', 'future-release') based on release_date
     const now = new Date();
-    const applyFutureDateTags = (model: Model): Model => {
-        if (model.release_date) {
-            const releaseDate = new Date(model.release_date);
-            if (releaseDate > now) {
-                const tags = [...(model.tags || [])];
-                if (!tags.includes('unreleased')) tags.push('unreleased');
-                if (!tags.includes('future-release')) tags.push('future-release');
-                return { ...model, tags };
-            }
-        }
-        return model;
-    };
-
     newModels.forEach(inc => {
         const idx = index.find(base, inc, autoMergeDuplicates);
         if (idx === -1) {
-            const tagged = applyFutureDateTags(inc);
+            const tagged = applyFutureDateTags(inc, now);
             base.push(tagged);
             index.add(tagged, base.length - 1);
             added++;

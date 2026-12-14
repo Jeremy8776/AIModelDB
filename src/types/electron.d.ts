@@ -1,4 +1,74 @@
 
+interface McpServerStatus {
+    enabled: boolean;
+    running: boolean;
+    port: number;
+    url: string;
+    /** Empty while tokenLocked. */
+    token: string;
+    /** The stored token is encrypted but the keychain cannot read it yet. */
+    tokenLocked?: boolean;
+    /** False when the OS has no keychain and the token is saved in plain text. */
+    tokenEncrypted?: boolean;
+    error: string | null;
+    authorisedApps: string[];
+    writeMode: 'direct' | 'review';
+    output: McpOutputSettings;
+    /** Model row fields the user can pick for output. */
+    outputFields: string[];
+    clients: McpClientAccess[];
+}
+
+interface McpOutputSettings {
+    format: 'json' | 'markdown';
+    detail: 'compact' | 'full';
+    fields: string[];
+}
+
+interface McpClientAccess {
+    id: string;
+    name: string;
+    access: 'read-write' | 'read-only' | 'approve-in-chat';
+    /** false for the static token from Settings. */
+    oauth: boolean;
+}
+
+interface McpAgent {
+    id: string;
+    name: string;
+    installed: boolean;
+    configPath: string;
+    status: 'none' | 'current' | 'stale' | 'unreadable' | 'launcher';
+    restartHint: string;
+}
+
+interface McpAgentChange {
+    ok: boolean;
+    error?: string;
+    agents: McpAgent[];
+}
+
+interface McpToolCall {
+    callId: string;
+    name: string;
+    args: Record<string, unknown>;
+    /** Set by the main process from Settings > Agent Access and the calling client. */
+    options?: {
+        writeMode?: 'direct' | 'review';
+        output?: { detail?: 'compact' | 'full'; fields?: string[] };
+        client?: string;
+        /** True only for clients set to "Can approve in chat". */
+        approveInChat?: boolean;
+    };
+}
+
+interface McpToolResult {
+    callId: string;
+    ok: boolean;
+    value?: unknown;
+    error?: string;
+}
+
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
@@ -16,6 +86,22 @@ interface ElectronAPI {
     proxyImage: (imageUrl: string) => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
     proxyImportUrl: (url: string) => Promise<{ success: boolean; base64?: string; contentType?: string | null; error?: string }>;
     translateText: (text: string, targetLang?: string) => Promise<{ text: string | null; error: string | null }>;
+    mcp?: {
+        getStatus: () => Promise<McpServerStatus | null>;
+        setEnabled: (enabled: boolean) => Promise<McpServerStatus | null>;
+        setPort: (port: number) => Promise<McpServerStatus | null>;
+        regenerateToken: () => Promise<McpServerStatus | null>;
+        revokeSso: () => Promise<McpServerStatus | null>;
+        listAgents: () => Promise<McpAgent[] | null>;
+        connectAgent: (id: string) => Promise<McpAgentChange | null>;
+        disconnectAgent: (id: string) => Promise<McpAgentChange | null>;
+        setWriteMode: (mode: 'direct' | 'review') => Promise<McpServerStatus | null>;
+        setClientAccess: (id: string, access: McpClientAccess['access']) => Promise<McpServerStatus | null>;
+        revokeClient: (id: string) => Promise<McpServerStatus | null>;
+        setOutput: (output: McpOutputSettings) => Promise<McpServerStatus | null>;
+        onToolCall: (callback: (request: McpToolCall) => void) => () => void;
+        sendToolResult: (result: McpToolResult) => void;
+    };
     minimize: () => void;
     maximize: () => void;
     close: () => void;
