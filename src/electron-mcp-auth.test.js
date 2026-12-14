@@ -156,6 +156,18 @@ describe('harness manager file I/O', () => {
         };
     }
 
+    it('writes through a symlinked config, keeping the link', () => {
+        const link = def('cursor').configPath;
+        const real = path.join(path.sep, 'dotfiles', 'cursor-mcp.json');
+        const files = { [real]: '{"mcpServers":{}}' };
+        const fs = { ...fakeFs(files), existsSync: (p) => p === link || p in files, realpathSync: (p) => (p === link ? real : p),
+            readFileSync: (p) => files[p === link ? real : p] };
+        createHarnessManager({ fs, env }).connect('cursor', URL_, 't');
+        expect(JSON.parse(files[real]).mcpServers['ai-model-db']).toBeTruthy();
+        expect(files[link]).toBeUndefined();
+        expect(files[`${real}.aimodeldb-backup`]).toBe('{"mcpServers":{}}');
+    });
+
     it('detects installed agents, backs up once, and writes atomically', () => {
         const cursorConfig = def('cursor').configPath;
         const files = { [cursorConfig]: '{"mcpServers":{}}' };

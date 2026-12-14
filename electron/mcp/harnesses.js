@@ -152,6 +152,11 @@ function parseConfig(text) {
     return value;
 }
 
+/** JSON with object keys sorted, so equal values written in another key order compare equal. */
+const canonical = (value) => JSON.stringify(value, (_key, v) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : v));
+
 /** 'none' | 'current' | 'stale' (entry exists but URL or token differ) | 'unreadable' | 'launcher' */
 function entryStatus(text, def, url, token) {
     if (def.launcherOnly) return 'launcher';
@@ -169,7 +174,7 @@ function entryStatus(text, def, url, token) {
     try { config = parseConfig(text); } catch { return 'unreadable'; }
     const entry = config[def.rootKey] && config[def.rootKey][ENTRY_NAME];
     if (!entry) return 'none';
-    return JSON.stringify(entry) === JSON.stringify(def.buildEntry(url, token)) ? 'current' : 'stale';
+    return canonical(entry) === canonical(def.buildEntry(url, token)) ? 'current' : 'stale';
 }
 
 function applyEntry(text, def, url, token) {
@@ -201,13 +206,18 @@ function createHarnessManager({ fs, env }) {
     };
     const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
 
+    // A config linked from a dotfiles repo is written through the link: the
+    // rename replaces the real file, and the link stays a link.
+    const resolveLink = (file) => { try { return fs.realpathSync(file); } catch { return file; } };
+
     function writeText(file, text) {
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        const backup = `${file}.aimodeldb-backup`;
-        if (fs.existsSync(file) && !fs.existsSync(backup)) fs.copyFileSync(file, backup);
-        const temp = `${file}.aimodeldb-tmp`;
+        const target = resolveLink(file);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        const backup = `${target}.aimodeldb-backup`;
+        if (fs.existsSync(target) && !fs.existsSync(backup)) fs.copyFileSync(target, backup);
+        const temp = `${target}.aimodeldb-tmp`;
         fs.writeFileSync(temp, text, { mode: 0o600 });
-        fs.renameSync(temp, file);
+        fs.renameSync(temp, target);
     }
 
     function list(url, token) {

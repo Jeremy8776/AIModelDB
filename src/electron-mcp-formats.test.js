@@ -39,6 +39,12 @@ describe('YAML block editor (Hermes)', () => {
         expect(out).toBe('model: x\r\nmcp_servers:\r\n  ai-model-db:\r\n    url: "http://127.0.0.1:47821/mcp"\r\n    headers:\r\n      Authorization: "Bearer t"\r\n    enabled: true\r\n');
     });
 
+    it('refuses an entry written inline, instead of adding a second key', () => {
+        const text = 'mcp_servers:\n  ai-model-db: {url: "http://127.0.0.1:47821/mcp", enabled: true}\n';
+        expect(() => yaml.apply(text, 'mcp_servers', NAME, entry)).toThrow(/inline/);
+        expect(() => yaml.read(text, 'mcp_servers', NAME)).toThrow(/inline/);
+    });
+
     it('refuses an inline mapping', () => {
         expect(() => yaml.apply('mcp_servers: {}\n', 'mcp_servers', NAME, entry)).toThrow(/inline/);
     });
@@ -62,6 +68,14 @@ describe('TOML block editor (Codex)', () => {
         expect(out).toContain('[other]\nk = 1');
     });
 
+    it('refuses a top-level inline or dotted mcp_servers, which a table cannot extend', () => {
+        const entry = { url: URL_ };
+        expect(() => toml.apply('model = "o3"\nmcp_servers = {}\n', 'mcp_servers', NAME, entry)).toThrow(/inline/);
+        expect(() => toml.apply('mcp_servers.other.command = "x"\n', 'mcp_servers', NAME, entry)).toThrow(/inline/);
+        // A key of the same name inside another table is that table's, not the root.
+        expect(() => toml.apply('[profile]\nmcp_servers = 1\n', 'mcp_servers', NAME, entry)).not.toThrow();
+    });
+
     it('refuses an inline-table entry', () => {
         expect(() => toml.apply('[mcp_servers]\nai-model-db = { url = "x" }\n', 'mcp_servers', NAME, entry)).toThrow(/inline/);
     });
@@ -83,6 +97,13 @@ describe('agent definitions', () => {
         const tomlText = applyEntry('', def('codex'), URL_, 't');
         expect(entryStatus(tomlText, def('codex'), URL_, 't')).toBe('current');
         expect(entryStatus('[mcp_servers]\nai-model-db = {}\n', def('codex'), URL_, 't')).toBe('unreadable');
+    });
+
+    it('reports a JSON entry written in another key order as current', () => {
+        const cursor = harnessDefinitions({ home: '/h', appData: '/a', platform: 'linux' }).find(d => d.id === 'cursor');
+        const built = cursor.buildEntry(URL_, 't');
+        const reordered = Object.fromEntries(Object.entries(built).reverse());
+        expect(entryStatus(JSON.stringify({ mcpServers: { [NAME]: reordered } }), cursor, URL_, 't')).toBe('current');
     });
 
     it('treats Ollama as a launcher with nothing to write', () => {

@@ -6,7 +6,8 @@
  * - They only add, replace or remove the block for ENTRY_NAME. Every other
  *   line, comment and blank line is left byte for byte as it was.
  * - When the file uses a shape they cannot edit safely (an inline
- *   `mcp_servers: {}` in YAML, or an inline-table entry in TOML), they throw
+ *   `mcp_servers: {}` or inline entry in YAML; an inline-table entry, or an
+ *   inline or dotted top-level `mcp_servers` in TOML), they throw
  *   UnreadableConfigError and the caller tells the user to edit by hand.
  * - Line endings (CRLF or LF) are preserved.
  * - Strings are written with JSON.stringify, which is a valid double-quoted
@@ -56,6 +57,11 @@ function yamlLocate(lines, rootKey, name) {
     while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) > 0)) end++;
     const firstChild = lines.slice(rootIndex + 1, end).find(l => !isBlank(l));
     const childIndent = firstChild ? indentOf(firstChild) : 2;
+    // `ai-model-db: {url: ...}` on one line: adding a block would duplicate the key.
+    const inlineEntry = new RegExp(`^\\s*["']?${name}["']?:\\s*[^\\s#]`);
+    if (lines.some((l, i) => i > rootIndex && i < end && indentOf(l) === childIndent && inlineEntry.test(l))) {
+        throw new UnreadableConfigError('The entry is written inline, so it can\'t be edited safely.');
+    }
     const entryIndex = lines.findIndex((l, i) => i > rootIndex && i < end && indentOf(l) === childIndent && new RegExp(`^\\s*["']?${name}["']?:\\s*$`).test(l));
     let entryEnd = entryIndex;
     if (entryIndex !== -1) {
@@ -117,10 +123,20 @@ function tomlBlock(rootKey, name, entry) {
 function tomlLocate(lines, rootKey, name) {
     const header = new RegExp(`^\\s*\\[\\s*${rootKey}\\.["']?${name}["']?(\\.[^\\]]+)?\\s*\\]\\s*(#.*)?$`);
     const inline = new RegExp(`^\\s*["']?${name}["']?\\s*=`);
+    // `mcp_servers = {}` or `mcp_servers.x = ...` before any table header:
+    // TOML forbids adding a [mcp_servers.<name>] table to it.
+    const rootAssigned = new RegExp(`^\\s*["']?${rootKey}["']?\\s*[=.]`);
     let inRoot = false;
+    let topLevel = true;
     for (const line of lines) {
-        if (/^\s*\[/.test(line)) inRoot = new RegExp(`^\\s*\\[\\s*${rootKey}\\s*\\]`).test(line);
-        else if (inRoot && inline.test(line)) throw new UnreadableConfigError('The entry is written as an inline table, so it can\'t be edited safely.');
+        if (/^\s*\[/.test(line)) {
+            topLevel = false;
+            inRoot = new RegExp(`^\\s*\\[\\s*${rootKey}\\s*\\]`).test(line);
+        } else if (inRoot && inline.test(line)) {
+            throw new UnreadableConfigError('The entry is written as an inline table, so it can\'t be edited safely.');
+        } else if (topLevel && rootAssigned.test(line)) {
+            throw new UnreadableConfigError(`"${rootKey}" is written inline, so it can't be edited safely.`);
+        }
     }
     const start = lines.findIndex(l => header.test(l));
     if (start === -1) return { start: -1 };
