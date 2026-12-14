@@ -1,6 +1,10 @@
 /**
- * Settings > Agent Access > Review: agent edits waiting for approval (when
- * "Queue for my review" is on) and records an agent flagged.
+ * Agent review rows: agent edits waiting for approval (when "Queue for my
+ * review" is on) and records an agent flagged.
+ *
+ * AgentReviewItems is the one list of rows; the review pop-up
+ * (../AgentReviewModal.tsx) shows it. AgentReviewList is the summary card in
+ * Settings > Agent Access, with a button that opens the pop-up.
  *
  * Each row shows who proposed it, the evidence link and the before and after
  * values. Approve re-runs the agent's tool on the current data; a flag can be
@@ -10,6 +14,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClipboardCheck } from 'lucide-react';
 import { approveChange, loadReviewStore, rejectChange, resolveFlag, useReviewState } from '../../services/mcp/agentReviewStore';
+import { useModal } from '../../context/ModalContext';
 import type { PendingChange } from '../../services/mcp/agentReview';
 import { safeHref } from '../../utils/external-links';
 
@@ -84,9 +89,21 @@ function ChangeRow({ change }: { change: PendingChange }) {
     );
 }
 
+/** The pending rows, or the empty message. */
+export function AgentReviewItems() {
+    const { t } = useTranslation();
+    const { pending } = useReviewState();
+    useEffect(() => { void loadReviewStore(); }, []);
+    return pending.length === 0
+        ? <p className="text-sm text-text-secondary">{t('settings.agentAccess.review.empty')}</p>
+        : <ul className="space-y-2">{pending.map(change => <ChangeRow key={change.id} change={change} />)}</ul>;
+}
+
+/** Settings > Agent Access: counts and a button to open the review pop-up. */
 export function AgentReviewList() {
     const { t } = useTranslation();
     const { pending, validations } = useReviewState();
+    const { setShowAgentReview } = useModal();
     useEffect(() => { void loadReviewStore(); }, []);
 
     return (
@@ -98,7 +115,7 @@ export function AgentReviewList() {
             <p className="text-xs text-text-secondary">{t('settings.agentAccess.review.validated', { count: validations.size })}</p>
             {pending.length === 0
                 ? <p className="text-sm text-text-secondary">{t('settings.agentAccess.review.empty')}</p>
-                : <ul className="space-y-2 max-h-[28rem] overflow-y-auto">{pending.map(change => <ChangeRow key={change.id} change={change} />)}</ul>}
+                : <button type="button" className={PRIMARY} onClick={() => setShowAgentReview(true)}>{t('settings.agentAccess.review.open')}</button>}
         </div>
     );
 }

@@ -26,6 +26,9 @@ const VIEWS = [
     { uri: 'ui://ai-model-db/model-card', name: 'model-card', title: 'Model card', description: 'A model\'s key facts, licence and links.', file: 'model-card.html', tools: ['get_model'] },
     { uri: 'ui://ai-model-db/compare', name: 'compare', title: 'Model comparison', description: 'Models side by side, with differences shaded.', file: 'compare.html', tools: ['compare_models'] },
     { uri: 'ui://ai-model-db/validation-review', name: 'validation-review', title: 'Validation review', description: 'Records to check, with buttons to confirm or flag each one.', file: 'validation-review.html', tools: ['get_validation_queue'] },
+    // A write's result: before and after when it waits for review, with Approve
+    // and Reject for clients trusted to approve in chat (review_change).
+    { uri: 'ui://ai-model-db/review-change', name: 'review-change', title: 'Review a change', description: 'An agent edit or flag waiting for review, with before and after values.', file: 'review-change.html', tools: ['enrich_model', 'add_model', 'enrich_mcp_server', 'add_mcp_server', 'enrich_skill', 'submit_validation'] },
 ];
 
 const cache = new Map();

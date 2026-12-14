@@ -87,6 +87,29 @@ const queued = {
     review_id: { type: 'string' },
     would_change: strList,
     note: { type: 'string' },
+    // What the review view (views/review-change.html) shows.
+    review: {
+        type: 'object',
+        properties: {
+            type: { type: 'string', enum: ['edit', 'flag'] },
+            kind: { type: 'string' },
+            record_name: { type: 'string' },
+            client: nullable('string'),
+            evidence_url: { type: 'string' },
+            reason: nullable('string'),
+            is_new: { type: 'boolean' },
+            changes: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    properties: { field: { type: 'string' }, before: { type: 'string' }, after: { type: 'string' } },
+                    required: ['field', 'before', 'after'],
+                },
+            },
+            approve_in_chat: { type: 'boolean' },
+        },
+        required: ['type', 'kind', 'record_name', 'changes', 'approve_in_chat'],
+    },
 };
 
 const enrichResult = {
@@ -175,6 +198,15 @@ const OUTPUT_SCHEMAS = {
             recorded_at: { type: 'string' }, changed: strList, ...queued,
         },
         required: ['kind', 'id', 'verdict'],
+    },
+    review_change: {
+        type: 'object',
+        properties: {
+            review_id: { type: 'string' },
+            id: { type: 'string' },
+            status: { type: 'string', enum: ['approved', 'rejected', 'kept', 'removed'] },
+        },
+        required: ['review_id', 'id', 'status'],
     },
 };
 

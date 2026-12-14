@@ -15,6 +15,8 @@
  *   the user made it read-only. protocol.js hides and refuses write tools for
  *   read-only connections; the renderer is never asked.
  * - writeMode "review" makes the renderer queue agent writes for the user.
+ * - Only "approve-in-chat" connections may run review_change (protocol.js
+ *   refuses the rest; the renderer checks options.approveInChat again).
  */
 
 const fs = require('fs');
@@ -40,7 +42,10 @@ function isValidPort(port) {
     return Number.isInteger(port) && port >= 1024 && port <= 65535;
 }
 
-const ACCESS_LEVELS = ['read-write', 'read-only'];
+// approve-in-chat is read-write plus review_change: the review view's buttons
+// in the agent's chat may approve queued edits. The server cannot tell a click
+// in the view from a call by the agent, so it is per client and off by default.
+const ACCESS_LEVELS = ['read-write', 'read-only', 'approve-in-chat'];
 const WRITE_MODES = ['direct', 'review'];
 
 /** Output settings from the file or the renderer, with anything unknown dropped. */
@@ -171,10 +176,13 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
 
     function contextFor(caller) {
         const who = caller || STATIC_CALLER;
+        const access = accessOf(who.id);
+        const canApprove = access === 'approve-in-chat';
         return {
             serverInfo,
             tools: TOOLS,
-            canWrite: accessOf(who.id) === 'read-write',
+            canWrite: access !== 'read-only',
+            canApprove,
             supportsUi: uiCallers.get(who.id) === true,
             output: { format: config.output.format },
             onInitialize: ({ supportsUi }) => { uiCallers.set(who.id, supportsUi); },
@@ -182,6 +190,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
                 writeMode: config.writeMode,
                 output: { detail: config.output.detail, fields: config.output.fields },
                 client: who.id === STATIC_CALLER.id ? undefined : who.name,
+                approveInChat: canApprove,
             }),
         };
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleMessage, toolResult, READ_ONLY_MESSAGE } from '../electron/mcp/protocol.js';
+import { handleMessage, toolResult, READ_ONLY_MESSAGE, APPROVE_REFUSED_MESSAGE } from '../electron/mcp/protocol.js';
 import { TOOLS, WRITE_TOOLS } from '../electron/mcp/tools.js';
 import { OUTPUT_FIELDS } from '../electron/mcp/output-schemas.js';
 import { resourceUri as mainResourceUri } from '../electron/mcp/resources.js';
@@ -9,6 +9,8 @@ import { getPrompt, PROMPTS } from '../electron/mcp/prompts.js';
 import { VIEWS, UI_MIME, clientSupportsUi } from '../electron/mcp/views.js';
 import { cleanAccess, cleanOutput } from '../electron/mcp/index.js';
 import { runAgentTool } from './services/mcp/agentTools';
+import { BRIDGE_TOOL_NAMES } from './services/mcp/agentReviewTool';
+import { buildPendingChange, queuedValue } from './services/mcp/agentReview';
 import { MODEL_ROW_FIELDS } from './services/mcp/agentRows';
 import { completeModel, EVIDENCE, model, server, skill } from './services/mcp/agentFixtures.test-utils';
 
@@ -59,7 +61,7 @@ const CALLS = [
 describe('output schemas', () => {
     it('every tool declares an object outputSchema, and every tool is exercised here', () => {
         for (const tool of TOOLS) expect(tool.outputSchema?.type, tool.name).toBe('object');
-        expect(CALLS.map(([name]) => name).sort()).toEqual(TOOLS.map(t => t.name).sort());
+        expect([...CALLS.map(([name]) => name), ...BRIDGE_TOOL_NAMES].sort()).toEqual(TOOLS.map(t => t.name).sort());
     });
 
     it.each(['compact', 'full'])('real results match their schema (%s rows)', (detail) => {
@@ -78,6 +80,16 @@ describe('output schemas', () => {
     it('a queued write still matches its schema', () => {
         const queued = { id: 'hf-llama', changed: ['parameters'], kept_user_edits: [], status: 'queued_for_review', review_id: 'r', would_change: ['parameters'], note: 'n' };
         expect(check(schemaOf('enrich_model'), queued)).toEqual([]);
+    });
+
+    it('a queued write with the review view\'s details matches its schema', () => {
+        const args = { id: 'hf-llama', evidence_url: EVIDENCE, fields: { parameters: '8B' } };
+        const result = runAgentTool('enrich_model', args, data());
+        const change = buildPendingChange({ id: 'r1', tool: 'enrich_model', args, result, data: data(), client: 'Claude' });
+        const value = { ...result.value, ...queuedValue(change, true) };
+        expect(check(schemaOf('enrich_model'), value)).toEqual([]);
+        expect(value.review).toMatchObject({ type: 'edit', record_name: 'Llama 3 8B', approve_in_chat: true, client: 'Claude' });
+        expect(check(schemaOf('review_change'), { review_id: 'r1', id: 'hf-llama', status: 'approved' })).toEqual([]);
     });
 
     it('the user-pickable fields are the same on both sides', () => {

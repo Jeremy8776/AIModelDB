@@ -7,7 +7,7 @@
 
 import { useModal } from '../context/ModalContext';
 
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Model, SELECTABLE_DOMAINS } from '../types';
 
 const ADD_MODEL_DOMAINS = ['All', ...SELECTABLE_DOMAINS] as const;
@@ -20,13 +20,14 @@ import { ValidationSummary, ValidationJob } from '../types/validation';
 import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
 import { dedupe } from '../utils/mergeLogic';
-import { resolveFlag, useReviewState } from '../services/mcp/agentReviewStore';
+import { useAgentReviewPopup } from '../hooks/useAgentReviewPopup';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
 const AddModelModal = lazy(() => import('./AddModelModal').then(m => ({ default: m.AddModelModal })));
 const ImportModal = lazy(() => import('./ImportModal').then(m => ({ default: m.ImportModal })));
 const SettingsModal = lazy(() => import('./SettingsModal').then(m => ({ default: m.SettingsModal })));
 const FlaggedModelsModal = lazy(() => import('./FlaggedModelsModal').then(m => ({ default: m.FlaggedModelsModal })));
+const AgentReviewModal = lazy(() => import('./AgentReviewModal').then(m => ({ default: m.AgentReviewModal })));
 const TerminalConsole = lazy(() => import('./TerminalConsole').then(m => ({ default: m.TerminalConsole })));
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 const ValidationProgress = lazy(() => import('./ValidationProgress').then(m => ({ default: m.ValidationProgress })));
@@ -148,47 +149,25 @@ export function ModalManager({
 }: ModalManagerProps) {
     const modalState = useModal();
 
-    // Models an agent flagged over MCP join the sync's flagged list. Approve keeps
-    // the model (clears the flag); Deny removes it from the database.
-    const review = useReviewState();
-    const agentFlagged = useMemo(() => review.pending
-        .filter(change => change.type === 'flag' && change.kind === 'model')
-        .flatMap(change => {
-            const model = models.find(m => m.id === change.recordId);
-            return model ? [{ ...model, agentFlag: { reviewId: change.id, reason: change.reason ?? '', evidence_url: change.evidence_url, client: change.client } }] : [];
-        }), [review.pending, models]);
-    const flaggedList = useMemo(() => [...modalState.flaggedModels, ...agentFlagged], [modalState.flaggedModels, agentFlagged]);
-    const answerAgentFlag = (model: Model, keep: boolean) => {
-        if (!model.agentFlag) return;
-        resolveFlag(model.agentFlag.reviewId, keep).catch((error: unknown) =>
-            consoleLogging.addConsoleLog(`Agent flag on ${model.name}: ${error instanceof Error ? error.message : String(error)}`));
-    };
+    // Agent edits and flags (MCP) have their own pop-up, which opens when one arrives.
+    useAgentReviewPopup(() => modalState.setShowAgentReview(true));
 
     // Internal Handlers for Flagged Models
     const onApproveFlagged = (model: Model) => {
-        if (model.agentFlag) { answerAgentFlag(model, true); return; }
         setModels((prev: Model[]) => dedupe([...prev, model]));
         modalState.setFlaggedModels(modalState.flaggedModels.filter((m: Model) => m.id !== model.id));
     };
     const onDenyFlagged = (model: Model) => {
-        if (model.agentFlag) { answerAgentFlag(model, false); return; }
         modalState.setFlaggedModels(modalState.flaggedModels.filter((m: Model) => m.id !== model.id));
     };
     const onApproveAllFlagged = () => {
-        agentFlagged.forEach(model => answerAgentFlag(model, true));
         setModels((prev: Model[]) => dedupe([...prev, ...modalState.flaggedModels]));
         modalState.setFlaggedModels([]);
     };
     const onDenyAllFlagged = () => {
-        agentFlagged.forEach(model => answerAgentFlag(model, false));
         modalState.setFlaggedModels([]);
     };
     const onEditFlagged = (model: Model) => {
-        if (model.agentFlag) {
-            const { agentFlag: _flag, ...edited } = model;
-            setModels((prev: Model[]) => prev.map(m => (m.id === edited.id ? edited : m)));
-            return;
-        }
         modalState.setFlaggedModels(modalState.flaggedModels.map((m: Model) => m.id === model.id ? model : m));
     };
 
@@ -232,7 +211,7 @@ export function ModalManager({
             />
 
             <FlaggedModelsModal
-                flagged={flaggedList}
+                flagged={modalState.flaggedModels}
                 isOpen={modalState.showFlaggedModal}
                 onApprove={onApproveFlagged}
                 onDeny={onDenyFlagged}
@@ -241,6 +220,11 @@ export function ModalManager({
                 onEdit={onEditFlagged}
                 onClose={() => modalState.setShowFlaggedModal(false)}
                 addConsoleLog={consoleLogging.addConsoleLog}
+            />
+
+            <AgentReviewModal
+                isOpen={modalState.showAgentReview}
+                onClose={() => modalState.setShowAgentReview(false)}
             />
 
             <ModelEditor

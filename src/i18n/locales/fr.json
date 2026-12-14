@@ -515,7 +515,9 @@
                 "readWrite": "Lecture et écriture",
                 "readOnly": "Lecture seule",
                 "revoke": "Révoquer",
-                "readOnlyHint": "Une connexion en lecture seule peut chercher et lire, mais ne voit ni n'exécute aucun outil qui modifie les données."
+                "readOnlyHint": "Une connexion en lecture seule peut chercher et lire, mais ne voit ni n'exécute aucun outil qui modifie les données.",
+                "approveInChat": "Lecture et écriture, peut approuver dans le chat",
+                "approveInChatHint": "Peut approuver dans le chat : la vue de revue dans le chat de cet agent affiche Approuver et Refuser pour les modifications en attente. AI Model DB ne distingue pas un clic dans la vue d'un appel de l'agent. Choisissez-le seulement pour les agents de confiance."
             },
             "output": {
                 "title": "Sortie",
@@ -547,7 +549,9 @@
                     "model": "Modèle",
                     "mcp_server": "Serveur MCP",
                     "skill": "Skill"
-                }
+                },
+                "open": "Ouvrir la revue",
+                "modalHint": "Les modifications des agents attendent ici votre approbation. Pour un signalement, choisissez de garder ou de supprimer l'entrée."
             }
         }
     },
@@ -585,9 +589,7 @@
         "editModelDetails": "Modifier les Détails du Modèle",
         "approveTooltip": "Approuver le modèle",
         "rejectTooltip": "Refuser le modèle",
-        "editTooltip": "Modifier les détails du modèle",
-        "agentFlag": "Signalé par {{client}}",
-        "agentFlagHint": "Approuver garde le modèle. Refuser le supprime de la base."
+        "editTooltip": "Modifier les détails du modèle"
     },
     "simpleValidation": {
         "fullSync": "Synchronisation complète et comblement des manques",

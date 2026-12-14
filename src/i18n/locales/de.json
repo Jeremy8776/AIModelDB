@@ -515,7 +515,9 @@
                 "readWrite": "Lesen und schreiben",
                 "readOnly": "Nur lesen",
                 "revoke": "Widerrufen",
-                "readOnlyHint": "Eine Verbindung mit Nur-Lesen-Zugriff kann suchen und lesen, aber keine Werkzeuge sehen oder ausführen, die Daten ändern."
+                "readOnlyHint": "Eine Verbindung mit Nur-Lesen-Zugriff kann suchen und lesen, aber keine Werkzeuge sehen oder ausführen, die Daten ändern.",
+                "approveInChat": "Lesen und Schreiben, darf im Chat freigeben",
+                "approveInChatHint": "Darf im Chat freigeben: Die Prüfansicht im Chat dieses Agenten zeigt Annehmen und Ablehnen für vorgemerkte Änderungen. AI Model DB kann einen Klick in der Ansicht nicht von einem Aufruf des Agenten unterscheiden. Wählen Sie das nur für Agenten, denen Sie vertrauen."
             },
             "output": {
                 "title": "Ausgabe",
@@ -547,7 +549,9 @@
                     "model": "Modell",
                     "mcp_server": "MCP-Server",
                     "skill": "Skill"
-                }
+                },
+                "open": "Prüfung öffnen",
+                "modalHint": "Änderungen von Agenten warten hier, bis Sie sie annehmen. Bei einer Markierung entscheiden Sie, ob der Eintrag bleibt oder entfernt wird."
             }
         }
     },
@@ -585,9 +589,7 @@
         "editModelDetails": "Modelldetails bearbeiten",
         "approveTooltip": "Modell genehmigen",
         "rejectTooltip": "Modell ablehnen",
-        "editTooltip": "Modelldetails bearbeiten",
-        "agentFlag": "Markiert von {{client}}",
-        "agentFlagHint": "Annehmen behält das Modell. Ablehnen entfernt es aus der Datenbank."
+        "editTooltip": "Modelldetails bearbeiten"
     },
     "simpleValidation": {
         "fullSync": "Vollständig synchronisieren und Lücken füllen",

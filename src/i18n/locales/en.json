@@ -515,7 +515,9 @@
                 "readWrite": "Read and write",
                 "readOnly": "Read only",
                 "revoke": "Revoke",
-                "readOnlyHint": "A read-only connection can search and read, but cannot see or run any tool that changes data."
+                "readOnlyHint": "A read-only connection can search and read, but cannot see or run any tool that changes data.",
+                "approveInChat": "Read-write, can approve in chat",
+                "approveInChatHint": "Can approve in chat: the review view in that agent's chat shows Approve and Reject for queued changes. AI Model DB cannot tell a click in the view from a call by the agent, so choose it only for agents you trust."
             },
             "output": {
                 "title": "Output",
@@ -547,7 +549,9 @@
                     "model": "Model",
                     "mcp_server": "MCP server",
                     "skill": "Skill"
-                }
+                },
+                "open": "Open review",
+                "modalHint": "Agent edits wait here until you approve them. For a flag, choose whether to keep or remove the record."
             }
         }
     },
@@ -585,9 +589,7 @@
         "editModelDetails": "Edit Model Details",
         "approveTooltip": "Approve model",
         "rejectTooltip": "Deny model",
-        "editTooltip": "Edit model details",
-        "agentFlag": "Flagged by {{client}}",
-        "agentFlagHint": "Approve keeps the model. Deny removes it from the database."
+        "editTooltip": "Edit model details"
     },
     "simpleValidation": {
         "fullSync": "Full sync and fill gaps",

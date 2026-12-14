@@ -4,6 +4,7 @@ import { checkRequest, tokensMatch } from '../electron/mcp/http-server.js';
 import { TOOLS, DOMAINS as TOOL_DOMAINS } from '../electron/mcp/tools.js';
 import { DOMAINS } from './types';
 import { AGENT_TOOL_NAMES } from './services/mcp/agentTools';
+import { BRIDGE_TOOL_NAMES } from './services/mcp/agentReviewTool';
 import { claudeCodeCommand, maskToken, mcpServersJson } from './utils/mcpClientConfig';
 
 const ctx = (callTool = vi.fn()) => ({
@@ -109,7 +110,7 @@ describe('MCP HTTP request checks', () => {
 
 describe('MCP tool declarations', () => {
     it('declares exactly the tools the renderer implements', () => {
-        expect(TOOLS.map(t => t.name).sort()).toEqual([...AGENT_TOOL_NAMES].sort());
+        expect(TOOLS.map(t => t.name).sort()).toEqual([...AGENT_TOOL_NAMES, ...BRIDGE_TOOL_NAMES].sort());
     });
 
     it('uses the same domain list as the app', () => {

@@ -2,8 +2,8 @@
  * Shared store for agent review state: pending changes (review mode and agent
  * flags) and each record's last validation.
  *
- * The MCP bridge writes to it, Settings > Agent Access and the flagged-models
- * list read it, so it is a small external store (useSyncExternalStore) rather
+ * The MCP bridge writes to it, the review pop-up, Settings > Agent Access and
+ * review_change (agentReviewTool.ts) read it, so it is a small external store (useSyncExternalStore) rather
  * than React state owned by one component. Both lists persist in IndexedDB
  * through entityStorage, under their own keys.
  *
@@ -94,7 +94,7 @@ export function setReviewApplier(next: ReviewApplier | null) {
 
 export function addPending(change: PendingChange) {
     if (state.pending.length >= MAX_PENDING) {
-        throw new Error(`The review queue is full (${MAX_PENDING} changes). Ask the user to review it in Settings > Agent Access.`);
+        throw new Error(`The review queue is full (${MAX_PENDING} changes). Ask the user to review it in AI Model DB.`);
     }
     emit({ ...state, pending: [...state.pending, change] });
     persist();

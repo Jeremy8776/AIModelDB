@@ -306,9 +306,33 @@ const TOOLS = [
         },
         annotations: write,
     },
+    {
+        // The review view's buttons call this. visibility ["app"] tells MCP Apps
+        // hosts to hide it from the agent; protocol.js also refuses it unless the
+        // user lets this connection approve in chat.
+        name: 'review_change',
+        title: 'Review a queued change',
+        description: 'Approve or reject an agent change that is waiting for the user\'s review. For the review view\'s buttons only; it works only for connections the user lets approve in chat.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                review_id: { type: 'string', description: 'review_id from the queued result.' },
+                decision: { type: 'string', enum: ['approve', 'reject', 'keep', 'remove'], description: 'approve or reject for an edit; keep or remove for a flag.' },
+            },
+            required: ['review_id', 'decision'],
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+        _meta: { ui: { visibility: ['app'] } },
+    },
 ].map(tool => ({ ...tool, outputSchema: OUTPUT_SCHEMAS[tool.name] }));
 
 /** Names of tools that change data; hidden from and refused to read-only connections. */
 const WRITE_TOOLS = new Set(TOOLS.filter(tool => tool.annotations.readOnlyHint === false).map(tool => tool.name));
 
-module.exports = { TOOLS, WRITE_TOOLS, DOMAINS };
+/** Tools only an MCP Apps view calls: listed only to clients that render views. */
+const APP_ONLY_TOOLS = new Set(TOOLS.filter(tool => tool._meta?.ui?.visibility?.length === 1 && tool._meta.ui.visibility[0] === 'app').map(tool => tool.name));
+
+/** Tools that apply the user's own review decision: run only for approve-in-chat connections. */
+const APPROVE_TOOLS = new Set(['review_change']);
+
+module.exports = { TOOLS, WRITE_TOOLS, APP_ONLY_TOOLS, APPROVE_TOOLS, DOMAINS };

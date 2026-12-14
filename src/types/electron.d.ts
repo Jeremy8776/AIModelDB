@@ -23,7 +23,7 @@ interface McpOutputSettings {
 interface McpClientAccess {
     id: string;
     name: string;
-    access: 'read-write' | 'read-only';
+    access: 'read-write' | 'read-only' | 'approve-in-chat';
     /** false for the static token from Settings. */
     oauth: boolean;
 }
@@ -52,6 +52,8 @@ interface McpToolCall {
         writeMode?: 'direct' | 'review';
         output?: { detail?: 'compact' | 'full'; fields?: string[] };
         client?: string;
+        /** True only for clients set to "Can approve in chat". */
+        approveInChat?: boolean;
     };
 }
 
@@ -89,7 +91,7 @@ interface ElectronAPI {
         connectAgent: (id: string) => Promise<McpAgentChange | null>;
         disconnectAgent: (id: string) => Promise<McpAgentChange | null>;
         setWriteMode: (mode: 'direct' | 'review') => Promise<McpServerStatus | null>;
-        setClientAccess: (id: string, access: 'read-write' | 'read-only') => Promise<McpServerStatus | null>;
+        setClientAccess: (id: string, access: McpClientAccess['access']) => Promise<McpServerStatus | null>;
         revokeClient: (id: string) => Promise<McpServerStatus | null>;
         setOutput: (output: McpOutputSettings) => Promise<McpServerStatus | null>;
         onToolCall: (callback: (request: McpToolCall) => void) => () => void;

@@ -4,7 +4,8 @@
  * The main process forwards each tools/call (and resources/list, resources/read)
  * here because the data lives in the renderer. Reads run against the latest
  * lists. Writes either land at once or, in "Queue for my review" mode, become
- * pending changes the user approves in Settings > Agent Access.
+ * pending changes the user approves in the review pop-up (AgentReviewModal),
+ * or in the agent's chat (review_change) for clients trusted to approve there.
  *
  * Invariants:
  * - Before the first agent change to the models list in a session, the current
@@ -22,6 +23,7 @@ import { AgentData, AgentToolResult, runAgentTool } from '../services/mcp/agentT
 import { readOutputOptions } from '../services/mcp/agentRows';
 import { buildFlagChange, buildPendingChange, hasWrites, PendingChange, queuedValue, withoutRecord } from '../services/mcp/agentReview';
 import { addPending, getReviewState, loadReviewStore, recordValidation, setReviewApplier } from '../services/mcp/agentReviewStore';
+import { REVIEW_TOOL, runReviewChange } from '../services/mcp/agentReviewTool';
 import { buildMeta, saveSnapshot } from '../services/storage/historyStorage';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T[]>>;
@@ -35,8 +37,6 @@ interface Options {
     setSkills: Setter<Skill>;
     isLoading: boolean;
     log: (message: string) => void;
-    /** Called when an agent flags a model, so the flagged-models list can open. */
-    onModelFlagged?: () => void;
 }
 
 interface Lists { models: Model[]; servers: MCPServer[]; skills: Skill[] }
@@ -115,6 +115,13 @@ export function useMcpAgentBridge(options: Options) {
             try {
                 if (dataRef.current.isLoading) throw new Error('The database is still loading. Try again in a few seconds.');
                 const client = typeof callOptions?.client === 'string' ? callOptions.client : undefined;
+                const approveInChat = callOptions?.approveInChat === true;
+                if (name === REVIEW_TOOL) {
+                    const answer = await runReviewChange(args, { approveInChat });
+                    optionsRef.current.log(`[MCP] review_change: ${JSON.stringify(answer)}`);
+                    bridge.sendToolResult({ callId, ok: true, value: answer });
+                    return;
+                }
                 const reviewMode = callOptions?.writeMode === 'review';
                 const data = agentData();
                 const result = runAgentTool(name, args, data, { output: readOutputOptions(callOptions?.output), client });
@@ -124,7 +131,7 @@ export function useMcpAgentBridge(options: Options) {
                     if (reviewMode) {
                         const change = buildPendingChange({ id: crypto.randomUUID(), tool: name, args, result, data, client });
                         addPending(change);
-                        value = { ...(value as object), ...queuedValue(change) };
+                        value = { ...(value as object), ...queuedValue(change, approveInChat) };
                     } else {
                         await applyResult(name, args, result, data);
                     }
@@ -132,8 +139,9 @@ export function useMcpAgentBridge(options: Options) {
                     recordValidation(result.validation);
                 }
                 if (result.flag) {
-                    addPending(buildFlagChange(crypto.randomUUID(), result.flag, client));
-                    if (result.flag.kind === 'model') optionsRef.current.onModelFlagged?.();
+                    const flag = buildFlagChange(crypto.randomUUID(), result.flag, client);
+                    addPending(flag);
+                    value = { ...(value as object), ...queuedValue(flag, approveInChat) };
                 }
                 bridge.sendToolResult({ callId, ok: true, value });
             } catch (error) {

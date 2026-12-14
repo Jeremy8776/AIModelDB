@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review a change</title>
+<!-- AIMDB_SHARED -->
+</head>
+<body>
+<main id="root" aria-live="polite"><p class="muted">Loading the change…</p></main>
+<script>
+(function () {
+    'use strict';
+    var A = window.AIMDB, el = A.el;
+    var KIND = { model: 'Model', mcp_server: 'MCP server', skill: 'Skill' };
+    var DONE = {
+        approved: 'Approved. The change is now in AI Model DB.',
+        rejected: 'Rejected. Nothing was changed.',
+        kept: 'Kept. The flag is cleared.',
+        removed: 'Removed from AI Model DB.',
+    };
+
+    function decide(reviewId, decision, status, buttons) {
+        buttons.forEach(function (b) { b.disabled = true; });
+        status.textContent = 'Saving…';
+        A.callTool('review_change', { review_id: reviewId, decision: decision }).then(function (result) {
+            var value = result.structuredContent || {};
+            status.textContent = DONE[value.status] || 'Done.';
+        }).catch(function (error) {
+            status.textContent = error.message;
+            buttons.forEach(function (b) { b.disabled = false; });
+        }).then(A.resized);
+    }
+
+    function changesTable(changes) {
+        return el('table', {}, [
+            el('thead', {}, [el('tr', {}, [el('th', { scope: 'col' }, ['Field']), el('th', { scope: 'col' }, ['Before']), el('th', { scope: 'col' }, ['After'])])]),
+            el('tbody', {}, changes.map(function (c) {
+                return el('tr', {}, [el('td', {}, [el('code', {}, [c.field])]), el('td', { className: 'muted' }, [c.before]), el('td', { className: 'diff' }, [c.after])]);
+            })),
+        ]);
+    }
+
+    function actions(value, review) {
+        var status = el('div', { className: 'status', role: 'status' }, []);
+        if (!review.approve_in_chat) {
+            return [el('p', { className: 'muted' }, ['Approve in AI Model DB: the app shows this change in its review pop-up. To approve here instead, the user can set this connection to "Can approve in chat" in Settings > Agent Access.'])];
+        }
+        var isFlag = review.type === 'flag';
+        var yes = el('button', { className: 'primary' }, [isFlag ? 'Keep' : 'Approve']);
+        var no = el('button', {}, [isFlag ? 'Remove' : 'Reject']);
+        var buttons = [yes, no];
+        yes.addEventListener('click', function () { decide(value.review_id, isFlag ? 'keep' : 'approve', status, buttons); });
+        no.addEventListener('click', function () { decide(value.review_id, isFlag ? 'remove' : 'reject', status, buttons); });
+        return [el('div', { className: 'row' }, buttons), status];
+    }
+
+    function drawQueued(root, value) {
+        var review = value.review;
+        var who = review.client || 'an agent';
+        var what = review.type === 'flag' ? 'Flagged by ' + who : (review.is_new ? 'Added by ' + who : 'Edited by ' + who);
+        root.appendChild(el('h1', {}, [review.record_name]));
+        root.appendChild(el('div', { className: 'muted' }, [(KIND[review.kind] || review.kind) + ' · ' + what + ' · waiting for your review']));
+        var card = el('div', { className: 'card' }, []);
+        if (review.reason) card.appendChild(el('p', {}, [review.reason]));
+        if (review.changes && review.changes.length) card.appendChild(changesTable(review.changes));
+        if (review.evidence_url) card.appendChild(el('div', { className: 'row' }, [el('span', { className: 'muted' }, ['Evidence:']), A.link(review.evidence_url, review.evidence_url)]));
+        if (review.type === 'flag') card.appendChild(el('p', { className: 'muted' }, ['Keep clears the flag. Remove deletes the record from the database.']));
+        actions(value, review).forEach(function (node) { card.appendChild(node); });
+        root.appendChild(card);
+    }
+
+    function drawApplied(root, value) {
+        root.appendChild(el('h1', {}, [value.id || 'Change']));
+        if (value.verdict) {
+            root.appendChild(el('p', {}, ['Recorded as ' + value.verdict + '.']));
+            return;
+        }
+        var changed = value.changed || [];
+        root.appendChild(el('p', {}, [changed.length ? 'Saved: ' + changed.join(', ') + '.' : 'Saved.']));
+        if (value.kept_user_edits && value.kept_user_edits.length) {
+            root.appendChild(el('p', { className: 'muted' }, ['Kept the user\'s own edits to: ' + value.kept_user_edits.join(', ') + '.']));
+        }
+    }
+
+    A.start(function (value) {
+        var root = document.getElementById('root');
+        root.textContent = '';
+        if (value.status === 'queued_for_review' && value.review && value.review_id) drawQueued(root, value);
+        else drawApplied(root, value);
+        A.resized();
+    });
+})();
+</script>
+</body>
+</html>

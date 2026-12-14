@@ -187,11 +187,21 @@ Your own AI agents can read the database and fill its gaps. Turn it on in **Sett
 
 Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and keeps the evidence link. The models list is saved to History before an agent's first change, so you can roll back.
 
-**Trust.** Choose **Apply agent edits directly** or **Queue for my review**. In review mode each edit waits in the review list in Agent Access, with who proposed it, the before and after values and the evidence, until you approve or reject it. Flags from agents wait there too (and flagged models also show in the flagged-models list). Each connection can be **read-only**: it then cannot see or run any tool that changes data.
+**Trust.** Choose **Apply agent edits directly** or **Queue for my review**. In review mode each edit waits for you, with who proposed it, the before and after values and the evidence, until you approve or reject it. Flags from agents wait too: keep the record or remove it. When an edit or flag arrives, the app opens its review pop-up. Close it to deal with it later; **Open review** in Agent Access opens it again.
+
+Each connection has an access level:
+
+| Level | What it can do |
+|-------|----------------|
+| Read and write | Search, read, and send edits (applied or queued, as above). The default. |
+| Read only | Search and read. It cannot see or run any tool that changes data. |
+| Read-write, can approve in chat | As read and write, and the review view in that agent's chat shows **Approve** and **Reject** (or **Keep** and **Remove** for a flag). |
+
+Approving in chat is off until you choose it for a connection. The app cannot tell a click in the view from a call by the agent itself, so choose it only for agents you trust. The buttons call `review_change`, which is marked for views only, so hosts that follow the MCP Apps spec hide it from the agent. Every other connection sees the same view read only, with a note to approve in AI Model DB, and `review_change` refuses it.
 
 **Output.** Every tool publishes an output schema, and results link the records they mention as resources (`aimodeldb://model/<id>`, `aimodeldb://mcp-server/<id>`, `aimodeldb://skill/<id>`). Agents can also list and read records as MCP resources. Under **Output**, pick JSON or Markdown text, compact or full rows, and which model fields search results carry. Three prompts show up as slash commands in most agents: `/enrich-gaps`, `/validate-licences` and `/compare-models`.
 
-**Views.** Agents that support the MCP Apps extension show a model card, a comparison table, and a validation review whose Confirm and Flag buttons call the server back. Command-line agents get the same results as text.
+**Views.** Agents that support the MCP Apps extension show a model card, a comparison table, a validation review whose Confirm and Flag buttons call the server back, and a review card for each agent write (before and after, evidence, and Approve and Reject for trusted connections). Command-line agents get the same results as text.
 
 ---
 

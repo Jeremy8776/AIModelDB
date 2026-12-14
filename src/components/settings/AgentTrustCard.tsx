@@ -1,6 +1,7 @@
 /**
  * Settings > Agent Access > Trust: whether agent edits apply directly or wait
- * for review, and per connection whether an agent may write at all.
+ * for review, and per connection whether an agent may write at all, and
+ * whether the review view in its chat may approve queued changes.
  *
  * The main process owns these settings (electron/mcp/index.js) and enforces
  * read-only access itself, so this card only reads status and calls IPC.
@@ -77,6 +78,7 @@ export function AgentTrustCard({ api, status, busy, run }: Props) {
                             >
                                 <option value="read-write">{t('settings.agentAccess.trust.readWrite')}</option>
                                 <option value="read-only">{t('settings.agentAccess.trust.readOnly')}</option>
+                                <option value="approve-in-chat">{t('settings.agentAccess.trust.approveInChat')}</option>
                             </select>
                             {client.oauth && (
                                 <button type="button" className={BUTTON} disabled={busy} onClick={() => run(() => api.revokeClient(client.id))}>
@@ -87,6 +89,7 @@ export function AgentTrustCard({ api, status, busy, run }: Props) {
                     ))}
                 </ul>
                 <p className="text-xs text-text-secondary mt-2">{t('settings.agentAccess.trust.readOnlyHint')}</p>
+                <p className="text-xs text-text-secondary mt-1">{t('settings.agentAccess.trust.approveInChatHint')}</p>
             </div>
         </div>
     );

@@ -515,7 +515,9 @@
                 "readWrite": "읽기 및 쓰기",
                 "readOnly": "읽기 전용",
                 "revoke": "취소",
-                "readOnlyHint": "읽기 전용 연결은 검색과 읽기만 할 수 있으며, 데이터를 바꾸는 도구는 보이지도 실행되지도 않습니다."
+                "readOnlyHint": "읽기 전용 연결은 검색과 읽기만 할 수 있으며, 데이터를 바꾸는 도구는 보이지도 실행되지도 않습니다.",
+                "approveInChat": "읽기 및 쓰기, 채팅에서 승인 가능",
+                "approveInChatHint": "채팅에서 승인 가능: 이 에이전트의 채팅에 있는 검토 화면에 대기 중인 변경의 승인 및 거부 버튼이 표시됩니다. AI Model DB는 화면에서의 클릭과 에이전트의 호출을 구분할 수 없으므로 신뢰하는 에이전트에만 선택하세요."
             },
             "output": {
                 "title": "출력",
@@ -547,7 +549,9 @@
                     "model": "모델",
                     "mcp_server": "MCP 서버",
                     "skill": "스킬"
-                }
+                },
+                "open": "검토 열기",
+                "modalHint": "에이전트의 편집은 승인할 때까지 여기서 대기합니다. 플래그는 레코드를 유지할지 삭제할지 선택하세요."
             }
         }
     },
@@ -585,9 +589,7 @@
         "editModelDetails": "모델 세부 정보 편집",
         "approveTooltip": "모델 승인",
         "rejectTooltip": "모델 거절",
-        "editTooltip": "모델 세부 정보 편집",
-        "agentFlag": "{{client}}가 플래그",
-        "agentFlagHint": "승인하면 모델이 유지됩니다. 거부하면 데이터베이스에서 삭제됩니다."
+        "editTooltip": "모델 세부 정보 편집"
     },
     "simpleValidation": {
         "fullSync": "전체 동기화 및 빈 항목 채우기",

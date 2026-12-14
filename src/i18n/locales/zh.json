@@ -515,7 +515,9 @@
                 "readWrite": "读写",
                 "readOnly": "只读",
                 "revoke": "撤销",
-                "readOnlyHint": "只读连接可以搜索和读取，但看不到也无法运行任何会修改数据的工具。"
+                "readOnlyHint": "只读连接可以搜索和读取，但看不到也无法运行任何会修改数据的工具。",
+                "approveInChat": "读写，可在聊天中批准",
+                "approveInChatHint": "可在聊天中批准：该代理聊天中的审核视图会为待审核的更改显示批准和拒绝按钮。AI Model DB 无法区分视图中的点击和代理自己的调用，因此只对你信任的代理选择此项。"
             },
             "output": {
                 "title": "输出",
@@ -547,7 +549,9 @@
                     "model": "模型",
                     "mcp_server": "MCP 服务器",
                     "skill": "技能"
-                }
+                },
+                "open": "打开审核",
+                "modalHint": "代理的编辑会在这里等待你批准。对于标记，请选择保留还是删除该记录。"
             }
         }
     },
@@ -585,9 +589,7 @@
         "editModelDetails": "编辑模型详情",
         "approveTooltip": "批准模型",
         "rejectTooltip": "驳回模型",
-        "editTooltip": "编辑模型详情",
-        "agentFlag": "由 {{client}} 标记",
-        "agentFlagHint": "批准会保留该模型。拒绝会将其从数据库中删除。"
+        "editTooltip": "编辑模型详情"
     },
     "simpleValidation": {
         "fullSync": "完整同步并填补空缺",

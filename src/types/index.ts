@@ -128,9 +128,6 @@ export type Model = {
   isFavorite?: boolean;
   isNSFWFlagged?: boolean;
   flaggedImageUrls?: string[];
-  // In memory only: set on the copy shown in the flagged-models list when an
-  // agent flagged this model over MCP. Never stored on the record.
-  agentFlag?: { reviewId: string; reason: string; evidence_url: string; client?: string };
   // Top-level field names the user has manually edited.
   // Listed fields are preserved across sync/merge — see mergeRecords (V3 strategy).
   editedFields?: string[];

@@ -72,3 +72,60 @@ describe('validation-review view', () => {
         expect(view.calls).toHaveLength(0);
     });
 });
+
+const queued = (approve, over = {}) => ({
+    id: 'deepseek-r1', status: 'queued_for_review', review_id: 'r1', would_change: ['parameters'],
+    review: {
+        type: 'edit', kind: 'model', record_name: 'DeepSeek-R1', client: 'Claude', evidence_url: 'https://example.com/r1',
+        reason: null, is_new: false, changes: [{ field: 'parameters', before: '(none)', after: '671B' }], approve_in_chat: approve, ...over,
+    },
+});
+
+describe('review-change view', () => {
+    const URI = 'ui://ai-model-db/review-change';
+
+    it('shows before and after, and approves through review_change for a trusted client', async () => {
+        const view = await mountView(URI, () => ({ structuredContent: { review_id: 'r1', id: 'deepseek-r1', status: 'approved' } }));
+        await view.toolResult(queued(true));
+        const text = view.doc.body.textContent;
+        expect(text).toContain('DeepSeek-R1');
+        expect(text).toContain('Edited by Claude');
+        expect(text).toContain('671B');
+        expect(view.doc.querySelector('td.diff').textContent).toBe('671B');
+        expect(view.doc.querySelector('a').textContent).toBe('https://example.com/r1');
+
+        view.buttons('Approve')[0].click();
+        await tick(); await tick();
+        expect(view.calls).toEqual([{ name: 'review_change', arguments: { review_id: 'r1', decision: 'approve' } }]);
+        expect(view.doc.body.textContent).toContain('Approved.');
+        expect(view.buttons('Approve')[0].disabled).toBe(true);
+        expect(view.buttons('Reject')[0].disabled).toBe(true);
+    });
+
+    it('is read only for an untrusted client, pointing to the app', async () => {
+        const view = await mountView(URI, () => ({}));
+        await view.toolResult(queued(false));
+        expect(view.doc.querySelectorAll('button')).toHaveLength(0);
+        expect(view.doc.body.textContent).toContain('Approve in AI Model DB');
+        expect(view.doc.body.textContent).toContain('671B');
+    });
+
+    it('offers Keep and Remove for a flag, and shows a refusal without disabling', async () => {
+        const view = await mountView(URI, () => ({ isError: true, content: [{ type: 'text', text: 'Approving in chat is off for this connection.' }] }));
+        await view.toolResult(queued(true, { type: 'flag', reason: 'Repository deleted', changes: [] }));
+        expect(view.doc.body.textContent).toContain('Flagged by Claude');
+        expect(view.doc.body.textContent).toContain('Repository deleted');
+        view.buttons('Remove')[0].click();
+        await tick(); await tick();
+        expect(view.calls[0].arguments).toEqual({ review_id: 'r1', decision: 'remove' });
+        expect(view.doc.body.textContent).toContain('Approving in chat is off');
+        expect(view.buttons('Remove')[0].disabled).toBe(false);
+    });
+
+    it('shows a direct-mode write as saved, with no buttons', async () => {
+        const view = await mountView(URI, () => ({}));
+        await view.toolResult({ id: 'deepseek-r1', changed: ['parameters', 'license'], kept_user_edits: [] });
+        expect(view.doc.body.textContent).toContain('Saved: parameters, license.');
+        expect(view.doc.querySelectorAll('button')).toHaveLength(0);
+    });
+});

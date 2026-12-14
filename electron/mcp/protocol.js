@@ -11,13 +11,16 @@
  * - A tool that throws becomes a tool result with isError: true, not a protocol
  *   error, so the calling agent sees the message and can correct its arguments.
  * - A read-only connection (ctx.canWrite false) neither lists nor runs write tools.
+ * - App-only tools (review_change) are listed only to clients that render
+ *   views, and APPROVE_TOOLS run only when ctx.canApprove is true. A host may
+ *   not honour visibility ["app"], so the per-client trust is the real gate.
  * - structuredContent is the tool's value unchanged and matches its outputSchema;
  *   only the text block follows the user's format choice (JSON or Markdown).
  * - This module holds no state. Per-connection facts (access, UI support) come
  *   in on ctx from ./index.js.
  */
 
-const { WRITE_TOOLS } = require('./tools');
+const { WRITE_TOOLS, APP_ONLY_TOOLS, APPROVE_TOOLS } = require('./tools');
 const { resourceLinks, RESOURCE_TEMPLATES } = require('./resources');
 const { toMarkdown } = require('./markdown');
 const { PROMPTS, getPrompt, PromptError } = require('./prompts');
@@ -34,6 +37,7 @@ const ERR_INTERNAL = -32603;
 
 const RESOURCE_NOT_FOUND = 'Resource not found';
 const READ_ONLY_MESSAGE = 'This connection is read-only. The user can allow edits for it in AI Model DB, Settings > Agent Access.';
+const APPROVE_REFUSED_MESSAGE = 'Approving in chat is off for this connection. Approve or reject the change in AI Model DB. The user can allow approving in chat for this connection in Settings > Agent Access.';
 
 const SERVER_INSTRUCTIONS = [
     'AI Model DB is a local registry of AI models, MCP servers and agent skills.',
@@ -58,14 +62,22 @@ function negotiateVersion(requested) {
 }
 
 const canWrite = (ctx) => ctx.canWrite !== false;
+const canApprove = (ctx) => ctx.canApprove === true;
+
+/** Adds the tool's view link to its _meta, keeping any _meta it already has. */
+function withView(tool, view) {
+    const meta = tool._meta || {};
+    return { ...tool, _meta: { ...meta, ui: { ...(meta.ui || {}), resourceUri: view.uri } } };
+}
 
 /** The tools this connection may see, with MCP Apps view links for clients that render them. */
 function listTools(ctx) {
     return ctx.tools
         .filter(tool => canWrite(ctx) || !WRITE_TOOLS.has(tool.name))
+        .filter(tool => ctx.supportsUi || !APP_ONLY_TOOLS.has(tool.name))
         .map(tool => {
             const view = ctx.supportsUi ? viewForTool(tool.name) : null;
-            return view ? { ...tool, _meta: { ui: { resourceUri: view.uri } } } : tool;
+            return view ? withView(tool, view) : tool;
         });
 }
 
@@ -89,6 +101,7 @@ async function callTool(id, params, ctx) {
         return errorResponse(id, ERR_INVALID_PARAMS, `Unknown tool: ${String(name)}`);
     }
     if (WRITE_TOOLS.has(name) && !canWrite(ctx)) return resultResponse(id, toolError(READ_ONLY_MESSAGE));
+    if (APPROVE_TOOLS.has(name) && !canApprove(ctx)) return resultResponse(id, toolError(APPROVE_REFUSED_MESSAGE));
     const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
     try {
         return resultResponse(id, toolResult(name, await ctx.callTool(name, args), ctx.output));
@@ -144,6 +157,7 @@ function promptsGet(id, params) {
  *   tools: Array<object>,
  *   callTool: (name: string, args: object) => Promise<any>,
  *   canWrite?: boolean,
+ *   canApprove?: boolean,
  *   supportsUi?: boolean,
  *   output?: { format?: 'json' | 'markdown' },
  *   onInitialize?: (info: { supportsUi: boolean, clientName?: string }) => void,
@@ -208,4 +222,5 @@ module.exports = {
     ERR_PARSE,
     ERR_INVALID_REQUEST,
     READ_ONLY_MESSAGE,
+    APPROVE_REFUSED_MESSAGE,
 };

@@ -58,6 +58,9 @@ export interface ModalState {
     setShowEditModal: (show: boolean) => void;
     showExportModal: boolean;
     setShowExportModal: (show: boolean) => void;
+    /** The agent review pop-up (AgentReviewModal). */
+    showAgentReview: boolean;
+    setShowAgentReview: (show: boolean) => void;
 
     // Model editing state
     editingModel: Model | null;
@@ -111,6 +114,7 @@ export function useModalState(): ModalState {
     const [showFlaggedModal, setShowFlaggedModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
+    const [showAgentReview, setShowAgentReview] = useState(false);
 
     // Model editing state
     const [editingModel, setEditingModel] = useState<Model | null>(null);
@@ -142,6 +146,8 @@ export function useModalState(): ModalState {
         setShowEditModal,
         showExportModal,
         setShowExportModal,
+        showAgentReview,
+        setShowAgentReview,
         editingModel,
         setEditingModel,
         flaggedModels,

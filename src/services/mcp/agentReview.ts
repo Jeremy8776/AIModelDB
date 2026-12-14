@@ -1,6 +1,7 @@
 /**
  * "Queue for my review" mode: an agent write becomes a PendingChange the user
- * approves or rejects in Settings > Agent Access, instead of landing at once.
+ * approves or rejects in the app's review pop-up (AgentReviewModal), or in the
+ * agent's chat for clients trusted to approve there, instead of landing at once.
  *
  * A PendingChange keeps the tool name and its arguments. Approving re-runs the
  * same tool against the data as it is then (direct mode), so a sync between
@@ -139,14 +140,31 @@ export function buildFlagChange(id: string, flag: AgentFlag, client?: string, no
     };
 }
 
-/** The value an agent gets back when its write was queued instead of applied. */
-export function queuedValue(change: PendingChange) {
+/**
+ * The value an agent gets back when its write was queued instead of applied.
+ * `review` feeds the review view in the agent's chat; approveInChat says
+ * whether that view may show Approve and Reject (the client's trust level).
+ */
+export function queuedValue(change: PendingChange, approveInChat = false) {
     return {
         id: change.recordId,
         status: 'queued_for_review',
         review_id: change.id,
         would_change: change.changes.map(c => c.field),
-        note: 'The user reviews agent edits in the app before they apply.',
+        note: change.type === 'flag'
+            ? 'The user decides in the app whether to keep or remove this record.'
+            : 'The user reviews agent edits in the app before they apply.',
+        review: {
+            type: change.type,
+            kind: change.kind,
+            record_name: change.recordName,
+            client: change.client ?? null,
+            evidence_url: change.evidence_url,
+            reason: change.reason ?? null,
+            is_new: change.isNew === true,
+            changes: change.changes,
+            approve_in_chat: approveInChat,
+        },
     };
 }
 
