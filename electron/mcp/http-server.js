@@ -91,8 +91,11 @@ function readBody(req) {
         req.on('data', (chunk) => {
             size += chunk.length;
             if (size > MAX_BODY_BYTES) {
+                // Stop reading but keep the socket: it also carries the 413
+                // reply, which is sent with Connection: close.
+                req.removeAllListeners('data');
+                req.pause();
                 reject(Object.assign(new Error('Body too large'), { status: 413 }));
-                req.destroy();
                 return;
             }
             chunks.push(chunk);
@@ -102,17 +105,22 @@ function readBody(req) {
     });
 }
 
-/** Token and register bodies may be form-encoded or JSON. */
+/** Token and register bodies may be form-encoded or JSON; either way the result is a plain object. */
 function parseFormOrJson(raw, contentType) {
-    if ((contentType || '').includes('application/json')) return JSON.parse(raw || '{}');
-    return Object.fromEntries(new URLSearchParams(raw));
+    if (!(contentType || '').includes('application/json')) return Object.fromEntries(new URLSearchParams(raw));
+    const body = JSON.parse(raw || '{}');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Body must be a JSON object or a form.');
+    return body;
 }
+
+const TOO_LARGE = { Connection: 'close' };
+const SESSION_HEADER = 'mcp-session-id';
 
 /**
  * @param {{
  *   port: number,
  *   getToken: () => string,
- *   handle: (message: unknown, caller: { id: string, name: string }) => Promise<object|null>,
+ *   handle: (message: unknown, caller: { id: string, name: string }, sessionId: string | null) => Promise<object|null>,
  *   oauth: ReturnType<import('./oauth').createOAuthServer>,
  *   askConsent: (clientName: string, clientId: string) => Promise<boolean>,
  * }} options
@@ -150,8 +158,9 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
         let body;
         try {
             body = parseFormOrJson(await readBody(req), req.headers['content-type']);
-        } catch {
-            return sendJson(res, 400, { error: 'invalid_request', error_description: 'Body could not be parsed.' });
+        } catch (error) {
+            if (error && error.status === 413) return sendJson(res, 413, { error: 'invalid_request', error_description: 'Body too large.' }, TOO_LARGE);
+            return sendJson(res, 400, { error: 'invalid_request', error_description: 'Body must be a JSON object or a form.' });
         }
         try {
             if (pathname === '/register') return sendJson(res, 201, oauth.register(body));
@@ -184,13 +193,26 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
             try {
                 message = JSON.parse(await readBody(req));
             } catch (error) {
-                const status = error && error.status === 413 ? 413 : 400;
-                sendJson(res, status, { jsonrpc: '2.0', id: null, error: { code: -32700, message: status === 413 ? 'Body too large' : 'Parse error' } });
+                const tooLarge = error && error.status === 413;
+                sendJson(res, tooLarge ? 413 : 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: tooLarge ? 'Body too large' : 'Parse error' } }, tooLarge ? TOO_LARGE : {});
                 return;
             }
-            const response = await handle(message, identify(bearerOf(req.headers)));
-            if (response === null) res.writeHead(202).end();
-            else sendJson(res, 200, response);
+            // Identify again after the read: a token revoked or rotated while
+            // the body was arriving is refused, never served as another caller.
+            const caller = identify(bearerOf(req.headers));
+            if (!caller) {
+                sendJson(res, 401, { error: 'Missing or wrong bearer token' });
+                return;
+            }
+            // A session id lets per-connection facts (MCP Apps support) differ
+            // between two agents that share one token.
+            const isInitialize = message && !Array.isArray(message) && message.method === 'initialize';
+            const given = req.headers[SESSION_HEADER];
+            const sessionId = isInitialize ? crypto.randomUUID() : (typeof given === 'string' && given.length <= 100 ? given : null);
+            const response = await handle(message, caller, sessionId);
+            const sessionHeader = isInitialize ? { 'Mcp-Session-Id': sessionId } : {};
+            if (response === null) res.writeHead(202, sessionHeader).end();
+            else sendJson(res, 200, response, sessionHeader);
         } catch (error) {
             console.error('[MCP] Request failed:', error);
             if (!res.headersSent) sendJson(res, 500, { error: 'Internal error' });
@@ -203,6 +225,9 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
             server.once('error', reject);
             server.listen(port, HOST, () => {
                 server.off('error', reject);
+                // Without a listener a later server error (EMFILE on accept, say)
+                // would throw in the main process and close the app.
+                server.on('error', (error) => console.error('[MCP] Server error:', error));
                 resolve();
             });
         }),

@@ -307,7 +307,6 @@ app.whenReady().then(() => {
     // The app needs no browser permissions (camera, mic, geolocation, notifications...).
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     registerProxyHandlers({ isDev });
-    mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
 
     // Show splash in production, skip in dev for faster iteration
     if (!isDev) {
@@ -315,6 +314,13 @@ app.whenReady().then(() => {
     }
 
     createWindow();
+    // After the window exists, so an agent's first call does not meet "window
+    // not open". A failure here must not stop the app from opening.
+    try {
+        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
+    } catch (error) {
+        console.error('[MCP] Could not set up the local MCP server:', error);
+    }
 
     app.on('activate', () => {
         // On macOS, re-create a window when dock icon is clicked

@@ -12,7 +12,9 @@
  * - Redirect URIs must be loopback http or a non-web app scheme (cursor://,
  *   vscode://). Remote https callbacks are refused: a cloud service cannot reach
  *   127.0.0.1 anyway, and refusing them stops a web page phishing a grant.
- * - Codes are single use and expire after CODE_TTL_MS.
+ * - Codes are single use and expire after CODE_TTL_MS. Refresh tokens expire
+ *   after REFRESH_TTL_S; a client is listed while its refresh token lives.
+ * - [::1] is checked with brackets: WHATWG URL keeps them in hostname.
  * - Only SHA-256 hashes of access and refresh tokens are kept, in memory and
  *   in the persisted state.
  * - revokeAll() drops every client and grant.
@@ -22,6 +24,9 @@ const crypto = require('crypto');
 
 const CODE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TTL_S = 30 * 24 * 60 * 60;
+// A client unused for this long must sign in again. Until then it stays in the
+// Settings list, so the user can still make it read-only or revoke it.
+const REFRESH_TTL_S = 90 * 24 * 60 * 60;
 const MAX_CLIENTS = 50;
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
@@ -146,6 +151,9 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         return target.toString();
     }
 
+    // Grants saved before refresh expiry existed count from when they were issued.
+    const refreshExpiry = (grant) => grant.refreshExpiresAt ?? ((grant.issuedAt ?? 0) + REFRESH_TTL_S * 1000);
+
     function issue(clientId) {
         const accessToken = randomToken();
         const refreshToken = randomToken();
@@ -153,6 +161,7 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
             clientId,
             refreshHash: sha256(refreshToken),
             expiresAt: now() + ACCESS_TTL_S * 1000,
+            refreshExpiresAt: now() + REFRESH_TTL_S * 1000,
             issuedAt: now(),
         });
         persist();
@@ -171,7 +180,9 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         if (body.grant_type === 'refresh_token') {
             const refreshHash = sha256(String(body.refresh_token || ''));
             const found = [...grants.entries()].find(([, g]) => g.refreshHash === refreshHash);
-            if (!found || (body.client_id && found[1].clientId !== body.client_id)) throw new OAuthError('invalid_grant', 'Refresh token is invalid.');
+            if (!found || refreshExpiry(found[1]) < now() || (body.client_id && found[1].clientId !== body.client_id)) {
+                throw new OAuthError('invalid_grant', 'Refresh token is invalid or expired.');
+            }
             grants.delete(found[0]); // rotate
             return issue(found[1].clientId);
         }
@@ -191,9 +202,9 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         return clientForToken(accessToken) !== null;
     }
 
-    /** Apps with at least one live grant, for the Settings list. */
+    /** Apps that can still get an access token (a live refresh token), for the Settings list. */
     function authorisedClients() {
-        const live = new Set([...grants.values()].filter(g => g.expiresAt >= now()).map(g => g.clientId));
+        const live = new Set([...grants.values()].filter(g => refreshExpiry(g) >= now()).map(g => g.clientId));
         return [...clients.values()].filter(c => live.has(c.clientId)).map(c => ({ clientId: c.clientId, clientName: c.clientName }));
     }
 

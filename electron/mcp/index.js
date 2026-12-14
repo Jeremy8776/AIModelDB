@@ -8,6 +8,9 @@
  * - Off by default. The user turns it on in Settings > Agent Access.
  * - The bearer token is 32 random bytes, stored encrypted with safeStorage when
  *   available. Regenerating it locks out every agent configured with the old one.
+ *   A stored token is never replaced because it cannot be read right now (a
+ *   locked keychain): the encrypted copy is kept and the panel says so. Only a
+ *   file with no token at all, or the user's Regenerate, mints a new one.
  * - Only the main window's own webContents may answer a tool call.
  * - OAuth clients (one-click SSO, ./oauth.js) need the user to click Allow in
  *   a dialog the app shows; their state is persisted as token hashes only.
@@ -32,6 +35,7 @@ const { createHarnessManager } = require('./harnesses');
 
 const DEFAULT_PORT = 47821;
 const TOOL_CALL_TIMEOUT_MS = 30000;
+const MAX_UI_SESSIONS = 200;
 const CONFIG_FILE = 'mcp-server.json';
 
 function newToken() {
@@ -76,15 +80,21 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         let raw = {};
         try { raw = JSON.parse(fs.readFileSync(configPath, 'utf8')); } catch { /* first run */ }
         let token = null;
-        if (typeof raw.tokenEncrypted === 'string' && canEncrypt()) {
-            try { token = safeStorage.decryptString(Buffer.from(raw.tokenEncrypted, 'hex')); } catch { token = null; }
-        } else if (typeof raw.token === 'string') {
+        let lockedToken = null;
+        if (typeof raw.tokenEncrypted === 'string') {
+            if (canEncrypt()) {
+                try { token = safeStorage.decryptString(Buffer.from(raw.tokenEncrypted, 'hex')); } catch { token = null; }
+            }
+            if (!token) lockedToken = raw.tokenEncrypted;
+        } else if (typeof raw.token === 'string' && raw.token) {
             token = raw.token;
         }
         return {
             enabled: raw.enabled === true,
             port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
-            token: token || newToken(),
+            // null while lockedToken holds a token the keychain cannot read yet.
+            token: token || (lockedToken ? null : newToken()),
+            lockedToken,
             oauth: raw.oauth && typeof raw.oauth === 'object' ? raw.oauth : {},
             writeMode: WRITE_MODES.includes(raw.writeMode) ? raw.writeMode : 'direct',
             access: cleanAccess(raw.access),
@@ -97,12 +107,26 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             enabled: config.enabled, port: config.port, oauth: config.oauth,
             writeMode: config.writeMode, access: config.access, output: config.output,
         };
-        if (canEncrypt()) out.tokenEncrypted = safeStorage.encryptString(config.token).toString('hex');
-        else out.token = config.token; // shortcut: plain file when the OS keychain is unavailable (some Linux desktops); acceptable for a localhost-only token
+        if (!config.token) {
+            out.tokenEncrypted = config.lockedToken; // keep what we cannot read
+        } else if (canEncrypt()) {
+            try {
+                out.tokenEncrypted = safeStorage.encryptString(config.token).toString('hex');
+            } catch (error) {
+                console.error('[MCP] Could not encrypt the token; settings not saved:', error);
+                return false;
+            }
+        } else {
+            // shortcut: plain file when the OS keychain is unavailable (some Linux
+            // desktops); the panel warns. Upgrade: re-encrypt once a keychain appears.
+            out.token = config.token;
+        }
         try {
             fs.writeFileSync(configPath, JSON.stringify(out, null, 2), { mode: 0o600 });
+            return true;
         } catch (error) {
             console.error('[MCP] Could not save settings:', error);
+            return false;
         }
     }
 
@@ -111,6 +135,10 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         state: config.oauth,
         onChange: (state) => { config.oauth = state; saveConfig(); },
     });
+    const requireToken = () => {
+        if (!config.token) throw new Error('The access token is locked in the system keychain. Unlock it and restart, or regenerate the token.');
+        return config.token;
+    };
     const harnesses = createHarnessManager({
         fs,
         env: { home: app.getPath('home'), appData: app.getPath('appData'), localAppData: process.env.LOCALAPPDATA, platform: process.platform },
@@ -126,12 +154,21 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         if (!win || win.isDestroyed()) return Promise.reject(new Error('The AI Model DB window is not open.'));
         const callId = crypto.randomUUID();
         return new Promise((resolve, reject) => {
+            // The renderer cannot be told to stop, so a late write may still
+            // land: the message says so, and asks the agent to check first.
             const timer = setTimeout(() => {
                 pending.delete(callId);
-                reject(new Error('The app did not answer in time. Is the database still loading?'));
+                reject(new Error('The app did not answer in 30 seconds. Is the database still loading? '
+                    + 'A change may still have been applied: read the record again before you retry.'));
             }, TOOL_CALL_TIMEOUT_MS);
             pending.set(callId, { resolve, reject, timer, webContents: win.webContents });
-            win.webContents.send('mcp-tool-call', { callId, name, args, options });
+            try {
+                win.webContents.send('mcp-tool-call', { callId, name, args, options });
+            } catch (error) {
+                pending.delete(callId);
+                clearTimeout(timer);
+                reject(error);
+            }
         });
     }
 
@@ -151,41 +188,59 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         if (win.isMinimized()) win.restore();
         win.show();
         win.focus();
+        // Deny is the default, so a stray Enter never grants access.
         const { response } = await dialog.showMessageBox(win, {
             type: 'question',
-            buttons: ['Allow', 'Allow read-only', 'Deny'],
+            buttons: ['Deny', 'Allow read-only', 'Allow'],
             defaultId: 0,
-            cancelId: 2,
+            cancelId: 0,
             noLink: true,
             title: 'Connect an agent',
             message: `Allow "${clientName}" to use AI Model DB?`,
             detail: 'Allow: it can search the database and add or update facts. Read-only: it can search but not change anything. Hand edits stay protected either way. You can change this or revoke access in Settings > Agent Access.',
         });
-        if (response === 1 && typeof clientId === 'string') {
-            config.access = { ...config.access, [clientId]: 'read-only' };
-            saveConfig();
+        if (typeof clientId === 'string' && (response === 1 || response === 2)) {
+            const current = config.access[clientId];
+            // Allow restores write access to a client made read-only before; approve-in-chat stays.
+            const next = response === 1 ? 'read-only' : current === 'read-only' ? undefined : current;
+            if (next !== current) {
+                const { [clientId]: _previous, ...rest } = config.access;
+                config.access = next ? { ...rest, [clientId]: next } : rest;
+                saveConfig();
+            }
         }
-        return response === 0 || response === 1;
+        return response === 1 || response === 2;
     }
 
     // ── Per-connection context ─────────────────────────────────────────
-    // Which callers announced MCP Apps support at initialize (memory only: a
-    // client initializes again on every new connection).
+    // Which connections announced MCP Apps support at initialize (memory only:
+    // a client initializes again on every new connection). Keyed by session id,
+    // so a CLI agent and a desktop app sharing the static token each get their
+    // own answer; a client that sends no session id falls back to its caller id.
     const uiCallers = new Map();
     const accessOf = (callerId) => config.access[callerId] || 'read-write';
+    const uiKey = (callerId, sessionId) => (sessionId ? `${callerId}\u0000${sessionId}` : callerId);
 
-    function contextFor(caller) {
-        const who = caller || STATIC_CALLER;
+    function contextFor(caller, sessionId = null) {
+        if (!caller) throw new Error('Unknown caller.');
+        const who = caller;
         const access = accessOf(who.id);
         const canApprove = access === 'approve-in-chat';
+        const sessionKnown = sessionId !== null && uiCallers.has(uiKey(who.id, sessionId));
         return {
             serverInfo,
             tools: TOOLS,
             canWrite: access !== 'read-only',
             canApprove,
-            supportsUi: uiCallers.get(who.id) === true,
+            supportsUi: uiCallers.get(sessionKnown ? uiKey(who.id, sessionId) : who.id) === true,
             output: { format: config.output.format },
-            onInitialize: ({ supportsUi }) => { uiCallers.set(who.id, supportsUi); },
+            onInitialize: ({ supportsUi }) => {
+                if (sessionId) {
+                    uiCallers.set(uiKey(who.id, sessionId), supportsUi);
+                    if (uiCallers.size > MAX_UI_SESSIONS) uiCallers.delete(uiCallers.keys().next().value);
+                }
+                uiCallers.set(who.id, supportsUi);
+            },
             callTool: (name, args) => callTool(name, args, {
                 writeMode: config.writeMode,
                 output: { detail: config.output.detail, fields: config.output.fields },
@@ -198,25 +253,32 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     // ── Lifecycle ──────────────────────────────────────────────────────
     const serverInfo = { name: 'ai-model-db', title: 'AI Model DB', version: app.getVersion() };
 
-    async function start() {
-        await stop();
+    /**
+     * Binds the new port before the running server is stopped, so a port that
+     * is in use leaves the working server as it was. Returns whether it bound.
+     */
+    async function start(port = config.port) {
         const candidate = createMcpHttpServer({
-            port: config.port,
+            port,
             getToken: () => config.token,
-            handle: (message, caller) => handleMessage(message, contextFor(caller)),
+            handle: (message, caller, sessionId) => handleMessage(message, contextFor(caller, sessionId)),
             oauth,
             askConsent,
         });
+        if (server && server.port === port) await stop(); // same port: free it first
         try {
             await candidate.start();
-            server = candidate;
-            lastError = null;
         } catch (error) {
             lastError = error && error.code === 'EADDRINUSE'
-                ? `Port ${config.port} is already in use. Pick another port.`
+                ? `Port ${port} is already in use. Pick another port.`
                 : (error && error.message) || 'Could not start the server';
             console.error('[MCP] Start failed:', error);
+            return false;
         }
+        await stop();
+        server = Object.assign(candidate, { port });
+        lastError = null;
+        return true;
     }
 
     async function stop() {
@@ -233,7 +295,9 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             running: Boolean(server && server.listening),
             port: config.port,
             url: `http://127.0.0.1:${config.port}/mcp`,
-            token: config.token,
+            token: config.token || '',
+            tokenLocked: !config.token,
+            tokenEncrypted: canEncrypt(),
             error: lastError,
             authorisedApps: oauth.authorisedClients().map(c => c.clientName),
             writeMode: config.writeMode,
@@ -260,32 +324,34 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     ipcMain.handle('mcp-set-port', async (event, port) => {
         if (!isTrusted(event)) return null;
         if (!isValidPort(port)) return { ...status(), error: 'Port must be a whole number from 1024 to 65535.' };
+        // The old port stays saved, and keeps serving, unless the new one binds.
+        if (config.enabled && !(await start(port))) return status();
         config.port = port;
         saveConfig();
-        if (config.enabled) await start();
         return status();
     });
 
     ipcMain.handle('mcp-regenerate-token', (event) => {
         if (!isTrusted(event)) return null;
         config.token = newToken();
+        config.lockedToken = null;
         saveConfig();
         return status();
     });
 
     // ── Agent detection and one-click connect ──────────────────────────
-    ipcMain.handle('mcp-list-agents', (event) => (isTrusted(event) ? harnesses.list(status().url, config.token) : null));
+    ipcMain.handle('mcp-list-agents', (event) => (isTrusted(event) ? harnesses.list(status().url, config.token || '') : null));
 
     const changeAgent = (action) => async (event, id) => {
         if (!isTrusted(event)) return null;
         try {
             action(String(id));
-            return { ok: true, agents: harnesses.list(status().url, config.token) };
+            return { ok: true, agents: harnesses.list(status().url, config.token || '') };
         } catch (error) {
-            return { ok: false, error: error.message, agents: harnesses.list(status().url, config.token) };
+            return { ok: false, error: error.message, agents: harnesses.list(status().url, config.token || '') };
         }
     };
-    ipcMain.handle('mcp-connect-agent', changeAgent((id) => harnesses.connect(id, status().url, config.token)));
+    ipcMain.handle('mcp-connect-agent', changeAgent((id) => harnesses.connect(id, status().url, requireToken())));
     ipcMain.handle('mcp-disconnect-agent', changeAgent((id) => harnesses.disconnect(id)));
 
     ipcMain.handle('mcp-revoke-sso', (event) => {
@@ -320,7 +386,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         if (typeof id === 'string' && oauth.revokeClient(id)) {
             const { [id]: _dropped, ...rest } = config.access;
             config.access = rest;
-            uiCallers.delete(id);
+            for (const key of [...uiCallers.keys()]) if (key === id || key.startsWith(`${id}\u0000`)) uiCallers.delete(key);
             saveConfig();
         }
         return status();
