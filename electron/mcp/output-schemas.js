@@ -174,6 +174,7 @@ const OUTPUT_SCHEMAS = {
         type: 'object',
         properties: {
             kind: { type: 'string', enum: ['model', 'mcp_server', 'skill'] },
+            reason: nullable('string'), stale_days: { type: 'integer' },
             total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' },
             items: {
                 type: 'array',

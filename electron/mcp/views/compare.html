@@ -22,7 +22,8 @@
         if (field === 'license' && v) return v.name + (v.commercial_use ? ' (commercial use)' : ' (no commercial use)');
         if (field === 'hosting' && v) return [v.weights_available ? 'weights' : null, v.api_available ? 'API' : null].filter(Boolean).join(', ') || 'none';
         if (field === 'pricing' && Array.isArray(v)) return v.length ? v.map(function (p) {
-            var price = p.input != null ? p.input + ' in / ' + p.output + ' out' : p.flat;
+            var rates = [p.input != null ? p.input + ' in' : null, p.output != null ? p.output + ' out' : null].filter(Boolean).join(' / ');
+            var price = rates || p.flat;
             return [price, p.currency, p.unit ? 'per ' + p.unit : null].filter(function (x) { return x != null; }).join(' ');
         }).join('; ') : '-';
         if (field === 'benchmarks' && Array.isArray(v)) return v.length ? v.map(function (b) { return b.name + ': ' + show(b.score); }).join('; ') : '-';

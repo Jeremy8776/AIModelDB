@@ -59,7 +59,11 @@
     function loadMore(button, summary, list) {
         button.disabled = true;
         button.textContent = 'Loading…';
-        A.callTool('get_validation_queue', { kind: state.kind, offset: state.offset + state.items.length, limit: state.limit })
+        // Keep the first page's filters, so later pages mean the same thing.
+        var args = { kind: state.kind, offset: state.offset + state.items.length, limit: state.limit };
+        if (state.reason) args.reason = state.reason;
+        if (state.stale_days) args.stale_days = state.stale_days;
+        A.callTool('get_validation_queue', args)
             .then(function (result) {
                 var value = result.structuredContent || {};
                 var added = value.items || [];
@@ -97,7 +101,10 @@
     }
 
     A.start(function (value) {
-        state = { kind: value.kind || 'model', items: value.items || [], total: value.total || 0, offset: value.offset || 0, limit: value.limit || 20 };
+        state = {
+            kind: value.kind || 'model', reason: value.reason || null, stale_days: value.stale_days || null,
+            items: value.items || [], total: value.total || 0, offset: value.offset || 0, limit: value.limit || 20,
+        };
         draw();
     });
 })();

@@ -167,6 +167,9 @@ export function getValidationQueue(data: QueueData, args: unknown, now = Date.no
     const pageRows = ranked.slice(input.offset, input.offset + input.limit);
     return {
         kind: input.kind,
+        // Echoed so a view's "Load more" asks for the same filter.
+        reason: input.reason ?? null,
+        stale_days: input.stale_days,
         total: ranked.length,
         offset: input.offset,
         limit: input.limit,

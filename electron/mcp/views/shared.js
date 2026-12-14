@@ -12,16 +12,27 @@
 (function () {
     'use strict';
     const pending = new Map();
+    const REQUEST_TIMEOUT_MS = 30000;
     let nextId = 1;
     let resultHandler = function () {};
     const host = window.parent;
 
     function send(message) { host.postMessage(message, '*'); }
 
+    // A host that never answers must not leave buttons disabled for good.
     function request(method, params) {
         const id = nextId++;
         send({ jsonrpc: '2.0', id: id, method: method, params: params || {} });
-        return new Promise(function (resolve, reject) { pending.set(id, { resolve: resolve, reject: reject }); });
+        return new Promise(function (resolve, reject) {
+            const timer = setTimeout(function () {
+                pending.delete(id);
+                reject(new Error('The host did not answer.'));
+            }, REQUEST_TIMEOUT_MS);
+            pending.set(id, {
+                resolve: function (value) { clearTimeout(timer); resolve(value); },
+                reject: function (error) { clearTimeout(timer); reject(error); },
+            });
+        });
     }
 
     function notify(method, params) { send({ jsonrpc: '2.0', method: method, params: params || {} }); }
@@ -91,6 +102,14 @@
         return el('a', { href: '#', onclick: function (e) { e.preventDefault(); request('ui/open-link', { url: url }).catch(function () {}); } }, [label]);
     }
 
+    /** Replaces the view's placeholder with the tool's error text. */
+    function showError(text) {
+        const root = document.getElementById('root');
+        if (!root) return;
+        root.textContent = '';
+        root.appendChild(el('p', { className: 'error', role: 'alert' }, [text || 'The tool failed.']));
+    }
+
     window.AIMDB = {
         el: el,
         show: show,
@@ -109,6 +128,7 @@
         start: function (render) {
             resultHandler = function (params) {
                 if (params && params.structuredContent) render(params.structuredContent);
+                else if (params && params.isError) showError((params.content || []).map(function (c) { return c.text || ''; }).join(' '));
                 reportSize();
             };
             request('ui/initialize', {

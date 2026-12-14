@@ -36,7 +36,12 @@ async function mountView(uri, toolCall) {
     await tick();
     const doc = dom.window.document;
     const buttons = (label) => [...doc.querySelectorAll('button')].filter(b => b.textContent === label);
-    return { doc, calls, buttons, toolResult: async (structuredContent) => { deliver({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent } }); await tick(); } };
+    const notifyResult = async (params) => { deliver({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params }); await tick(); };
+    return {
+        doc, calls, buttons,
+        toolResult: (structuredContent) => notifyResult({ structuredContent }),
+        toolError: (text) => notifyResult({ isError: true, content: [{ type: 'text', text }] }),
+    };
 }
 
 describe('validation-review view', () => {
@@ -63,6 +68,20 @@ describe('validation-review view', () => {
         expect(view.calls[1].arguments).toEqual({ kind: 'model', offset: 2, limit: 2 });
     });
 
+    it('keeps the reason and stale_days filter when loading more', async () => {
+        const view = await mountView('ui://ai-model-db/validation-review', () => ({ structuredContent: { kind: 'model', total: 3, items: [item(3)] } }));
+        await view.toolResult({ kind: 'model', reason: 'flagged', stale_days: 30, total: 3, offset: 0, limit: 2, items: [item(1), item(2)] });
+        view.buttons('Load more')[0].click();
+        await tick(); await tick();
+        expect(view.calls[0].arguments).toEqual({ kind: 'model', reason: 'flagged', stale_days: 30, offset: 2, limit: 2 });
+    });
+
+    it('shows a tool error instead of the loading text', async () => {
+        const view = await mountView('ui://ai-model-db/validation-review', () => ({}));
+        await view.toolError('No model with id "x".');
+        expect(view.doc.getElementById('root').textContent).toBe('No model with id "x".');
+    });
+
     it('refuses a flag with no notes without calling the host', async () => {
         const view = await mountView('ui://ai-model-db/validation-review', () => ({}));
         await view.toolResult({ kind: 'model', total: 1, offset: 0, limit: 20, items: [item(1)] });
@@ -79,6 +98,17 @@ const queued = (approve, over = {}) => ({
         type: 'edit', kind: 'model', record_name: 'DeepSeek-R1', client: 'Claude', evidence_url: 'https://example.com/r1',
         reason: null, is_new: false, changes: [{ field: 'parameters', before: '(none)', after: '671B' }], approve_in_chat: approve, ...over,
     },
+});
+
+describe('compare view', () => {
+    it('prints only the rates a price has, never "null"', async () => {
+        const view = await mountView('ui://ai-model-db/compare', () => ({}));
+        const row = (id, pricing) => ({ id, name: id, pricing });
+        await view.toolResult({ fields: ['pricing'], models: [row('a', [{ input: 3, output: null, flat: null, currency: 'USD', unit: '1M tokens' }]), row('b', [])] });
+        const shown = view.doc.getElementById('root').textContent;
+        expect(shown).toContain('3 in USD per 1M tokens');
+        expect(shown).not.toContain('null');
+    });
 });
 
 describe('review-change view', () => {

@@ -7,6 +7,8 @@
     --aimdb-text-2: var(--color-text-secondary, light-dark(#52525b, #a1a1aa));
     --aimdb-border: var(--color-border-primary, light-dark(#e4e4e7, #3f3f46));
     --aimdb-accent: light-dark(#4f46e5, #818cf8);
+    /* Behind white text: dark enough in both schemes (#4338ca on white text is about 8:1). */
+    --aimdb-accent-strong: light-dark(#4f46e5, #4338ca);
     --aimdb-good: light-dark(#15803d, #4ade80);
     --aimdb-warn: light-dark(#b45309, #fbbf24);
     --aimdb-radius: var(--border-radius-md, 8px);
@@ -46,8 +48,9 @@ button {
     padding: 5px 10px; border-radius: 6px; border: 1px solid var(--aimdb-border);
     background: var(--aimdb-bg-2); color: var(--aimdb-text); font: inherit; font-size: 12px; cursor: pointer;
 }
-button.primary { background: var(--aimdb-accent); border-color: var(--aimdb-accent); color: #fff; }
+button.primary { background: var(--aimdb-accent-strong); border-color: var(--aimdb-accent-strong); color: #fff; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--aimdb-accent); outline-offset: 1px; }
 ul.checks { margin: 4px 0 0; padding-left: 18px; }
 .status { font-size: 12px; margin-top: 4px; }
+.error { color: var(--aimdb-warn); }
