@@ -70,6 +70,17 @@ describe('add_mcp_server', () => {
         expect(result.nextServers![0].description).toBe('Files.');
     });
 
+    it('does not merge a different server that shares a monorepo URL', () => {
+        const MONO = 'https://github.com/modelcontextprotocol/servers';
+        const everything = server({ id: 'io.npm.x/server-everything', name: 'server-everything', source: 'npm, awesome-mcp', repository: { url: MONO, source: 'github' } });
+        expect(() => runAgentTool('add_mcp_server', { name: 'Filesystem', description: 'Files.', repository_url: MONO, evidence_url: MONO }, data([everything])))
+            .toThrow(/server-everything.*enrich_mcp_server.*website_url/);
+        const same = runAgentTool('add_mcp_server', { name: 'Everything', description: 'Test server.', repository_url: MONO, evidence_url: MONO }, data([everything]));
+        expect(same.value).toEqual({ id: 'io.npm.x/server-everything', status: 'merged_into_existing' });
+        const apart = runAgentTool('add_mcp_server', { name: 'Filesystem', description: 'Files.', website_url: `${MONO}/tree/main/src/filesystem`, evidence_url: MONO }, data([everything]));
+        expect((apart.value as { status: string }).status).toBe('added');
+    });
+
     it('needs a description', () => {
         expect(() => runAgentTool('add_mcp_server', { name: 'X', evidence_url: REPO }, data())).toThrow(/description/);
     });

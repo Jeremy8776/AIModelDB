@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { MCPServer, Skill } from '../../types';
-import { appendMCPServers, mergeMCPRecords, mergeSkillRecords } from '../../utils/entityMerge';
+import { appendMCPServers, matchMCPIndex, mergeMCPRecords, mergeSkillRecords } from '../../utils/entityMerge';
 import { AGENT_SOURCE, comparable, httpUrl, LicenseInput, parseArgs, shortText, toLicense, WriteOutcome } from './agentWrites';
 
 const MAX_EVIDENCE = 10;
@@ -156,10 +156,33 @@ function slug(text: string): string {
     return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
 
+const nameKey = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/** "Filesystem" names "@modelcontextprotocol/server-filesystem"; "Filesystem" does not name "server-everything". */
+function namesSameServer(existing: MCPServer, name: string): boolean {
+    const wanted = nameKey(name);
+    if (wanted.length < 3) return false;
+    return [existing.name, existing.id.split('/').pop() ?? ''].some(candidate => {
+        const key = nameKey(candidate);
+        return key === wanted || (key.includes(wanted) && wanted.length >= 4) || (wanted.includes(key) && key.length >= 4);
+    });
+}
+
 export function addMcpServer(servers: MCPServer[], args: unknown): EntityWriteOutcome<MCPServer> {
     const { name, evidence_url, ...fields } = parseArgs(AddMcpInput, args);
     const id = `${AGENT_SOURCE}/${slug(name) || 'server'}`;
     const record = { ...mcpRecord({ id, name, source: AGENT_SOURCE }, fields, evidence_url), name };
+    // A shared repository URL is weak identity: monorepos such as modelcontextprotocol/servers
+    // hold many servers. Merge on it only when the names agree; otherwise ask the agent to choose.
+    const matchIndex = matchMCPIndex(servers, record);
+    if (matchIndex !== -1) {
+        const existing = servers[matchIndex];
+        if (existing.id.toLowerCase() !== id.toLowerCase() && !namesSameServer(existing, name)) {
+            throw new Error(`Another server already uses this repository: "${existing.name}" (id ${existing.id}). `
+                + 'If it is the same server, call enrich_mcp_server with that id. If it is a different server in the same repository, '
+                + 'call add_mcp_server again without repository_url and put the link to its folder in website_url.');
+        }
+    }
     // Same path as a sync page: schema check, then match by id, repository, or package.
     const next = appendMCPServers(servers, [record]);
     if (next.length > servers.length) return { value: { id, status: 'added' }, items: next };
