@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { MCPServer, Model, Skill } from '../../types';
 import { httpUrl, parseArgs } from './agentWrites';
 import { missingModelFields } from './agentRows';
+import { isPlaceholderLicense } from '../../utils/mergeLogic';
 
 export type RecordKind = 'model' | 'mcp_server' | 'skill';
 export type Verdict = 'confirmed' | 'corrected' | 'flagged';
@@ -61,7 +62,7 @@ interface Candidate {
 const COMMERCIAL_OK_TYPES = new Set(['OSI', 'Copyleft']);
 
 function licenceChecks(licence: Model['license'] | undefined): string[] {
-    if (!licence?.name || licence.name === 'Unknown') return [];
+    if (isPlaceholderLicense(licence)) return [];
     const checks: string[] = [];
     if (COMMERCIAL_OK_TYPES.has(licence.type) && licence.commercial_use === false) {
         checks.push(`license: "${licence.name}" is typed ${licence.type} but marked no commercial use. Confirm which is right.`);
@@ -92,7 +93,7 @@ function modelCandidate(m: Model, now: number): Candidate {
         reasons.push('flagged');
         checks.push('flagged NSFW in this app. Confirm the flag is right.');
     }
-    if (m.license?.name && m.license.name !== 'Unknown' && conflicts.length === 0) {
+    if (m.license?.name && !isPlaceholderLicense(m.license) && conflicts.length === 0) {
         checks.push(`license: confirm "${m.license.name}" (${m.license.type}, commercial use ${m.license.commercial_use ? 'yes' : 'no'}).`);
     }
     return { kind: 'model', id: m.id, name: m.name, url: m.url || m.repo || null, popularity: m.downloads ?? 0, reasons, checks };
@@ -102,7 +103,7 @@ function serverCandidate(s: MCPServer): Candidate {
     const missing = [
         !s.description && 'description',
         !s.repository?.url && 'repository_url',
-        (!s.license?.name || s.license.name === 'Unknown') && 'license',
+        isPlaceholderLicense(s.license) && 'license',
         !s.version && 'version',
     ].filter((f): f is string => Boolean(f));
     const conflicts = licenceChecks(s.license);
@@ -117,7 +118,7 @@ function serverCandidate(s: MCPServer): Candidate {
 function skillCandidate(s: Skill): Candidate {
     const missing = [
         !s.description && 'description',
-        (!s.license?.name || s.license.name === 'Unknown') && 'license',
+        isPlaceholderLicense(s.license) && 'license',
         !s.install_command && 'install_command',
     ].filter((f): f is string => Boolean(f));
     const conflicts = licenceChecks(s.license);
@@ -193,6 +194,9 @@ const SubmitInput = z.object({
 }).superRefine((value, ctx) => {
     if (value.verdict === 'corrected' && (!value.corrections || Object.keys(value.corrections).length === 0)) {
         ctx.addIssue({ code: 'custom', path: ['corrections'], message: 'Required when verdict is corrected' });
+    }
+    if (value.verdict !== 'corrected' && value.corrections && Object.keys(value.corrections).length > 0) {
+        ctx.addIssue({ code: 'custom', path: ['corrections'], message: 'Only allowed when verdict is corrected' });
     }
     if (value.verdict === 'flagged' && !value.notes) {
         ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Say what is wrong when verdict is flagged' });

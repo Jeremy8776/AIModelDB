@@ -13,7 +13,7 @@
 import { z } from 'zod';
 import { MCPServer, Skill } from '../../types';
 import { appendMCPServers, matchMCPIndex, mergeMCPRecords, mergeSkillRecords } from '../../utils/entityMerge';
-import { AGENT_SOURCE, comparable, httpUrl, LicenseInput, parseArgs, shortText, toLicense, WriteOutcome } from './agentWrites';
+import { AGENT_SOURCE, comparable, httpUrl, isoDate, LicenseInput, parseArgs, shortText, toLicense, WriteOutcome } from './agentWrites';
 
 const MAX_EVIDENCE = 10;
 
@@ -27,7 +27,7 @@ export const McpFieldsInput = z.object({
     license: LicenseInput.optional(),
     tags: tagList.optional(),
     capabilities: z.array(z.enum(['tools', 'resources', 'prompts', 'sampling', 'logging', 'completions'])).max(10).optional(),
-    updated_at: z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Use an ISO date').optional(),
+    updated_at: isoDate.optional(),
 }).strict();
 
 export const SkillFieldsInput = z.object({
@@ -39,11 +39,11 @@ export const SkillFieldsInput = z.object({
     license: LicenseInput.optional(),
     tags: tagList.optional(),
     runtimes: z.array(z.enum(['claude-code', 'claude-ai', 'codex', 'cursor', 'windsurf', 'roo', 'cline', 'goose', 'generic'])).max(10).optional(),
-    updated_at: z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Use an ISO date').optional(),
+    updated_at: isoDate.optional(),
 }).strict();
 
-const EnrichMcpInput = z.object({ id: z.string().min(1), fields: McpFieldsInput, evidence_url: httpUrl });
-const EnrichSkillInput = z.object({ id: z.string().min(1), fields: SkillFieldsInput, evidence_url: httpUrl });
+const EnrichMcpInput = z.object({ id: z.string().min(1), fields: McpFieldsInput, evidence_url: httpUrl }).strict();
+const EnrichSkillInput = z.object({ id: z.string().min(1), fields: SkillFieldsInput, evidence_url: httpUrl }).strict();
 const AddMcpInput = McpFieldsInput.extend({
     name: shortText,
     description: z.string().trim().min(1).max(4000),
@@ -74,7 +74,7 @@ function mcpRecord(base: MCPServer, fields: McpFields, evidenceUrl: string): MCP
         websiteUrl: fields.website_url ?? null,
         repository: fields.repository_url ? { url: fields.repository_url, source: 'github' } : null,
         updatedAt: fields.updated_at ?? null,
-        license: fields.license ? toLicense(fields.license) : undefined,
+        license: fields.license ? toLicense(fields.license, base.license) : undefined,
         tags: fields.tags ?? [],
         capabilities: fields.capabilities,
         editedFields: [],
@@ -95,7 +95,7 @@ function skillRecord(base: Skill, fields: SkillFields, evidenceUrl: string): Ski
         triggers: fields.triggers,
         capabilities: fields.capabilities,
         install_command: fields.install_command ?? null,
-        license: fields.license ? toLicense(fields.license) : undefined,
+        license: fields.license ? toLicense(fields.license, base.license) : undefined,
         tags: fields.tags ?? [],
         requires: fields.runtimes ? { runtimes: fields.runtimes } : undefined,
         updated_at: fields.updated_at ?? null,

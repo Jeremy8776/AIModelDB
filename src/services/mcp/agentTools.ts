@@ -15,7 +15,7 @@ import { Model, MCPServer, Skill } from '../../types';
 import { matchesMCP, matchesModel, matchesSkill } from '../../utils/searchMatch';
 import { addModel, enrichModel } from './agentWrites';
 import { addMcpServer, enrichMcpServer, enrichSkill } from './agentEntityWrites';
-import { missingModelFields, modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
+import { MISSING_MODEL_FIELDS, missingModelFields, modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
 import {
     buildValidationEntry, findRecordName, getValidationQueue, parseSubmitValidation,
     RecordKind, ValidationEntry, validationKey, ValidationMap,
@@ -141,9 +141,12 @@ function searchModels(data: AgentData, args: Args, options: OutputOptions) {
     return { ...result, items: result.items.map(m => modelRow(m, options, lastValidated(validations, 'model', m.id))) };
 }
 
-function findIncomplete(models: Model[], args: Args, options: OutputOptions) {
+function findIncomplete(models: Model[], args: Args, options: OutputOptions, validations: ValidationMap) {
     const field = str(args, 'field');
     const domain = str(args, 'domain');
+    if (field && !(MISSING_MODEL_FIELDS as readonly string[]).includes(field)) {
+        throw new Error(`Unknown field "${field}". Use one of: ${MISSING_MODEL_FIELDS.join(', ')}.`);
+    }
     const rows = models
         .filter(m => !domain || m.domain === domain)
         .map(m => ({ model: m, missing: missingModelFields(m) }))
@@ -151,7 +154,10 @@ function findIncomplete(models: Model[], args: Args, options: OutputOptions) {
         // Popular models first: enriching them helps the most people.
         .sort((a, b) => (b.model.downloads ?? 0) - (a.model.downloads ?? 0));
     const result = page(rows, args);
-    return { ...result, items: result.items.map(({ model, missing }) => ({ ...modelRow(model, options), missing })) };
+    return {
+        ...result,
+        items: result.items.map(({ model, missing }) => ({ ...modelRow(model, options, lastValidated(validations, 'model', model.id)), missing })),
+    };
 }
 
 function requireId(args: Args): string {
@@ -218,8 +224,9 @@ function submitValidation(data: AgentData, args: unknown, client?: string): Agen
 
     if (input.verdict === 'corrected') {
         const enrich = runEnrich(input.kind, data, { id: input.id, fields: input.corrections, evidence_url: input.evidence_url });
-        const changed = (enrich.value as { changed?: string[] }).changed ?? [];
-        return { ...enrich, value: { ...base, changed }, validation };
+        // Keep kept_user_edits and the note, so a correction the user's edits refused does not read as "nothing to correct".
+        const value = enrich.value as Record<string, unknown>;
+        return { ...enrich, value: { ...value, ...base, changed: value.changed ?? [] }, validation };
     }
     if (input.verdict === 'flagged') {
         const flag: AgentFlag = { kind: input.kind, id: input.id, name, reason: input.notes ?? '', evidence_url: input.evidence_url };
@@ -249,7 +256,7 @@ export function runAgentTool(name: string, rawArgs: unknown, data: AgentData, op
             return { value: { ...model, missing: missingModelFields(model), last_validated: lastValidated(validations, 'model', model.id) } };
         }
         case 'find_incomplete_models':
-            return { value: findIncomplete(data.models, args, output) };
+            return { value: findIncomplete(data.models, args, output, validations) };
         case 'compare_models':
             return { value: compareModels(data.models, args) };
         case 'search_mcp_servers': {

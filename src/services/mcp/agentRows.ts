@@ -9,6 +9,7 @@
  *   a test checks the two stay in step.
  */
 import { MCPServer, Model, Skill } from '../../types';
+import { isPlaceholderLicense } from '../../utils/mergeLogic';
 
 export interface OutputOptions {
     /** compact: short rows. full: rows also carry description, tags and last validation. */
@@ -19,12 +20,21 @@ export interface OutputOptions {
 
 export interface LastValidated { at: string; verdict: string }
 
-/** Field names a model is missing, using the same rules as the app's "incomplete" check. */
+/** Every field name missingModelFields can report (find_incomplete_models' field values). */
+export const MISSING_MODEL_FIELDS = ['provider', 'description', 'license', 'parameters', 'context_window', 'release_date', 'tags'] as const;
+
+/**
+ * Field names a model is missing. Close to the app's isModelIncomplete
+ * (useModels.ts), with three deliberate differences: name and domain are not
+ * listed (every agent-visible record has both), description is listed (agents
+ * can fill it), and a placeholder licence ("Unknown", "Open Weights", "other")
+ * counts as missing, because it says nothing about the terms.
+ */
 export function missingModelFields(model: Model): string[] {
     const missing: string[] = [];
     if (!model.provider) missing.push('provider');
     if (!model.description) missing.push('description');
-    if (!model.license?.name || model.license.name === 'Unknown') missing.push('license');
+    if (isPlaceholderLicense(model.license)) missing.push('license');
     if (!model.parameters && (model.domain === 'LLM' || model.domain === 'ImageGen')) missing.push('parameters');
     if (!model.context_window && model.domain === 'LLM') missing.push('context_window');
     if (!model.release_date && !model.updated_at) missing.push('release_date');
