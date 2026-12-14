@@ -165,7 +165,8 @@
             "validation": "検証",
             "display": "表示",
             "security": "セキュリティ",
-            "system": "システム"
+            "system": "システム",
+            "agentAccess": "エージェントアクセス"
         },
         "general": {
             "title": "一般設定",
@@ -449,6 +450,28 @@
                 "error": "更新エラー: {{message}}",
                 "simulate": "シミュレート"
             }
+        },
+        "agentAccess": {
+            "title": "エージェントアクセス (MCP)",
+            "description": "Claude Code や Cursor などの AI エージェントが、ローカル MCP サーバー経由でこのデータベースを読み取り、確認済みの情報を追加できます。データはこのコンピューターの外に出ません。",
+            "enable": "ローカル MCP サーバーを有効にする",
+            "enableHint": "アプリが開いている間だけ 127.0.0.1 で待ち受けます。エージェントには下のトークンが必要です。",
+            "running": "{{url}} で実行中",
+            "stopped": "停止中",
+            "port": "ポート",
+            "savePort": "ポートを保存",
+            "token": "アクセストークン",
+            "showToken": "トークンを表示",
+            "hideToken": "トークンを隠す",
+            "newToken": "新しいトークン",
+            "tokenHint": "パスワードと同様に扱ってください。新しいトークンを発行すると、古いトークンを使うエージェントはすべて切断されます。",
+            "connectTitle": "エージェントを接続",
+            "claudeCode": "Claude Code (ターミナルで実行)",
+            "otherClients": "Cursor、VS Code、Windsurf などの MCP クライアント (クライアントの MCP 設定に追加)",
+            "copy": "コピー",
+            "copied": "コピーしました",
+            "toolsHint": "エージェントはモデル、MCP サーバー、スキルを検索し、欠けている項目のあるモデルを見つけて補完できます。手動の編集は上書きされません。エージェントが初めて変更する前にデータベースが履歴に保存されるため、元に戻せます。",
+            "desktopOnly": "エージェントアクセスにはデスクトップアプリが必要です。"
         }
     },
     "sync": {

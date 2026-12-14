@@ -1,4 +1,26 @@
 
+interface McpServerStatus {
+    enabled: boolean;
+    running: boolean;
+    port: number;
+    url: string;
+    token: string;
+    error: string | null;
+}
+
+interface McpToolCall {
+    callId: string;
+    name: string;
+    args: Record<string, unknown>;
+}
+
+interface McpToolResult {
+    callId: string;
+    ok: boolean;
+    value?: unknown;
+    error?: string;
+}
+
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
@@ -16,6 +38,14 @@ interface ElectronAPI {
     proxyImage: (imageUrl: string) => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
     proxyImportUrl: (url: string) => Promise<{ success: boolean; base64?: string; contentType?: string | null; error?: string }>;
     translateText: (text: string, targetLang?: string) => Promise<{ text: string | null; error: string | null }>;
+    mcp?: {
+        getStatus: () => Promise<McpServerStatus | null>;
+        setEnabled: (enabled: boolean) => Promise<McpServerStatus | null>;
+        setPort: (port: number) => Promise<McpServerStatus | null>;
+        regenerateToken: () => Promise<McpServerStatus | null>;
+        onToolCall: (callback: (request: McpToolCall) => void) => () => void;
+        sendToolResult: (result: McpToolResult) => void;
+    };
     minimize: () => void;
     maximize: () => void;
     close: () => void;

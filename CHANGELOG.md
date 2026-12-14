@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Agent Access (MCP).** Settings > Agent Access turns on a local MCP server, so agents such as Claude Code or Cursor can search models, MCP servers and skills, list models with missing fields, and fill those fields or add new models. Off by default. Localhost only, bearer token, browser requests refused. Writes use the sync merge (hand edits kept, evidence URL recorded) and a History snapshot is taken before an agent's first change.
+
+### Fixed
+- Merging models no longer lowercases link URLs. Case-sensitive links (Hugging Face and GitHub file paths) stayed broken after a sync.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

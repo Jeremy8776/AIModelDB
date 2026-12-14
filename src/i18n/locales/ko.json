@@ -165,7 +165,8 @@
             "validation": "검증",
             "display": "디스플레이",
             "security": "보안",
-            "system": "시스템"
+            "system": "시스템",
+            "agentAccess": "에이전트 액세스"
         },
         "general": {
             "title": "일반 설정",
@@ -449,6 +450,28 @@
                 "error": "업데이트 오류: {{message}}",
                 "simulate": "시뮬레이션"
             }
+        },
+        "agentAccess": {
+            "title": "에이전트 액세스 (MCP)",
+            "description": "Claude Code나 Cursor 같은 AI 에이전트가 로컬 MCP 서버를 통해 이 데이터베이스를 읽고 확인된 정보를 추가할 수 있습니다. 데이터는 이 컴퓨터 밖으로 나가지 않습니다.",
+            "enable": "로컬 MCP 서버 켜기",
+            "enableHint": "앱이 열려 있는 동안 127.0.0.1에서만 수신합니다. 에이전트에는 아래 토큰이 필요합니다.",
+            "running": "{{url}}에서 실행 중",
+            "stopped": "중지됨",
+            "port": "포트",
+            "savePort": "포트 저장",
+            "token": "액세스 토큰",
+            "showToken": "토큰 표시",
+            "hideToken": "토큰 숨기기",
+            "newToken": "새 토큰",
+            "tokenHint": "비밀번호처럼 다루세요. 새 토큰을 만들면 이전 토큰을 쓰는 모든 에이전트의 연결이 끊깁니다.",
+            "connectTitle": "에이전트 연결",
+            "claudeCode": "Claude Code (터미널에서 실행)",
+            "otherClients": "Cursor, VS Code, Windsurf 및 기타 MCP 클라이언트 (클라이언트의 MCP 설정에 추가)",
+            "copy": "복사",
+            "copied": "복사됨",
+            "toolsHint": "에이전트는 모델, MCP 서버, 스킬을 검색하고, 비어 있는 필드가 있는 모델을 찾아 채울 수 있습니다. 직접 수정한 내용은 덮어쓰지 않으며, 에이전트의 첫 변경 전에 데이터베이스가 기록에 저장되어 되돌릴 수 있습니다.",
+            "desktopOnly": "에이전트 액세스는 데스크톱 앱에서만 사용할 수 있습니다."
         }
     },
     "sync": {

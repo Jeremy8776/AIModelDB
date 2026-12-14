@@ -32,6 +32,14 @@ Last updated: 10/12/2026. Branch for the current batch: `chore/sweep-followups`.
 | Skills | System Prompt Repos | No (GitHub token raises the rate limit) |
 | Skills | Goose Extensions | No |
 
+## Agent Access (MCP)
+
+Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can read the database and enrich it. Tools run in the renderer (`src/services/mcp/`). Possible next steps:
+
+- `enrich_mcp_server` and `enrich_skill` write tools (read only today).
+- A review queue for agent writes, if direct merge proves too trusting.
+- Agents as a benchmark source: a `record_benchmark` tool would cover item 6 below without a dedicated fetcher.
+
 ## Next
 
 Ordered by value for effort.

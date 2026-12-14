@@ -161,11 +161,14 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     merged.source = Array.from(sources).sort().join(', ');
 
     // Links — accumulate, dedupe by normalized URL
-    const linkMap = new Map<string, string>();
+    // Keyed by a case-folded URL for dedupe, but the stored URL keeps its case:
+    // paths are case-sensitive on most hosts (Hugging Face, GitHub raw files).
+    const linkMap = new Map<string, { url: string; label: string }>();
     const addLink = (url: string | null | undefined, label: string) => {
         if (!url) return;
-        const normalized = url.trim().toLowerCase().replace(/\/$/, '');
-        if (!linkMap.has(normalized)) linkMap.set(normalized, label);
+        const trimmed = url.trim().replace(/\/$/, '');
+        const normalized = trimmed.toLowerCase();
+        if (!linkMap.has(normalized)) linkMap.set(normalized, { url: trimmed, label });
     };
     (existing.links || []).forEach(l => addLink(l.url, l.label));
     (incoming.links || []).forEach(l => addLink(l.url, l.label));
@@ -173,7 +176,7 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     addLink(existing.repo, 'Repository');
     addLink(incoming.url, incoming.source.split(',')[0].trim());
     addLink(incoming.repo, 'Repository');
-    merged.links = Array.from(linkMap.entries()).map(([url, label]) => ({ url, label }));
+    merged.links = Array.from(linkMap.values());
 
     // 2. Identity — existing wins (these anchor the record)
     merged.id = existing.id;

@@ -165,6 +165,21 @@ More than 30 sources can be turned on in Settings. They cover three kinds of ent
 
 Some sources need an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live and what is planned.
 
+### Agent Access (MCP)
+
+Your own AI agents can read the database and fill its gaps. Turn it on in **Settings > Agent Access**. The app then runs a local MCP server at `http://127.0.0.1:47821/mcp` (localhost only, bearer token, while the app is open). The panel shows a one-line command for Claude Code and a JSON block for Cursor, VS Code, Windsurf and other MCP clients.
+
+| Tool | What it does |
+|------|--------------|
+| `db_stats` | Counts, top domains, providers and sources, and how many models have gaps |
+| `search_models`, `get_model` | Find models by text, domain, provider, source, licence or downloads |
+| `find_incomplete_models` | Models missing licence, parameters, context window, dates, tags or description |
+| `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill` | Browse the MCP and skills directories |
+| `enrich_model` | Add checked facts to a model, with an evidence URL |
+| `add_model` | Add a model the database lacks, or merge into a match |
+
+Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and links the evidence. The database is saved to History before an agent's first change, so you can roll back.
+
 ---
 
 ## NSFW Filtering Note

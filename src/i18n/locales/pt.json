@@ -165,7 +165,8 @@
             "validation": "Validação",
             "display": "Exibição",
             "security": "Segurança",
-            "system": "Sistema"
+            "system": "Sistema",
+            "agentAccess": "Acesso de agentes"
         },
         "general": {
             "title": "Configurações Gerais",
@@ -449,6 +450,28 @@
                 "error": "Erro de atualização: {{message}}",
                 "simulate": "Simular"
             }
+        },
+        "agentAccess": {
+            "title": "Acesso de agentes (MCP)",
+            "description": "Permite que agentes de IA como Claude Code ou Cursor leiam este banco de dados e adicionem fatos verificados por meio de um servidor MCP local. Nada sai deste computador.",
+            "enable": "Ativar o servidor MCP local",
+            "enableHint": "Escuta apenas em 127.0.0.1, enquanto o app está aberto. Os agentes precisam do token abaixo.",
+            "running": "Em execução em {{url}}",
+            "stopped": "Parado",
+            "port": "Porta",
+            "savePort": "Salvar porta",
+            "token": "Token de acesso",
+            "showToken": "Mostrar token",
+            "hideToken": "Ocultar token",
+            "newToken": "Novo token",
+            "tokenHint": "Trate como uma senha. Um novo token desconecta todos os agentes que usam o antigo.",
+            "connectTitle": "Conectar um agente",
+            "claudeCode": "Claude Code (executar em um terminal)",
+            "otherClients": "Cursor, VS Code, Windsurf e outros clientes MCP (adicionar à configuração MCP do cliente)",
+            "copy": "Copiar",
+            "copied": "Copiado",
+            "toolsHint": "Os agentes podem pesquisar modelos, servidores MCP e skills, encontrar modelos com campos ausentes e preenchê-los. Edições manuais nunca são sobrescritas, e o banco é salvo no histórico antes da primeira alteração de um agente, para que você possa reverter.",
+            "desktopOnly": "O acesso de agentes requer o app para desktop."
         }
     },
     "sync": {

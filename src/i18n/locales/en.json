@@ -165,7 +165,8 @@
             "validation": "Validation",
             "display": "Display",
             "security": "Security",
-            "system": "System"
+            "system": "System",
+            "agentAccess": "Agent Access"
         },
         "general": {
             "title": "General Settings",
@@ -449,6 +450,28 @@
                 "error": "Update error: {{message}}",
                 "simulate": "Simulate"
             }
+        },
+        "agentAccess": {
+            "title": "Agent Access (MCP)",
+            "description": "Let AI agents such as Claude Code or Cursor read this database and add checked facts to it, through a local MCP server. Nothing leaves this computer.",
+            "enable": "Turn on the local MCP server",
+            "enableHint": "Listens on 127.0.0.1 only, while the app is open. Agents need the token below.",
+            "running": "Running at {{url}}",
+            "stopped": "Stopped",
+            "port": "Port",
+            "savePort": "Save port",
+            "token": "Access token",
+            "showToken": "Show token",
+            "hideToken": "Hide token",
+            "newToken": "New token",
+            "tokenHint": "Treat this like a password. A new token disconnects every agent that uses the old one.",
+            "connectTitle": "Connect an agent",
+            "claudeCode": "Claude Code (run in a terminal)",
+            "otherClients": "Cursor, VS Code, Windsurf and other MCP clients (add to the client's MCP config)",
+            "copy": "Copy",
+            "copied": "Copied",
+            "toolsHint": "Agents can search models, MCP servers and skills, find models with missing fields, and fill those fields. Hand edits are never overwritten, and the database is saved to History before an agent's first change, so you can roll back.",
+            "desktopOnly": "Agent Access needs the desktop app."
         }
     },
     "sync": {

@@ -165,7 +165,8 @@
             "validation": "Validación",
             "display": "Pantalla",
             "security": "Seguridad",
-            "system": "Sistema"
+            "system": "Sistema",
+            "agentAccess": "Acceso de agentes"
         },
         "general": {
             "title": "Configuración General",
@@ -449,6 +450,28 @@
                 "error": "Error de actualización: {{message}}",
                 "simulate": "Simular"
             }
+        },
+        "agentAccess": {
+            "title": "Acceso de agentes (MCP)",
+            "description": "Permite que agentes de IA como Claude Code o Cursor lean esta base de datos y añadan datos comprobados mediante un servidor MCP local. Nada sale de este equipo.",
+            "enable": "Activar el servidor MCP local",
+            "enableHint": "Solo escucha en 127.0.0.1 mientras la app está abierta. Los agentes necesitan el token de abajo.",
+            "running": "En ejecución en {{url}}",
+            "stopped": "Detenido",
+            "port": "Puerto",
+            "savePort": "Guardar puerto",
+            "token": "Token de acceso",
+            "showToken": "Mostrar token",
+            "hideToken": "Ocultar token",
+            "newToken": "Nuevo token",
+            "tokenHint": "Trátalo como una contraseña. Un token nuevo desconecta a todos los agentes que usan el anterior.",
+            "connectTitle": "Conectar un agente",
+            "claudeCode": "Claude Code (ejecutar en una terminal)",
+            "otherClients": "Cursor, VS Code, Windsurf y otros clientes MCP (añadir a la configuración MCP del cliente)",
+            "copy": "Copiar",
+            "copied": "Copiado",
+            "toolsHint": "Los agentes pueden buscar modelos, servidores MCP y skills, encontrar modelos con campos vacíos y completarlos. Las ediciones manuales nunca se sobrescriben, y la base de datos se guarda en el historial antes del primer cambio de un agente para poder revertirlo.",
+            "desktopOnly": "El acceso de agentes requiere la app de escritorio."
         }
     },
     "sync": {

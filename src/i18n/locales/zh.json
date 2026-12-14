@@ -165,7 +165,8 @@
             "validation": "验证",
             "display": "显示",
             "security": "安全",
-            "system": "系统"
+            "system": "系统",
+            "agentAccess": "智能体访问"
         },
         "general": {
             "title": "通用设置",
@@ -449,6 +450,28 @@
                 "error": "更新错误：{{message}}",
                 "simulate": "模拟"
             }
+        },
+        "agentAccess": {
+            "title": "智能体访问 (MCP)",
+            "description": "让 Claude Code、Cursor 等 AI 智能体通过本地 MCP 服务器读取此数据库并补充经过核实的信息。数据不会离开这台电脑。",
+            "enable": "启用本地 MCP 服务器",
+            "enableHint": "仅在应用打开时监听 127.0.0.1。智能体需要下面的令牌。",
+            "running": "正在运行：{{url}}",
+            "stopped": "已停止",
+            "port": "端口",
+            "savePort": "保存端口",
+            "token": "访问令牌",
+            "showToken": "显示令牌",
+            "hideToken": "隐藏令牌",
+            "newToken": "新令牌",
+            "tokenHint": "请像密码一样保管。生成新令牌会断开所有使用旧令牌的智能体。",
+            "connectTitle": "连接智能体",
+            "claudeCode": "Claude Code（在终端中运行）",
+            "otherClients": "Cursor、VS Code、Windsurf 及其他 MCP 客户端（添加到客户端的 MCP 配置）",
+            "copy": "复制",
+            "copied": "已复制",
+            "toolsHint": "智能体可以搜索模型、MCP 服务器和技能，找出缺少字段的模型并补全。手动编辑永远不会被覆盖；在智能体首次修改前，数据库会保存到历史记录中，便于回滚。",
+            "desktopOnly": "智能体访问需要桌面应用。"
         }
     },
     "sync": {

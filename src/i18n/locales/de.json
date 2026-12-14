@@ -165,7 +165,8 @@
             "validation": "Validierung",
             "display": "Anzeige",
             "security": "Sicherheit",
-            "system": "System"
+            "system": "System",
+            "agentAccess": "Agentenzugriff"
         },
         "general": {
             "title": "Allgemeine Einstellungen",
@@ -449,6 +450,28 @@
                 "error": "Update-Fehler: {{message}}",
                 "simulate": "Simulieren"
             }
+        },
+        "agentAccess": {
+            "title": "Agentenzugriff (MCP)",
+            "description": "KI-Agenten wie Claude Code oder Cursor können diese Datenbank über einen lokalen MCP-Server lesen und geprüfte Fakten ergänzen. Nichts verlässt diesen Computer.",
+            "enable": "Lokalen MCP-Server einschalten",
+            "enableHint": "Lauscht nur auf 127.0.0.1, solange die App geöffnet ist. Agenten brauchen das Token unten.",
+            "running": "Läuft unter {{url}}",
+            "stopped": "Gestoppt",
+            "port": "Port",
+            "savePort": "Port speichern",
+            "token": "Zugriffstoken",
+            "showToken": "Token anzeigen",
+            "hideToken": "Token ausblenden",
+            "newToken": "Neues Token",
+            "tokenHint": "Wie ein Passwort behandeln. Ein neues Token trennt jeden Agenten, der das alte nutzt.",
+            "connectTitle": "Agent verbinden",
+            "claudeCode": "Claude Code (im Terminal ausführen)",
+            "otherClients": "Cursor, VS Code, Windsurf und andere MCP-Clients (in die MCP-Konfiguration des Clients einfügen)",
+            "copy": "Kopieren",
+            "copied": "Kopiert",
+            "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, Modelle mit fehlenden Feldern finden und diese Felder füllen. Manuelle Änderungen werden nie überschrieben, und vor der ersten Änderung eines Agenten wird die Datenbank im Verlauf gesichert, damit Sie sie zurücksetzen können.",
+            "desktopOnly": "Agentenzugriff erfordert die Desktop-App."
         }
     },
     "sync": {

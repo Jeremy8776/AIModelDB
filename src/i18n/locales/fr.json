@@ -165,7 +165,8 @@
             "validation": "Validation",
             "display": "Affichage",
             "security": "Sécurité",
-            "system": "Système"
+            "system": "Système",
+            "agentAccess": "Accès des agents"
         },
         "general": {
             "title": "Paramètres Généraux",
@@ -449,6 +450,28 @@
                 "error": "Erreur de mise à jour : {{message}}",
                 "simulate": "Simuler"
             }
+        },
+        "agentAccess": {
+            "title": "Accès des agents (MCP)",
+            "description": "Permet aux agents IA comme Claude Code ou Cursor de lire cette base et d'y ajouter des faits vérifiés via un serveur MCP local. Rien ne quitte cet ordinateur.",
+            "enable": "Activer le serveur MCP local",
+            "enableHint": "Écoute uniquement sur 127.0.0.1, tant que l'app est ouverte. Les agents ont besoin du jeton ci-dessous.",
+            "running": "Actif sur {{url}}",
+            "stopped": "Arrêté",
+            "port": "Port",
+            "savePort": "Enregistrer le port",
+            "token": "Jeton d'accès",
+            "showToken": "Afficher le jeton",
+            "hideToken": "Masquer le jeton",
+            "newToken": "Nouveau jeton",
+            "tokenHint": "Traitez-le comme un mot de passe. Un nouveau jeton déconnecte tous les agents qui utilisent l'ancien.",
+            "connectTitle": "Connecter un agent",
+            "claudeCode": "Claude Code (à lancer dans un terminal)",
+            "otherClients": "Cursor, VS Code, Windsurf et autres clients MCP (à ajouter à la configuration MCP du client)",
+            "copy": "Copier",
+            "copied": "Copié",
+            "toolsHint": "Les agents peuvent rechercher des modèles, serveurs MCP et skills, trouver les modèles aux champs manquants et les compléter. Les modifications manuelles ne sont jamais écrasées, et la base est enregistrée dans l'historique avant la première modification d'un agent, pour pouvoir revenir en arrière.",
+            "desktopOnly": "L'accès des agents nécessite l'application de bureau."
         }
     },
     "sync": {
