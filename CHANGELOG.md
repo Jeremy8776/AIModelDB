@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
 ### Added
 - **Agent Access (MCP).** Settings > Agent Access turns on a local MCP server, so agents such as Claude Code or Cursor can search models, MCP servers and skills, list models with missing fields, and fill those fields or add new models. Off by default. Localhost only, bearer token, browser requests refused. Writes use the sync merge (hand edits kept, evidence URL recorded) and a History snapshot is taken before an agent's first change.
 - **One-click agent connect.** Agent Access finds Claude Code, Claude Desktop, Codex, Cursor, Windsurf, VS Code, Kiro, LM Studio, Gemini CLI and Hermes Agent on this computer and adds the server to their MCP config with one click. Config files with comments are left alone; the first write keeps a backup.
