@@ -27,12 +27,17 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
     const [agents, setAgents] = useState<McpAgent[] | null>(null);
     const [working, setWorking] = useState<string | null>(null);
     const [message, setMessage] = useState<{ id: string; text: string; error: boolean } | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let active = true;
-        api.listAgents().then(list => { if (active && list) setAgents(list); });
+        setLoadError(null);
+        api.listAgents()
+            .then(list => { if (active && list) setAgents(list); })
+            .catch((error: unknown) => { if (active) setLoadError(error instanceof Error ? error.message : String(error)); });
         return () => { active = false; };
-    }, [api, refreshKey]);
+    }, [api, refreshKey, attempt]);
 
     const change = async (agent: McpAgent, connect: boolean) => {
         setWorking(agent.id);
@@ -44,6 +49,8 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
             setMessage(result.ok
                 ? { id: agent.id, text: connect ? `${t('settings.agentAccess.agentConnected')} ${t(`settings.agentAccess.restartHints.${agent.id}`, { defaultValue: agent.restartHint })}` : t('settings.agentAccess.agentDisconnected'), error: false }
                 : { id: agent.id, text: result.error || '', error: true });
+        } catch (error) {
+            setMessage({ id: agent.id, text: error instanceof Error ? error.message : String(error), error: true });
         } finally {
             setWorking(null);
         }
@@ -57,6 +64,13 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
                 <h4 className="font-medium">{t('settings.agentAccess.agentsTitle')}</h4>
                 <p className="text-xs text-text-secondary mt-1">{t('settings.agentAccess.agentsHint')}</p>
             </div>
+
+            {loadError && (
+                <p className="text-sm text-red-500" role="alert">
+                    {loadError}{' '}
+                    <button type="button" className="underline" onClick={() => setAttempt(n => n + 1)}>{t('common.retry')}</button>
+                </p>
+            )}
 
             <ul className="divide-y divide-border">
                 {sorted.map(agent => {

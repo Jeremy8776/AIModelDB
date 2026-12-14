@@ -29,8 +29,11 @@ export function AgentOutputCard({ api, status, busy, run }: Props) {
         const current = allFields ? status.outputFields : output.fields;
         const next = on ? [...current, field] : current.filter(f => f !== field);
         // Every field ticked means "all", stored as an empty list so new fields show up too.
+        // An empty list cannot also mean "none", so the last ticked field cannot be unticked.
+        if (next.length === 0) return;
         save({ fields: next.length === status.outputFields.length ? [] : next });
     };
+    const isLastTicked = (field: string) => !allFields && output.fields.length === 1 && output.fields[0] === field;
 
     const radio = (name: string, value: string, checked: boolean, label: string, onPick: () => void) => (
         <label key={value} className="flex items-center gap-2 cursor-pointer text-sm">
@@ -65,7 +68,8 @@ export function AgentOutputCard({ api, status, busy, run }: Props) {
                             <input
                                 type="checkbox"
                                 checked={allFields || output.fields.includes(field)}
-                                disabled={busy}
+                                disabled={busy || isLastTicked(field)}
+                                title={isLastTicked(field) ? t('settings.agentAccess.output.lastField') : undefined}
                                 onChange={(e) => toggleField(field, e.target.checked)}
                                 className="accent-accent"
                             />

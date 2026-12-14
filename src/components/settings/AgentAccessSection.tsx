@@ -6,7 +6,7 @@
  * panel reads its status and calls window.electronAPI.mcp. Trust, output and
  * the review list are their own cards.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, Check, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { claudeCodeCommand, maskToken, mcpServersJson } from '../../utils/mcpClientConfig';
@@ -17,7 +17,8 @@ import { AgentReviewList } from './AgentReviewList';
 
 type Status = McpServerStatus;
 
-function CopyBlock({ label, text, copyLabel, copiedLabel }: { label: string; text: string; copyLabel: string; copiedLabel: string }) {
+/** Shows `display` (the token masked, say) and copies `text`. */
+function CopyBlock({ label, text, display = text, copyLabel, copiedLabel }: { label: string; text: string; display?: string; copyLabel: string; copiedLabel: string }) {
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         try {
@@ -37,7 +38,7 @@ function CopyBlock({ label, text, copyLabel, copiedLabel }: { label: string; tex
                     {copied ? copiedLabel : copyLabel}
                 </button>
             </div>
-            <pre className="text-xs rounded-lg border border-border bg-bg-input p-3 overflow-x-auto whitespace-pre-wrap break-all select-all">{text}</pre>
+            <pre className="text-xs rounded-lg border border-border bg-bg-input p-3 overflow-x-auto whitespace-pre-wrap break-all select-all">{display}</pre>
         </div>
     );
 }
@@ -49,29 +50,48 @@ export function AgentAccessSection() {
     const [portDraft, setPortDraft] = useState('');
     const [showToken, setShowToken] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
+    // A port typed but not saved survives other actions' status updates.
+    const portTouched = useRef(false);
 
     const apply = useCallback((next: Status | null) => {
         if (!next) return;
         setStatus(next);
-        setPortDraft(String(next.port));
+        if (!portTouched.current) setPortDraft(String(next.port));
     }, []);
 
     useEffect(() => {
-        if (api) api.getStatus().then(apply);
+        if (!api) return;
+        api.getStatus().then(apply).catch((error: unknown) => setActionError(error instanceof Error ? error.message : String(error)));
     }, [api, apply]);
 
     const run = async (action: () => Promise<Status | null>) => {
         setBusy(true);
-        try { apply(await action()); } finally { setBusy(false); }
+        setActionError(null);
+        try {
+            apply(await action());
+        } catch (error) {
+            setActionError(error instanceof Error ? error.message : String(error));
+        } finally {
+            setBusy(false);
+        }
     };
+    const savePort = (port: number) => run(async () => {
+        const next = await api!.setPort(port);
+        if (next && next.port === port) portTouched.current = false;
+        return next;
+    });
 
     if (!api) {
         return <p className="text-sm text-text-secondary">{t('settings.agentAccess.desktopOnly')}</p>;
     }
-    if (!status) return null;
+    if (!status) return actionError ? <p className="text-sm text-red-500" role="alert">{actionError}</p> : null;
 
     const portValue = Number(portDraft);
     const portChanged = portDraft !== String(status.port);
+    // The same rule as the main process, so Save never sends a port it will refuse.
+    const portValid = portDraft.trim() !== '' && Number.isInteger(portValue) && portValue >= 1024 && portValue <= 65535;
+    const token = status.token;
     const bgCard = 'border-border bg-bg-card';
 
     return (
@@ -114,6 +134,7 @@ export function AgentAccessSection() {
                         : t('settings.agentAccess.stopped')}
                 </div>
                 {status.error && <p className="text-sm text-red-500" role="alert">{status.error}</p>}
+                {actionError && <p className="text-sm text-red-500" role="alert">{actionError}</p>}
 
                 <div className="flex items-end gap-2">
                     <div>
@@ -124,27 +145,30 @@ export function AgentAccessSection() {
                             min={1024}
                             max={65535}
                             value={portDraft}
-                            onChange={(e) => setPortDraft(e.target.value)}
+                            onChange={(e) => { portTouched.current = true; setPortDraft(e.target.value); }}
+                            aria-invalid={portChanged && !portValid}
+                            aria-describedby={portChanged && !portValid ? 'mcpPortHint' : undefined}
                             className="w-28 rounded-lg border border-border-input bg-bg-input px-3 py-1.5 text-sm"
                         />
                     </div>
                     {portChanged && (
                         <button
                             type="button"
-                            disabled={busy || !Number.isInteger(portValue)}
-                            onClick={() => run(() => api.setPort(portValue))}
+                            disabled={busy || !portValid}
+                            onClick={() => savePort(portValue)}
                             className="rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
                         >
                             {t('settings.agentAccess.savePort')}
                         </button>
                     )}
                 </div>
+                {portChanged && !portValid && <p id="mcpPortHint" className="text-xs text-red-500">{t('settings.agentAccess.portInvalid')}</p>}
 
                 <div>
                     <div className="text-xs font-medium text-text-secondary mb-1">{t('settings.agentAccess.token')}</div>
                     <div className="flex items-center gap-2">
                         <code className="flex-1 text-xs rounded-lg border border-border bg-bg-input px-3 py-1.5 break-all">
-                            {showToken ? status.token : maskToken(status.token)}
+                            {showToken ? token : maskToken(token)}
                         </code>
                         <button
                             type="button"
@@ -165,6 +189,10 @@ export function AgentAccessSection() {
                         </button>
                     </div>
                     <p className="text-xs text-text-secondary mt-1">{t('settings.agentAccess.tokenHint')}</p>
+                    {status.tokenLocked && <p className="text-xs text-red-500 mt-1" role="alert">{t('settings.agentAccess.tokenLocked')}</p>}
+                    {!status.tokenLocked && status.tokenEncrypted === false && (
+                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{t('settings.agentAccess.tokenUnencrypted')}</p>
+                    )}
                 </div>
             </div>
 
@@ -184,16 +212,19 @@ export function AgentAccessSection() {
                 <h4 className="font-medium">{t('settings.agentAccess.connectTitle')}</h4>
                 <CopyBlock
                     label={t('settings.agentAccess.claudeCode')}
-                    text={claudeCodeCommand(status.url, status.token)}
+                    text={claudeCodeCommand(status.url, token)}
+                    display={claudeCodeCommand(status.url, showToken ? token : maskToken(token))}
                     copyLabel={t('settings.agentAccess.copy')}
                     copiedLabel={t('settings.agentAccess.copied')}
                 />
                 <CopyBlock
                     label={t('settings.agentAccess.otherClients')}
-                    text={mcpServersJson(status.url, status.token)}
+                    text={mcpServersJson(status.url, token)}
+                    display={mcpServersJson(status.url, showToken ? token : maskToken(token))}
                     copyLabel={t('settings.agentAccess.copy')}
                     copiedLabel={t('settings.agentAccess.copied')}
                 />
+                {!showToken && <p className="text-xs text-text-secondary">{t('settings.agentAccess.snippetHidden')}</p>}
                 <p className="text-xs text-text-secondary">{t('settings.agentAccess.toolsHint')}</p>
             </div>
         </div>

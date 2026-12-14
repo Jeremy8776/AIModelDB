@@ -4,7 +4,12 @@ interface McpServerStatus {
     running: boolean;
     port: number;
     url: string;
+    /** Empty while tokenLocked. */
     token: string;
+    /** The stored token is encrypted but the keychain cannot read it yet. */
+    tokenLocked?: boolean;
+    /** False when the OS has no keychain and the token is saved in plain text. */
+    tokenEncrypted?: boolean;
     error: string | null;
     authorisedApps: string[];
     writeMode: 'direct' | 'review';
