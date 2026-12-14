@@ -470,7 +470,7 @@
             "otherClients": "Cursor, VS Code, Windsurf und andere MCP-Clients (in die MCP-Konfiguration des Clients einfügen)",
             "copy": "Kopieren",
             "copied": "Kopiert",
-            "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, Modelle mit fehlenden Feldern finden und diese Felder füllen. Manuelle Änderungen werden nie überschrieben, und vor der ersten Änderung eines Agenten wird die Datenbank im Verlauf gesichert, damit Sie sie zurücksetzen können.",
+            "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, fehlende Felder füllen und Einträge mit ihren Quellen abgleichen. Manuelle Änderungen werden nie überschrieben, und vor der ersten Änderung eines Agenten wird die Datenbank im Verlauf gesichert, damit Sie sie zurücksetzen können.",
             "desktopOnly": "Agentenzugriff erfordert die Desktop-App.",
             "agentsTitle": "Ihre Agenten",
             "agentsHint": "Auf diesem Computer gefundene Agenten. Verbinden fügt AI Model DB mit dem Token zur MCP-Konfiguration des Agenten hinzu. Andere Einstellungen in der Datei bleiben erhalten, beim ersten Mal wird eine Sicherung gespeichert.",
@@ -500,7 +500,55 @@
                 "codex": "Starten Sie eine neue Codex-Sitzung.",
                 "hermes": "Starten Sie eine neue Hermes-Sitzung."
             },
-            "statusLauncher": "Startet andere Agenten. Verbinden Sie Claude Code, Codex oder Hermes, dann haben auch deren Ollama-Läufe Zugriff."
+            "statusLauncher": "Startet andere Agenten. Verbinden Sie Claude Code, Codex oder Hermes, dann haben auch deren Ollama-Läufe Zugriff.",
+            "trust": {
+                "title": "Vertrauen",
+                "editsLegend": "Änderungen von Agenten",
+                "direct": "Änderungen von Agenten direkt übernehmen",
+                "directHint": "Geprüfte Fakten werden sofort gespeichert. Der Verlauf hält einen Stand vor der ersten Änderung.",
+                "review": "Zur Prüfung vormerken",
+                "reviewHint": "Änderungen von Agenten warten in der Prüfliste unten, bis Sie jede einzeln annehmen oder ablehnen.",
+                "connections": "Verbindungen",
+                "staticToken": "Statisches Token",
+                "staticTokenHint": "Agenten, die mit Verbinden oder der kopierten Konfiguration eingerichtet wurden.",
+                "accessFor": "Zugriff für {{name}}",
+                "readWrite": "Lesen und schreiben",
+                "readOnly": "Nur lesen",
+                "revoke": "Widerrufen",
+                "readOnlyHint": "Eine Verbindung mit Nur-Lesen-Zugriff kann suchen und lesen, aber keine Werkzeuge sehen oder ausführen, die Daten ändern."
+            },
+            "output": {
+                "title": "Ausgabe",
+                "format": "Text für Agenten",
+                "json": "JSON",
+                "markdown": "Markdown-Tabellen (in CLI-Agenten besser lesbar)",
+                "detail": "Umfang",
+                "compact": "Kompakte Zeilen",
+                "full": "Volle Zeilen (mit Beschreibung, Tags, letzter Prüfung)",
+                "fields": "Modellfelder in Suchergebnissen",
+                "hint": "Clients, die strukturierte Ergebnisse lesen, erhalten immer die vollständige dokumentierte Form. Diese Einstellungen ändern den Text und den Umfang jeder Zeile."
+            },
+            "review": {
+                "title": "Prüfliste ({{count}})",
+                "validated": "Von Agenten geprüfte Einträge: {{count}}",
+                "empty": "Nichts offen. Änderungen von Agenten erscheinen hier, wenn Zur Prüfung vormerken aktiv ist. Markierungen erscheinen hier immer.",
+                "anAgent": "einem Agenten",
+                "flaggedBy": "markiert von {{who}}",
+                "addedBy": "neu, von {{who}}",
+                "editedBy": "Änderung von {{who}}",
+                "field": "Feld",
+                "before": "Jetzt",
+                "after": "Vorschlag",
+                "evidence": "Beleg",
+                "keep": "Behalten",
+                "remove": "Entfernen",
+                "reject": "Ablehnen",
+                "kind": {
+                    "model": "Modell",
+                    "mcp_server": "MCP-Server",
+                    "skill": "Skill"
+                }
+            }
         }
     },
     "sync": {
@@ -537,7 +585,9 @@
         "editModelDetails": "Modelldetails bearbeiten",
         "approveTooltip": "Modell genehmigen",
         "rejectTooltip": "Modell ablehnen",
-        "editTooltip": "Modelldetails bearbeiten"
+        "editTooltip": "Modelldetails bearbeiten",
+        "agentFlag": "Markiert von {{client}}",
+        "agentFlagHint": "Annehmen behält das Modell. Ablehnen entfernt es aus der Datenbank."
     },
     "simpleValidation": {
         "fullSync": "Vollständig synchronisieren und Lücken füllen",

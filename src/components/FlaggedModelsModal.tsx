@@ -212,6 +212,21 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 													</div>
 												</div>
 
+												{model.agentFlag && (
+													<div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+														<p className={textMain}>
+															{t('flagged.agentFlag', { defaultValue: 'Flagged by {{client}}', client: model.agentFlag.client || t('settings.agentAccess.review.anAgent', { defaultValue: 'an agent' }) })}
+															{': '}{model.agentFlag.reason}
+														</p>
+														{model.agentFlag.evidence_url && (
+															<a href={safeHref(model.agentFlag.evidence_url)} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline break-all">
+																{t('settings.agentAccess.review.evidence', { defaultValue: 'Evidence' })}: {model.agentFlag.evidence_url}
+															</a>
+														)}
+														<p className={`text-xs mt-1 ${textSubtle}`}>{t('flagged.agentFlagHint', { defaultValue: 'Approve keeps the model. Deny removes it from the database.' })}</p>
+													</div>
+												)}
+
 												{/* URL */}
 												{model.url && (
 													<div className="mt-3">

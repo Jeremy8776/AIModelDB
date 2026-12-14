@@ -11,6 +11,10 @@
  * - Only the main window's own webContents may answer a tool call.
  * - OAuth clients (one-click SSO, ./oauth.js) need the user to click Allow in
  *   a dialog the app shows; their state is persisted as token hashes only.
+ * - Each connection (the static token, each OAuth client) is read-write unless
+ *   the user made it read-only. protocol.js hides and refuses write tools for
+ *   read-only connections; the renderer is never asked.
+ * - writeMode "review" makes the renderer queue agent writes for the user.
  */
 
 const fs = require('fs');
@@ -19,6 +23,8 @@ const crypto = require('crypto');
 const { handleMessage } = require('./protocol');
 const { createMcpHttpServer } = require('./http-server');
 const { TOOLS } = require('./tools');
+const { OUTPUT_FIELDS } = require('./output-schemas');
+const { STATIC_CALLER } = require('./http-server');
 const { createOAuthServer } = require('./oauth');
 const { createHarnessManager } = require('./harnesses');
 
@@ -32,6 +38,29 @@ function newToken() {
 
 function isValidPort(port) {
     return Number.isInteger(port) && port >= 1024 && port <= 65535;
+}
+
+const ACCESS_LEVELS = ['read-write', 'read-only'];
+const WRITE_MODES = ['direct', 'review'];
+
+/** Output settings from the file or the renderer, with anything unknown dropped. */
+function cleanOutput(raw) {
+    const value = raw && typeof raw === 'object' ? raw : {};
+    return {
+        format: value.format === 'markdown' ? 'markdown' : 'json',
+        detail: value.detail === 'full' ? 'full' : 'compact',
+        fields: Array.isArray(value.fields) ? [...new Set(value.fields.filter(f => OUTPUT_FIELDS.includes(f)))] : [],
+    };
+}
+
+function cleanAccess(raw) {
+    const out = {};
+    if (raw && typeof raw === 'object') {
+        for (const [id, level] of Object.entries(raw)) {
+            if (id.length <= 100 && ACCESS_LEVELS.includes(level)) out[id] = level;
+        }
+    }
+    return out;
 }
 
 function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, isTrusted }) {
@@ -52,11 +81,17 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
             token: token || newToken(),
             oauth: raw.oauth && typeof raw.oauth === 'object' ? raw.oauth : {},
+            writeMode: WRITE_MODES.includes(raw.writeMode) ? raw.writeMode : 'direct',
+            access: cleanAccess(raw.access),
+            output: cleanOutput(raw.output),
         };
     }
 
     function saveConfig() {
-        const out = { enabled: config.enabled, port: config.port, oauth: config.oauth };
+        const out = {
+            enabled: config.enabled, port: config.port, oauth: config.oauth,
+            writeMode: config.writeMode, access: config.access, output: config.output,
+        };
         if (canEncrypt()) out.tokenEncrypted = safeStorage.encryptString(config.token).toString('hex');
         else out.token = config.token; // shortcut: plain file when the OS keychain is unavailable (some Linux desktops); acceptable for a localhost-only token
         try {
@@ -81,7 +116,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     // ── Renderer bridge ────────────────────────────────────────────────
     const pending = new Map();
 
-    function callTool(name, args) {
+    function callTool(name, args, options) {
         const win = getMainWindow();
         if (!win || win.isDestroyed()) return Promise.reject(new Error('The AI Model DB window is not open.'));
         const callId = crypto.randomUUID();
@@ -91,7 +126,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
                 reject(new Error('The app did not answer in time. Is the database still loading?'));
             }, TOOL_CALL_TIMEOUT_MS);
             pending.set(callId, { resolve, reject, timer, webContents: win.webContents });
-            win.webContents.send('mcp-tool-call', { callId, name, args });
+            win.webContents.send('mcp-tool-call', { callId, name, args, options });
         });
     }
 
@@ -105,7 +140,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     });
 
     // ── One-click SSO consent ──────────────────────────────────────────
-    async function askConsent(clientName) {
+    async function askConsent(clientName, clientId) {
         const win = getMainWindow();
         if (!win || win.isDestroyed()) return false;
         if (win.isMinimized()) win.restore();
@@ -113,15 +148,42 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         win.focus();
         const { response } = await dialog.showMessageBox(win, {
             type: 'question',
-            buttons: ['Allow', 'Deny'],
+            buttons: ['Allow', 'Allow read-only', 'Deny'],
             defaultId: 0,
-            cancelId: 1,
+            cancelId: 2,
             noLink: true,
             title: 'Connect an agent',
             message: `Allow "${clientName}" to use AI Model DB?`,
-            detail: 'It will be able to search the database and add or update model facts. Hand edits stay protected. You can revoke access in Settings > Agent Access.',
+            detail: 'Allow: it can search the database and add or update facts. Read-only: it can search but not change anything. Hand edits stay protected either way. You can change this or revoke access in Settings > Agent Access.',
         });
-        return response === 0;
+        if (response === 1 && typeof clientId === 'string') {
+            config.access = { ...config.access, [clientId]: 'read-only' };
+            saveConfig();
+        }
+        return response === 0 || response === 1;
+    }
+
+    // ── Per-connection context ─────────────────────────────────────────
+    // Which callers announced MCP Apps support at initialize (memory only: a
+    // client initializes again on every new connection).
+    const uiCallers = new Map();
+    const accessOf = (callerId) => config.access[callerId] || 'read-write';
+
+    function contextFor(caller) {
+        const who = caller || STATIC_CALLER;
+        return {
+            serverInfo,
+            tools: TOOLS,
+            canWrite: accessOf(who.id) === 'read-write',
+            supportsUi: uiCallers.get(who.id) === true,
+            output: { format: config.output.format },
+            onInitialize: ({ supportsUi }) => { uiCallers.set(who.id, supportsUi); },
+            callTool: (name, args) => callTool(name, args, {
+                writeMode: config.writeMode,
+                output: { detail: config.output.detail, fields: config.output.fields },
+                client: who.id === STATIC_CALLER.id ? undefined : who.name,
+            }),
+        };
     }
 
     // ── Lifecycle ──────────────────────────────────────────────────────
@@ -132,7 +194,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         const candidate = createMcpHttpServer({
             port: config.port,
             getToken: () => config.token,
-            handle: (message) => handleMessage(message, { serverInfo, tools: TOOLS, callTool }),
+            handle: (message, caller) => handleMessage(message, contextFor(caller)),
             oauth,
             askConsent,
         });
@@ -165,6 +227,13 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             token: config.token,
             error: lastError,
             authorisedApps: oauth.authorisedClients().map(c => c.clientName),
+            writeMode: config.writeMode,
+            output: config.output,
+            outputFields: OUTPUT_FIELDS,
+            clients: [
+                { id: STATIC_CALLER.id, name: STATIC_CALLER.name, access: accessOf(STATIC_CALLER.id), oauth: false },
+                ...oauth.authorisedClients().map(c => ({ id: c.clientId, name: c.clientName, access: accessOf(c.clientId), oauth: true })),
+            ],
         };
     }
 
@@ -213,6 +282,45 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     ipcMain.handle('mcp-revoke-sso', (event) => {
         if (!isTrusted(event)) return null;
         oauth.revokeAll();
+        config.access = config.access.static ? { static: config.access.static } : {};
+        uiCallers.clear();
+        saveConfig();
+        return status();
+    });
+
+    // ── Trust and output settings ──────────────────────────────────────
+    ipcMain.handle('mcp-set-write-mode', (event, mode) => {
+        if (!isTrusted(event)) return null;
+        if (!WRITE_MODES.includes(mode)) return status();
+        config.writeMode = mode;
+        saveConfig();
+        return status();
+    });
+
+    ipcMain.handle('mcp-set-client-access', (event, id, level) => {
+        if (!isTrusted(event)) return null;
+        const known = id === STATIC_CALLER.id || oauth.authorisedClients().some(c => c.clientId === id);
+        if (!known || !ACCESS_LEVELS.includes(level)) return status();
+        config.access = { ...config.access, [id]: level };
+        saveConfig();
+        return status();
+    });
+
+    ipcMain.handle('mcp-revoke-client', (event, id) => {
+        if (!isTrusted(event)) return null;
+        if (typeof id === 'string' && oauth.revokeClient(id)) {
+            const { [id]: _dropped, ...rest } = config.access;
+            config.access = rest;
+            uiCallers.delete(id);
+            saveConfig();
+        }
+        return status();
+    });
+
+    ipcMain.handle('mcp-set-output', (event, output) => {
+        if (!isTrusted(event)) return null;
+        config.output = cleanOutput(output);
+        saveConfig();
         return status();
     });
 
@@ -222,4 +330,4 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     return { stop };
 }
 
-module.exports = { registerMcpServer, DEFAULT_PORT, isValidPort };
+module.exports = { registerMcpServer, DEFAULT_PORT, isValidPort, cleanOutput, cleanAccess };

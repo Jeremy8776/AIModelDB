@@ -14,6 +14,8 @@
  *   which sends no Origin.
  * - /mcp needs `Authorization: Bearer <token>`: the static token from Settings
  *   or an OAuth access token. Both are compared via hashes in constant time.
+ *   The token decides the caller ({ id, name }) handed to `handle`, which is
+ *   how per-connection access (read-only or read-write) is enforced.
  * - Bodies over MAX_BODY_BYTES are refused before parsing.
  */
 
@@ -22,6 +24,8 @@ const crypto = require('crypto');
 const { OAuthError } = require('./oauth');
 
 const HOST = '127.0.0.1';
+/** The caller for the static token from Settings (manual config, one-click Connect). */
+const STATIC_CALLER = Object.freeze({ id: 'static', name: 'Static token' });
 const MAX_BODY_BYTES = 1024 * 1024;
 const MCP_PATH = '/mcp';
 const OAUTH_PATHS = new Set([
@@ -108,13 +112,19 @@ function parseFormOrJson(raw, contentType) {
  * @param {{
  *   port: number,
  *   getToken: () => string,
- *   handle: (message: unknown) => Promise<object|null>,
+ *   handle: (message: unknown, caller: { id: string, name: string }) => Promise<object|null>,
  *   oauth: ReturnType<import('./oauth').createOAuthServer>,
- *   askConsent: (clientName: string) => Promise<boolean>,
+ *   askConsent: (clientName: string, clientId: string) => Promise<boolean>,
  * }} options
  */
 function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
-    const isValidToken = (given) => tokensMatch(given, getToken()) || oauth.verifyAccessToken(given);
+    /** Who holds this bearer token: the static-token connection, an OAuth client, or nobody. */
+    const identify = (given) => {
+        if (tokensMatch(given, getToken())) return STATIC_CALLER;
+        const client = oauth.clientForToken(given);
+        return client ? { id: client.clientId, name: client.clientName } : null;
+    };
+    const isValidToken = (given) => identify(given) !== null;
 
     async function handleOAuth(req, res, pathname, baseUrl) {
         const meta = oauth.metadata(baseUrl);
@@ -130,7 +140,7 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
             } catch (error) {
                 return sendPage(res, 400, 'AI Model DB could not connect this app', error.message);
             }
-            const allowed = await askConsent(prompt.clientName);
+            const allowed = await askConsent(prompt.clientName, params.client_id);
             const location = allowed ? oauth.approve(params) : oauth.denyRedirect(params);
             res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' });
             return res.end();
@@ -178,7 +188,7 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
                 sendJson(res, status, { jsonrpc: '2.0', id: null, error: { code: -32700, message: status === 413 ? 'Body too large' : 'Parse error' } });
                 return;
             }
-            const response = await handle(message);
+            const response = await handle(message, identify(bearerOf(req.headers)));
             if (response === null) res.writeHead(202).end();
             else sendJson(res, 200, response);
         } catch (error) {
@@ -205,4 +215,4 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
     };
 }
 
-module.exports = { createMcpHttpServer, checkRequest, tokensMatch, HOST, MCP_PATH, MAX_BODY_BYTES };
+module.exports = { createMcpHttpServer, checkRequest, tokensMatch, HOST, MCP_PATH, MAX_BODY_BYTES, STATIC_CALLER };

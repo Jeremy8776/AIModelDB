@@ -53,7 +53,7 @@ describe('MCP protocol', () => {
     it('rejects unknown tools and methods, and batches', async () => {
         const unknownTool = await handleMessage({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'rm_rf' } }, ctx());
         expect(unknownTool.error.code).toBe(-32602);
-        const unknownMethod = await handleMessage({ jsonrpc: '2.0', id: 6, method: 'resources/list' }, ctx());
+        const unknownMethod = await handleMessage({ jsonrpc: '2.0', id: 6, method: 'completion/complete' }, ctx());
         expect(unknownMethod.error.code).toBe(-32601);
         const batch = await handleMessage([{ jsonrpc: '2.0', id: 7, method: 'ping' }], ctx());
         expect(batch.error.code).toBe(-32600);

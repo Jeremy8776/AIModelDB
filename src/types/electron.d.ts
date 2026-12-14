@@ -7,6 +7,25 @@ interface McpServerStatus {
     token: string;
     error: string | null;
     authorisedApps: string[];
+    writeMode: 'direct' | 'review';
+    output: McpOutputSettings;
+    /** Model row fields the user can pick for output. */
+    outputFields: string[];
+    clients: McpClientAccess[];
+}
+
+interface McpOutputSettings {
+    format: 'json' | 'markdown';
+    detail: 'compact' | 'full';
+    fields: string[];
+}
+
+interface McpClientAccess {
+    id: string;
+    name: string;
+    access: 'read-write' | 'read-only';
+    /** false for the static token from Settings. */
+    oauth: boolean;
 }
 
 interface McpAgent {
@@ -28,6 +47,12 @@ interface McpToolCall {
     callId: string;
     name: string;
     args: Record<string, unknown>;
+    /** Set by the main process from Settings > Agent Access and the calling client. */
+    options?: {
+        writeMode?: 'direct' | 'review';
+        output?: { detail?: 'compact' | 'full'; fields?: string[] };
+        client?: string;
+    };
 }
 
 interface McpToolResult {
@@ -63,6 +88,10 @@ interface ElectronAPI {
         listAgents: () => Promise<McpAgent[] | null>;
         connectAgent: (id: string) => Promise<McpAgentChange | null>;
         disconnectAgent: (id: string) => Promise<McpAgentChange | null>;
+        setWriteMode: (mode: 'direct' | 'review') => Promise<McpServerStatus | null>;
+        setClientAccess: (id: string, access: 'read-write' | 'read-only') => Promise<McpServerStatus | null>;
+        revokeClient: (id: string) => Promise<McpServerStatus | null>;
+        setOutput: (output: McpOutputSettings) => Promise<McpServerStatus | null>;
         onToolCall: (callback: (request: McpToolCall) => void) => () => void;
         sendToolResult: (result: McpToolResult) => void;
     };

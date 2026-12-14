@@ -470,7 +470,7 @@
             "otherClients": "Cursor, VS Code, Windsurf and other MCP clients (add to the client's MCP config)",
             "copy": "Copy",
             "copied": "Copied",
-            "toolsHint": "Agents can search models, MCP servers and skills, find models with missing fields, and fill those fields. Hand edits are never overwritten, and the database is saved to History before an agent's first change, so you can roll back.",
+            "toolsHint": "Agents can search models, MCP servers and skills, fill missing fields, and check records against their sources. Hand edits are never overwritten, and the database is saved to History before an agent's first change, so you can roll back.",
             "desktopOnly": "Agent Access needs the desktop app.",
             "agentsTitle": "Your agents",
             "agentsHint": "Agents found on this computer. Connect adds AI Model DB to that agent's MCP config, with the token. Other settings in the file are kept, and a backup is saved the first time.",
@@ -500,7 +500,55 @@
                 "codex": "Start a new Codex session.",
                 "hermes": "Start a new Hermes session."
             },
-            "statusLauncher": "Runs other agents. Connect Claude Code, Codex or Hermes and their Ollama runs get it too."
+            "statusLauncher": "Runs other agents. Connect Claude Code, Codex or Hermes and their Ollama runs get it too.",
+            "trust": {
+                "title": "Trust",
+                "editsLegend": "Agent edits",
+                "direct": "Apply agent edits directly",
+                "directHint": "Checked facts land at once. History keeps a snapshot from before the first change.",
+                "review": "Queue for my review",
+                "reviewHint": "Agent edits wait in the review list below until you approve or reject each one.",
+                "connections": "Connections",
+                "staticToken": "Static token",
+                "staticTokenHint": "Agents set up with Connect or the copied config.",
+                "accessFor": "Access for {{name}}",
+                "readWrite": "Read and write",
+                "readOnly": "Read only",
+                "revoke": "Revoke",
+                "readOnlyHint": "A read-only connection can search and read, but cannot see or run any tool that changes data."
+            },
+            "output": {
+                "title": "Output",
+                "format": "Text agents read",
+                "json": "JSON",
+                "markdown": "Markdown tables (easier to read in CLI agents)",
+                "detail": "Detail",
+                "compact": "Compact rows",
+                "full": "Full rows (adds description, tags, last validation)",
+                "fields": "Model fields in search results",
+                "hint": "Clients that read structured results always get the full documented shape. These settings change the text and how much each row carries."
+            },
+            "review": {
+                "title": "Review list ({{count}})",
+                "validated": "Records validated by agents: {{count}}",
+                "empty": "Nothing waiting. Agent edits appear here when Queue for my review is on, and flags appear here always.",
+                "anAgent": "an agent",
+                "flaggedBy": "flagged by {{who}}",
+                "addedBy": "new, from {{who}}",
+                "editedBy": "edit from {{who}}",
+                "field": "Field",
+                "before": "Now",
+                "after": "Proposed",
+                "evidence": "Evidence",
+                "keep": "Keep",
+                "remove": "Remove",
+                "reject": "Reject",
+                "kind": {
+                    "model": "Model",
+                    "mcp_server": "MCP server",
+                    "skill": "Skill"
+                }
+            }
         }
     },
     "sync": {
@@ -537,7 +585,9 @@
         "editModelDetails": "Edit Model Details",
         "approveTooltip": "Approve model",
         "rejectTooltip": "Deny model",
-        "editTooltip": "Edit model details"
+        "editTooltip": "Edit model details",
+        "agentFlag": "Flagged by {{client}}",
+        "agentFlagHint": "Approve keeps the model. Deny removes it from the database."
     },
     "simpleValidation": {
         "fullSync": "Full sync and fill gaps",

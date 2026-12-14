@@ -470,7 +470,7 @@
             "otherClients": "Cursor、VS Code、Windsurf 及其他 MCP 客户端（添加到客户端的 MCP 配置）",
             "copy": "复制",
             "copied": "已复制",
-            "toolsHint": "智能体可以搜索模型、MCP 服务器和技能，找出缺少字段的模型并补全。手动编辑永远不会被覆盖；在智能体首次修改前，数据库会保存到历史记录中，便于回滚。",
+            "toolsHint": "智能体可以搜索模型、MCP 服务器和技能，补全缺失字段，并对照来源核对记录。手动编辑不会被覆盖，智能体首次修改前数据库会保存到历史记录，可随时回滚。",
             "desktopOnly": "智能体访问需要桌面应用。",
             "agentsTitle": "你的智能体",
             "agentsHint": "在这台电脑上找到的智能体。点击“连接”会把 AI Model DB 连同令牌写入该智能体的 MCP 配置。文件中的其他设置保持不变，首次写入时会保存备份。",
@@ -500,7 +500,55 @@
                 "codex": "开启新的 Codex 会话。",
                 "hermes": "开启新的 Hermes 会话。"
             },
-            "statusLauncher": "用于运行其他智能体。连接 Claude Code、Codex 或 Hermes 后，它们通过 Ollama 运行时同样可用。"
+            "statusLauncher": "用于运行其他智能体。连接 Claude Code、Codex 或 Hermes 后，它们通过 Ollama 运行时同样可用。",
+            "trust": {
+                "title": "信任",
+                "editsLegend": "智能体的修改",
+                "direct": "直接应用智能体的修改",
+                "directHint": "已核实的信息会立即保存。历史记录保留首次修改前的快照。",
+                "review": "放入我的审核队列",
+                "reviewHint": "智能体的修改会在下方审核列表中等待，直到你逐条批准或拒绝。",
+                "connections": "连接",
+                "staticToken": "固定令牌",
+                "staticTokenHint": "通过连接按钮或复制的配置设置的智能体。",
+                "accessFor": "{{name}} 的权限",
+                "readWrite": "读写",
+                "readOnly": "只读",
+                "revoke": "撤销",
+                "readOnlyHint": "只读连接可以搜索和读取，但看不到也无法运行任何会修改数据的工具。"
+            },
+            "output": {
+                "title": "输出",
+                "format": "智能体读取的文本",
+                "json": "JSON",
+                "markdown": "Markdown 表格（在命令行智能体中更易读）",
+                "detail": "详细程度",
+                "compact": "简洁行",
+                "full": "完整行（包含描述、标签和最近核验）",
+                "fields": "搜索结果中的模型字段",
+                "hint": "读取结构化结果的客户端始终获得完整的文档化结构。这些设置只改变文本和每行包含的内容。"
+            },
+            "review": {
+                "title": "审核列表（{{count}}）",
+                "validated": "智能体核验过的记录：{{count}}",
+                "empty": "没有待处理项。开启审核队列时，智能体的修改会显示在这里；标记始终显示在这里。",
+                "anAgent": "智能体",
+                "flaggedBy": "由 {{who}} 标记",
+                "addedBy": "新增，来自 {{who}}",
+                "editedBy": "来自 {{who}} 的修改",
+                "field": "字段",
+                "before": "当前",
+                "after": "建议",
+                "evidence": "依据",
+                "keep": "保留",
+                "remove": "删除",
+                "reject": "拒绝",
+                "kind": {
+                    "model": "模型",
+                    "mcp_server": "MCP 服务器",
+                    "skill": "技能"
+                }
+            }
         }
     },
     "sync": {
@@ -537,7 +585,9 @@
         "editModelDetails": "编辑模型详情",
         "approveTooltip": "批准模型",
         "rejectTooltip": "驳回模型",
-        "editTooltip": "编辑模型详情"
+        "editTooltip": "编辑模型详情",
+        "agentFlag": "由 {{client}} 标记",
+        "agentFlagHint": "批准会保留该模型。拒绝会将其从数据库中删除。"
     },
     "simpleValidation": {
         "fullSync": "完整同步并填补空缺",

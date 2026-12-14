@@ -1,10 +1,17 @@
 /**
- * MCP tool definitions (names, descriptions, JSON Schemas) served by tools/list.
+ * MCP tool definitions (names, descriptions, input and output JSON Schemas)
+ * served by tools/list.
  *
  * Only the shapes live here. The tools run in the renderer, where the data is
- * (src/services/mcp/agentTools.ts), reached through ./bridge.js. A test checks
- * that every name here has an implementation there.
+ * (src/services/mcp/agentTools.ts), reached over IPC from ./index.js. A test
+ * checks that every name here has an implementation there.
+ *
+ * Invariants:
+ * - Every tool has an outputSchema (./output-schemas.js).
+ * - A tool is a write tool exactly when annotations.readOnlyHint is false.
+ *   Read-only connections never see or run write tools (see WRITE_TOOLS).
  */
+const { OUTPUT_SCHEMAS } = require('./output-schemas');
 
 // Same list as DOMAINS in src/types/index.ts (CommonJS cannot import the TS file); a test keeps them equal.
 const DOMAINS = [
@@ -83,6 +90,32 @@ const evidence = {
 };
 
 const readOnly = { readOnlyHint: true, openWorldHint: false };
+const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+const mcpFields = {
+    description: { type: 'string', maxLength: 4000 },
+    version: { type: 'string' },
+    website_url: { type: 'string' },
+    repository_url: { type: 'string', description: 'Source repository URL. Only fills a blank: an existing repository is identity.' },
+    license,
+    tags: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'Added to existing tags.' },
+    capabilities: { type: 'array', items: { type: 'string', enum: ['tools', 'resources', 'prompts', 'sampling', 'logging', 'completions'] } },
+    updated_at: { type: 'string', description: 'ISO date of the latest release.' },
+};
+
+const skillFields = {
+    description: { type: 'string', maxLength: 4000 },
+    family: { type: 'string' },
+    triggers: { type: 'array', items: { type: 'string' }, maxItems: 30, description: 'Example phrases that activate the skill.' },
+    capabilities: { type: 'array', items: { type: 'string' }, maxItems: 50 },
+    install_command: { type: 'string' },
+    license,
+    tags: { type: 'array', items: { type: 'string' }, maxItems: 50 },
+    runtimes: { type: 'array', items: { type: 'string', enum: ['claude-code', 'claude-ai', 'codex', 'cursor', 'windsurf', 'roo', 'cline', 'goose', 'generic'] } },
+    updated_at: { type: 'string' },
+};
+
+const kind = { type: 'string', enum: ['model', 'mcp_server', 'skill'] };
 
 const TOOLS = [
     {
@@ -180,7 +213,7 @@ const TOOLS = [
             properties: { id: { type: 'string' }, fields: { type: 'object', properties: modelFields, additionalProperties: false }, ...evidence },
             required: ['id', 'fields', 'evidence_url'],
         },
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: write,
     },
     {
         name: 'add_model',
@@ -192,8 +225,90 @@ const TOOLS = [
             required: ['name', 'domain', 'evidence_url'],
             additionalProperties: false,
         },
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: write,
     },
-];
+    {
+        name: 'compare_models',
+        title: 'Compare models',
+        description: 'Line up 2 to 6 models side by side: provider, size, context, licence, dates, hosting, prices and benchmarks.',
+        inputSchema: {
+            type: 'object',
+            properties: { ids: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 6, description: 'Model ids from search_models.' } },
+            required: ['ids'],
+        },
+        annotations: readOnly,
+    },
+    {
+        name: 'enrich_mcp_server',
+        title: 'Enrich MCP server',
+        description: 'Add checked facts to an existing MCP server record. Same rules as enrich_model: hand edits kept, lists added to.',
+        inputSchema: {
+            type: 'object',
+            properties: { id: { type: 'string' }, fields: { type: 'object', properties: mcpFields, additionalProperties: false }, ...evidence },
+            required: ['id', 'fields', 'evidence_url'],
+        },
+        annotations: write,
+    },
+    {
+        name: 'add_mcp_server',
+        title: 'Add MCP server',
+        description: 'Add an MCP server the directory does not have yet. If one with the same id, repository or package exists, the facts are merged into it.',
+        inputSchema: {
+            type: 'object',
+            properties: { name: { type: 'string' }, ...mcpFields, ...evidence },
+            required: ['name', 'description', 'evidence_url'],
+            additionalProperties: false,
+        },
+        annotations: write,
+    },
+    {
+        name: 'enrich_skill',
+        title: 'Enrich skill',
+        description: 'Add checked facts to an existing skill, plugin, rule or prompt record. Hand edits are kept.',
+        inputSchema: {
+            type: 'object',
+            properties: { id: { type: 'string' }, fields: { type: 'object', properties: skillFields, additionalProperties: false }, ...evidence },
+            required: ['id', 'fields', 'evidence_url'],
+        },
+        annotations: write,
+    },
+    {
+        name: 'get_validation_queue',
+        title: 'Records to validate',
+        description: 'Records most worth checking, ranked by gaps, inconsistent facts, flags and how long since anyone validated them. Each row says what to check. Answer with submit_validation.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                kind: { ...kind, default: 'model' },
+                reason: { type: 'string', enum: ['gaps', 'conflict', 'stale', 'flagged', 'never_validated'], description: 'Only records in the queue for this reason.' },
+                stale_days: { type: 'integer', minimum: 1, maximum: 3650, default: 180, description: 'A validation older than this counts as stale.' },
+                limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+                offset: { type: 'integer', minimum: 0, default: 0 },
+            },
+        },
+        annotations: readOnly,
+    },
+    {
+        name: 'submit_validation',
+        title: 'Submit validation',
+        description: 'Record that you checked a record against a primary source. confirmed: the facts are right. corrected: pass corrections in the shape of the matching enrich tool\'s fields. flagged: something is wrong you cannot fix (say what in notes); the user decides.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                kind,
+                id: { type: 'string' },
+                verdict: { type: 'string', enum: ['confirmed', 'corrected', 'flagged'] },
+                corrections: { type: 'object', description: 'For corrected: the fields object of enrich_model, enrich_mcp_server or enrich_skill.' },
+                notes: { type: 'string', maxLength: 2000 },
+                ...evidence,
+            },
+            required: ['kind', 'id', 'verdict', 'evidence_url'],
+        },
+        annotations: write,
+    },
+].map(tool => ({ ...tool, outputSchema: OUTPUT_SCHEMAS[tool.name] }));
 
-module.exports = { TOOLS, DOMAINS };
+/** Names of tools that change data; hidden from and refused to read-only connections. */
+const WRITE_TOOLS = new Set(TOOLS.filter(tool => tool.annotations.readOnlyHint === false).map(tool => tool.name));
+
+module.exports = { TOOLS, WRITE_TOOLS, DOMAINS };

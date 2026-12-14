@@ -3,13 +3,17 @@
  * to connect an agent (Claude Code, Cursor and other MCP clients).
  *
  * The server itself lives in the Electron main process (electron/mcp). This
- * panel only reads its status and calls the four window.electronAPI.mcp methods.
+ * panel reads its status and calls window.electronAPI.mcp. Trust, output and
+ * the review list are their own cards.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, Check, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { claudeCodeCommand, maskToken, mcpServersJson } from '../../utils/mcpClientConfig';
 import { AgentConnectCard } from './AgentConnectCard';
+import { AgentTrustCard } from './AgentTrustCard';
+import { AgentOutputCard } from './AgentOutputCard';
+import { AgentReviewList } from './AgentReviewList';
 
 type Status = McpServerStatus;
 
@@ -171,6 +175,10 @@ export function AgentAccessSection() {
                 onRevokeSso={() => run(() => api.revokeSso())}
                 busy={busy}
             />
+
+            <AgentReviewList />
+            <AgentTrustCard api={api} status={status} busy={busy} run={run} />
+            <AgentOutputCard api={api} status={status} busy={busy} run={run} />
 
             <div className={`rounded-xl border p-4 space-y-4 ${bgCard}`}>
                 <h4 className="font-medium">{t('settings.agentAccess.connectTitle')}</h4>

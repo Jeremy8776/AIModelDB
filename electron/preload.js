@@ -53,6 +53,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
         listAgents: () => ipcRenderer.invoke('mcp-list-agents'),
         connectAgent: (id) => ipcRenderer.invoke('mcp-connect-agent', id),
         disconnectAgent: (id) => ipcRenderer.invoke('mcp-disconnect-agent', id),
+        setWriteMode: (mode) => ipcRenderer.invoke('mcp-set-write-mode', mode),
+        setClientAccess: (id, access) => ipcRenderer.invoke('mcp-set-client-access', id, access),
+        revokeClient: (id) => ipcRenderer.invoke('mcp-revoke-client', id),
+        setOutput: (output) => ipcRenderer.invoke('mcp-set-output', output),
         // Returns an unsubscribe function, so a React effect can clean up.
         onToolCall: (callback) => {
             const listener = (_event, request) => callback(request);

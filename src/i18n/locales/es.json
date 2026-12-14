@@ -470,7 +470,7 @@
             "otherClients": "Cursor, VS Code, Windsurf y otros clientes MCP (añadir a la configuración MCP del cliente)",
             "copy": "Copiar",
             "copied": "Copiado",
-            "toolsHint": "Los agentes pueden buscar modelos, servidores MCP y skills, encontrar modelos con campos vacíos y completarlos. Las ediciones manuales nunca se sobrescriben, y la base de datos se guarda en el historial antes del primer cambio de un agente para poder revertirlo.",
+            "toolsHint": "Los agentes pueden buscar modelos, servidores MCP y skills, completar campos vacíos y comprobar registros con sus fuentes. Las ediciones manuales nunca se sobrescriben, y la base de datos se guarda en el Historial antes del primer cambio de un agente, para que puedas deshacerlo.",
             "desktopOnly": "El acceso de agentes requiere la app de escritorio.",
             "agentsTitle": "Tus agentes",
             "agentsHint": "Agentes encontrados en este equipo. Conectar añade AI Model DB a la configuración MCP del agente, con el token. Se conservan los demás ajustes del archivo y la primera vez se guarda una copia de seguridad.",
@@ -500,7 +500,55 @@
                 "codex": "Inicia una nueva sesión de Codex.",
                 "hermes": "Inicia una nueva sesión de Hermes."
             },
-            "statusLauncher": "Ejecuta otros agentes. Conecta Claude Code, Codex o Hermes y sus ejecuciones con Ollama también lo tendrán."
+            "statusLauncher": "Ejecuta otros agentes. Conecta Claude Code, Codex o Hermes y sus ejecuciones con Ollama también lo tendrán.",
+            "trust": {
+                "title": "Confianza",
+                "editsLegend": "Cambios de agentes",
+                "direct": "Aplicar los cambios de agentes directamente",
+                "directHint": "Los datos comprobados se guardan al momento. El Historial conserva una copia anterior al primer cambio.",
+                "review": "Poner en cola para mi revisión",
+                "reviewHint": "Los cambios de agentes esperan en la lista de revisión de abajo hasta que apruebes o rechaces cada uno.",
+                "connections": "Conexiones",
+                "staticToken": "Token fijo",
+                "staticTokenHint": "Agentes configurados con Conectar o con la configuración copiada.",
+                "accessFor": "Acceso para {{name}}",
+                "readWrite": "Lectura y escritura",
+                "readOnly": "Solo lectura",
+                "revoke": "Revocar",
+                "readOnlyHint": "Una conexión de solo lectura puede buscar y leer, pero no ve ni ejecuta herramientas que cambian datos."
+            },
+            "output": {
+                "title": "Salida",
+                "format": "Texto que leen los agentes",
+                "json": "JSON",
+                "markdown": "Tablas Markdown (más fáciles de leer en agentes de terminal)",
+                "detail": "Detalle",
+                "compact": "Filas compactas",
+                "full": "Filas completas (con descripción, etiquetas y última validación)",
+                "fields": "Campos de modelo en los resultados",
+                "hint": "Los clientes que leen resultados estructurados siempre reciben la forma completa documentada. Estos ajustes cambian el texto y cuánto lleva cada fila."
+            },
+            "review": {
+                "title": "Lista de revisión ({{count}})",
+                "validated": "Registros validados por agentes: {{count}}",
+                "empty": "Nada pendiente. Los cambios de agentes aparecen aquí si Poner en cola para mi revisión está activo; las marcas aparecen siempre.",
+                "anAgent": "un agente",
+                "flaggedBy": "marcado por {{who}}",
+                "addedBy": "nuevo, de {{who}}",
+                "editedBy": "cambio de {{who}}",
+                "field": "Campo",
+                "before": "Ahora",
+                "after": "Propuesto",
+                "evidence": "Fuente",
+                "keep": "Mantener",
+                "remove": "Eliminar",
+                "reject": "Rechazar",
+                "kind": {
+                    "model": "Modelo",
+                    "mcp_server": "Servidor MCP",
+                    "skill": "Skill"
+                }
+            }
         }
     },
     "sync": {
@@ -537,7 +585,9 @@
         "editModelDetails": "Editar Detalles del Modelo",
         "approveTooltip": "Aprobar modelo",
         "rejectTooltip": "Denegar modelo",
-        "editTooltip": "Editar detalles del modelo"
+        "editTooltip": "Editar detalles del modelo",
+        "agentFlag": "Marcado por {{client}}",
+        "agentFlagHint": "Aprobar mantiene el modelo. Denegar lo elimina de la base de datos."
     },
     "simpleValidation": {
         "fullSync": "Sincronización completa y rellenar huecos",

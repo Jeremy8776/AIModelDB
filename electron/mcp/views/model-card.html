@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model card</title>
+<!-- AIMDB_SHARED -->
+</head>
+<body>
+<main id="root" aria-live="polite"><p class="muted">Loading the model…</p></main>
+<script>
+(function () {
+    'use strict';
+    var A = window.AIMDB, el = A.el, show = A.show;
+
+    function fact(label, value) {
+        return el('div', { className: 'fact' }, [el('b', {}, [label]), show(value)]);
+    }
+
+    function render(m) {
+        var root = document.getElementById('root');
+        root.textContent = '';
+        var licence = m.license || {};
+        var licenceKnown = licence.name && licence.name !== 'Unknown';
+        root.appendChild(el('h1', {}, [m.name || m.id]));
+        root.appendChild(el('div', { className: 'muted' }, [[m.provider, m.domain].filter(Boolean).join(' · ') || m.id]));
+        if (m.description) root.appendChild(el('p', {}, [String(m.description).slice(0, 600)]));
+
+        root.appendChild(el('div', { className: 'chips' }, [
+            el('span', { className: 'chip' + (licenceKnown ? '' : ' warn') }, [licenceKnown ? 'Licence: ' + licence.name : 'Licence unknown']),
+            licenceKnown ? el('span', { className: 'chip ' + (licence.commercial_use ? 'good' : 'warn') }, [licence.commercial_use ? 'Commercial use allowed' : 'No commercial use']) : null,
+            m.last_validated
+                ? el('span', { className: 'chip good' }, ['Validated ' + String(m.last_validated.at).slice(0, 10) + ' (' + m.last_validated.verdict + ')'])
+                : el('span', { className: 'chip' }, ['Not validated yet']),
+        ]));
+
+        root.appendChild(el('h2', {}, ['Facts']));
+        root.appendChild(el('div', { className: 'grid' }, [
+            fact('Parameters', m.parameters),
+            fact('Context window', m.context_window),
+            fact('Released', m.release_date),
+            fact('Downloads', typeof m.downloads === 'number' ? m.downloads.toLocaleString() : null),
+            fact('Weights', m.hosting ? (m.hosting.weights_available ? 'Available' : 'Not available') : null),
+            fact('API', m.hosting ? (m.hosting.api_available ? 'Available' : 'Not available') : null),
+        ]));
+
+        if (m.tags && m.tags.length) {
+            root.appendChild(el('h2', {}, ['Tags']));
+            root.appendChild(el('div', { className: 'chips' }, m.tags.slice(0, 30).map(function (t) { return el('span', { className: 'chip' }, [t]); })));
+        }
+        if (m.missing && m.missing.length) {
+            root.appendChild(el('h2', {}, ['Missing']));
+            root.appendChild(el('div', { className: 'chips' }, m.missing.map(function (f) { return el('span', { className: 'chip warn' }, [f]); })));
+        }
+        var links = [];
+        if (A.isHttp(m.url)) links.push(A.link('Official page', m.url));
+        if (A.isHttp(m.repo)) links.push(A.link('Repository', m.repo));
+        (m.links || []).slice(0, 6).forEach(function (l) { if (l && A.isHttp(l.url)) links.push(A.link(l.label || l.url, l.url)); });
+        if (links.length) {
+            root.appendChild(el('h2', {}, ['Links']));
+            root.appendChild(el('div', { className: 'row' }, links));
+        }
+        A.resized();
+    }
+
+    A.start(render);
+})();
+</script>
+</body>
+</html>

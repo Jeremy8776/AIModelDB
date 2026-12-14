@@ -56,9 +56,12 @@ function AIModelDBContent() {
     models: controller.models,
     setModels: controller.setModels,
     servers: mcp.servers,
+    setServers: mcp.setServers,
     skills: skills.skills,
+    setSkills: skills.setSkills,
     isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
     log: controller.consoleLogging.addConsoleLog,
+    onModelFlagged: () => controller.modalState.setShowFlaggedModal(true),
   });
 
   const {

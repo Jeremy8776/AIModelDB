@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model comparison</title>
+<!-- AIMDB_SHARED -->
+</head>
+<body>
+<main id="root" aria-live="polite"><p class="muted">Loading the comparison…</p></main>
+<script>
+(function () {
+    'use strict';
+    var A = window.AIMDB, el = A.el, show = A.show;
+    var LABELS = {
+        provider: 'Provider', domain: 'Domain', parameters: 'Parameters', context_window: 'Context window',
+        license: 'Licence', release_date: 'Released', downloads: 'Downloads', hosting: 'Hosting',
+        pricing: 'Pricing', benchmarks: 'Benchmarks',
+    };
+
+    function value(field, v) {
+        if (field === 'license' && v) return v.name + (v.commercial_use ? ' (commercial use)' : ' (no commercial use)');
+        if (field === 'hosting' && v) return [v.weights_available ? 'weights' : null, v.api_available ? 'API' : null].filter(Boolean).join(', ') || 'none';
+        if (field === 'pricing' && Array.isArray(v)) return v.length ? v.map(function (p) {
+            var price = p.input != null ? p.input + ' in / ' + p.output + ' out' : p.flat;
+            return [price, p.currency, p.unit ? 'per ' + p.unit : null].filter(function (x) { return x != null; }).join(' ');
+        }).join('; ') : '-';
+        if (field === 'benchmarks' && Array.isArray(v)) return v.length ? v.map(function (b) { return b.name + ': ' + show(b.score); }).join('; ') : '-';
+        if (field === 'downloads' && typeof v === 'number') return v.toLocaleString();
+        return show(v);
+    }
+
+    function render(data) {
+        var root = document.getElementById('root');
+        root.textContent = '';
+        var models = data.models || [];
+        root.appendChild(el('h1', {}, ['Comparing ' + models.length + ' models']));
+        var head = el('tr', {}, [el('th', { scope: 'col' }, ['Field'])].concat(models.map(function (m) { return el('th', { scope: 'col' }, [m.name]); })));
+        var rows = (data.fields || []).map(function (field) {
+            var cells = models.map(function (m) { return value(field, m[field]); });
+            var differs = cells.some(function (c) { return c !== cells[0]; });
+            return el('tr', {}, [el('th', { scope: 'row' }, [LABELS[field] || field])].concat(cells.map(function (c) {
+                return el('td', { className: differs ? 'diff' : '' }, [c]);
+            })));
+        });
+        root.appendChild(el('div', { style: 'overflow-x:auto' }, [el('table', {}, [el('thead', {}, [head]), el('tbody', {}, rows)])]));
+        root.appendChild(el('p', { className: 'muted' }, ['Shaded rows differ between the models.']));
+        A.resized();
+    }
+
+    A.start(render);
+})();
+</script>
+</body>
+</html>

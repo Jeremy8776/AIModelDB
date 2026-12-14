@@ -470,7 +470,7 @@
             "otherClients": "Cursor、VS Code、Windsurf などの MCP クライアント (クライアントの MCP 設定に追加)",
             "copy": "コピー",
             "copied": "コピーしました",
-            "toolsHint": "エージェントはモデル、MCP サーバー、スキルを検索し、欠けている項目のあるモデルを見つけて補完できます。手動の編集は上書きされません。エージェントが初めて変更する前にデータベースが履歴に保存されるため、元に戻せます。",
+            "toolsHint": "エージェントはモデル、MCP サーバー、スキルを検索し、欠けている項目を埋め、出典と照らしてレコードを確認できます。手動の編集は上書きされず、エージェントの最初の変更の前にデータベースが履歴に保存されるため、元に戻せます。",
             "desktopOnly": "エージェントアクセスにはデスクトップアプリが必要です。",
             "agentsTitle": "エージェント",
             "agentsHint": "このコンピューターで見つかったエージェントです。「接続」で AI Model DB をトークン付きでエージェントの MCP 設定に追加します。ファイル内の他の設定は保持され、初回はバックアップが保存されます。",
@@ -500,7 +500,55 @@
                 "codex": "新しい Codex セッションを開始してください。",
                 "hermes": "新しい Hermes セッションを開始してください。"
             },
-            "statusLauncher": "他のエージェントを起動するアプリです。Claude Code、Codex、Hermes を接続すれば、Ollama 経由の実行でも使えます。"
+            "statusLauncher": "他のエージェントを起動するアプリです。Claude Code、Codex、Hermes を接続すれば、Ollama 経由の実行でも使えます。",
+            "trust": {
+                "title": "信頼",
+                "editsLegend": "エージェントの編集",
+                "direct": "エージェントの編集をすぐに反映",
+                "directHint": "確認済みの情報はすぐに保存されます。履歴に最初の変更前のスナップショットが残ります。",
+                "review": "確認待ちにする",
+                "reviewHint": "エージェントの編集は、下の確認リストで承認または却下するまで反映されません。",
+                "connections": "接続",
+                "staticToken": "固定トークン",
+                "staticTokenHint": "接続ボタンまたはコピーした設定で登録したエージェント。",
+                "accessFor": "{{name}} のアクセス",
+                "readWrite": "読み書き",
+                "readOnly": "読み取りのみ",
+                "revoke": "取り消す",
+                "readOnlyHint": "読み取りのみの接続は検索と閲覧ができますが、データを変更するツールは表示も実行もされません。"
+            },
+            "output": {
+                "title": "出力",
+                "format": "エージェントが読むテキスト",
+                "json": "JSON",
+                "markdown": "Markdown の表 (CLI エージェントで読みやすい)",
+                "detail": "詳細度",
+                "compact": "簡潔な行",
+                "full": "詳しい行 (説明、タグ、最終確認日を含む)",
+                "fields": "検索結果に含めるモデル項目",
+                "hint": "構造化された結果を読むクライアントには、常に文書化された完全な形が届きます。この設定はテキストと各行の内容を変えます。"
+            },
+            "review": {
+                "title": "確認リスト ({{count}})",
+                "validated": "エージェントが確認したレコード: {{count}}",
+                "empty": "保留中の項目はありません。確認待ちが有効なときはエージェントの編集が、フラグは常にここに表示されます。",
+                "anAgent": "エージェント",
+                "flaggedBy": "{{who}} がフラグ",
+                "addedBy": "新規 ({{who}})",
+                "editedBy": "{{who}} の編集",
+                "field": "項目",
+                "before": "現在",
+                "after": "提案",
+                "evidence": "根拠",
+                "keep": "残す",
+                "remove": "削除",
+                "reject": "却下",
+                "kind": {
+                    "model": "モデル",
+                    "mcp_server": "MCP サーバー",
+                    "skill": "スキル"
+                }
+            }
         }
     },
     "sync": {
@@ -537,7 +585,9 @@
         "editModelDetails": "モデルの詳細を編集",
         "approveTooltip": "モデルを承認",
         "rejectTooltip": "モデルを拒否",
-        "editTooltip": "モデルの詳細を編集"
+        "editTooltip": "モデルの詳細を編集",
+        "agentFlag": "{{client}} がフラグ",
+        "agentFlagHint": "承認するとモデルは残ります。拒否するとデータベースから削除されます。"
     },
     "simpleValidation": {
         "fullSync": "完全同期して不足を補完",

@@ -85,6 +85,20 @@ describe('OAuth server', () => {
         expect(server.verifyAccessToken(tokens.access_token)).toBe(false);
         expect(server.authorisedClients()).toEqual([]);
     });
+
+    it('names the client behind a token, and revokes one client only', () => {
+        const server = createOAuthServer();
+        const first = authorised(server);
+        const a = server.token({ grant_type: 'authorization_code', code: first.code, code_verifier: verifier, client_id: first.client_id, redirect_uri: REDIRECT });
+        const second = authorised(server);
+        const b = server.token({ grant_type: 'authorization_code', code: second.code, code_verifier: verifier, client_id: second.client_id, redirect_uri: REDIRECT });
+        expect(server.clientForToken(a.access_token)).toEqual({ clientId: first.client_id, clientName: 'Claude Code' });
+        expect(server.clientForToken('nope')).toBeNull();
+        expect(server.revokeClient(first.client_id)).toBe(true);
+        expect(server.verifyAccessToken(a.access_token)).toBe(false);
+        expect(server.verifyAccessToken(b.access_token)).toBe(true);
+        expect(server.revokeClient(first.client_id)).toBe(false);
+    });
 });
 
 const env = { home: '/home/u', appData: '/home/u/AppData/Roaming', platform: 'win32' };

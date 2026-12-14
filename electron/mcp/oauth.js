@@ -175,12 +175,17 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         throw new OAuthError('unsupported_grant_type', 'Use authorization_code or refresh_token.');
     }
 
-    function verifyAccessToken(accessToken) {
-        if (typeof accessToken !== 'string' || !accessToken) return false;
+    /** The client a live access token belongs to, or null. */
+    function clientForToken(accessToken) {
+        if (typeof accessToken !== 'string' || !accessToken) return null;
         const grant = grants.get(sha256(accessToken));
-        if (!grant) return false;
-        if (grant.expiresAt < now()) return false;
-        return clients.has(grant.clientId);
+        if (!grant || grant.expiresAt < now()) return null;
+        const client = clients.get(grant.clientId);
+        return client ? { clientId: client.clientId, clientName: client.clientName } : null;
+    }
+
+    function verifyAccessToken(accessToken) {
+        return clientForToken(accessToken) !== null;
     }
 
     /** Apps with at least one live grant, for the Settings list. */
@@ -196,7 +201,15 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         persist();
     }
 
-    return { metadata, register, checkAuthorize, approve, denyRedirect, token, verifyAccessToken, authorisedClients, revokeAll };
+    /** Drops one client and its grants (Settings > Agent Access > Revoke). */
+    function revokeClient(clientId) {
+        if (!clients.delete(clientId)) return false;
+        for (const [hash, grant] of grants) if (grant.clientId === clientId) grants.delete(hash);
+        persist();
+        return true;
+    }
+
+    return { metadata, register, checkAuthorize, approve, denyRedirect, token, verifyAccessToken, clientForToken, authorisedClients, revokeClient, revokeAll };
 }
 
 module.exports = { createOAuthServer, OAuthError, isAllowedRedirectUri, pkceMatches };
