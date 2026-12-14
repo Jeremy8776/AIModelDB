@@ -27,11 +27,14 @@ const MAX_CLIENTS = 50;
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const randomToken = () => crypto.randomBytes(32).toString('base64url');
 
+// Web and script schemes are never a native app's callback.
+const BLOCKED_REDIRECT_SCHEMES = new Set(['https:', 'javascript:', 'vbscript:', 'data:', 'file:', 'blob:', 'about:', 'ftp:', 'ws:', 'wss:']);
+
 function isAllowedRedirectUri(uri) {
     let url;
     try { url = new URL(uri); } catch { return false; }
     if (url.protocol === 'http:') return url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '[::1]';
-    if (url.protocol === 'https:' || url.protocol === 'javascript:' || url.protocol === 'data:' || url.protocol === 'file:') return false;
+    if (BLOCKED_REDIRECT_SCHEMES.has(url.protocol)) return false;
     return /^[a-z][a-z0-9+.-]*:$/.test(url.protocol); // app scheme, e.g. cursor:, vscode:
 }
 

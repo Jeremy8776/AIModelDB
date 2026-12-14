@@ -19,7 +19,8 @@ function cell(value) {
         if ('at' in value && 'verdict' in value) return cell(`${value.verdict} ${String(value.at).slice(0, 10)}`);
         return cell(JSON.stringify(value));
     }
-    const text = String(value).replace(/\s+/g, ' ').replace(/\|/g, '\\|');
+    // Backslashes first, so an existing "\|" cannot undo the pipe escape.
+    const text = String(value).replace(/\s+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
     return text.length > CELL_MAX ? `${text.slice(0, CELL_MAX - 1)}…` : text;
 }
 
