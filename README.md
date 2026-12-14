@@ -28,6 +28,17 @@
 
 ---
 
+## What's New in 0.10.0
+
+- **Agent Access (MCP).** Your AI agents can now search the database, fill gaps and validate records through a local MCP server. See [Agent Access](#agent-access-mcp).
+- **One-click connect and sign-in.** Connect Claude Code, Codex, Cursor and others with one click, or let any MCP client sign in with OAuth.
+- **You stay in control.** Queue agent edits for review, set connections to read only, and approve or reject changes in a review pop-up.
+- **Fixed:** a sync no longer lowercases case-sensitive links, such as Hugging Face and GitHub file paths.
+
+Full details are in the [changelog](CHANGELOG.md).
+
+---
+
 ## Part of the DataCert AI Ecosystem
 
 AI Model DB is the registry layer in a three-repo local AI stack:
@@ -60,7 +71,7 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
   <tr>
     <td>
       <h3>Auto-Updates</h3>
-      <p>Built-in update notifications with one-click download and install. Never miss a new version.</p>
+      <p>Built-in update notifications with one-click download and install. Each update's signature is checked before it installs.</p>
     </td>
     <td>
       <h3>Advanced Filtering</h3>
@@ -85,6 +96,16 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
     <td>
       <h3>Automatic CJK → English</h3>
       <p>Models from Chinese, Japanese, and Korean sources are auto-translated to English at sync time via Google Translate. No API key required.</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Agent Access (MCP)</h3>
+      <p>A local MCP server lets Claude Code, Cursor, Codex and other agents search the database, fill missing fields and validate records, with an evidence link for every change.</p>
+    </td>
+    <td>
+      <h3>Review Agent Changes</h3>
+      <p>Apply agent edits directly or queue them for review. See before and after values, then approve or reject in the app or in the agent's chat.</p>
     </td>
   </tr>
 </table>
@@ -208,7 +229,7 @@ Approving in chat is off until you choose it for a connection. The app cannot te
 ## NSFW Filtering Note
 
 >[!IMPORTANT]
-> While AI Model DB includes robust NSFW filtering (metadataregex + optional AI validation), **some NSFW models may still slip through** if their names and metadata contain no flagged keywords.
+> While AI Model DB includes robust NSFW filtering (metadata regex + optional AI validation), **some NSFW models may still slip through** if their names and metadata contain no flagged keywords.
 >
 > If you require a **100% SFW environment** (e.g., for workplace use), we strongly recommend **disabling the CivitasBay/Civitai data source** in Settings, as this source contains the highest volume of unfiltered user-generated content.
 
@@ -240,7 +261,7 @@ After running this command, you should be able to open the app normally.
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+ (the version CI uses)
 - npm or yarn
 
 ### Setup
@@ -280,12 +301,13 @@ npm run electron:build
 | Technology | Purpose |
 |------------|---------|
 | Electron | Desktop application framework |
-| React 18 | UI framework |
+| React 19 | UI framework |
 | TypeScript | Type safety |
 | Vite | Build tool |
 | TailwindCSS | Styling |
 | electron-updater | Auto-updates |
 | electron-builder | Installer creation |
+| Model Context Protocol | Local server for Agent Access |
 
 ---
 
@@ -341,7 +363,7 @@ By using this software, you agree to indemnify and hold harmless the developers 
 
 ## Contributing
 
-Contributions are welcome! Please read our contributing guidelines before submitting PRs.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting PRs. To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ---
 
