@@ -353,5 +353,7 @@ export function useMCPServers() {
         clearAll,
         exportServers,
         mergeServers,
+        /** Replaces the list in one step (agent writes over MCP, already merged). */
+        setServers: setServersState,
     };
 }

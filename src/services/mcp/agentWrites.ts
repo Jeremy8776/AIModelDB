@@ -16,7 +16,7 @@ import { mergeRecords, performMergeBatch, pickMergedDomain } from '../../utils/m
 export const AGENT_SOURCE = 'mcp-agent';
 const EVIDENCE_LABEL = 'Agent evidence';
 
-const httpUrl = z.string().trim().max(2000).refine(value => {
+export const httpUrl = z.string().trim().max(2000).refine(value => {
     try {
         const { protocol } = new URL(value);
         return protocol === 'http:' || protocol === 'https:';
@@ -25,9 +25,9 @@ const httpUrl = z.string().trim().max(2000).refine(value => {
     }
 }, 'Must be an http(s) URL');
 
-const shortText = z.string().trim().min(1).max(200);
+export const shortText = z.string().trim().min(1).max(200);
 
-const LicenseInput = z.object({
+export const LicenseInput = z.object({
     name: shortText,
     url: httpUrl.optional(),
     type: z.enum(['OSI', 'Copyleft', 'Non-Commercial', 'Custom', 'Proprietary']).optional(),
@@ -90,14 +90,14 @@ const AddInput = ModelFieldsInput.extend({
 type ModelFields = z.infer<typeof ModelFieldsInput>;
 
 /** Throws a readable message an agent can act on, rather than a zod dump. */
-function parseArgs<T>(schema: z.ZodType<T>, args: unknown): T {
+export function parseArgs<T>(schema: z.ZodType<T>, args: unknown): T {
     const result = schema.safeParse(args);
     if (result.success) return result.data;
     const problems = result.error.issues.slice(0, 5).map(issue => `${issue.path.join('.') || '(root)'}: ${issue.message}`);
     throw new Error(`Invalid arguments. ${problems.join('; ')}`);
 }
 
-function toLicense(input: z.infer<typeof LicenseInput>): LicenseInfo {
+export function toLicense(input: z.infer<typeof LicenseInput>): LicenseInfo {
     return {
         name: input.name,
         url: input.url ?? null,
@@ -151,7 +151,7 @@ const COMPARED_FIELDS: (keyof Model)[] = [
 ];
 
 /** Comparable form: empty lists, nulls and undefined all read as "no value". */
-function comparable(value: unknown): string {
+export function comparable(value: unknown): string {
     return JSON.stringify(value ?? null, (_key, v) => (v === null || (Array.isArray(v) && v.length === 0) ? undefined : v)) ?? 'null';
 }
 
