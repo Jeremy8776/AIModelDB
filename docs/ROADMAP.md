@@ -34,10 +34,11 @@ Last updated: 10/12/2026. Branch for the current batch: `chore/sweep-followups`.
 
 ## Agent Access (MCP)
 
-Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can read the database and enrich it. Tools run in the renderer (`src/services/mcp/`). Possible next steps:
+Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can read the database, enrich models, MCP servers and skills, and validate records. Tools run in the renderer (`src/services/mcp/`). Shipped: write tools for all three record kinds, a validation queue, a review queue and per-connection read-only access, output schemas, resources, prompts and MCP Apps views. Possible next steps:
 
-- `enrich_mcp_server` and `enrich_skill` write tools (read only today).
-- A review queue for agent writes, if direct merge proves too trusting.
+- **MCP 2026-07-28.** The current spec drops the initialize handshake (stateless requests, `server/discover`, `resultType`, cache hints). The server speaks 2025-11-25 and earlier today, which current clients still negotiate. Add the new era alongside.
+- **Test the views in an MCP Apps host.** The views follow the 2026-01-26 extension spec and are unit-tested, but have not run inside a host yet.
+- **History for MCP servers and skills.** History snapshots cover the models list only. Review mode is the safety net for the other two lists today.
 - Agents as a benchmark source: a `record_benchmark` tool would cover item 6 below without a dedicated fetcher.
 
 ## Next

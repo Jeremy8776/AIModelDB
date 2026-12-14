@@ -179,10 +179,19 @@ Your own AI agents can read the database and fill its gaps. Turn it on in **Sett
 | `search_models`, `get_model` | Find models by text, domain, provider, source, licence or downloads |
 | `find_incomplete_models` | Models missing licence, parameters, context window, dates, tags or description |
 | `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill` | Browse the MCP and skills directories |
-| `enrich_model` | Add checked facts to a model, with an evidence URL |
-| `add_model` | Add a model the database lacks, or merge into a match |
+| `compare_models` | Line up 2 to 6 models: licence, size, context, hosting, prices, benchmarks |
+| `enrich_model`, `enrich_mcp_server`, `enrich_skill` | Add checked facts to a record, with an evidence URL |
+| `add_model`, `add_mcp_server` | Add a record the database lacks, or merge into a match |
+| `get_validation_queue` | Records worth checking (gaps, inconsistent facts, flags, stale checks) and what to check |
+| `submit_validation` | Record a check: confirmed, corrected (applies the fix) or flagged (you decide) |
 
-Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and links the evidence. The database is saved to History before an agent's first change, so you can roll back.
+Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and keeps the evidence link. The models list is saved to History before an agent's first change, so you can roll back.
+
+**Trust.** Choose **Apply agent edits directly** or **Queue for my review**. In review mode each edit waits in the review list in Agent Access, with who proposed it, the before and after values and the evidence, until you approve or reject it. Flags from agents wait there too (and flagged models also show in the flagged-models list). Each connection can be **read-only**: it then cannot see or run any tool that changes data.
+
+**Output.** Every tool publishes an output schema, and results link the records they mention as resources (`aimodeldb://model/<id>`, `aimodeldb://mcp-server/<id>`, `aimodeldb://skill/<id>`). Agents can also list and read records as MCP resources. Under **Output**, pick JSON or Markdown text, compact or full rows, and which model fields search results carry. Three prompts show up as slash commands in most agents: `/enrich-gaps`, `/validate-licences` and `/compare-models`.
+
+**Views.** Agents that support the MCP Apps extension show a model card, a comparison table, and a validation review whose Confirm and Flag buttons call the server back. Command-line agents get the same results as text.
 
 ---
 
