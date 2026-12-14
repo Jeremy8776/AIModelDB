@@ -6,6 +6,22 @@ interface McpServerStatus {
     url: string;
     token: string;
     error: string | null;
+    authorisedApps: string[];
+}
+
+interface McpAgent {
+    id: string;
+    name: string;
+    installed: boolean;
+    configPath: string;
+    status: 'none' | 'current' | 'stale' | 'unreadable';
+    restartHint: string;
+}
+
+interface McpAgentChange {
+    ok: boolean;
+    error?: string;
+    agents: McpAgent[];
 }
 
 interface McpToolCall {
@@ -43,6 +59,10 @@ interface ElectronAPI {
         setEnabled: (enabled: boolean) => Promise<McpServerStatus | null>;
         setPort: (port: number) => Promise<McpServerStatus | null>;
         regenerateToken: () => Promise<McpServerStatus | null>;
+        revokeSso: () => Promise<McpServerStatus | null>;
+        listAgents: () => Promise<McpAgent[] | null>;
+        connectAgent: (id: string) => Promise<McpAgentChange | null>;
+        disconnectAgent: (id: string) => Promise<McpAgentChange | null>;
         onToolCall: (callback: (request: McpToolCall) => void) => () => void;
         sendToolResult: (result: McpToolResult) => void;
     };

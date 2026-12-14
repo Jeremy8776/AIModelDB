@@ -307,7 +307,7 @@ app.whenReady().then(() => {
     // The app needs no browser permissions (camera, mic, geolocation, notifications...).
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     registerProxyHandlers({ isDev });
-    mcpServer = registerMcpServer({ app, ipcMain, safeStorage, getMainWindow: () => mainWindow, isTrusted });
+    mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
 
     // Show splash in production, skip in dev for faster iteration
     if (!isDev) {

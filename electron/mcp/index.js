@@ -9,6 +9,8 @@
  * - The bearer token is 32 random bytes, stored encrypted with safeStorage when
  *   available. Regenerating it locks out every agent configured with the old one.
  * - Only the main window's own webContents may answer a tool call.
+ * - OAuth clients (one-click SSO, ./oauth.js) need the user to click Allow in
+ *   a dialog the app shows; their state is persisted as token hashes only.
  */
 
 const fs = require('fs');
@@ -17,6 +19,8 @@ const crypto = require('crypto');
 const { handleMessage } = require('./protocol');
 const { createMcpHttpServer } = require('./http-server');
 const { TOOLS } = require('./tools');
+const { createOAuthServer } = require('./oauth');
+const { createHarnessManager } = require('./harnesses');
 
 const DEFAULT_PORT = 47821;
 const TOOL_CALL_TIMEOUT_MS = 30000;
@@ -30,7 +34,7 @@ function isValidPort(port) {
     return Number.isInteger(port) && port >= 1024 && port <= 65535;
 }
 
-function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted }) {
+function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, isTrusted }) {
     const configPath = path.join(app.getPath('userData'), CONFIG_FILE);
     const canEncrypt = () => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } };
 
@@ -47,11 +51,12 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
             enabled: raw.enabled === true,
             port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
             token: token || newToken(),
+            oauth: raw.oauth && typeof raw.oauth === 'object' ? raw.oauth : {},
         };
     }
 
     function saveConfig() {
-        const out = { enabled: config.enabled, port: config.port };
+        const out = { enabled: config.enabled, port: config.port, oauth: config.oauth };
         if (canEncrypt()) out.tokenEncrypted = safeStorage.encryptString(config.token).toString('hex');
         else out.token = config.token; // shortcut: plain file when the OS keychain is unavailable (some Linux desktops); acceptable for a localhost-only token
         try {
@@ -62,6 +67,14 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
     }
 
     const config = loadConfig();
+    const oauth = createOAuthServer({
+        state: config.oauth,
+        onChange: (state) => { config.oauth = state; saveConfig(); },
+    });
+    const harnesses = createHarnessManager({
+        fs,
+        env: { home: app.getPath('home'), appData: app.getPath('appData'), platform: process.platform },
+    });
     let server = null;
     let lastError = null;
 
@@ -91,6 +104,26 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
         else entry.reject(new Error(typeof payload.error === 'string' ? payload.error : 'Tool failed'));
     });
 
+    // ── One-click SSO consent ──────────────────────────────────────────
+    async function askConsent(clientName) {
+        const win = getMainWindow();
+        if (!win || win.isDestroyed()) return false;
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+        const { response } = await dialog.showMessageBox(win, {
+            type: 'question',
+            buttons: ['Allow', 'Deny'],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true,
+            title: 'Connect an agent',
+            message: `Allow "${clientName}" to use AI Model DB?`,
+            detail: 'It will be able to search the database and add or update model facts. Hand edits stay protected. You can revoke access in Settings > Agent Access.',
+        });
+        return response === 0;
+    }
+
     // ── Lifecycle ──────────────────────────────────────────────────────
     const serverInfo = { name: 'ai-model-db', title: 'AI Model DB', version: app.getVersion() };
 
@@ -100,6 +133,8 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
             port: config.port,
             getToken: () => config.token,
             handle: (message) => handleMessage(message, { serverInfo, tools: TOOLS, callTool }),
+            oauth,
+            askConsent,
         });
         try {
             await candidate.start();
@@ -129,6 +164,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
             url: `http://127.0.0.1:${config.port}/mcp`,
             token: config.token,
             error: lastError,
+            authorisedApps: oauth.authorisedClients().map(c => c.clientName),
         };
     }
 
@@ -156,6 +192,27 @@ function registerMcpServer({ app, ipcMain, safeStorage, getMainWindow, isTrusted
         if (!isTrusted(event)) return null;
         config.token = newToken();
         saveConfig();
+        return status();
+    });
+
+    // ── Agent detection and one-click connect ──────────────────────────
+    ipcMain.handle('mcp-list-agents', (event) => (isTrusted(event) ? harnesses.list(status().url, config.token) : null));
+
+    const changeAgent = (action) => async (event, id) => {
+        if (!isTrusted(event)) return null;
+        try {
+            action(String(id));
+            return { ok: true, agents: harnesses.list(status().url, config.token) };
+        } catch (error) {
+            return { ok: false, error: error.message, agents: harnesses.list(status().url, config.token) };
+        }
+    };
+    ipcMain.handle('mcp-connect-agent', changeAgent((id) => harnesses.connect(id, status().url, config.token)));
+    ipcMain.handle('mcp-disconnect-agent', changeAgent((id) => harnesses.disconnect(id)));
+
+    ipcMain.handle('mcp-revoke-sso', (event) => {
+        if (!isTrusted(event)) return null;
+        oauth.revokeAll();
         return status();
     });
 

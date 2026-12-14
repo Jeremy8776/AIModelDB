@@ -167,7 +167,11 @@ Some sources need an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is
 
 ### Agent Access (MCP)
 
-Your own AI agents can read the database and fill its gaps. Turn it on in **Settings > Agent Access**. The app then runs a local MCP server at `http://127.0.0.1:47821/mcp` (localhost only, bearer token, while the app is open). The panel shows a one-line command for Claude Code and a JSON block for Cursor, VS Code, Windsurf and other MCP clients.
+Your own AI agents can read the database and fill its gaps. Turn it on in **Settings > Agent Access**. The app then runs a local MCP server at `http://127.0.0.1:47821/mcp` (localhost only, while the app is open). There are three ways to connect an agent:
+
+- **One click.** The panel lists the agents it finds (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Gemini CLI). **Connect** writes the entry into that agent's MCP config. Other settings are kept, and the file is backed up the first time.
+- **Sign in.** Give any MCP client just the URL. It opens your browser, the app asks you to **Allow**, and the client gets its own token (OAuth 2.1 with PKCE). Revoke all sign-ins from the panel.
+- **By hand.** Copy the Claude Code command or the JSON block, which carry the static token.
 
 | Tool | What it does |
 |------|--------------|

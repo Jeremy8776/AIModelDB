@@ -49,6 +49,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
         setEnabled: (enabled) => ipcRenderer.invoke('mcp-set-enabled', enabled),
         setPort: (port) => ipcRenderer.invoke('mcp-set-port', port),
         regenerateToken: () => ipcRenderer.invoke('mcp-regenerate-token'),
+        revokeSso: () => ipcRenderer.invoke('mcp-revoke-sso'),
+        listAgents: () => ipcRenderer.invoke('mcp-list-agents'),
+        connectAgent: (id) => ipcRenderer.invoke('mcp-connect-agent', id),
+        disconnectAgent: (id) => ipcRenderer.invoke('mcp-disconnect-agent', id),
         // Returns an unsubscribe function, so a React effect can clean up.
         onToolCall: (callback) => {
             const listener = (_event, request) => callback(request);

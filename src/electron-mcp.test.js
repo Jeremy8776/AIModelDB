@@ -61,7 +61,7 @@ describe('MCP protocol', () => {
 });
 
 describe('MCP HTTP request checks', () => {
-    const opts = { port: 47821, token: 'secret-token' };
+    const opts = { port: 47821, isValidToken: (t) => tokensMatch(t, 'secret-token') };
     const req = ({ headers = {}, ...rest } = {}) => ({
         method: 'POST',
         url: '/mcp',
@@ -70,8 +70,8 @@ describe('MCP HTTP request checks', () => {
     });
 
     it('accepts a correct request', () => {
-        expect(checkRequest(req(), opts)).toEqual({ ok: true });
-        expect(checkRequest(req({ headers: { host: 'localhost:47821' } }), opts)).toEqual({ ok: true });
+        expect(checkRequest(req(), opts)).toEqual({ ok: true, route: 'mcp' });
+        expect(checkRequest(req({ headers: { host: 'localhost:47821' } }), opts)).toEqual({ ok: true, route: 'mcp' });
     });
 
     it('refuses browser requests, which carry an Origin', () => {
@@ -92,8 +92,14 @@ describe('MCP HTTP request checks', () => {
         expect(checkRequest(req({ method: 'GET' }), opts).status).toBe(405);
     });
 
-    it('only serves /mcp', () => {
+    it('only serves /mcp and the OAuth endpoints', () => {
         expect(checkRequest(req({ url: '/other' }), opts).status).toBe(404);
+        expect(checkRequest(req({ url: '/token', headers: { authorization: '' } }), opts)).toEqual({ ok: true, route: 'oauth' });
+    });
+
+    it('still applies the Origin and Host checks to the OAuth endpoints', () => {
+        expect(checkRequest(req({ url: '/register', headers: { origin: 'https://evil.example' } }), opts).status).toBe(403);
+        expect(checkRequest(req({ url: '/authorize', headers: { host: 'evil.example:47821' } }), opts).status).toBe(403);
     });
 
     it('never matches an empty expected token', () => {
