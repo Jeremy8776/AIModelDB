@@ -101,6 +101,18 @@ describe('output schemas', () => {
     });
 });
 
+describe('markdown comparison', () => {
+    it('keeps both models when two share a name', () => {
+        const text = toMarkdown('compare_models', {
+            fields: ['parameters'],
+            models: [{ id: 'hf-a', name: 'Llama 3', parameters: '8B' }, { id: 'or-a', name: 'Llama 3', parameters: '70B' }],
+        });
+        expect(text).toContain('Llama 3 (hf-a)');
+        expect(text).toContain('Llama 3 (or-a)');
+        expect(text).toContain('| parameters | 8B | 70B |');
+    });
+});
+
 describe('tool results', () => {
     it('keeps structuredContent as the value and adds resource links', () => {
         const value = runAgentTool('search_models', {}, data()).value;

@@ -116,6 +116,20 @@ describe('MCP tool declarations', () => {
     it('uses the same domain list as the app', () => {
         expect([...TOOL_DOMAINS].sort()).toEqual([...DOMAINS].sort());
     });
+
+    it('declares the bounds the validators enforce', () => {
+        const props = (name) => TOOLS.find(t => t.name === name).inputSchema.properties;
+        const model = props('enrich_model').fields.properties;
+        expect(model.pricing.items.properties.input.minimum).toBe(0);
+        expect(model.provider.maxLength).toBe(200);
+        expect(model.release_date.pattern).toBe('^\\d{4}-\\d{2}-\\d{2}$');
+        expect(props('add_model').domain.enum).not.toContain('Vision');
+        const server = props('enrich_mcp_server').fields.properties;
+        expect(server.capabilities.maxItems).toBe(10);
+        expect(server.updated_at.pattern).toBeDefined();
+        expect(props('enrich_skill').fields.properties.runtimes.maxItems).toBe(10);
+        expect(TOOLS.find(t => t.name === 'find_incomplete_models').description).toContain('provider');
+    });
 });
 
 describe('client config snippets', () => {

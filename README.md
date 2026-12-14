@@ -177,7 +177,7 @@ Your own AI agents can read the database and fill its gaps. Turn it on in **Sett
 |------|--------------|
 | `db_stats` | Counts, top domains, providers and sources, and how many models have gaps |
 | `search_models`, `get_model` | Find models by text, domain, provider, source, licence or downloads |
-| `find_incomplete_models` | Models missing licence, parameters, context window, dates, tags or description |
+| `find_incomplete_models` | Models missing provider, licence, parameters, context window, dates, tags or description |
 | `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill` | Browse the MCP and skills directories |
 | `compare_models` | Line up 2 to 6 models: licence, size, context, hosting, prices, benchmarks |
 | `enrich_model`, `enrich_mcp_server`, `enrich_skill` | Add checked facts to a record, with an evidence URL |
@@ -185,7 +185,7 @@ Your own AI agents can read the database and fill its gaps. Turn it on in **Sett
 | `get_validation_queue` | Records worth checking (gaps, inconsistent facts, flags, stale checks) and what to check |
 | `submit_validation` | Record a check: confirmed, corrected (applies the fix) or flagged (you decide) |
 
-Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and keeps the evidence link. The models list is saved to History before an agent's first change, so you can roll back.
+Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits `mcp-agent` and keeps the evidence link. The models list is saved to History before an agent's first change to it, so you can roll model edits back. MCP server and skill edits have no History snapshot.
 
 **Trust.** Choose **Apply agent edits directly** or **Queue for my review**. In review mode each edit waits for you, with who proposed it, the before and after values and the evidence, until you approve or reject it. Flags from agents wait too: keep the record or remove it. When an edit or flag arrives, the app opens its review pop-up. Close it to deal with it later; **Open review** in Agent Access opens it again.
 

@@ -10,6 +10,9 @@
  * - Every tool has an outputSchema (./output-schemas.js).
  * - A tool is a write tool exactly when annotations.readOnlyHint is false.
  *   Read-only connections never see or run write tools (see WRITE_TOOLS).
+ * - Input schemas carry the same bounds as the zod validators in
+ *   src/services/mcp/agentWrites.ts and agentEntityWrites.ts, so an agent that
+ *   follows tools/list is not refused for a value the schema allowed.
  */
 const { OUTPUT_SCHEMAS } = require('./output-schemas');
 
@@ -18,6 +21,12 @@ const DOMAINS = [
     'LLM', 'Multimodal', 'VLM', 'Vision', 'ImageGen', 'VideoGen', 'Audio', 'ASR', 'TTS', '3D',
     'World/Sim', 'Decision', 'LoRA', 'FineTune', 'BackgroundRemoval', 'Upscaler', 'Other',
 ];
+
+const str = (maxLength, extra = {}) => ({ type: 'string', maxLength, ...extra });
+const short = (extra = {}) => str(200, extra);
+const url = (extra = {}) => str(2000, extra);
+const isoDate = (description) => ({ type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description });
+const amount = { type: 'number', minimum: 0 };
 
 const paging = {
     limit: { type: 'integer', minimum: 1, maximum: 200, default: 25, description: 'Rows to return.' },
@@ -28,65 +37,72 @@ const license = {
     type: 'object',
     description: 'Licence facts. name is required; the rest default to the safest reading.',
     properties: {
-        name: { type: 'string' },
-        url: { type: 'string' },
+        name: short(),
+        url: url(),
         type: { type: 'string', enum: ['OSI', 'Copyleft', 'Non-Commercial', 'Custom', 'Proprietary'] },
         commercial_use: { type: 'boolean' },
         attribution_required: { type: 'boolean' },
         share_alike: { type: 'boolean' },
         copyleft: { type: 'boolean' },
-        notes: { type: 'string' },
+        notes: str(1000),
     },
     required: ['name'],
+    additionalProperties: false,
 };
 
 const modelFields = {
     description: { type: 'string', maxLength: 4000 },
-    provider: { type: 'string' },
+    provider: short({ description: 'Fills a blank provider only: an existing provider is identity.' }),
     domain: { type: 'string', enum: DOMAINS },
-    url: { type: 'string', description: 'Official model page.' },
-    repo: { type: 'string', description: 'Source repository URL.' },
-    parameters: { type: 'string', description: 'Parameter count as text, for example "7B" or "1.8T".' },
-    context_window: { type: 'string', description: 'Context length as text, for example "128K".' },
-    release_date: { type: 'string', description: 'ISO date, YYYY-MM-DD.' },
-    data_provenance: { type: 'string' },
+    url: url({ description: 'Official model page.' }),
+    repo: url({ description: 'Source repository URL.' }),
+    parameters: str(40, { description: 'Parameter count as text, for example "7B" or "1.8T".' }),
+    context_window: str(40, { description: 'Context length as text, for example "128K".' }),
+    release_date: isoDate('A real date, YYYY-MM-DD. Replaces the stored date unless the user edited it.'),
+    data_provenance: str(2000),
     license,
-    tags: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'Added to existing tags.' },
-    usage_restrictions: { type: 'array', items: { type: 'string' }, maxItems: 50 },
+    tags: { type: 'array', items: short(), maxItems: 50, description: 'Added to existing tags.' },
+    usage_restrictions: { type: 'array', items: str(500), maxItems: 50 },
     benchmarks: {
-        type: 'array', maxItems: 50, description: 'Added to existing benchmark scores.',
+        type: 'array', maxItems: 50, description: 'Added to existing benchmark scores. A benchmark the record already has is kept as stored.',
         items: {
             type: 'object',
-            properties: { name: { type: 'string' }, score: { type: ['number', 'string'] }, unit: { type: 'string' }, source: { type: 'string' } },
+            properties: { name: short(), score: { type: ['number', 'string'], maxLength: 40 }, unit: str(40), source: str(2000) },
             required: ['name', 'score'],
+            additionalProperties: false,
         },
     },
     pricing: {
-        type: 'array', maxItems: 20, description: 'Added to existing price entries.',
+        type: 'array', maxItems: 20, description: 'Added to existing price entries. A price the record already has is not added again.',
         items: {
             type: 'object',
             properties: {
-                unit: { type: 'string', description: 'For example "1M tokens".' },
-                input: { type: 'number' }, output: { type: 'number' }, flat: { type: 'number' },
-                currency: { type: 'string' }, notes: { type: 'string' }, url: { type: 'string' },
+                unit: str(80, { description: 'For example "1M tokens".' }),
+                input: amount, output: amount, flat: amount,
+                currency: str(10), notes: str(500), url: url(),
             },
+            additionalProperties: false,
         },
     },
     links: {
-        type: 'array', maxItems: 20,
-        items: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } }, required: ['label', 'url'] },
+        type: 'array', maxItems: 20, description: 'Shown on the record labelled "Agent: <label>".',
+        items: { type: 'object', properties: { label: short(), url: url() }, required: ['label', 'url'], additionalProperties: false },
     },
     hosting: {
         type: 'object',
         properties: {
             weights_available: { type: 'boolean' }, api_available: { type: 'boolean' }, on_premise_friendly: { type: 'boolean' },
-            providers: { type: 'array', items: { type: 'string' } },
+            providers: { type: 'array', items: short(), maxItems: 50 },
         },
+        additionalProperties: false,
     },
 };
 
+// add_model takes the domains the app's pickers offer; the legacy "Vision" is for old records only.
+const SELECTABLE_DOMAINS = DOMAINS.filter(d => d !== 'Vision');
+
 const evidence = {
-    evidence_url: { type: 'string', description: 'Where you checked these facts. Required, recorded as a link on the record.' },
+    evidence_url: url({ description: 'Where you checked these facts. Required, recorded as a link on the record.' }),
 };
 
 const readOnly = { readOnlyHint: true, openWorldHint: false };
@@ -94,25 +110,25 @@ const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: tru
 
 const mcpFields = {
     description: { type: 'string', maxLength: 4000 },
-    version: { type: 'string' },
-    website_url: { type: 'string' },
-    repository_url: { type: 'string', description: 'Source repository URL. Only fills a blank: an existing repository is identity.' },
+    version: str(60),
+    website_url: url(),
+    repository_url: url({ description: 'Source repository URL. Only fills a blank: an existing repository is identity.' }),
     license,
-    tags: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'Added to existing tags.' },
-    capabilities: { type: 'array', items: { type: 'string', enum: ['tools', 'resources', 'prompts', 'sampling', 'logging', 'completions'] } },
-    updated_at: { type: 'string', description: 'ISO date of the latest release.' },
+    tags: { type: 'array', items: short(), maxItems: 50, description: 'Added to existing tags.' },
+    capabilities: { type: 'array', items: { type: 'string', enum: ['tools', 'resources', 'prompts', 'sampling', 'logging', 'completions'] }, maxItems: 10 },
+    updated_at: isoDate('Date of the latest release, YYYY-MM-DD.'),
 };
 
 const skillFields = {
     description: { type: 'string', maxLength: 4000 },
-    family: { type: 'string' },
-    triggers: { type: 'array', items: { type: 'string' }, maxItems: 30, description: 'Example phrases that activate the skill.' },
-    capabilities: { type: 'array', items: { type: 'string' }, maxItems: 50 },
-    install_command: { type: 'string' },
+    family: short(),
+    triggers: { type: 'array', items: str(300), maxItems: 30, description: 'Example phrases that activate the skill.' },
+    capabilities: { type: 'array', items: short(), maxItems: 50 },
+    install_command: str(500),
     license,
-    tags: { type: 'array', items: { type: 'string' }, maxItems: 50 },
-    runtimes: { type: 'array', items: { type: 'string', enum: ['claude-code', 'claude-ai', 'codex', 'cursor', 'windsurf', 'roo', 'cline', 'goose', 'generic'] } },
-    updated_at: { type: 'string' },
+    tags: { type: 'array', items: short(), maxItems: 50 },
+    runtimes: { type: 'array', items: { type: 'string', enum: ['claude-code', 'claude-ai', 'codex', 'cursor', 'windsurf', 'roo', 'cline', 'goose', 'generic'] }, maxItems: 10 },
+    updated_at: isoDate('Date of the latest release, YYYY-MM-DD.'),
 };
 
 const kind = { type: 'string', enum: ['model', 'mcp_server', 'skill'] };
@@ -155,7 +171,7 @@ const TOOLS = [
     {
         name: 'find_incomplete_models',
         title: 'Find models with gaps',
-        description: 'Models missing key fields (licence, parameters, context window, dates, tags, description), with the missing field names. Use this to choose what to enrich.',
+        description: 'Models missing key fields (provider, licence, parameters, context window, dates, tags, description), with the missing field names. A placeholder licence such as "Unknown" or "Open Weights" counts as missing. Use this to choose what to enrich.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -207,7 +223,7 @@ const TOOLS = [
     {
         name: 'enrich_model',
         title: 'Enrich model',
-        description: 'Add checked facts to an existing model. Single values replace blanks or stale values; lists are added to. Fields the user edited by hand are kept. Returns the fields that changed.',
+        description: 'Add checked facts to an existing model. Single values fill blanks and replace stale values, except name and provider, which stay with the record (a blank provider is filled). Lists are added to. Fields the user edited by hand are kept and listed in kept_user_edits. Returns the fields that changed.',
         inputSchema: {
             type: 'object',
             properties: { id: { type: 'string' }, fields: { type: 'object', properties: modelFields, additionalProperties: false }, ...evidence },
@@ -221,7 +237,7 @@ const TOOLS = [
         description: 'Add a model the database does not have yet. If a matching model exists, the facts are merged into it instead. Returns the stored id.',
         inputSchema: {
             type: 'object',
-            properties: { name: { type: 'string' }, ...modelFields, ...evidence },
+            properties: { name: short(), ...modelFields, domain: { type: 'string', enum: SELECTABLE_DOMAINS }, ...evidence },
             required: ['name', 'domain', 'evidence_url'],
             additionalProperties: false,
         },

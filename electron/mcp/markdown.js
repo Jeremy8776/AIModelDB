@@ -62,13 +62,16 @@ function validationQueue(value) {
     return `### Validation queue (${value.kind}): ${value.total} records\n\n${lines.join('\n')}\n\n${value.how_to_submit}`;
 }
 
+// Columns are labelled by name, with the id added when two models share a
+// name, so neither model's values overwrite the other's.
 function comparison(value) {
+    const labels = value.models.map((m, i) => (value.models.some((o, j) => j !== i && o.name === m.name) ? `${m.name} (${m.id})` : m.name));
     const rows = value.fields.map(field => {
         const row = { field };
-        value.models.forEach(m => { row[m.name] = m[field]; });
+        value.models.forEach((m, i) => { row[labels[i]] = m[field]; });
         return row;
     });
-    return `### Comparison\n\n${table(rows, ['field', ...value.models.map(m => m.name)])}`;
+    return `### Comparison\n\n${table(rows, ['field', ...labels])}`;
 }
 
 function record(value) {
