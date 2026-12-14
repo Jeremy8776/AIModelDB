@@ -73,7 +73,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     });
     const harnesses = createHarnessManager({
         fs,
-        env: { home: app.getPath('home'), appData: app.getPath('appData'), platform: process.platform },
+        env: { home: app.getPath('home'), appData: app.getPath('appData'), localAppData: process.env.LOCALAPPDATA, platform: process.platform },
     });
     let server = null;
     let lastError = null;

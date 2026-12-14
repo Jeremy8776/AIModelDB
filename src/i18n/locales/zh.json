@@ -494,8 +494,13 @@
                 "cursor": "在 Cursor 的 Settings > MCP 中可见。",
                 "windsurf": "在 Windsurf 中刷新 MCP 列表。",
                 "vscode": "在 VS Code 的 MCP 视图中启动服务器。",
-                "gemini-cli": "开启新的 Gemini CLI 会话。"
-            }
+                "gemini-cli": "开启新的 Gemini CLI 会话。",
+                "kiro": "文件变化时 Kiro 会重新加载 MCP 服务器。",
+                "lm-studio": "在 LM Studio 聊天的 Integrations 中开启该服务器。",
+                "codex": "开启新的 Codex 会话。",
+                "hermes": "开启新的 Hermes 会话。"
+            },
+            "statusLauncher": "用于运行其他智能体。连接 Claude Code、Codex 或 Hermes 后，它们通过 Ollama 运行时同样可用。"
         }
     },
     "sync": {

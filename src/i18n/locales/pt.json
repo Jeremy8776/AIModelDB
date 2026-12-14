@@ -494,8 +494,13 @@
                 "cursor": "O Cursor detecta em Settings > MCP.",
                 "windsurf": "Atualize a lista MCP no Windsurf.",
                 "vscode": "Inicie o servidor pela visualização MCP do VS Code.",
-                "gemini-cli": "Inicie uma nova sessão do Gemini CLI."
-            }
+                "gemini-cli": "Inicie uma nova sessão do Gemini CLI.",
+                "kiro": "O Kiro recarrega os servidores MCP quando o arquivo muda.",
+                "lm-studio": "Ative o servidor em Integrations, no chat do LM Studio.",
+                "codex": "Inicie uma nova sessão do Codex.",
+                "hermes": "Inicie uma nova sessão do Hermes."
+            },
+            "statusLauncher": "Executa outros agentes. Conecte Claude Code, Codex ou Hermes e as execuções deles no Ollama também terão acesso."
         }
     },
     "sync": {

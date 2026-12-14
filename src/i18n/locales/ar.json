@@ -494,8 +494,13 @@
                 "cursor": "يظهر في Cursor ضمن Settings > MCP.",
                 "windsurf": "حدّث قائمة MCP في Windsurf.",
                 "vscode": "شغّل الخادم من عرض MCP في VS Code.",
-                "gemini-cli": "ابدأ جلسة Gemini CLI جديدة."
-            }
+                "gemini-cli": "ابدأ جلسة Gemini CLI جديدة.",
+                "kiro": "يعيد Kiro تحميل خوادم MCP عند تغيّر الملف.",
+                "lm-studio": "شغّل الخادم من Integrations في دردشة LM Studio.",
+                "codex": "ابدأ جلسة Codex جديدة.",
+                "hermes": "ابدأ جلسة Hermes جديدة."
+            },
+            "statusLauncher": "يشغّل وكلاء آخرين. اربط Claude Code أو Codex أو Hermes لتحصل تشغيلاتها عبر Ollama على الوصول أيضًا."
         }
     },
     "sync": {

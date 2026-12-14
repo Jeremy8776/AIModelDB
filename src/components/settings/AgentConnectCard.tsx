@@ -64,15 +64,16 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
                     const statusText = agent.status === 'current' ? t('settings.agentAccess.statusConnected')
                         : agent.status === 'stale' ? t('settings.agentAccess.statusStale')
                         : agent.status === 'unreadable' ? t('settings.agentAccess.statusUnreadable')
+                        : agent.status === 'launcher' ? t('settings.agentAccess.statusLauncher')
                         : agent.installed ? t('settings.agentAccess.statusDetected') : t('settings.agentAccess.statusNotFound');
                     return (
                         <li key={agent.id} className="py-2">
                             <div className="flex items-center gap-3">
                                 <div className="flex-1 min-w-0">
                                     <div className={`text-sm font-medium ${agent.installed ? '' : 'text-text-subtle'}`}>{agent.name}</div>
-                                    <div className="text-xs text-text-secondary truncate" title={agent.configPath}>{statusText}</div>
+                                    <div className={`text-xs text-text-secondary ${agent.status === 'launcher' ? '' : 'truncate'}`} title={agent.configPath}>{statusText}</div>
                                 </div>
-                                {agent.status !== 'current' && agent.status !== 'unreadable' && (agent.installed || connected) && (
+                                {agent.status !== 'current' && agent.status !== 'unreadable' && agent.status !== 'launcher' && (agent.installed || connected) && (
                                     <button type="button" className={BUTTON} disabled={busy || working !== null} onClick={() => change(agent, true)}>
                                         {agent.status === 'stale' ? <RefreshCw size={12} /> : <Plug size={12} />}
                                         {agent.status === 'stale' ? t('settings.agentAccess.update') : t('settings.agentAccess.connect')}

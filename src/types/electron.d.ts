@@ -14,7 +14,7 @@ interface McpAgent {
     name: string;
     installed: boolean;
     configPath: string;
-    status: 'none' | 'current' | 'stale' | 'unreadable';
+    status: 'none' | 'current' | 'stale' | 'unreadable' | 'launcher';
     restartHint: string;
 }
 

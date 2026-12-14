@@ -494,8 +494,13 @@
                 "cursor": "Cursor の Settings > MCP に表示されます。",
                 "windsurf": "Windsurf で MCP 一覧を更新してください。",
                 "vscode": "VS Code の MCP ビューからサーバーを起動してください。",
-                "gemini-cli": "新しい Gemini CLI セッションを開始してください。"
-            }
+                "gemini-cli": "新しい Gemini CLI セッションを開始してください。",
+                "kiro": "ファイルが変わると Kiro が MCP サーバーを再読み込みします。",
+                "lm-studio": "LM Studio のチャットの Integrations でサーバーをオンにしてください。",
+                "codex": "新しい Codex セッションを開始してください。",
+                "hermes": "新しい Hermes セッションを開始してください。"
+            },
+            "statusLauncher": "他のエージェントを起動するアプリです。Claude Code、Codex、Hermes を接続すれば、Ollama 経由の実行でも使えます。"
         }
     },
     "sync": {

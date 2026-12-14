@@ -6,8 +6,9 @@
  *
  * Invariants (these are the user's own files):
  * - Only the "ai-model-db" key is touched; every other key is kept as read.
- * - A file that is not plain JSON (comments, trailing commas) is never
- *   rewritten: the user is told to add the entry by hand instead.
+ * - JSON files that are not plain JSON (comments, trailing commas) are never
+ *   rewritten: the user is told to add the entry by hand instead. YAML (Hermes)
+ *   and TOML (Codex) go through the block editors in ./config-formats.js.
  * - The first write to a file keeps a one-time backup next to it
  *   (<file>.aimodeldb-backup), and every write is atomic (temp file + rename).
  * - Pure functions take file text in and return text out, so they are tested
@@ -15,15 +16,22 @@
  */
 
 const path = require('path');
+const formats = require('./config-formats');
+
+const { UnreadableConfigError } = formats;
 
 const ENTRY_NAME = 'ai-model-db';
 
 /**
- * @param {{ home: string, appData: string, platform: string }} env
+ * @param {{ home: string, appData: string, localAppData?: string, platform: string }} env
  *   appData: %APPDATA% on Windows, ~/Library/Application Support on macOS, ~/.config on Linux.
+ *   localAppData: %LOCALAPPDATA% on Windows (Hermes lives there).
+ * Each definition: format 'json' (default), 'yaml' or 'toml'; launcherOnly
+ * marks an app that runs other agents and has no MCP config of its own.
  */
-function harnessDefinitions({ home, appData, platform }) {
+function harnessDefinitions({ home, appData, localAppData, platform }) {
     const userConfigDir = platform === 'win32' || platform === 'darwin' ? appData : path.join(home, '.config');
+    const hermesHome = platform === 'win32' ? path.join(localAppData || path.join(home, 'AppData', 'Local'), 'hermes') : path.join(home, '.hermes');
     const headers = (token) => ({ Authorization: `Bearer ${token}` });
     return [
         {
@@ -86,10 +94,54 @@ function harnessDefinitions({ home, appData, platform }) {
             buildEntry: (url, token) => ({ httpUrl: url, headers: headers(token) }),
             restartHint: 'Start a new Gemini CLI session.',
         },
+        {
+            id: 'kiro',
+            name: 'Kiro',
+            marker: path.join(home, '.kiro'),
+            configPath: path.join(home, '.kiro', 'settings', 'mcp.json'),
+            rootKey: 'mcpServers',
+            buildEntry: (url, token) => ({ url, headers: headers(token) }),
+            restartHint: 'Kiro reloads MCP servers when the file changes.',
+        },
+        {
+            id: 'lm-studio',
+            name: 'LM Studio',
+            marker: path.join(home, '.lmstudio'),
+            configPath: path.join(home, '.lmstudio', 'mcp.json'),
+            rootKey: 'mcpServers',
+            buildEntry: (url, token) => ({ url, headers: headers(token) }),
+            restartHint: 'Turn the server on under Integrations in LM Studio chat.',
+        },
+        {
+            id: 'codex',
+            name: 'Codex',
+            format: 'toml',
+            marker: path.join(home, '.codex'),
+            configPath: path.join(home, '.codex', 'config.toml'),
+            rootKey: 'mcp_servers',
+            buildEntry: (url, token) => ({ url, http_headers: headers(token) }),
+            restartHint: 'Start a new Codex session.',
+        },
+        {
+            id: 'hermes',
+            name: 'Hermes Agent',
+            format: 'yaml',
+            marker: hermesHome,
+            configPath: path.join(hermesHome, 'config.yaml'),
+            rootKey: 'mcp_servers',
+            buildEntry: (url, token) => ({ url, headers: headers(token), enabled: true }),
+            restartHint: 'Start a new Hermes session.',
+        },
+        {
+            id: 'ollama',
+            name: 'Ollama',
+            launcherOnly: true,
+            marker: path.join(home, '.ollama'),
+            configPath: path.join(home, '.ollama', 'config.json'),
+            restartHint: '',
+        },
     ];
 }
-
-class UnreadableConfigError extends Error {}
 
 /** Parses config text. Missing or blank file reads as {}. Throws UnreadableConfigError for anything else. */
 function parseConfig(text) {
@@ -100,8 +152,19 @@ function parseConfig(text) {
     return value;
 }
 
-/** 'none' | 'current' | 'stale' (entry exists but URL or token differ) | 'unreadable' */
+/** 'none' | 'current' | 'stale' (entry exists but URL or token differ) | 'unreadable' | 'launcher' */
 function entryStatus(text, def, url, token) {
+    if (def.launcherOnly) return 'launcher';
+    if (def.format === 'yaml' || def.format === 'toml') {
+        const editor = formats[def.format];
+        try {
+            const found = editor.read(text, def.rootKey, ENTRY_NAME);
+            if (found === null) return 'none';
+            return found === editor.expected(text, def.rootKey, ENTRY_NAME, def.buildEntry(url, token)) ? 'current' : 'stale';
+        } catch {
+            return 'unreadable';
+        }
+    }
     let config;
     try { config = parseConfig(text); } catch { return 'unreadable'; }
     const entry = config[def.rootKey] && config[def.rootKey][ENTRY_NAME];
@@ -110,6 +173,8 @@ function entryStatus(text, def, url, token) {
 }
 
 function applyEntry(text, def, url, token) {
+    if (def.launcherOnly) throw new Error(`${def.name} has no MCP config of its own. Connect the agents it runs.`);
+    if (def.format === 'yaml' || def.format === 'toml') return formats[def.format].apply(text, def.rootKey, ENTRY_NAME, def.buildEntry(url, token));
     const config = parseConfig(text);
     const root = config[def.rootKey] && typeof config[def.rootKey] === 'object' ? config[def.rootKey] : {};
     config[def.rootKey] = { ...root, [ENTRY_NAME]: def.buildEntry(url, token) };
@@ -117,6 +182,8 @@ function applyEntry(text, def, url, token) {
 }
 
 function removeEntry(text, def) {
+    if (def.launcherOnly) return null;
+    if (def.format === 'yaml' || def.format === 'toml') return formats[def.format].remove(text, def.rootKey, ENTRY_NAME);
     const config = parseConfig(text);
     if (!config[def.rootKey] || !config[def.rootKey][ENTRY_NAME]) return null; // nothing to do
     const { [ENTRY_NAME]: _removed, ...rest } = config[def.rootKey];

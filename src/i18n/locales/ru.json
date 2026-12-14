@@ -494,8 +494,13 @@
                 "cursor": "Cursor подхватит его в Settings > MCP.",
                 "windsurf": "Обновите список MCP в Windsurf.",
                 "vscode": "Запустите сервер в представлении MCP в VS Code.",
-                "gemini-cli": "Начните новую сессию Gemini CLI."
-            }
+                "gemini-cli": "Начните новую сессию Gemini CLI.",
+                "kiro": "Kiro перезагружает MCP-серверы при изменении файла.",
+                "lm-studio": "Включите сервер в разделе Integrations в чате LM Studio.",
+                "codex": "Начните новую сессию Codex.",
+                "hermes": "Начните новую сессию Hermes."
+            },
+            "statusLauncher": "Запускает других агентов. Подключите Claude Code, Codex или Hermes, и их запуски через Ollama тоже получат доступ."
         }
     },
     "sync": {
