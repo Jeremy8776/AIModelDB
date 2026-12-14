@@ -10,10 +10,15 @@
  * Invariants:
  * - Before the first agent change to the models list in a session, the current
  *   models are saved as a history snapshot, so Settings > History can roll the
- *   agent's edits back. A failed snapshot fails the write.
+ *   agent's edits back. A failed snapshot fails the write. If that snapshot is
+ *   deleted later (Settings > History), the next write takes a new one.
  * - dataRef is updated synchronously after a write, so back-to-back writes from
  *   an agent build on each other instead of racing React's render.
  * - If a sync changed a list meanwhile, the same tool is re-run on the newer list.
+ *   That re-run happens inside React's state updater, so it must not throw: if
+ *   it fails, the newer list is kept as it is and the failure is logged.
+ *   shortcut: the agent has already been told the write succeeded; upgrade by
+ *   re-running outside the updater if syncs during agent writes become common.
  * - Each change goes to its own list: models, MCP servers or skills.
  * - Does nothing outside Electron (no window.electronAPI.mcp).
  */
@@ -24,7 +29,7 @@ import { readOutputOptions } from '../services/mcp/agentRows';
 import { buildFlagChange, buildPendingChange, hasWrites, PendingChange, queuedValue, withoutRecord } from '../services/mcp/agentReview';
 import { addPending, getReviewState, loadReviewStore, recordValidation, setReviewApplier } from '../services/mcp/agentReviewStore';
 import { REVIEW_TOOL, runReviewChange } from '../services/mcp/agentReviewTool';
-import { buildMeta, saveSnapshot } from '../services/storage/historyStorage';
+import { buildMeta, getSnapshots, saveSnapshot } from '../services/storage/historyStorage';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T[]>>;
 
@@ -47,7 +52,7 @@ export function useMcpAgentBridge(options: Options) {
     dataRef.current = { models, servers, skills, isLoading };
     const optionsRef = useRef(options);
     optionsRef.current = options;
-    const snapshotTaken = useRef(false);
+    const snapshotId = useRef<string | null>(null);
 
     useEffect(() => {
         const bridge = window.electronAPI?.mcp;
@@ -57,15 +62,25 @@ export function useMcpAgentBridge(options: Options) {
         const agentData = (): AgentData => ({ ...dataRef.current, validations: getReviewState().validations });
 
         async function snapshotModels(current: Model[]) {
-            if (snapshotTaken.current) return;
-            await saveSnapshot(buildMeta(current, 'Before agent edits (MCP)'), current);
-            snapshotTaken.current = true;
+            const taken = snapshotId.current;
+            if (taken && (await getSnapshots()).some(meta => meta.id === taken)) return;
+            const meta = buildMeta(current, 'Before agent edits (MCP)');
+            await saveSnapshot(meta, current);
+            snapshotId.current = meta.id;
         }
 
         /** Stores a write result in the right list(s). */
         async function applyResult(name: string, args: unknown, result: AgentToolResult, data: AgentData) {
             const { setModels, setServers, setSkills } = optionsRef.current;
-            const rerun = (lists: Partial<Lists>) => runAgentTool(name, args, { ...data, ...lists });
+            // Runs inside a state updater, so it must not throw (see the header).
+            const rerun = (lists: Partial<Lists>): AgentToolResult => {
+                try {
+                    return runAgentTool(name, args, { ...data, ...lists });
+                } catch (error) {
+                    optionsRef.current.log(`[MCP] ${name} could not be re-applied after a sync: ${error instanceof Error ? error.message : String(error)}`);
+                    return { value: null };
+                }
+            };
             if (result.nextModels) {
                 await snapshotModels(data.models);
                 const next = result.nextModels;

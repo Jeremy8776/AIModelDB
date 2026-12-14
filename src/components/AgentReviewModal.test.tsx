@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { saveEntityList } from '../services/storage/entityStorage';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
@@ -60,6 +61,20 @@ describe('agent review pop-up', () => {
 
         act(() => addPending(edit('b')));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('opens for a change that arrives while the store is still loading, and keeps the stored queue', async () => {
+        render(<Harness />);
+        vi.mocked(saveEntityList).mockClear();
+        await act(async () => {
+            const load = loadReviewStore();
+            addPending(edit('early'));
+            await load;
+        });
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        await act(async () => { await Promise.resolve(); });
+        const saved = vi.mocked(saveEntityList).mock.calls.filter(([key]) => key === 'aiModelDB_agentReview').map(([, list]) => (list as PendingChange[]).map(c => c.id));
+        expect(saved).toEqual([['stored', 'early']]);
     });
 
     it('newPendingIds lists only unseen ids', () => {

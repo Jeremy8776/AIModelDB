@@ -40,6 +40,8 @@ let state: ReviewState = { loaded: false, pending: [], validations: new Map() };
 const listeners = new Set<() => void>();
 let applier: ReviewApplier | null = null;
 let loading: Promise<void> | null = null;
+/** Ids of the pending changes that came from storage at startup (not new arrivals). */
+let storedIds: ReadonlySet<string> = new Set();
 
 function emit(next: ReviewState) {
     state = next;
@@ -47,6 +49,12 @@ function emit(next: ReviewState) {
 }
 
 function persist() {
+    // Before the stored queue is read, saving would overwrite it with only the
+    // new items; save once the load has merged both.
+    if (!state.loaded) {
+        if (loading) void loading.then(persist);
+        return;
+    }
     void saveEntityList(PENDING_KEY, state.pending).catch(error => console.error('[MCP] Could not save the review queue:', error));
     void saveEntityList(VALIDATIONS_KEY, [...state.validations.values()]).catch(error => console.error('[MCP] Could not save validations:', error));
 }
@@ -65,6 +73,7 @@ export function loadReviewStore(): Promise<void> {
         let validations: unknown[] = [];
         try { pending = (await loadEntityList(PENDING_KEY)) ?? []; } catch { /* IndexedDB unavailable: start empty */ }
         try { validations = (await loadEntityList(VALIDATIONS_KEY)) ?? []; } catch { /* same */ }
+        storedIds = new Set(pending.filter(isPending).map(change => change.id));
         emit({
             loaded: true,
             // Anything added before the load finished stays, after the stored items.
@@ -77,6 +86,11 @@ export function loadReviewStore(): Promise<void> {
 
 export function getReviewState(): ReviewState {
     return state;
+}
+
+/** Ids loaded from storage at startup; every other pending id arrived while the app ran. */
+export function getStoredPendingIds(): ReadonlySet<string> {
+    return storedIds;
 }
 
 export function subscribeReview(listener: () => void): () => void {
@@ -156,5 +170,6 @@ export function resetReviewStoreForTests() {
     state = { loaded: false, pending: [], validations: new Map() };
     applier = null;
     loading = null;
+    storedIds = new Set();
     listeners.clear();
 }
