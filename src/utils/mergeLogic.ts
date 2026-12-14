@@ -85,9 +85,19 @@ export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength:
     return nameLength > 8;
 };
 
+/** Single-value text a source sends when it does not know: "0", "unknown", "n/a". */
+export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|none|-)$/i.test(value.trim());
+
+/**
+ * Licence names that say nothing about the actual terms: Ollama's generic
+ * "Open Weights" and Hugging Face's "other" tag. They never replace a real
+ * licence, in either merge order.
+ */
+const PLACEHOLDER_LICENSE_NAMES = /^(unknown|open weights|other|license:other)$/i;
+
 /** True when a licence carries no real information about the model itself. */
 export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
-    if (!license?.name || license.name === 'Unknown') return true;
+    if (!license?.name || PLACEHOLDER_LICENSE_NAMES.test(license.name.trim())) return true;
     return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
 };
 
@@ -143,7 +153,10 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     const editedFields = new Set([...existingEditedFields, ...incomingEditedFields]);
     const isExistingProtected = (field: string) => existingEditedFields.has(field);
     const isIncomingProtected = (field: string) => incomingEditedFields.has(field);
-    const hasValue = <T>(value: T): boolean => value !== null && value !== undefined && value !== '';
+    // A placeholder ("0" context from Ollama, "unknown") is no value, so a sync
+    // cannot overwrite a checked fact (an agent's, say) with it.
+    const hasValue = <T>(value: T): boolean => value !== null && value !== undefined && value !== ''
+        && !(typeof value === 'string' && isPlaceholderText(value));
 
     // pick: protected → existing; else incoming if truthy, else existing
     const pick = <T>(field: string, existingVal: T, incomingVal: T): T => {
