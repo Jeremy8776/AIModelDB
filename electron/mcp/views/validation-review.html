@@ -54,28 +54,43 @@
         ]);
     }
 
-    function loadMore(button) {
+    // Load more appends cards rather than redrawing, so a card the user already
+    // answered keeps its status and disabled buttons and cannot be sent twice.
+    function loadMore(button, summary, list) {
         button.disabled = true;
+        button.textContent = 'Loading…';
         A.callTool('get_validation_queue', { kind: state.kind, offset: state.offset + state.items.length, limit: state.limit })
             .then(function (result) {
                 var value = result.structuredContent || {};
-                state.items = state.items.concat(value.items || []);
+                var added = value.items || [];
+                state.items = state.items.concat(added);
                 state.total = value.total || state.total;
-                draw();
+                added.forEach(function (item) { list.appendChild(card(item)); });
+                summary.textContent = summaryText();
+                button.disabled = false;
+                button.textContent = 'Load more';
+                if (added.length === 0 || state.offset + state.items.length >= state.total) button.remove();
+                A.resized();
             })
-            .catch(function (error) { button.disabled = false; button.textContent = error.message; });
+            .catch(function (error) { button.disabled = false; button.textContent = error.message + ' Try again.'; });
+    }
+
+    function summaryText() {
+        return 'Showing ' + state.items.length + ' of ' + state.total + '. Confirm what is right, or flag what is wrong. Corrections need an agent: ask it to submit them.';
     }
 
     function draw() {
         var root = document.getElementById('root');
         root.textContent = '';
         root.appendChild(el('h1', {}, ['Records to check']));
-        root.appendChild(el('p', { className: 'muted' }, ['Showing ' + state.items.length + ' of ' + state.total + '. Confirm what is right, or flag what is wrong. Corrections need an agent: ask it to submit them.']));
+        var summary = el('p', { className: 'muted' }, [summaryText()]);
+        root.appendChild(summary);
         if (state.items.length === 0) root.appendChild(el('p', {}, ['Nothing to check right now.']));
-        state.items.forEach(function (item) { root.appendChild(card(item)); });
+        var list = el('div', {}, state.items.map(card));
+        root.appendChild(list);
         if (state.offset + state.items.length < state.total) {
             var more = el('button', {}, ['Load more']);
-            more.addEventListener('click', function () { loadMore(more); });
+            more.addEventListener('click', function () { loadMore(more, summary, list); });
             root.appendChild(more);
         }
         A.resized();
