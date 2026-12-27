@@ -26,9 +26,21 @@ const slugOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/
 const isHtmlTag = (name: string): boolean =>
     /^[a-z][a-z0-9]*$/i.test(name) && !(document.createElement(name) instanceof HTMLUnknownElement);
 
-/** "<GITHUB_TOKEN>" is text for the reader, but a parser takes it for a tag and drops it. */
-const keepPlaceholders = (markdown: string): string =>
-    markdown.replace(/<([A-Za-z][\w-]*)>/g, (tag, name: string) => (isHtmlTag(name) ? tag : `&lt;${name}&gt;`));
+/** Tags of HTML that are also likely names for a value, such as "<title>". */
+const VALUE_WORDS = /^(address|area|base|button|code|data|form|input|label|link|map|menu|meta|object|option|output|param|section|select|source|summary|table|time|title|video|audio)$/i;
+
+/**
+ * "<GITHUB_TOKEN>" and "<owner/repo>" are text for the reader, but a parser takes them for tags
+ * and drops them. Closing tags, comments and anything with an attribute stay for the parser.
+ * A web address in angle brackets is a Markdown link, and keeps only the address.
+ */
+const keepPlaceholders = (markdown: string): string => markdown.replace(/<([^<>]+)>/g, (chunk, body: string) => {
+    if (/^https?:\/\/\S+$/i.test(body)) return body;
+    if (/^[/!?]/.test(body) || /\s[\w:-]+\s*=/.test(body)) return chunk;
+    const name = body.match(/^[A-Za-z][\w-]*(?=\s*\/?$)/)?.[0];
+    const isValue = !!name && VALUE_WORDS.test(name) && !markdown.toLowerCase().includes(`</${name.toLowerCase()}`);
+    return name && isHtmlTag(name) && !isValue ? chunk : `&lt;${body}&gt;`;
+});
 
 /**
  * Markdown and inline HTML to plain text. Emoji in front of a heading go too.

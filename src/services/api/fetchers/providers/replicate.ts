@@ -89,14 +89,14 @@ export const replicateFetcher: Fetcher = {
                 return { next: answer?.next, rows: requireList<ReplicateModel>(answer?.results, SOURCE) };
             });
             if (!page) break;
-            for (const row of page.rows) {
-                if (!row?.owner || !row.name || row.visibility === 'private') continue;
-                const model = mapReplicateModel(row);
-                models.set(model.id, model);
-            }
+            const usable = (row: ReplicateModel) => row?.owner && row.name && row.visibility !== 'private';
+            for (const model of parts.mapEach(page.rows, row => (usable(row) ? mapReplicateModel(row) : null))) models.set(model.id, model);
             url = page.next?.startsWith(`${MODELS_URL}?`) ? page.next : undefined;
         }
         const found = Array.from(models.values()).slice(0, CAP);
+        if (models.size > CAP || (models.size === CAP && url && !visited.has(url))) {
+            parts.note(`${SOURCE} lists more than the ${CAP.toLocaleString('en-GB')} models read in one sync, so the list is not complete.`);
+        }
         return toSyncResult(found, parts.finish(found.length));
     },
 };

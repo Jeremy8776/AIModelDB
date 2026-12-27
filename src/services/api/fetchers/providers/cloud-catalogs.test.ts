@@ -46,6 +46,13 @@ describe('azureFetcher', () => {
         expect(second.body).toMatchObject({ continuationToken: 'next', filters: first.body.filters });
     });
 
+    it('leaves out a row it cannot read, and keeps the rest', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => reply({ summaries: [{ name: 'a', publisher: 'P' }, { name: 'odd', publisher: 'P', keywords: {} }, { name: 'b', publisher: 'P' }] })));
+        const result = await azureFetcher.fetch({ dataSources: {} });
+        expect(result.complete.map(model => model.name)).toEqual(['a', 'b']);
+        expect(result.warnings).toEqual(['1 entry could not be read and was left out.']);
+    });
+
     it('reads on after a page with only retired models', async () => {
         vi.stubGlobal('fetch', vi.fn()
             .mockResolvedValueOnce(reply({ continuationToken: '1', summaries: [{ name: 'a', publisher: 'P' }] }))
