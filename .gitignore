@@ -37,6 +37,7 @@ coverage/
 
 # Test runner output
 test-results/
+playwright-report/
 
 # Electron
 *.asar

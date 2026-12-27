@@ -1,6 +1,6 @@
 name: Release
 
-# Build every platform in parallel, then publish ONE release containing all of it.
+# Check the code, build every platform in parallel, then publish ONE release containing all of it.
 #
 #  - Tag push (v*)                    : build all three, sign and attest the installers, verify the
 #    expected files exist, publish.
@@ -30,8 +30,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing is built, signed or published from code that does not pass its own checks.
+  check:
+    name: Type check, lint and tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
   build:
     name: Build (${{ matrix.name }})
+    needs: check
     # Pull requests from forks do not build.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.os }}
@@ -88,7 +121,6 @@ jobs:
             release/*.exe
             release/*.dmg
             release/*.AppImage
-            release/*.deb
             release/*.zip
             release/latest*.yml
             release/*.blockmap
@@ -197,7 +229,7 @@ jobs:
             ### Downloads
             - **Windows**: `AI-Model-DB-Setup.exe` (not code signed, so SmartScreen will warn on first run)
             - **macOS** (Apple Silicon): `.dmg` (ad-hoc signed, not notarized: right-click the app and choose Open the first time)
-            - **Linux**: `.AppImage` or `.deb`
+            - **Linux**: `.AppImage`
 
             ### Verify a download
             Each installer has a build provenance attestation. With the GitHub CLI:
