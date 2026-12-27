@@ -10,7 +10,7 @@
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
 import { normalizeDate } from '../../utils';
 import { classifyImageInput } from '../../utils/domain-utils';
 import {
@@ -61,7 +61,9 @@ export function mapAnthropicModel(raw: RawAnthropicModel): Model {
         provider: 'Anthropic',
         domain: supportsImage ? classifyImageInput(raw.id) : 'LLM',
         source: SOURCE,
-        url: 'https://docs.anthropic.com/en/docs/about-claude/models',
+        // No page per model. The merge layer matches on url, so a shared page must stay in links.
+        url: null,
+        links: [{ label: 'Claude models', url: 'https://platform.claude.com/docs/en/models/overview' }],
         repo: null,
         license: COMMERCIAL_API_LICENSE,
         pricing: [],
@@ -82,12 +84,8 @@ export function mapAnthropicModel(raw: RawAnthropicModel): Model {
 export async function fetchAnthropicModels(apiKey: string, abortSignal?: AbortSignal): Promise<SyncResult> {
     const headers = { 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_VERSION };
     const data = await fetchProviderJson<AnthropicResponse>(ANTHROPIC_MODELS_URL, headers, abortSignal);
-    const list = Array.isArray(data?.data) ? data.data : [];
-    const models = list.map(mapAnthropicModel);
-    return {
-        complete: models.filter(isModelComplete),
-        flagged: models.filter(m => !isModelComplete(m)),
-    };
+    const models = requireList<RawAnthropicModel>(data?.data, SOURCE).map(mapAnthropicModel);
+    return toSyncResult(models);
 }
 
 export const anthropicFetcher: Fetcher = {
@@ -98,16 +96,6 @@ export const anthropicFetcher: Fetcher = {
         (options.apiConfig?.anthropic?.apiKey || '').trim().length > 0,
     async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
         const key = (options.apiConfig?.anthropic?.apiKey || '').trim();
-        if (!key) {
-            console.log('[Anthropic] Skipping fetch: no API key provided');
-            return { complete: [], flagged: [] };
-        }
-        try {
-            return await fetchAnthropicModels(key, callbacks?.abortSignal);
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.error('[Anthropic] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
+        return key ? fetchAnthropicModels(key, callbacks?.abortSignal) : skipWithoutKey('Anthropic');
     },
 };

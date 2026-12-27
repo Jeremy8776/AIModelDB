@@ -9,37 +9,10 @@
  * recently updated batch — fresh, less spammy than star-sorted.
  */
 
-import { MCPServer, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
-import { proxyUrl } from '../../config';
-
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
-
-interface GitHubRepo {
-    full_name: string;
-    name: string;
-    description?: string | null;
-    html_url: string;
-    homepage?: string | null;
-    pushed_at?: string;
-    created_at?: string;
-    stargazers_count?: number;
-    topics?: string[];
-    license?: { spdx_id?: string | null; name?: string | null } | null;
-    owner?: { login?: string };
-}
-
-interface GitHubSearchResponse {
-    total_count?: number;
-    items?: GitHubRepo[];
-}
+import { MCPServer } from '../../../../types';
+import { licenseInfoFrom } from '../../utils/license-utils';
+import { trackParts } from '../../utils/source-result';
+import { GitHubRepo, searchGitHubRepos } from './_shared';
 
 const TOPIC_QUERIES = [
     'topic:mcp-server',
@@ -47,38 +20,10 @@ const TOPIC_QUERIES = [
     'topic:model-context-protocol',
 ];
 
-async function fetchSearchPage(query: string, token?: string): Promise<GitHubRepo[]> {
-    const githubUrl = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`;
-    const url = isElectron() ? githubUrl : proxyUrl(
-        `/github-api/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`,
-        githubUrl
-    );
-    const headers: Record<string, string> = {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'ai-model-db-pro',
-    };
-    if (token) headers.Authorization = `Bearer ${token}`;
-
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) throw new Error(res.error || 'GitHub search failed');
-        const data = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as GitHubSearchResponse;
-        return data.items || [];
-    }
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-        throw new Error(`GitHub search failed: ${response.status} ${response.statusText}`);
-    }
-    const data = (await response.json()) as GitHubSearchResponse;
-    return data.items || [];
-}
-
 export function repoToMCPServer(repo: GitHubRepo): MCPServer {
     const owner = repo.owner?.login ?? repo.full_name.split('/')[0] ?? 'unknown';
     const repoName = repo.name || repo.full_name.split('/')[1] || 'unknown';
     const id = `io.github.${owner}/${repoName}`.toLowerCase();
-    const licenseName = repo.license?.spdx_id || repo.license?.name || 'Unknown';
 
     return {
         id,
@@ -96,9 +41,7 @@ export function repoToMCPServer(repo: GitHubRepo): MCPServer {
         namespaceVerified: false,
         imageVerified: false,
         directoryVerified: false,
-        license: licenseName === 'Unknown'
-            ? DEFAULT_LICENSE
-            : { ...DEFAULT_LICENSE, name: licenseName },
+        license: licenseInfoFrom(repo.license?.spdx_id || repo.license?.name),
         tags: repo.topics ?? [],
         downloads: repo.stargazers_count ?? null,
         isFavorite: false,
@@ -118,6 +61,8 @@ export interface GitHubTopicsFetchOptions {
     gitHubToken?: string;
     /** Called with the merged batch of servers found across all topic queries. */
     onPage?: (servers: MCPServer[]) => void;
+    /** Told what is missing when only part of the source could be read. */
+    onWarning?: (message: string) => void;
     abortSignal?: AbortSignal;
 }
 
@@ -130,25 +75,17 @@ export async function fetchMCPServersFromGitHubTopics(
 ): Promise<MCPServer[]> {
     const seen = new Map<string, MCPServer>();
 
+    const parts = trackParts();
     for (const query of TOPIC_QUERIES) {
-        if (options.abortSignal?.aborted) {
-            throw new DOMException('GitHub topics fetch aborted', 'AbortError');
-        }
-        try {
-            const repos = await fetchSearchPage(query, options.gitHubToken);
-            for (const repo of repos) {
-                const server = repoToMCPServer(repo);
-                if (!seen.has(server.id)) {
-                    seen.set(server.id, server);
-                }
-            }
-        } catch (err) {
-            console.warn(`[MCP/GitHub] Query "${query}" failed:`, err);
-            // continue with other queries
+        const repos = await parts.attempt(() => searchGitHubRepos(query, options.gitHubToken, options.abortSignal));
+        for (const repo of repos || []) {
+            const server = repoToMCPServer(repo);
+            if (!seen.has(server.id)) seen.set(server.id, server);
         }
     }
 
     const all = Array.from(seen.values());
+    parts.finish(all.length).forEach(warning => options.onWarning?.(warning));
     if (options.onPage && all.length > 0) options.onPage(all);
     return all;
 }

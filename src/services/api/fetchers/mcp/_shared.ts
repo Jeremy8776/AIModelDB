@@ -6,18 +6,8 @@
  * the same server from two directories merges into one record.
  */
 
-import { LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
-import { proxyUrl } from '../../config';
-
-export const UNKNOWN_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
 
 /** Extract `owner/repo` from a GitHub URL, else null. */
 export function gitHubOwnerRepo(url?: string | null): { owner: string; repo: string } | null {
@@ -35,11 +25,8 @@ export function gitHubServerId(url?: string | null): string | null {
     return parsed ? `io.github.${parsed.owner}/${parsed.repo}`.toLowerCase() : null;
 }
 
-/** GitHub REST URL: direct in Electron, through the dev/web proxy otherwise. */
-export function gitHubApiUrl(path: string): string {
-    const full = `https://api.github.com${path}`;
-    return isElectron() ? full : proxyUrl(`/github-api${path}`, full);
-}
+/** GitHub REST URL. source-http sends it through the dev/web proxy where there is one. */
+export const gitHubApiUrl = (path: string): string => `https://api.github.com${path}`;
 
 export function gitHubHeaders(token?: string): Record<string, string> {
     const headers: Record<string, string> = {
@@ -49,4 +36,28 @@ export function gitHubHeaders(token?: string): Record<string, string> {
     };
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
+}
+
+/** A repository, as the GitHub search returns it. */
+export interface GitHubRepo {
+    full_name: string;
+    name: string;
+    description?: string | null;
+    html_url: string;
+    homepage?: string | null;
+    pushed_at?: string;
+    created_at?: string;
+    stargazers_count?: number;
+    topics?: string[];
+    license?: { spdx_id?: string | null; name?: string | null } | null;
+    owner?: { login?: string };
+}
+
+/** The 100 most recently updated repositories for a search. */
+export async function searchGitHubRepos(query: string, token?: string, signal?: AbortSignal): Promise<GitHubRepo[]> {
+    const data = await fetchSourceJson<{ items?: unknown }>(
+        gitHubApiUrl(`/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`),
+        { headers: gitHubHeaders(token), signal }
+    );
+    return requireList<GitHubRepo>(data?.items, 'GitHub search');
 }

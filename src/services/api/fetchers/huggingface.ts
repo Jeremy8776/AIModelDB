@@ -1,142 +1,107 @@
-import { Model } from '../../../types';
-import { cleanId } from '../../../utils/format';
-import { loggers } from '../../../utils/logger';
-import { proxyUrl } from '../config';
-import {
-    normalizeDate,
-    normalizeLicenseName,
-    determineType,
-    determineCommercialUse,
-    inferLicenseFromTags,
-    determineDomain,
-    inferParametersFromNameTags
-} from '../utils';
-import { isModelComplete } from '../filtering';
-import { fetchWrapper } from '../../../utils/fetch-wrapper';
-import { HuggingFaceResponseSchema } from '../schemas';
+/**
+ * Hugging Face models fetcher: the most downloaded models, up to MODEL_CAP.
+ *
+ * The API returns at most 1000 models per page, whatever `limit` says, and names the next page
+ * in the Link header. `expand[]` replaces the default fields, so every field we read is listed;
+ * without it `lastModified` is never sent.
+ * Limit: 500 requests per 5 minutes. A full pull needs 10.
+ */
 
-// ... imports remain the same ...
+import { Model } from '../../../types';
+import { loggers } from '../../../utils/logger';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../sync/SyncTypes';
+import { normalizeDate, inferLicenseFromTags, determineDomain, inferParametersFromNameTags, licenseInfoFrom } from '../utils';
+import { fetchSourcePage, withRateLimitRetry } from '../utils/source-http';
+import { requireList, toSyncResult, trackParts } from '../utils/source-result';
 
 const logger = loggers.sync;
+const SOURCE = 'HuggingFace';
+const PAGE_SIZE = 1000;
+const MODEL_CAP = 10_000;
+const FIELDS = ['author', 'createdAt', 'downloads', 'lastModified', 'likes', 'pipeline_tag', 'tags'];
 
-/**
- * HuggingFace Fetcher Implementation
- */
+interface RawHuggingFaceModel {
+    id: string;
+    author?: string | null;
+    createdAt?: string | null;
+    lastModified?: string | null;
+    downloads?: number | null;
+    likes?: number | null;
+    pipeline_tag?: string | null;
+    tags?: string[] | null;
+}
+
+export function huggingFaceListUrl(limit = PAGE_SIZE): string {
+    const params = new URLSearchParams({ sort: 'downloads', direction: '-1', limit: String(limit) });
+    FIELDS.forEach(field => params.append('expand[]', field));
+    return `https://huggingface.co/api/models?${params}`;
+}
+
+/** Map one API row to the canonical Model record. Pure. */
+export function mapHuggingFaceModel(item: RawHuggingFaceModel): Model {
+    const tags = item.tags || [];
+    const url = `https://huggingface.co/${item.id}`;
+    return {
+        id: item.id,
+        name: item.id,
+        provider: item.author || (item.id.includes('/') ? item.id.split('/')[0] : null),
+        domain: determineDomain(tags),
+        source: SOURCE,
+        url,
+        repo: url,
+        license: licenseInfoFrom(inferLicenseFromTags(tags)),
+        downloads: item.downloads ?? null,
+        updated_at: normalizeDate(item.lastModified),
+        release_date: normalizeDate(item.createdAt),
+        tags: item.pipeline_tag ? [...tags, `task:${item.pipeline_tag}`] : tags,
+        hosting: { weights_available: true, api_available: false, on_premise_friendly: true },
+        parameters: inferParametersFromNameTags(item.id, tags) || null,
+        context_window: null,
+        indemnity: 'None',
+        data_provenance: 'Open Source',
+        usage_restrictions: [],
+        analytics: { likes: item.likes || 0, downloads: item.downloads || 0 },
+        pricing: [],
+    };
+}
+
+export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCallbacks): Promise<SyncResult> {
+    const signal = callbacks?.abortSignal;
+    const parts = trackParts();
+    // By id: the order can change between two pages, which repeats a model.
+    const models = new Map<string, Model>();
+    const visited = new Set<string>();
+    let url: string | undefined = huggingFaceListUrl(Math.min(cap, PAGE_SIZE));
+
+    while (url && models.size < cap && !visited.has(url)) {
+        const pageUrl: string = url;
+        visited.add(pageUrl);
+        const page = await parts.attempt(() =>
+            withRateLimitRetry(() => fetchSourcePage<unknown>(pageUrl, { signal }), signal));
+        if (!page) break;
+        const rows = requireList<RawHuggingFaceModel>(page.data, SOURCE);
+        for (const row of rows) if (row?.id && !models.has(row.id)) models.set(row.id, mapHuggingFaceModel(row));
+        callbacks?.onLog?.(`[HuggingFace] ${models.size} models so far`);
+
+        url = page.nextUrl;
+        if (!url && rows.length === PAGE_SIZE && models.size < cap) {
+            parts.note(`${SOURCE} gave no next page after ${models.size} models, so the list may be short.`);
+        }
+    }
+
+    if (!models.size && !parts.failed) throw new Error(`${SOURCE} returned no models.`);
+    logger.info(`[HuggingFace] Processed ${models.size} models in ${visited.size} pages`);
+    return toSyncResult(Array.from(models.values()).slice(0, cap), parts.finish(models.size));
+}
+
 export const huggingFaceFetcher: Fetcher = {
     id: 'huggingface',
     name: 'HuggingFace',
     isEnabled: (options: SyncOptions) => options.dataSources?.huggingface === true,
-
-    async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
-        try {
-            logger.debug('Fetching models from API...');
-            const limit = 10000;
-            const direction = -1; // -1 = descending (most downloads first)
-            const url = proxyUrl(
-                `/huggingface-api/models?sort=downloads&direction=${direction}&limit=${limit}`,
-                `https://huggingface.co/api/models?sort=downloads&direction=${direction}&limit=${limit}`
-            );
-
-            logger.debug(`Fetching from API via proxy: ${url}`);
-            const response = await fetchWrapper(url);
-
-            if (!response.ok) {
-                const text = await response.text();
-                logger.error(`ERROR: Status ${response.status} ${response.statusText}. Response: ${text}`);
-                return { complete: [], flagged: [] };
-            }
-
-            const data = await response.json();
-
-            // Validate response schema
-            const parseResult = HuggingFaceResponseSchema.safeParse(data);
-            const models = Array.isArray(data) ? data : data.models || data.results || [];
-
-            if (!parseResult.success) {
-                logger.warn('Response schema validation failed, using fallback parsing:', parseResult.error.issues[0]?.message);
-            }
-
-            if (!models.length) {
-                logger.error('API did not return any models:', data);
-                return { complete: [], flagged: [] };
-            }
-
-            const complete: Model[] = [];
-            const flagged: Model[] = [];
-
-            // Map HuggingFace API response to Model[]
-            models.forEach((item: any) => {
-                // Extract provider from HuggingFace model ID (format: "organization/model-name")
-                let provider = item.author || null;
-                if (!provider && item.id) {
-                    const parts = item.id.split('/');
-                    if (parts.length >= 2) {
-                        provider = parts[0];
-                    }
-                }
-
-                const model: Model = {
-                    id: item.id || cleanId(item.modelId),
-                    name: item.name || item.id,
-                    provider: provider,
-                    domain: determineDomain(item.tags),
-                    source: "HuggingFace",
-                    url: `https://huggingface.co/${item.id}`,
-                    repo: `https://huggingface.co/${item.id}`,
-                    license: {
-                        name: normalizeLicenseName(item.license || inferLicenseFromTags(item.tags)) || "Unknown",
-                        type: determineType(item.license || inferLicenseFromTags(item.tags)),
-                        commercial_use: determineCommercialUse(item.license || inferLicenseFromTags(item.tags)),
-                        attribution_required: item.license?.toLowerCase().includes("attribution"),
-                        share_alike: item.license?.toLowerCase().includes("share-alike"),
-                        copyleft: item.license?.toLowerCase().includes("gpl")
-                    },
-                    downloads: item.downloads,
-                    updated_at: normalizeDate(item.lastModified) || normalizeDate(item.lastModifiedAt) || null,
-                    release_date: normalizeDate(item.createdAt) || normalizeDate(item.created) || null,
-                    tags: [
-                        ...(item.tags || []),
-                        item.pipeline_tag ? `task:${item.pipeline_tag}` : null
-                    ].filter(Boolean) as string[],
-                    hosting: {
-                        weights_available: true,
-                        api_available: false,
-                        on_premise_friendly: true
-                    },
-                    parameters: item.params || inferParametersFromNameTags(item.id || item.name, item.tags) || null,
-                    context_window: null,
-                    indemnity: 'None',
-                    data_provenance: 'Open Source',
-                    usage_restrictions: [],
-                    analytics: {
-                        likes: item.likes || 0,
-                        downloads: item.downloads || 0
-                    },
-                    pricing: []
-                };
-
-                if (isModelComplete(model)) {
-                    complete.push(model);
-                } else {
-                    flagged.push(model);
-                }
-            });
-
-            logger.info(`Processed ${models.length} models from API`);
-            logger.debug(`Complete: ${complete.length}, Flagged: ${flagged.length}`);
-
-            return { complete, flagged };
-        } catch (err: any) {
-            logger.error('Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
-    }
+    fetch: (_options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> => fetchHuggingFaceModels(MODEL_CAP, callbacks),
 };
 
-/**
- * Backward compatibility export
- */
-export async function fetchHuggingFaceRecent(limit = 10000): Promise<{ complete: Model[], flagged: Model[] }> {
-    return huggingFaceFetcher.fetch({ dataSources: { huggingface: true } } as any);
+/** Backward compatibility export */
+export function fetchHuggingFaceRecent(limit = MODEL_CAP): Promise<SyncResult> {
+    return fetchHuggingFaceModels(limit);
 }

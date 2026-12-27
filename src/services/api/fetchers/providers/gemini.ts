@@ -13,7 +13,7 @@
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, skipWithoutKey, toSyncResult, trackParts } from '../../utils/source-result';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -84,20 +84,21 @@ export function mapGeminiModel(raw: RawGeminiModel): Model {
 export async function fetchGeminiModels(apiKey: string, abortSignal?: AbortSignal): Promise<SyncResult> {
     const headers = { 'x-goog-api-key': apiKey };
     const models: Model[] = [];
+    const parts = trackParts();
     let pageToken: string | undefined;
 
     for (let page = 0; page < MAX_PAGES; page++) {
         const url = pageToken ? `${GEMINI_MODELS_URL}&pageToken=${encodeURIComponent(pageToken)}` : GEMINI_MODELS_URL;
-        const data = await fetchProviderJson<GeminiResponse>(url, headers, abortSignal);
-        (data?.models || []).filter(m => m?.name).forEach(m => models.push(mapGeminiModel(m)));
-        pageToken = data?.nextPageToken;
+        const data = await parts.attempt(() => fetchProviderJson<GeminiResponse>(url, headers, abortSignal));
+        if (!data) break;
+        // Google leaves an empty list out of the answer, which can only happen on a later page.
+        const rows = requireList<RawGeminiModel>(page > 0 ? data.models ?? [] : data.models, SOURCE);
+        rows.filter(m => m?.name).forEach(m => models.push(mapGeminiModel(m)));
+        pageToken = data.nextPageToken;
         if (!pageToken) break;
     }
 
-    return {
-        complete: models.filter(isModelComplete),
-        flagged: models.filter(m => !isModelComplete(m)),
-    };
+    return toSyncResult(models, parts.finish(models.length));
 }
 
 const getKey = (options: SyncOptions): string => (options.apiConfig?.google?.apiKey || '').trim();
@@ -108,16 +109,6 @@ export const geminiFetcher: Fetcher = {
     isEnabled: (options: SyncOptions) => options.dataSources?.[SOURCE_KEY] === true && getKey(options).length > 0,
     async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
         const key = getKey(options);
-        if (!key) {
-            console.log('[Gemini] Skipping fetch: no API key provided');
-            return { complete: [], flagged: [] };
-        }
-        try {
-            return await fetchGeminiModels(key, callbacks?.abortSignal);
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.error('[Gemini] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
+        return key ? fetchGeminiModels(key, callbacks?.abortSignal) : skipWithoutKey('Gemini');
     },
 };

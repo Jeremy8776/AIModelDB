@@ -11,8 +11,9 @@
  */
 
 import { MCPPackage, MCPServer } from '../../../../types';
-import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE } from './_shared';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList, trackParts } from '../../utils/source-result';
 
 const CRATES_URL = 'https://crates.io/api/v1/crates';
 const QUERIES = ['q=mcp-server', 'keyword=mcp-server', 'keyword=mcp', 'keyword=model-context-protocol'];
@@ -31,10 +32,6 @@ export interface CratesIoCrate {
     updated_at?: string | null;
     created_at?: string | null;
     keywords?: string[] | null;
-}
-
-interface CratesResponse {
-    crates?: CratesIoCrate[];
 }
 
 export function isMCPCrate(crate: CratesIoCrate): boolean {
@@ -89,6 +86,8 @@ export function mapCrateToMCPServer(crate: CratesIoCrate): MCPServer {
 export interface CratesFetchOptions {
     /** Cap on crates returned across queries. Default 400. */
     maxCrates?: number;
+    /** Told what is missing when only part of the source could be read. */
+    onWarning?: (message: string) => void;
     abortSignal?: AbortSignal;
 }
 
@@ -96,26 +95,22 @@ export async function fetchMCPServersFromCrates(options: CratesFetchOptions = {}
     const maxCrates = options.maxCrates ?? 400;
     const seen = new Map<string, MCPServer>();
     const headers = { 'User-Agent': 'ai-model-db-pro' };
+    const parts = trackParts();
 
     for (const query of QUERIES) {
-        if (options.abortSignal?.aborted) throw new DOMException('crates.io fetch aborted', 'AbortError');
         if (seen.size >= maxCrates) break;
-        try {
-            const data = await fetchProviderJson<CratesResponse>(
-                `${CRATES_URL}?${query}&per_page=${PER_PAGE}&sort=downloads`,
-                headers,
-                options.abortSignal
-            );
-            for (const crate of data?.crates || []) {
-                if (seen.size >= maxCrates) break;
-                if (!crate?.name || seen.has(crate.name) || !isMCPCrate(crate)) continue;
-                seen.set(crate.name, mapCrateToMCPServer(crate));
-            }
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.warn(`[MCP/crates] Query "${query}" failed:`, err?.message || err);
+        const crates = await parts.attempt(async () => {
+            const url = `${CRATES_URL}?${query}&per_page=${PER_PAGE}&sort=downloads`;
+            const data = await fetchSourceJson<{ crates?: unknown }>(url, { headers, signal: options.abortSignal });
+            return requireList<CratesIoCrate>(data?.crates, 'crates.io');
+        });
+        for (const crate of crates || []) {
+            if (seen.size >= maxCrates) break;
+            if (!crate?.name || seen.has(crate.name) || !isMCPCrate(crate)) continue;
+            seen.set(crate.name, mapCrateToMCPServer(crate));
         }
     }
+    parts.finish(seen.size).forEach(warning => options.onWarning?.(warning));
 
     return Array.from(seen.values());
 }

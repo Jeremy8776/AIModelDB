@@ -103,4 +103,32 @@ describe('CivitasBay incremental sync', () => {
         await run({});
         expect(planSourceSync('civitasbay').mode).toBe('full'); // still no cursor: the next sync retries everything
     });
+
+    it('reports a page that failed, and an answer that is not a feed', async () => {
+        installFeed(pages());
+        const proxy = (window as unknown as { electronAPI: { proxyRequest: ReturnType<typeof vi.fn> } }).electronAPI.proxyRequest;
+        proxy.mockImplementation(async ({ url }: { url: string }) =>
+            new URL(url).searchParams.get('page') === '1' ? { success: true, data: pages()[1] } : { success: true, data: '<html><body>Busy</body></html>' });
+        const pending = fetchCivitasBay();
+        await vi.runAllTimersAsync();
+        expect((await pending).warnings?.[0]).toMatch(/RSS feed/);
+
+        proxy.mockResolvedValue({ success: false, status: 503 });
+        const failing = expect(fetchCivitasBay()).rejects.toThrow(/server problem/);
+        await vi.runAllTimersAsync();
+        await failing;
+    });
+
+    it('stops on cancel and leaves the cursor alone', async () => {
+        const controller = new AbortController();
+        const full = feed(item('a', now));
+        installFeed({ 1: full, 2: full, 3: full, 4: full, 5: full, 6: full });
+        const stopped = expect(fetchCivitasBay(undefined, undefined, undefined, { abortSignal: controller.signal }))
+            .rejects.toMatchObject({ name: 'AbortError' });
+        await vi.advanceTimersByTimeAsync(500); // first batch done, waiting for the next
+        controller.abort();
+        await stopped;
+        expect(requestedPages).toHaveLength(5);
+        expect(planSourceSync('civitasbay').mode).toBe('full');
+    });
 });

@@ -11,7 +11,11 @@ export {
     normalizeLicenseName,
     determineType,
     determineCommercialUse,
-    inferLicenseFromTags
+    inferLicenseFromTags,
+    licenseInfoFrom,
+    isUnknownLicense,
+    commercialUseOf,
+    UNKNOWN_LICENSE
 } from './license-utils';
 
 // Domain utilities

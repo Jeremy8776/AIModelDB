@@ -7,24 +7,17 @@
  * All zoo models are Apache-2.0 with downloadable weights.
  */
 
-import { LicenseInfo, Model } from '../../../../types';
+import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, toSyncResult } from '../../utils/source-result';
+import { licenseInfoFrom } from '../../utils/license-utils';
 import { fetchProviderJson, namespacedId } from '../providers/_shared';
 
 export const ONNX_MANIFEST_URL = 'https://raw.githubusercontent.com/onnx/models/main/ONNX_HUB_MANIFEST.json';
 const SOURCE = 'ONNX Model Zoo';
 const SOURCE_KEY = 'onnx-model-zoo';
 
-const APACHE_LICENSE: LicenseInfo = {
-    name: 'Apache-2.0',
-    url: 'https://github.com/onnx/models/blob/main/LICENSE',
-    type: 'OSI',
-    commercial_use: true,
-    attribution_required: true,
-    share_alike: false,
-    copyleft: false,
-};
+const APACHE_LICENSE = licenseInfoFrom('Apache-2.0', 'https://github.com/onnx/models/blob/main/LICENSE');
 
 export interface OnnxManifestEntry {
     model: string;
@@ -103,17 +96,7 @@ export const onnxModelZooFetcher: Fetcher = {
     name: SOURCE,
     isEnabled: (options: SyncOptions) => options.dataSources?.[SOURCE_KEY] === true,
     async fetch(_options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
-        try {
-            const data = await fetchProviderJson<OnnxManifestEntry[]>(ONNX_MANIFEST_URL, {}, callbacks?.abortSignal);
-            const models = mapOnnxManifest(Array.isArray(data) ? data : []);
-            return {
-                complete: models.filter(isModelComplete),
-                flagged: models.filter(m => !isModelComplete(m)),
-            };
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.error('[ONNX Model Zoo] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
+        const data = await fetchProviderJson<unknown>(ONNX_MANIFEST_URL, {}, callbacks?.abortSignal);
+        return toSyncResult(mapOnnxManifest(requireList<OnnxManifestEntry>(data, SOURCE)));
     },
 };

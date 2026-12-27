@@ -15,7 +15,10 @@
  */
 
 import { Skill, LicenseInfo, SkillRedistribution } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { licenseInfoFrom } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { latestCommitDate } from './_shared';
 
 const SOURCE_KEY = 'anthropic-skills';
 const REPO_OWNER = 'anthropics';
@@ -26,14 +29,7 @@ const MARKETPLACE_URL =
 /** Skills whose bodies are source-available but not OSI-licensed. */
 const SOURCE_AVAILABLE_SKILLS = new Set(['docx', 'pdf', 'pptx', 'xlsx']);
 
-const APACHE_LICENSE: LicenseInfo = {
-    name: 'Apache-2.0',
-    type: 'OSI',
-    commercial_use: true,
-    attribution_required: true,
-    share_alike: false,
-    copyleft: false,
-};
+const APACHE_LICENSE = licenseInfoFrom('Apache-2.0');
 
 const SOURCE_AVAILABLE_LICENSE: LicenseInfo = {
     name: 'Source-available (Anthropic)',
@@ -181,32 +177,6 @@ export function mapAnthropicMarketplace(
     return out;
 }
 
-async function fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) throw new Error(res.error || 'Anthropic skills proxy request failed');
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
-    }
-    const r = await fetch(url, { headers: { Accept: 'application/json', ...(headers || {}) } });
-    if (!r.ok) throw new Error(`Anthropic skills request failed: ${r.status} ${r.statusText}`);
-    return (await r.json()) as T;
-}
-
-/** Best-effort: the repo's latest commit date, used to fill updated_at. */
-async function fetchRepoUpdatedAt(): Promise<string | null> {
-    try {
-        const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits?per_page=1`;
-        const data = await fetchJson<Array<{ commit?: { committer?: { date?: string }; author?: { date?: string } } }>>(
-            url,
-            { 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'ai-model-db-pro' }
-        );
-        const commit = Array.isArray(data) ? data[0]?.commit : undefined;
-        return commit?.committer?.date || commit?.author?.date || null;
-    } catch {
-        return null; // non-fatal — updated_at stays null
-    }
-}
-
 export interface FetchAnthropicSkillsOptions {
     abortSignal?: AbortSignal;
     onPage?: (skills: Skill[], pageIndex: number) => void;
@@ -220,14 +190,9 @@ export interface FetchAnthropicSkillsOptions {
 export async function fetchAnthropicSkills(
     options: FetchAnthropicSkillsOptions = {}
 ): Promise<Skill[]> {
-    if (options.abortSignal?.aborted) {
-        throw new DOMException('Anthropic skills fetch aborted', 'AbortError');
-    }
-    const data: AnthropicMarketplaceResponse = await fetchJson(MARKETPLACE_URL);
-    if (options.abortSignal?.aborted) {
-        throw new DOMException('Anthropic skills fetch aborted', 'AbortError');
-    }
-    const updatedAt = await fetchRepoUpdatedAt();
+    const data = await fetchSourceJson<AnthropicMarketplaceResponse>(MARKETPLACE_URL, { signal: options.abortSignal });
+    requireList(data?.plugins, 'The Anthropic skills list');
+    const updatedAt = await latestCommitDate(REPO_OWNER, REPO_NAME, options.abortSignal);
     const skills = mapAnthropicMarketplace(data, updatedAt);
     if (options.onPage) options.onPage(skills, 0);
     return skills;

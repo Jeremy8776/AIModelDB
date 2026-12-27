@@ -5,5 +5,5 @@
  * Tensor.art, CivitaiArchive, and CivitasBay.
  */
 
-export { fetchCivitai } from './civitai';
+export { fetchCivitai, isInventedCivitaiModel } from './civitai';
 export { fetchCivitasBay } from './civitas-bay';

@@ -10,8 +10,10 @@
  */
 
 import { MCPServer } from '../../../../types';
-import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE, gitHubApiUrl, gitHubHeaders } from './_shared';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { gitHubApiUrl, gitHubHeaders } from './_shared';
 
 const OWNER = 'modelcontextprotocol';
 const REPO = 'servers';
@@ -58,10 +60,9 @@ export interface ReferenceServersFetchOptions {
 }
 
 export async function fetchMCPReferenceServers(options: ReferenceServersFetchOptions = {}): Promise<MCPServer[]> {
-    const entries = await fetchProviderJson<GitHubContentEntry[]>(
+    const entries = await fetchSourceJson<unknown>(
         gitHubApiUrl(`/repos/${OWNER}/${REPO}/contents/src`),
-        gitHubHeaders(options.gitHubToken),
-        options.abortSignal
+        { headers: gitHubHeaders(options.gitHubToken), signal: options.abortSignal }
     );
-    return (Array.isArray(entries) ? entries : []).filter(e => e?.type === 'dir' && e.name).map(mapReferenceServer);
+    return requireList<GitHubContentEntry>(entries, 'GitHub').filter(e => e?.type === 'dir' && e.name).map(mapReferenceServer);
 }

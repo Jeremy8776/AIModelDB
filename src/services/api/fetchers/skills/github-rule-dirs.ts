@@ -8,8 +8,10 @@
  */
 
 import { LicenseInfo, Skill, SkillRuntime } from '../../../../types';
-import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE, gitHubApiUrl, gitHubHeaders } from '../mcp/_shared';
+import { licenseInfoFrom, UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { gitHubApiUrl, gitHubHeaders } from '../mcp/_shared';
 
 export interface RuleDirSource {
     sourceKey: string;
@@ -29,7 +31,7 @@ export const CURSOR_RULES_SOURCE: RuleDirSource = {
     path: 'rules',
     runtime: 'cursor',
     // The repository declares CC0-1.0.
-    license: { name: 'CC0-1.0', type: 'Custom', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false },
+    license: licenseInfoFrom('CC0-1.0'),
 };
 
 export const CLINE_RULES_SOURCE: RuleDirSource = {
@@ -96,12 +98,11 @@ export interface RuleDirFetchOptions {
 
 export async function fetchRuleDirSkills(src: RuleDirSource, options: RuleDirFetchOptions = {}): Promise<Skill[]> {
     const path = src.path.split('/').map(encodeURIComponent).join('/');
-    const entries = await fetchProviderJson<GitHubFileEntry[]>(
+    const entries = await fetchSourceJson<unknown>(
         gitHubApiUrl(`/repos/${src.owner}/${src.repo}/contents/${path}`),
-        gitHubHeaders(options.gitHubToken),
-        options.abortSignal
+        { headers: gitHubHeaders(options.gitHubToken), signal: options.abortSignal }
     );
-    return (Array.isArray(entries) ? entries : [])
+    return requireList<GitHubFileEntry>(entries, 'GitHub')
         .filter(e => e?.type === 'file' && e.name && !NOISE.test(e.name))
         .map(e => mapRuleFile(e, src));
 }

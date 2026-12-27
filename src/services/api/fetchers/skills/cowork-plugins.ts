@@ -11,8 +11,13 @@
  * git URL for partner plugins.
  */
 
-import { Skill, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { Skill } from '../../../../types';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { gitHubOwnerRepo } from '../mcp/_shared';
+import { latestCommitDate } from './_shared';
+import { withPluginLicenses } from './license-lookup';
 
 const SOURCE_KEY = 'cowork-plugins';
 const REPO_OWNER = 'anthropics';
@@ -51,26 +56,6 @@ interface CoworkMarketplaceResponse {
     plugins: RawCoworkPlugin[];
 }
 
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'MIT',
-    type: 'OSI',
-    commercial_use: true,
-    attribution_required: true,
-    share_alike: false,
-    copyleft: false,
-};
-
-/** Parse owner/repo out of a git URL like https://github.com/owner/repo.git */
-function parseRepo(url?: string): { owner: string; repo: string } | null {
-    if (!url) return null;
-    try {
-        const u = new URL(url.replace(/\.git$/, ''));
-        const [owner, repo] = u.pathname.replace(/^\//, '').split('/');
-        if (owner && repo) return { owner, repo };
-    } catch { /* not a parseable URL */ }
-    return null;
-}
-
 /**
  * Map a raw knowledge-work-plugins entry to our canonical Skill record.
  * Exported pure for unit testing.
@@ -84,7 +69,7 @@ export function mapCoworkPluginToSkill(
     let sourceRepo: Skill['source_repo'];
     let sourceType: string | undefined;
     if (typeof raw.source === 'object' && raw.source) {
-        const repo = parseRepo(raw.source.url);
+        const repo = gitHubOwnerRepo(raw.source.url);
         sourceType = raw.source.source;
         sourceRepo = repo
             ? { owner: repo.owner, repo: repo.repo, path: raw.source.path ?? '', sha: raw.source.sha }
@@ -113,7 +98,8 @@ export function mapCoworkPluginToSkill(
         source: SOURCE_KEY,
         source_repo: sourceRepo,
         redistributable: 'metadata-only',
-        license: DEFAULT_LICENSE,
+        // The manifest does not state it. See license-lookup.
+        license: UNKNOWN_LICENSE,
         tags: raw.keywords || raw.tags || [],
         updated_at: updatedAt,
         isFavorite: false,
@@ -129,32 +115,6 @@ export function mapCoworkPluginToSkill(
     };
 }
 
-async function fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) throw new Error(res.error || 'Cowork plugins proxy request failed');
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
-    }
-    const r = await fetch(url, { headers: { Accept: 'application/json', ...(headers || {}) } });
-    if (!r.ok) throw new Error(`Cowork plugins request failed: ${r.status} ${r.statusText}`);
-    return (await r.json()) as T;
-}
-
-/** Best-effort: the repo's latest commit date, used to fill updated_at. */
-async function fetchRepoUpdatedAt(): Promise<string | null> {
-    try {
-        const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits?per_page=1`;
-        const data = await fetchJson<Array<{ commit?: { committer?: { date?: string }; author?: { date?: string } } }>>(
-            url,
-            { 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'ai-model-db-pro' }
-        );
-        const commit = Array.isArray(data) ? data[0]?.commit : undefined;
-        return commit?.committer?.date || commit?.author?.date || null;
-    } catch {
-        return null;
-    }
-}
-
 export interface FetchCoworkPluginsOptions {
     abortSignal?: AbortSignal;
     onPage?: (skills: Skill[], pageIndex: number) => void;
@@ -162,20 +122,16 @@ export interface FetchCoworkPluginsOptions {
 
 /**
  * Fetch all knowledge-work (Cowork) plugins from the public marketplace and map
- * to Skill records. Single manifest request (+ one optional commit-date lookup).
+ * to Skill records. One manifest request, a commit date and the licence files.
  */
 export async function fetchCoworkPlugins(
     options: FetchCoworkPluginsOptions = {}
 ): Promise<Skill[]> {
-    if (options.abortSignal?.aborted) {
-        throw new DOMException('Cowork plugins fetch aborted', 'AbortError');
-    }
-    const data: CoworkMarketplaceResponse = await fetchJson(MARKETPLACE_URL);
-    if (options.abortSignal?.aborted) {
-        throw new DOMException('Cowork plugins fetch aborted', 'AbortError');
-    }
-    const updatedAt = await fetchRepoUpdatedAt();
-    const skills = (data.plugins || []).map(p => mapCoworkPluginToSkill(p, updatedAt));
+    const signal = options.abortSignal;
+    const data = await fetchSourceJson<CoworkMarketplaceResponse>(MARKETPLACE_URL, { signal });
+    const plugins = requireList<RawCoworkPlugin>(data?.plugins, 'The Cowork plugin list');
+    const updatedAt = await latestCommitDate(REPO_OWNER, REPO_NAME, signal);
+    const skills = await withPluginLicenses(plugins.map(p => mapCoworkPluginToSkill(p, updatedAt)), `${REPO_OWNER}/${REPO_NAME}`, signal);
     if (options.onPage) options.onPage(skills, 0);
     return skills;
 }

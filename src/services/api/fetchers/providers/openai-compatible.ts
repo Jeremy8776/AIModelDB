@@ -9,7 +9,7 @@
 
 import { Model, Pricing, Domain } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -137,28 +137,15 @@ export function buildOpenAICompatFetcher(cfg: ProviderConfig): Fetcher {
             options.dataSources?.[cfg.key] === true && (!needsKey || getKey(options).length > 0),
         async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
             const key = getKey(options);
-            if (!key && needsKey) {
-                console.log(`[${cfg.name}] Skipping fetch: no API key provided`);
-                return { complete: [], flagged: [] };
-            }
-            try {
-                const headers = key ? (cfg.authHeaders || defaultBearer)(key) : {};
-                const data = await fetchProviderJson<OpenAICompatResponse | OpenAICompatModel[]>(
-                    cfg.url,
-                    headers,
-                    callbacks?.abortSignal
-                );
-                const list = Array.isArray(data) ? data : (data?.data ?? []);
-                const models = list.map(raw => mapOpenAICompatModel(raw, cfg));
-                return {
-                    complete: models.filter(isModelComplete),
-                    flagged: models.filter(m => !isModelComplete(m)),
-                };
-            } catch (err: any) {
-                if (err?.name === 'AbortError') throw err;
-                console.error(`[${cfg.name}] Fetch error:`, err?.message || err);
-                return { complete: [], flagged: [] };
-            }
+            if (!key && needsKey) return skipWithoutKey(cfg.name);
+            const headers = key ? (cfg.authHeaders || defaultBearer)(key) : {};
+            const data = await fetchProviderJson<OpenAICompatResponse | OpenAICompatModel[]>(
+                cfg.url,
+                headers,
+                callbacks?.abortSignal
+            );
+            const list = requireList<OpenAICompatModel>(Array.isArray(data) ? data : data?.data, cfg.name);
+            return toSyncResult(list.map(raw => mapOpenAICompatModel(raw, cfg)));
         },
     };
 }

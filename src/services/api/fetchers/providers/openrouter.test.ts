@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { mapOpenRouterModel } from './openrouter';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mapOpenRouterModel, openRouterFetcher } from './openrouter';
 
 describe('mapOpenRouterModel', () => {
     it('maps pricing, source, provider, and release date', () => {
@@ -20,5 +20,69 @@ describe('mapOpenRouterModel', () => {
         expect(model.pricing?.[0]).toMatchObject({ input: 3, output: 15, unit: '1M tokens' });
         expect(model.release_date).toBe('2024-06-01');
     });
+
+    const map = (id: string, input: string[], output: string[], pricing: Record<string, string>, tokenizer = 'Other') =>
+        mapOpenRouterModel({ id, context_length: 0, architecture: { input_modalities: input, output_modalities: output, tokenizer }, pricing });
+    const zero = { prompt: '0', completion: '0' };
+
+    // Rows as the live API returned them.
+    it.each([
+        ['bytedance/seedance-2.6', ['text', 'image'], ['video'], 'VideoGen'],
+        ['inworld/inworld-tts-2', ['text'], ['speech'], 'TTS'],
+        ['openai/whisper-1', ['audio'], ['transcription'], 'ASR'],
+        ['google/gemini-decision-2', ['text', 'image', 'audio'], ['decisions'], 'Decision'],
+        ['cohere/embed-5-pro', ['text', 'image'], ['embeddings'], 'Other'],
+        ['nvidia/nemotron-3.5-rerank-8b', ['text', 'image'], ['rerank'], 'Other'],
+        ['google/gemini-2.5-flash-image', ['image', 'text'], ['image', 'text'], 'ImageGen'],
+        ['openai/gpt-audio', ['text', 'audio'], ['text', 'audio'], 'Multimodal'],
+    ])('maps %s to its domain', (id, input, output, domain) => {
+        const model = map(id, input, output, zero);
+        expect(model.domain).toBe(domain);
+        expect(model.context_window).toBeNull();
+    });
+
+    it('separates a music generator and a router from chat and image models', () => {
+        expect(map('google/lyria-3-pro-preview', ['text', 'image'], ['text', 'audio'], { ...zero, request: '0.08' }).domain).toBe('Audio');
+        expect(map('openrouter/auto', ['text', 'image'], ['text', 'image'], { prompt: '-1', completion: '-1' }, 'Router').domain).toBe('Multimodal');
+    });
+
+    it('prices each kind of model in its own unit', () => {
+        const first = (...args: Parameters<typeof map>) => map(...args).pricing?.[0];
+        expect(first('inworld/inworld-tts-2', ['text'], ['speech'], { prompt: '0.00002', completion: '0' }))
+            .toMatchObject({ unit: '1M characters', input: 20, output: null });
+        expect(first('openai/whisper-1', ['audio'], ['transcription'], { prompt: '0.0001', completion: '0' }))
+            .toMatchObject({ unit: 'minute of audio', flat: 0.006 });
+        expect(first('qwen/qwen-audio-3.1-tts-next', ['text'], ['speech'], { prompt: '0.00000093', completion: '0.00000187' }))
+            .toMatchObject({ unit: '1M tokens', input: 0.93, output: 1.87 });
+        expect(first('amazon/rerank-v1', ['text'], ['rerank'], { ...zero, request: '0.001' })).toMatchObject({ unit: 'request', flat: 0.001 });
+        expect(first('black-forest-labs/flux.2-pro', ['text'], ['image'], { ...zero, image_output: '0.00000732421875' }))
+            .toMatchObject({ unit: '1M image tokens', output: 7.324219 });
+    });
+
+    it('shows free only for token-billed models, never for an unknown or variable price', () => {
+        expect(map('meta/some-model:free', ['text'], ['text'], zero).pricing).toMatchObject([{ unit: '1M tokens', input: 0, output: 0 }]);
+        expect(map('bytedance/seedance-2.6', ['text'], ['video'], zero).pricing).toEqual([]);
+        expect(map('openrouter/auto', ['text'], ['text', 'image'], { prompt: '-1', completion: '-1' }, 'Router').pricing).toEqual([]);
+        // Far above any real price per second, so the unit is not the documented one.
+        expect(map('x/stt', ['audio'], ['transcription'], { prompt: '0.36', completion: '0' }).pricing).toEqual([]);
+    });
 });
 
+describe('openRouterFetcher', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('asks for every output type', async () => {
+        const fetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'a/b', name: 'A: B' }] })));
+        vi.stubGlobal('fetch', fetchSpy);
+        const result = await openRouterFetcher.fetch({ dataSources: { openrouter: true } });
+        expect(result.complete).toHaveLength(1);
+        expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get('output_modalities')).toBe('all');
+    });
+
+    it('fails loudly instead of returning an empty list', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+        await expect(openRouterFetcher.fetch({ dataSources: { openrouter: true } })).rejects.toThrow(/server problem/);
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"x"}')));
+        await expect(openRouterFetcher.fetch({ dataSources: { openrouter: true } })).rejects.toThrow(/format/);
+    });
+});

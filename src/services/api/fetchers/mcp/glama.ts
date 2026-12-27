@@ -18,20 +18,14 @@
  * / npm sources; we fall back to a glama-namespaced id only when no repo exists.
  */
 
-import { MCPServer, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { MCPServer } from '../../../../types';
+import { licenseInfoFrom } from '../../utils/license-utils';
+import { fetchSourceJson, SourceHttpError, withRateLimitRetry } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { gitHubOwnerRepo } from './_shared';
 
 const GLAMA_BASE = 'https://glama.ai/api/mcp/v1/servers';
 const PAGE_SIZE = 100;
-
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
 
 /**
  * Raw Glama server shape. Kept loose — Glama enriches detail pages with more
@@ -58,21 +52,7 @@ interface GlamaResponse {
         startCursor?: string | null;
         hasPreviousPage?: boolean;
     };
-    servers?: GlamaServer[];
-}
-
-/**
- * Extract `owner/repo` from a GitHub repository URL. Returns null for non-GitHub
- * or unparseable URLs so callers can fall back to a glama-namespaced id.
- */
-function gitHubOwnerRepo(url: string | null | undefined): { owner: string; repo: string } | null {
-    if (!url) return null;
-    const m = url.match(/github\.com[/:]([^/]+)\/([^/#?]+)/i);
-    if (!m) return null;
-    const owner = m[1];
-    const repo = m[2].replace(/\.git$/i, '');
-    if (!owner || !repo) return null;
-    return { owner, repo };
+    servers?: unknown;
 }
 
 /** Normalize the spdxLicense union into a license name string (or null). */
@@ -124,9 +104,7 @@ export function mapGlamaServerToMCPServer(raw: GlamaServer): MCPServer {
         imageVerified: false,
         // Glama is a curated directory — listing here is a directory signal.
         directoryVerified: true,
-        license: license
-            ? { ...DEFAULT_LICENSE, name: license, url: spdx?.url ?? null }
-            : DEFAULT_LICENSE,
+        license: licenseInfoFrom(license, spdx?.url),
         tags: raw.attributes ?? [],
         downloads: null,
         isFavorite: false,
@@ -153,20 +131,16 @@ export class GlamaAuthError extends Error {
 
 const AUTH_HELP = 'Add a Glama API key in Settings > Data Sources (create one at glama.ai/settings/api-keys).';
 
-async function fetchJson<T>(url: string, apiKey: string): Promise<T> {
-    const headers = { Accept: 'application/json', Authorization: `Bearer ${apiKey}` };
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) {
-            if (/\b40[13]\b/.test(res.error || '')) throw new GlamaAuthError(`Glama rejected the API key. ${AUTH_HELP}`);
-            throw new Error(res.error || 'Glama proxy request failed');
+async function fetchPage(url: string, apiKey: string, signal?: AbortSignal): Promise<GlamaResponse> {
+    try {
+        return await withRateLimitRetry(
+            () => fetchSourceJson<GlamaResponse>(url, { headers: { Authorization: `Bearer ${apiKey}` }, signal }), signal);
+    } catch (err) {
+        if (err instanceof SourceHttpError && (err.status === 401 || err.status === 403)) {
+            throw new GlamaAuthError(`Glama rejected the API key. ${AUTH_HELP}`);
         }
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
+        throw err;
     }
-    const r = await fetch(url, { headers });
-    if (r.status === 401 || r.status === 403) throw new GlamaAuthError(`Glama rejected the API key. ${AUTH_HELP}`);
-    if (!r.ok) throw new Error(`Glama request failed: ${r.status} ${r.statusText}`);
-    return (await r.json()) as T;
 }
 
 export interface GlamaFetchOptions {
@@ -199,16 +173,12 @@ export async function fetchMCPServersFromGlama(
     let pageIndex = 0;
 
     while (seen.size < maxServers) {
-        if (options.abortSignal?.aborted) {
-            throw new DOMException('Glama fetch aborted', 'AbortError');
-        }
-
         const params = new URLSearchParams({ first: String(pageSize) });
         if (cursor) params.set('after', cursor);
         const url = `${GLAMA_BASE}?${params.toString()}`;
 
-        const data: GlamaResponse = await fetchJson(url, apiKey);
-        const servers = data.servers ?? [];
+        const data = await fetchPage(url, apiKey, options.abortSignal);
+        const servers = requireList<GlamaServer>(data?.servers, 'Glama');
         if (servers.length === 0) break;
 
         const mapped: MCPServer[] = [];

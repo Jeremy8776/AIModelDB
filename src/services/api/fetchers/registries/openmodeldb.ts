@@ -1,171 +1,100 @@
+/**
+ * OpenModelDB fetcher: upscaling and image restoration models, one JSON file per model in the
+ * project's GitHub repository.
+ */
+
 import { Model } from '../../../../types';
-import { proxyUrl } from '../../config';
-import { normalizeDate, normalizeLicenseName, determineType, determineCommercialUse } from '../../utils';
-import { isModelComplete } from '../../filtering';
-import { fetchWrapper } from '../../../../utils/fetch-wrapper';
-
-/**
- * Fetch models from OpenModelDB
- * 
- * OpenModelDB is a database of AI upscaling and image restoration models.
- * Data is fetched from their GitHub repository.
- * 
- * @returns Object containing complete and flagged models
- */
-// ... imports ...
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
+import { normalizeDate, licenseInfoFrom } from '../../utils';
+import { fetchSourceJson, sleep } from '../../utils/source-http';
+import { requireList, toSyncResult, trackParts } from '../../utils/source-result';
 
-/**
- * OpenModelDB Fetcher Implementation
- */
+const TREE_URL = 'https://api.github.com/repos/OpenModelDB/open-model-database/git/trees/main?recursive=1';
+const RAW_URL = 'https://raw.githubusercontent.com/OpenModelDB/open-model-database/main/';
+const FOLDER = 'data/models/';
+const BATCH_SIZE = 50;
+
+export interface RawOpenModel {
+    name?: string;
+    author?: string | string[];
+    license?: string | null;
+    tags?: string[];
+    description?: string;
+    date?: string;
+    architecture?: string;
+    scale?: number | string;
+    repo?: string;
+    parameters?: string;
+}
+
+/** Map one model file to the canonical Model record. Pure. */
+export function mapOpenModel(modelId: string, item: RawOpenModel): Model {
+    const name = item.name || modelId;
+    const itemTags = Array.isArray(item.tags) ? item.tags : [];
+    const tagText = itemTags.join(' ').toLowerCase();
+    const domain: Model['domain'] = tagText.includes('background')
+        ? 'BackgroundRemoval'
+        : /restoration|denoise|compression/.test(tagText) ? 'Other' : 'Upscaler';
+    const author = Array.isArray(item.author) ? item.author.join(', ') : item.author;
+
+    return {
+        id: `openmodeldb-${modelId}`,
+        name,
+        description: item.description || `${name} - AI upscaling model`,
+        provider: author || 'OpenModelDB Community',
+        domain,
+        source: 'OpenModelDB',
+        url: `https://openmodeldb.info/models/${modelId}`,
+        repo: item.repo || null,
+        license: licenseInfoFrom(item.license),
+        tags: [
+            ...(item.architecture ? [item.architecture] : []),
+            ...(item.scale ? [`${item.scale}x`] : []),
+            ...itemTags,
+        ],
+        hosting: { weights_available: true, api_available: false, on_premise_friendly: true },
+        updated_at: normalizeDate(item.date),
+        release_date: normalizeDate(item.date),
+        parameters: item.parameters || null,
+        context_window: null,
+        indemnity: 'None',
+        data_provenance: 'Open Source',
+        usage_restrictions: [],
+        analytics: item.scale ? { scale: parseInt(String(item.scale), 10) || item.scale } : undefined,
+    };
+}
+
 export const openModelDBFetcher: Fetcher = {
     id: 'openmodeldb',
     name: 'OpenModelDB',
     isEnabled: (options: SyncOptions) => options.dataSources?.openmodeldb === true,
 
     async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
-        try {
-            console.log('[OpenModelDB] Fetching model list from GitHub...');
+        const signal = callbacks?.abortSignal;
+        const token = options.gitHubToken?.trim();
+        const listing = await fetchSourceJson<{ tree?: unknown }>(TREE_URL, {
+            signal,
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const files = requireList<{ path: string }>(listing?.tree, 'OpenModelDB')
+            .map(entry => entry.path)
+            .filter(path => path.startsWith(FOLDER) && path.endsWith('.json'));
+        if (!files.length) throw new Error('OpenModelDB answered, but its model folder is empty or has moved.');
 
-            // Get the tree of files from the GitHub repo
-            const treeUrl = 'https://api.github.com/repos/OpenModelDB/open-model-database/git/trees/main?recursive=1';
-            const treeResponse = await fetchWrapper(treeUrl);
-
-            if (!treeResponse.ok) {
-                console.error(`[OpenModelDB] ERROR fetching tree: ${treeResponse.status} ${treeResponse.statusText}`);
-                return { complete: [], flagged: [] };
-            }
-
-            const treeData = await treeResponse.json();
-
-            // Filter for model JSON files in data/models/
-            const modelFiles = treeData.tree
-                .filter((item: any) => item.path.startsWith('data/models/') && item.path.endsWith('.json'))
-                .map((item: any) => item.path);
-
-            console.log(`[OpenModelDB] Found ${modelFiles.length} model files`);
-
-            const models: Model[] = [];
-            let processed = 0;
-            const batchSize = 50;
-
-            // Process models in batches
-            for (let i = 0; i < modelFiles.length; i += batchSize) {
-                const batch = modelFiles.slice(i, i + batchSize);
-
-                const batchPromises = batch.map(async (filePath: string) => {
-                    try {
-                        const modelId = filePath.replace('data/models/', '').replace('.json', '');
-                        const rawUrl = `https://raw.githubusercontent.com/OpenModelDB/open-model-database/main/${filePath}`;
-
-                        // Bypass global rate limiter for raw content
-                        const response = await fetch(rawUrl);
-                        if (!response.ok) {
-                            console.warn(`[OpenModelDB] Failed to fetch ${modelId}: ${response.status}`);
-                            return null;
-                        }
-
-                        const item = await response.json();
-
-                        const modelName = item.name || modelId;
-
-                        // Determine license information
-                        const licenseName = item.license || 'Unknown';
-                        const licenseType = determineType(licenseName);
-                        const commercialUse = determineCommercialUse(licenseName);
-                        const licenseNameLower = (licenseName || '').toLowerCase();
-
-                        // Build tags from available metadata
-                        const tags: string[] = [];
-                        if (item.architecture) tags.push(item.architecture);
-                        if (item.scale) tags.push(`${item.scale}x`);
-                        if (item.tags && Array.isArray(item.tags)) {
-                            tags.push(...item.tags);
-                        }
-
-                        // Determine domain based on model type and tags
-                        let domain: Model['domain'] = 'Upscaler';
-                        if (item.tags && Array.isArray(item.tags)) {
-                            const tagStr = item.tags.join(' ').toLowerCase();
-                            if (tagStr.includes('background')) {
-                                domain = 'BackgroundRemoval';
-                            } else if (tagStr.includes('restoration') || tagStr.includes('denoise') || tagStr.includes('compression')) {
-                                domain = 'Other';
-                            }
-                        }
-
-                        const model: Model = {
-                            id: `openmodeldb-${modelId}`,
-                            name: modelName,
-                            description: item.description || `${modelName} - AI upscaling model`,
-                            provider: String(item.author || 'OpenModelDB Community'),
-                            domain: domain,
-                            source: 'OpenModelDB',
-                            url: `https://openmodeldb.info/models/${modelId}`,
-                            repo: item.repo || null,
-                            license: {
-                                name: normalizeLicenseName(licenseName) || 'Unknown',
-                                type: licenseType,
-                                commercial_use: commercialUse,
-                                attribution_required: licenseNameLower.includes('attribution'),
-                                share_alike: licenseNameLower.includes('share-alike'),
-                                copyleft: licenseNameLower.includes('gpl')
-                            },
-                            tags: tags,
-                            hosting: {
-                                weights_available: true,
-                                api_available: false,
-                                on_premise_friendly: true
-                            },
-                            updated_at: normalizeDate(item.date) || null,
-                            release_date: normalizeDate(item.date) || null,
-                            parameters: item.parameters || null,
-                            context_window: null,
-                            indemnity: 'None',
-                            data_provenance: 'Open Source',
-                            usage_restrictions: [],
-                            downloads: undefined,
-                            analytics: item.scale ? { scale: parseInt(String(item.scale), 10) || item.scale } : undefined
-                        };
-
-                        return model;
-                    } catch (itemError: any) {
-                        console.error(`[OpenModelDB] Error processing ${filePath}:`, itemError?.message || itemError);
-                        return null;
-                    }
-                });
-
-                const batchResults = await Promise.all(batchPromises);
-                const validModels = batchResults.filter((m): m is Model => m !== null);
-                models.push(...validModels);
-
-                processed += batch.length;
-                console.log(`[OpenModelDB] Processed ${processed}/${modelFiles.length} models...`);
-
-                // Small delay between batches to be nice to GitHub API
-                if (i + batchSize < modelFiles.length) {
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                }
-            }
-
-            console.log(`[OpenModelDB] Successfully processed ${models.length} models`);
-
-            const complete = models.filter(isModelComplete);
-            const flagged = models.filter(m => !isModelComplete(m));
-
-            console.log(`[OpenModelDB] Complete: ${complete.length}, Flagged: ${flagged.length}`);
-
-            return { complete, flagged };
-        } catch (err: any) {
-            console.error('[OpenModelDB] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
+        const models: Model[] = [];
+        const parts = trackParts();
+        for (let i = 0; i < files.length; i += BATCH_SIZE) {
+            const batch = await Promise.all(files.slice(i, i + BATCH_SIZE).map(path => parts.attempt(async () =>
+                mapOpenModel(path.slice(FOLDER.length, -'.json'.length), await fetchSourceJson<RawOpenModel>(RAW_URL + path, { signal })))));
+            models.push(...batch.filter((m): m is Model => m !== undefined));
+            callbacks?.onLog?.(`[OpenModelDB] Read ${Math.min(i + BATCH_SIZE, files.length)} of ${files.length} models`);
+            if (i + BATCH_SIZE < files.length) await sleep(100, signal);
         }
+        return toSyncResult(models, parts.finish(models.length));
     }
 };
 
-/**
- * Backward compatibility export
- */
-export async function fetchOpenModelDB(): Promise<{ complete: Model[], flagged: Model[] }> {
-    return openModelDBFetcher.fetch({ dataSources: { openmodeldb: true } } as any);
+/** Backward compatibility export */
+export function fetchOpenModelDB(): Promise<SyncResult> {
+    return openModelDBFetcher.fetch({ dataSources: { openmodeldb: true } });
 }

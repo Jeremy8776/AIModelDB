@@ -12,7 +12,7 @@
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
@@ -67,7 +67,9 @@ export function mapCohereModel(raw: RawCohereModel): Model {
         provider: 'Cohere',
         domain: cohereDomain(raw),
         source: SOURCE,
-        url: 'https://docs.cohere.com/docs/models',
+        // No page per model. The merge layer matches on url, so a shared page must stay in links.
+        url: null,
+        links: [{ label: 'Cohere models', url: 'https://docs.cohere.com/docs/models' }],
         repo: null,
         license: COMMERCIAL_API_LICENSE,
         pricing: [],
@@ -88,12 +90,8 @@ export function mapCohereModel(raw: RawCohereModel): Model {
 export async function fetchCohereModels(apiKey: string, abortSignal?: AbortSignal): Promise<SyncResult> {
     const headers = { Authorization: `Bearer ${apiKey}` };
     const data = await fetchProviderJson<CohereResponse>(COHERE_MODELS_URL, headers, abortSignal);
-    const list = Array.isArray(data?.models) ? data.models : [];
-    const models = list.filter(m => m?.name && !m.finetuned).map(mapCohereModel);
-    return {
-        complete: models.filter(isModelComplete),
-        flagged: models.filter(m => !isModelComplete(m)),
-    };
+    const models = requireList<RawCohereModel>(data?.models, SOURCE).filter(m => m?.name && !m.finetuned).map(mapCohereModel);
+    return toSyncResult(models);
 }
 
 const getKey = (options: SyncOptions): string => (options.apiConfig?.cohere?.apiKey || '').trim();
@@ -104,16 +102,6 @@ export const cohereFetcher: Fetcher = {
     isEnabled: (options: SyncOptions) => options.dataSources?.cohere === true && getKey(options).length > 0,
     async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
         const key = getKey(options);
-        if (!key) {
-            console.log('[Cohere] Skipping fetch: no API key provided');
-            return { complete: [], flagged: [] };
-        }
-        try {
-            return await fetchCohereModels(key, callbacks?.abortSignal);
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.error('[Cohere] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
+        return key ? fetchCohereModels(key, callbacks?.abortSignal) : skipWithoutKey('Cohere');
     },
 };

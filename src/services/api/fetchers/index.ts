@@ -12,7 +12,7 @@ export { fetchPopularGenerativeRepos } from './github';
 export { fetchArtificialAnalysisIndex } from './artificial-analysis';
 
 // Image generation platform fetchers
-export { fetchCivitai, fetchCivitasBay } from './image-platforms';
+export { fetchCivitai, isInventedCivitaiModel, fetchCivitasBay } from './image-platforms';
 
 // Registry fetchers
 export * from './registries/openmodeldb';
