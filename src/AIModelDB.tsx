@@ -54,7 +54,7 @@ function AIModelDBContent() {
   const skills = useSkills();
   const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
   const skillList = useSkillListState(skills.skills, controller.uiState.query);
-  const { anyGlobalSyncing, handleSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
+  const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,
@@ -128,7 +128,6 @@ function AIModelDBContent() {
     validationProgress,
     filtered,
     visibleItems,
-    syncAll,
     handleLiveSync,
     selectedIds,
     handleSelectAll,
@@ -325,7 +324,7 @@ function AIModelDBContent() {
           onImportEntities={importEntities}
           onExportDatabase={exportDatabase}
           onLiveSync={handleLiveSync}
-          syncAll={syncAll}
+          onFirstSync={handleFirstSync}
           onFullSync={handleFullSync}
           selectedModelForEdit={selectedModelForEdit}
           showModelEditor={showModelEditor}

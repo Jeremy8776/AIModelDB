@@ -88,7 +88,8 @@ interface ModalManagerProps {
     /** Saves models, MCP servers and skills as one JSON file. */
     onExportDatabase: () => void;
     onLiveSync: () => Promise<void>;
-    syncAll: (showSpinner?: boolean, options?: { fullRefresh?: boolean }) => Promise<void>;
+    /** Syncs models, MCP servers and skills when the setup wizard is finished. */
+    onFirstSync: () => void;
     /** Full re-pull of every enabled source across models, MCP and skills. */
     onFullSync?: () => void;
 
@@ -139,7 +140,7 @@ export function ModalManager({
     onImportEntities,
     onExportDatabase,
     onLiveSync,
-    syncAll,
+    onFirstSync,
     onFullSync,
     selectedModelForEdit,
     showModelEditor,
@@ -204,7 +205,7 @@ export function ModalManager({
                     onClose={() => modalState.setShowOnboarding(false)}
                     onComplete={() => {
                         modalState.setShowOnboarding(false);
-                        syncAll(true);
+                        onFirstSync();
                     }}
                     initialStep={modalState.onboardingStartStep}
                 />

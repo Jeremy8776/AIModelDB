@@ -12,6 +12,7 @@
  *
  * With an empty database the button opens the setup wizard. MCP and Skills then
  * wait until it closes, because the user may switch their sources off in it.
+ * Finishing the wizard starts all three, however it was opened.
  *
  * Cancel stops all three. What they already merged stays, and no toast is shown.
  */
@@ -99,6 +100,13 @@ export function useGlobalSync(
     setEntitySyncWaiting(true);        // MCP and Skills, at once or when the wizard closes
   };
 
+  /** "Start syncing" in the setup wizard. MCP and Skills start when the wizard has closed. */
+  const handleFirstSync = () => {
+    recordSyncStart();
+    syncAll(true);
+    setEntitySyncWaiting(true);
+  };
+
   /**
    * "Full sync and fill gaps" (Validate dialog): same as handleSync, but every
    * source is re-pulled in full so it can fill blanks left by earlier syncs.
@@ -122,5 +130,5 @@ export function useGlobalSync(
   // Saving also counts as busy, but it cannot be cancelled.
   const canCancelSync = syncState.isSyncing || mcp.isSyncing || skills.isSyncing;
 
-  return { anyGlobalSyncing, handleSync, handleFullSync, canCancelSync, handleCancelSync };
+  return { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync };
 }
