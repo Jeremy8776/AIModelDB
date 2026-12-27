@@ -22,7 +22,7 @@ const MAX_PAGES = 150;
  * Raw shape of an entry returned by the registry. Kept loose because the
  * registry evolves; we map to our canonical MCPServer at the seam.
  */
-interface RawRegistryEntry {
+export interface RawRegistryEntry {
     server: {
         $schema?: string;
         name: string;                          // canonical id, e.g. 'io.github.user/repo'

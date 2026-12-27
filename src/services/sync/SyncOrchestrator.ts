@@ -1,6 +1,6 @@
 /**
- * Runs one Models sync: fetch every enabled source, then discovery, dedupe, the
- * optional AI safety check and translation.
+ * Runs one Models sync: fetch every enabled source, then leaderboard scores, discovery,
+ * dedupe, the optional AI safety check and translation.
  *
  * Invariants:
  *  - Every record passes the source gate (ignored ids, keyword safety check)
@@ -15,6 +15,7 @@ import { SyncOptions, SyncCallbacks, SyncResult, SourceError, Fetcher } from "./
 import { createModelSources } from "./modelSources";
 import { createSourceGate } from "./sourceGate";
 import { createModelMatcher } from "./modelMatcher";
+import { runBenchmarks } from "./BenchmarkService";
 import { runLLMDiscovery } from "./DiscoveryService";
 import { runTranslation } from "./TranslationService";
 import { runAiSafetyCheck } from "./SafetyService";
@@ -107,6 +108,15 @@ export async function orchestrateSync(
         complete = performMergeBatch([], collected, true).models;
         duplicates = collected.length - complete.length;
         if (isAborted()) return finish(complete, duplicates);
+
+        // Scores need the models first, so leaderboards run after the other sources.
+        const scored = await raceAbort(runBenchmarks(complete, options, live), abortSignal);
+        sourceErrors.push(...scored.errors);
+        if (scored.models.length > 0) {
+            const byId = new Map(scored.models.map(model => [model.id, model]));
+            complete = complete.map(model => byId.get(model.id) ?? model);
+            callbacks.onModelsUpdate?.(scored.models);
+        }
 
         const discovery = await runLLMDiscovery(options, live);
         sourceErrors.push(...discovery.errors);

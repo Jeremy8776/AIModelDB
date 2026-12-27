@@ -7,7 +7,7 @@
 import type { EntitySourceCategory } from '../../../services/sources/entitySources';
 import type { Settings } from '../../../context/SettingsContext';
 
-type KeyField = 'artificialAnalysisApiKey' | 'gitHubToken' | 'glamaApiKey';
+type KeyField = 'artificialAnalysisApiKey' | 'gitHubToken' | 'glamaApiKey' | 'replicateApiKey' | 'bedrockApiKey';
 
 /** Model sources that use the key of an AI provider: source key -> key in settings.apiConfig. */
 export const PROVIDER_KEY_SOURCES: Record<string, string> = {
@@ -39,6 +39,8 @@ export interface OwnKey {
 export function ownKeyForSource(category: EntitySourceCategory, sourceKey: string): OwnKey | undefined {
   if (category === 'models' && sourceKey === 'artificialanalysis') return { field: 'artificialAnalysisApiKey', required: true, placeholder: 'aa_...' };
   if (category === 'models' && sourceKey === 'github') return { field: 'gitHubToken', required: false, placeholder: 'ghp_...' };
+  if (category === 'models' && sourceKey === 'replicate') return { field: 'replicateApiKey', required: true, placeholder: 'r8_...' };
+  if (category === 'models' && sourceKey === 'aws-bedrock') return { field: 'bedrockApiKey', required: true, placeholder: 'ABSK...' };
   if (category === 'mcp' && sourceKey === 'glama') return { field: 'glamaApiKey', required: true, placeholder: 'glama_...' };
   return undefined;
 }

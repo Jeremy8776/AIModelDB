@@ -23,7 +23,7 @@ const DECISION_TAG = 'decision-model';
 const DECISION_CAP = 1000;
 const FIELDS = ['author', 'createdAt', 'downloads', 'lastModified', 'likes', 'pipeline_tag', 'tags'];
 
-interface RawHuggingFaceModel {
+export interface RawHuggingFaceModel {
     id: string;
     author?: string | null;
     createdAt?: string | null;

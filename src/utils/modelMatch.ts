@@ -33,7 +33,7 @@ export const domainsCompatible = (a?: Domain | null, b?: Domain | null): boolean
 };
 
 // Sources where anyone can upload a model under any name.
-const USER_UPLOAD_SOURCES = new Set(['huggingface', 'civitai', 'civitasbay', 'github']);
+const USER_UPLOAD_SOURCES = new Set(['huggingface', 'civitai', 'civitasbay', 'github', 'kaggle', 'replicate']);
 const fromUserUploadHub = (m: Model): boolean =>
     (m.source || '').toLowerCase().split(',').some(s => USER_UPLOAD_SOURCES.has(s.trim()));
 

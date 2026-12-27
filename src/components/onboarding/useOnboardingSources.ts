@@ -45,6 +45,8 @@ export function useOnboardingSources(
         artificialAnalysisApiKey: choices.artificialAnalysisApiKey,
         gitHubToken: choices.gitHubToken,
         glamaApiKey: settings.glamaApiKey,
+        replicateApiKey: settings.replicateApiKey,
+        bedrockApiKey: settings.bedrockApiKey,
     });
 
     return {

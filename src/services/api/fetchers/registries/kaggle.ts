@@ -1,0 +1,151 @@
+/**
+ * Kaggle Models fetcher, and TensorFlow Hub, which moved to Kaggle.
+ *
+ * Source: https://www.kaggle.com/api/v1/models/list (public, no key).
+ * Shape: { models: [{ ref, title, subtitle, author, tags, instances: [{ framework,
+ *         licenseName }], voteCount, updateTime, url }], nextPageToken }.
+ *
+ * - A page holds at most 50 models, whatever `pageSize` says, and is about 3 MB because every
+ *   version comes with its full text. Hence the caps.
+ * - Kaggle gives votes but no download count.
+ * - TensorFlow Hub reads the two owners its models moved to, and keeps the TensorFlow ones.
+ *   The ids are the same as those of the Kaggle source, so a model in both is one record.
+ */
+
+import { LicenseInfo, Model } from '../../../../types';
+import { Fetcher, SyncOptions, SyncResult } from '../../../sync/SyncTypes';
+import { normalizeDate } from '../../utils/date-utils';
+import { determineDomain } from '../../utils/domain-utils';
+import { licenseInfoFrom, UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { withRateLimitRetry } from '../../utils/source-http';
+import { requireList, toSyncResult, trackParts } from '../../utils/source-result';
+import { fetchProviderJson, inferDomainFromId, namespacedId } from '../providers/_shared';
+
+const LIST_URL = 'https://www.kaggle.com/api/v1/models/list';
+const PAGE_SIZE = 50;
+const SOURCE = 'Kaggle';
+const KAGGLE_CAP = 500;
+const TF_HUB_OWNERS = ['google', 'tensorflow'];
+const TF_HUB_CAP_PER_OWNER = 250;
+
+export interface KaggleModel {
+    ref: string;                     // "google/gemma"
+    title?: string;
+    subtitle?: string;
+    author?: string;
+    isPrivate?: boolean;
+    tags?: { name?: string; ref?: string }[];
+    instances?: { framework?: string; licenseName?: string }[];
+    voteCount?: number;
+    updateTime?: string;
+    url?: string;
+}
+
+interface KaggleResponse {
+    models?: unknown;
+    nextPageToken?: string;
+}
+
+const distinct = (values: (string | undefined)[]): string[] =>
+    Array.from(new Set(values.map(v => v?.trim()).filter((v): v is string => !!v)));
+
+/** Kaggle writes task tags as plain words ("image classification"). */
+function kaggleDomain(name: string, tags: string[]): Model['domain'] {
+    const domain = determineDomain(tags.map(tag => tag.toLowerCase().replace(/\s+/g, '-')));
+    if (domain !== 'Other') return domain;
+    const words = tags.join(' ').toLowerCase();
+    if (/\b(image|object detection|pose detection|segmentation)\b/.test(words)) return 'Vision';
+    if (/\b(audio|speech)\b/.test(words)) return 'Audio';
+    const byName = inferDomainFromId(name, 'Other');
+    return byName === 'Other' && /\btext\b/.test(words) && !/embed/i.test(`${name} ${words}`) ? 'LLM' : byName;
+}
+
+/** Kaggle spells licences out: "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)". */
+function kaggleLicense(name: string): LicenseInfo {
+    if (/^(other|unknown)\b/i.test(name)) return UNKNOWN_LICENSE;
+    if (/^CC0\b/i.test(name)) return licenseInfoFrom('CC0-1.0');
+    const cc = name.match(/\((CC BY[^)]*)\)/i);
+    return licenseInfoFrom(cc ? cc[1].trim().replace(/\s+/g, '-') : name);
+}
+
+/** Map one API row to the canonical Model record. Pure. */
+export function mapKaggleModel(raw: KaggleModel): Model {
+    const tags = distinct((raw.tags || []).map(tag => tag.name || tag.ref));
+    const frameworks = distinct((raw.instances || []).map(instance => instance.framework));
+    // Versions of one model can have different licences. Then no single one is true for the record.
+    const licenses = distinct((raw.instances || []).map(instance => instance.licenseName));
+
+    // The merge compares only what follows a slash, and "mask_rcnn/resnet" is not "faster_rcnn/resnet".
+    const name = (raw.title || raw.ref.split('/').pop() || raw.ref).replace(/\s*\/\s*/g, ' ');
+
+    return {
+        id: namespacedId('kaggle', raw.ref.toLowerCase()),
+        name,
+        description: raw.subtitle?.trim() || null,
+        provider: raw.author || raw.ref.split('/')[0],
+        domain: kaggleDomain(name, tags),
+        source: SOURCE,
+        url: raw.url || `https://www.kaggle.com/models/${raw.ref}`,
+        repo: null,
+        license: licenses.length === 1 ? kaggleLicense(licenses[0]) : UNKNOWN_LICENSE,
+        pricing: [],
+        updated_at: normalizeDate(raw.updateTime),
+        release_date: null,
+        tags: [...tags, ...frameworks.map(framework => `framework:${framework}`)],
+        parameters: null,
+        context_window: null,
+        indemnity: 'None',
+        data_provenance: null,
+        usage_restrictions: [],
+        hosting: { weights_available: true, api_available: false, on_premise_friendly: true },
+        downloads: null,
+        analytics: { votes: raw.voteCount ?? 0 },
+    };
+}
+
+export const isTensorFlowModel = (raw: KaggleModel): boolean =>
+    (raw.instances || []).some(instance => /^(tensorflow|tflite|tfjs)/i.test(instance.framework || ''));
+
+type Parts = ReturnType<typeof trackParts>;
+
+async function listKaggle(cap: number, parts: Parts, signal?: AbortSignal, owner?: string): Promise<KaggleModel[]> {
+    const rows: KaggleModel[] = [];
+    let pageToken: string | undefined;
+    do {
+        const params = new URLSearchParams({ sortBy: 'downloadCount', pageSize: String(PAGE_SIZE) });
+        if (owner) params.set('owner', owner);
+        if (pageToken) params.set('pageToken', pageToken);
+        const page = await parts.attempt(() => withRateLimitRetry(
+            () => fetchProviderJson<KaggleResponse>(`${LIST_URL}?${params}`, {}, signal), signal));
+        if (!page) break;
+        const found = requireList<KaggleModel>(page.models, SOURCE);
+        rows.push(...found.filter(row => row?.ref && !row.isPrivate));
+        const next = page.nextPageToken || undefined;
+        pageToken = found.length > 0 && next !== pageToken ? next : undefined;
+    } while (pageToken && rows.length < cap);
+    return rows.slice(0, cap);
+}
+
+export const kaggleFetcher: Fetcher = {
+    id: 'kaggle',
+    name: 'Kaggle Models',
+    isEnabled: (options: SyncOptions) => options.dataSources?.kaggle === true,
+    async fetch(_options, callbacks): Promise<SyncResult> {
+        const parts = trackParts();
+        const models = (await listKaggle(KAGGLE_CAP, parts, callbacks?.abortSignal)).map(mapKaggleModel);
+        return toSyncResult(models, parts.finish(models.length));
+    },
+};
+
+export const tensorFlowHubFetcher: Fetcher = {
+    id: 'tensorflow-hub',
+    name: 'TensorFlow Hub',
+    isEnabled: (options: SyncOptions) => options.dataSources?.['tensorflow-hub'] === true,
+    async fetch(_options, callbacks): Promise<SyncResult> {
+        const parts = trackParts();
+        const rows: KaggleModel[] = [];
+        for (const owner of TF_HUB_OWNERS) rows.push(...await listKaggle(TF_HUB_CAP_PER_OWNER, parts, callbacks?.abortSignal, owner));
+        const models = rows.filter(isTensorFlowModel).map(mapKaggleModel);
+        return toSyncResult(models, parts.finish(models.length));
+    },
+};

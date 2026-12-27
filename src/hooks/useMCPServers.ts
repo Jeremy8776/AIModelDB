@@ -9,6 +9,11 @@ import { fetchMCPServersFromSmithery } from '../services/api/fetchers/mcp/smithe
 import { fetchMCPServersFromCrates } from '../services/api/fetchers/mcp/crates';
 import { fetchMCPServersFromAwesomeList } from '../services/api/fetchers/mcp/awesome-mcp';
 import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference-servers';
+import { fetchMCPServersFromDockerCatalog } from '../services/api/fetchers/mcp/docker-catalog';
+import { fetchMCPServersFromDockerHub } from '../services/api/fetchers/mcp/docker-hub';
+import { fetchCloudflareMCPServers, fetchMicrosoftMCPServers } from '../services/api/fetchers/mcp/vendor-readmes';
+import { fetchMCPServersFromPulse } from '../services/api/fetchers/mcp/pulsemcp';
+import { fetchMCPServersFromApify } from '../services/api/fetchers/mcp/apify';
 import { MCP_SOURCES } from '../services/sources/entitySources';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
@@ -255,6 +260,18 @@ export function useMCPServers() {
             });
         };
 
+        const runApify = async () => {
+            setSourceProgress('apify', 0);
+            await fetchMCPServersFromApify({
+                abortSignal: controller.signal,
+                onPage: (pageServers, pageIndex) => {
+                    totalFetched += pageServers.length;
+                    mergeServers(pageServers);
+                    setSourceProgress('apify', pageIndex + 1);
+                },
+            });
+        };
+
         /** Runner for a source that returns its whole list in one call. */
         const runList = (source: string, fetchList: () => Promise<MCPServer[]>) => async () => {
             setSourceProgress(source, 0);
@@ -278,7 +295,13 @@ export function useMCPServers() {
             ['glama', runGlama],
             ['pypi', runPyPI],
             ['reference-servers', runList('reference-servers', () => fetchMCPReferenceServers({ gitHubToken, abortSignal: controller.signal }))],
+            ['cloudflare', runList('cloudflare', () => fetchCloudflareMCPServers({ abortSignal: controller.signal }))],
+            ['microsoft', runList('microsoft', () => fetchMicrosoftMCPServers({ abortSignal: controller.signal }))],
+            ['docker', runList('docker', () => fetchMCPServersFromDockerCatalog({ abortSignal: controller.signal }))],
+            ['docker-hub-mcp', runList('docker-hub-mcp', () => fetchMCPServersFromDockerHub({ abortSignal: controller.signal }))],
             ['smithery', runSmithery],
+            ['apify', runApify],
+            ['pulsemcp', runList('pulsemcp', () => fetchMCPServersFromPulse({ abortSignal: controller.signal, onWarning: warnFrom('pulsemcp') }))],
             ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],
             ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
         ];

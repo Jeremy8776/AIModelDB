@@ -18,6 +18,14 @@ import {
     geminiFetcher,
     cohereFetcher,
     onnxModelZooFetcher,
+    kaggleFetcher,
+    tensorFlowHubFetcher,
+    qualcommAiHubFetcher,
+    appleCoreMlFetcher,
+    torchHubFetcher,
+    replicateFetcher,
+    azureFetcher,
+    bedrockFetcher,
     openAICompatProviderFetchers,
 } from "../api";
 
@@ -34,6 +42,14 @@ export function createModelSources(reportStatus: (source: string, message: strin
     registry.register(geminiFetcher);
     registry.register(cohereFetcher);
     registry.register(onnxModelZooFetcher);
+    registry.register(kaggleFetcher);
+    registry.register(tensorFlowHubFetcher);
+    registry.register(qualcommAiHubFetcher);
+    registry.register(appleCoreMlFetcher);
+    registry.register(torchHubFetcher);
+    registry.register(replicateFetcher);
+    registry.register(azureFetcher);
+    registry.register(bedrockFetcher);
     openAICompatProviderFetchers.forEach(fetcher => registry.register(fetcher));
 
     registry.register({

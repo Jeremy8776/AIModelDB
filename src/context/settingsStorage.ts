@@ -13,7 +13,7 @@ export const SETTINGS_KEY = 'aiModelDB_settings';
 /** Copies written by old versions. They can still hold a key in plain text, and nothing reads them any more. */
 const OLD_COPIES = ['aiModelDB_apiConfig', 'aiModelDBPro_apiConfig', 'aiModelDBPro_settings'];
 
-const SECRET_FIELDS = ['artificialAnalysisApiKey', 'gitHubToken', 'glamaApiKey'] as const;
+const SECRET_FIELDS = ['artificialAnalysisApiKey', 'gitHubToken', 'glamaApiKey', 'replicateApiKey', 'bedrockApiKey'] as const;
 
 /** Fields to change, or a function that works them out from the settings as they are at that moment. */
 export type SettingsUpdate = Partial<Settings> | ((current: Settings) => Partial<Settings>);

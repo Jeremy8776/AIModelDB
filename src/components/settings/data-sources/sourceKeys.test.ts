@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MODEL_SOURCES } from '../../../services/sources/entitySources';
+import { enabledBenchmarkSources } from '../../../services/sync/BenchmarkService';
 import { createModelSources } from '../../../services/sync/modelSources';
 import { defaultSettings } from '../../../context/settingsDefaults';
 import { API_PROVIDERS } from '../../../constants/apiProviders';
@@ -8,7 +9,8 @@ import { isMissingKey, PROVIDER_KEY_SOURCES } from './sourceKeys';
 
 const fetchers = createModelSources(() => { });
 const enabledWith = (sourceKey: string, apiConfig: Record<string, { enabled: boolean; apiKey: string }>) =>
-  fetchers.filter(f => f.isEnabled({ dataSources: { [sourceKey]: true }, apiConfig })).length;
+  fetchers.filter(f => f.isEnabled({ dataSources: { [sourceKey]: true }, apiConfig })).length
+  + enabledBenchmarkSources({ dataSources: { [sourceKey]: true } }).length;
 
 describe('isMissingKey', () => {
   it.each(Object.keys(DEFAULT_MODEL_SOURCES).filter(key => key !== 'artificialanalysis'))('agrees with the fetcher of %s', sourceKey => {
@@ -20,6 +22,7 @@ describe('isMissingKey', () => {
   it('covers the sources with a key of their own', () => {
     expect(isMissingKey('models', 'artificialanalysis', defaultSettings)).toBe(true);
     expect(isMissingKey('models', 'artificialanalysis', { ...defaultSettings, artificialAnalysisApiKey: 'k' })).toBe(false);
+    expect(isMissingKey('models', 'replicate', { ...defaultSettings, replicateApiKey: 'k' })).toBe(false);
     expect(isMissingKey('mcp', 'glama', defaultSettings)).toBe(true);
     expect(isMissingKey('mcp', 'github', defaultSettings)).toBe(false);
     expect(isMissingKey('models', 'github', defaultSettings)).toBe(false);

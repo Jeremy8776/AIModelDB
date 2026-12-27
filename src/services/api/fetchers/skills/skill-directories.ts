@@ -1,0 +1,136 @@
+/**
+ * Two public skill directories: Skills Directory and AgentSkills.to.
+ *
+ * - https://www.skillsdirectory.com/api/registry (documented, no key, 100 a page): { skills:
+ *   [{ slug, name, description, repository: "owner/repo", category, author, stars, tags }] }.
+ *   It lists over 800,000 skills, so the cap keeps the best voted.
+ * - https://agentskills.to/api/skills (no key, up to 1,000 a page, `offset`): { skills: [{ slug,
+ *   name, description, total_install, category, github_json: { owner, repo }, metadata:
+ *   { install_command } }] }. A skill without its own text carries the site's slogan.
+ *
+ * Both index skills from GitHub, so ids are "owner/repo/slug" and one skill in both is one record.
+ * Neither gives a licence. Both are only read, and link back to the listing.
+ */
+
+import { Skill } from '../../../../types';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
+import { requireList, trackParts } from '../../utils/source-result';
+import type { SkillFetchOptions } from './huggingface-skills';
+
+const SKILLS_DIRECTORY_URL = 'https://www.skillsdirectory.com/api/registry';
+const AGENT_SKILLS_URL = 'https://agentskills.to/api/skills';
+/** Repositories another source reads in full. Its ids have the folder, so ours must too. */
+const INDEXED_REPOS = new Set(['anthropics/skills', 'huggingface/skills']);
+const AGENT_SKILLS_SLOGAN = /^discover and install skills for ai agents\.?$/i;
+
+export interface SkillsDirectoryEntry {
+    slug: string;
+    name?: string;
+    description?: string | null;
+    repository?: string | null;      // "owner/repo"
+    category?: string | null;
+    author?: string | null;
+    stars?: number;
+    verified?: boolean;
+    tags?: string[];
+}
+
+export interface AgentSkillsEntry {
+    slug: string;
+    name?: string;
+    description?: string | null;
+    category?: string | null;
+    total_install?: number;
+    github_json?: { owner?: string; repo?: string } | null;
+    metadata?: { install_command?: string } | null;
+}
+
+interface Listing {
+    source: string;
+    slug: string;
+    name: string;
+    description: string | null;
+    repo: { owner: string; repo: string } | null;
+    category?: string | null;
+    tags?: string[];
+    installCommand?: string | null;
+    meta: Record<string, unknown>;
+}
+
+function toSkill({ source, slug, name, description, repo, category, tags = [], installCommand, meta }: Listing): Skill {
+    const base = repo ? `${repo.owner}/${repo.repo}`.toLowerCase() : source;
+    const path = !repo ? slug : INDEXED_REPOS.has(base) ? `skills/${name}` : name;
+    return {
+        id: `${base}/${path}`.toLowerCase().replace(/\s+/g, '-'),
+        name,
+        description,
+        type: 'skill',
+        origin: 'community-curated',
+        family: source,
+        triggers: undefined,
+        capabilities: undefined,
+        requires: { runtimes: ['generic'] },
+        install_command: installCommand ?? null,
+        source,
+        // Neither directory says where in the repository the skill is.
+        source_repo: repo ? { ...repo, path: '' } : null,
+        redistributable: 'metadata-only',
+        license: UNKNOWN_LICENSE,
+        tags: Array.from(new Set([...(category ? [category] : []), ...tags].map(tag => tag.toLowerCase()))),
+        updated_at: null,
+        isFavorite: false,
+        editedFields: [],
+        _meta: { [source]: meta },
+    };
+}
+
+export function mapSkillsDirectoryEntry(raw: SkillsDirectoryEntry): Skill {
+    const [owner, repo] = (raw.repository || '').split('/');
+    return toSkill({
+        source: 'skills-directory', slug: raw.slug, name: raw.name || raw.slug, description: raw.description || null,
+        repo: owner && repo ? { owner, repo } : null, category: raw.category, tags: raw.tags,
+        meta: { listingUrl: `https://www.skillsdirectory.com/skills/${raw.slug}`, author: raw.author, repositoryStars: raw.stars, verified: raw.verified },
+    });
+}
+
+export function mapAgentSkillsEntry(raw: AgentSkillsEntry): Skill {
+    const { owner, repo } = raw.github_json || {};
+    const description = raw.description?.trim() || null;
+    return toSkill({
+        source: 'agentskills-to', slug: raw.slug, name: raw.name || raw.slug,
+        description: description && !AGENT_SKILLS_SLOGAN.test(description) ? description : null,
+        repo: owner && repo ? { owner, repo } : null, category: raw.category, installCommand: raw.metadata?.install_command,
+        meta: { listingUrl: `https://agentskills.to/skills/${raw.slug}`, installs: raw.total_install },
+    });
+}
+
+async function readPages<T extends { slug: string }>(
+    urlFor: (offset: number) => string, pageSize: number, cap: number, label: string, map: (raw: T) => Skill, options: SkillFetchOptions
+): Promise<Skill[]> {
+    const signal = options.abortSignal;
+    const parts = trackParts();
+    const found = new Map<string, Skill>();
+    for (let offset = 0; offset < cap; offset += pageSize) {
+        const page = await parts.attempt(() => withRateLimitRetry(
+            () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal));
+        if (!page) break;
+        const rows = requireList<T>(page.skills, label);
+        const before = found.size;
+        for (const row of rows) {
+            if (!row?.slug) continue;
+            const skill = map(row);
+            if (!found.has(skill.id)) found.set(skill.id, skill);
+        }
+        // A page with nothing new means the directory ignores the offset.
+        if (rows.length < pageSize || found.size === before) break;
+    }
+    parts.finish(found.size).forEach(message => options.onWarning?.(message));
+    return Array.from(found.values());
+}
+
+export const fetchSkillsDirectory = (options: SkillFetchOptions = {}): Promise<Skill[]> => readPages<SkillsDirectoryEntry>(
+    offset => `${SKILLS_DIRECTORY_URL}?limit=100&offset=${offset}&sort=votes`, 100, 1000, 'Skills Directory', mapSkillsDirectoryEntry, options);
+
+export const fetchAgentSkillsTo = (options: SkillFetchOptions = {}): Promise<Skill[]> => readPages<AgentSkillsEntry>(
+    offset => `${AGENT_SKILLS_URL}?limit=1000&offset=${offset}`, 1000, 5000, 'AgentSkills.to', mapAgentSkillsEntry, options);

@@ -1,4 +1,4 @@
-/** The key of a source that has its own (Artificial Analysis, Glama, a GitHub token). Saving an empty field removes it. */
+/** The key of a source that has its own (Artificial Analysis, Glama, Replicate, AWS Bedrock, a GitHub token). Saving an empty field removes it. */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';

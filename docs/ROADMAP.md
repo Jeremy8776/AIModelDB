@@ -32,6 +32,39 @@ Last updated: 27/12/2026.
 | Skills | System Prompt Repos | No (GitHub token raises the rate limit) |
 | Skills | Goose Extensions | No |
 
+### Sources opened after 0.10.0
+
+Every planned source was checked on 27/12/2026. These 24 had data the app can use.
+
+| Tab | Source | Key needed |
+| --- | --- | --- |
+| Models | Kaggle Models (first 500) | No |
+| Models | TensorFlow Hub (now on Kaggle) | No |
+| Models | Qualcomm AI Hub | No |
+| Models | Apple Core ML | No |
+| Models | PyTorch Hub | No (GitHub token raises the rate limit) |
+| Models | Replicate (first 1,000) | Replicate token (on the source card) |
+| Models | Azure AI Foundry (models Azure hosts itself, not its 16,000 Hugging Face copies) | No |
+| Models | AWS Bedrock (US East list) | Amazon Bedrock API key (on the source card) |
+| Scores | LMArena | No |
+| Scores | Open LLM Leaderboard (closed in 2025, fixed list) | No |
+| Scores | LiveBench | No (GitHub token raises the rate limit) |
+| Scores | MTEB (seven tasks, no overall score) | No |
+| MCP | PulseMCP (first 5,000 of over 20,000) | No |
+| MCP | Docker MCP Catalog (sets `imageVerified`) | No |
+| MCP | Docker Hub (100 most pulled) | No |
+| MCP | Cloudflare | No |
+| MCP | Microsoft | No |
+| MCP | Apify (MCP servers only, not scrapers) | No |
+| Skills | Hugging Face Skills | No (GitHub token raises the rate limit) |
+| Skills | Skills Directory (first 1,000) | No |
+| Skills | AgentSkills.to (first 5,000) | No |
+| Skills | Cursor Rules Awesome | No |
+| Skills | Awesome ChatGPT Prompts (an excerpt of each prompt) | No |
+| Skills | Aider Conventions | No (GitHub token raises the rate limit) |
+
+Score sources never add a model. They add scores to models that are already in the database.
+
 ## Agent Access (MCP)
 
 Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can read the database, enrich models, MCP servers and skills, and validate records. Tools run in the renderer (`src/services/mcp/`). Shipped: write tools for all three record kinds, a validation queue, a review queue with an in-app pop-up, per-connection read-only and approve-in-chat access, output schemas, resources, prompts and MCP Apps views. Possible next steps:
@@ -39,31 +72,34 @@ Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can 
 - **MCP 2026-07-28.** The current spec drops the initialize handshake (stateless requests, `server/discover`, `resultType`, cache hints). The server speaks 2025-11-25 and earlier today, which current clients still negotiate. Add the new era alongside.
 - **Test the views in an MCP Apps host.** The views follow the 2026-01-26 extension spec and are unit-tested, but have not run inside a host yet.
 - **History for MCP servers and skills.** History snapshots cover the models list only. Review mode is the safety net for the other two lists today.
-- Agents as a benchmark source: a `record_benchmark` tool would cover item 6 below without a dedicated fetcher.
+- Agents as a benchmark source: a `record_benchmark` tool would cover other leaderboards without a dedicated source.
 
 ## Next
 
 Ordered by value for effort.
 
-1. **Test the new sources in the app.** They are unit-tested against real payloads, but not yet run inside Electron. Check Gemini and Cohere with real keys.
-2. **Full MCP registry.** The app reads the latest version of up to 10,000 servers and says the list is partial. The registry holds over 37,000. The MCP list needs speed work first.
-3. **Replicate** (models). Needs a token field. The API is paged and large, so cap it like Smithery.
-4. **PulseMCP** (MCP). The v0beta API was retired in 2026. Port to the v0.1 API.
-5. **Docker MCP Registry** (MCP). One `server.yaml` per folder in `docker/mcp-registry`. Sets `imageVerified`.
-6. **Benchmark sources** (LMArena, Open LLM Leaderboard, MTEB, LiveBench). These add scores to existing models, not new records. Needs a "benchmark enricher" path, not a fetcher.
-7. **Awesome ChatGPT Prompts** (skills). The CSV is 12 MB. Needs streaming or a capped read.
-8. **`cargo` package type** for crates.io servers, so the Quick Start panel can show `cargo install`.
-9. **Multimodal family list.** Sources with no capability data (bare OpenAI-style lists) use a hand-kept name pattern. Replace it when those sources expose modalities.
+1. **Test the new sources in the app.** They are unit-tested and were read live from a script, but not yet run inside Electron. Check Gemini, Cohere, Replicate and Bedrock with real keys. Replicate and Bedrock have never been read live.
+2. **Full MCP registry.** The app reads the latest version of up to 10,000 servers and says the list is partial. The registry holds over 37,000, and PulseMCP over 20,000 (the app reads 5,000). The MCP list needs speed work first.
+3. **`cargo` package type** for crates.io servers, so the Quick Start panel can show `cargo install`.
+4. **Multimodal family list.** Sources with no capability data (bare OpenAI-style lists) use a hand-kept name pattern. Replace it when those sources expose modalities.
 
-## Not planned yet
+## Not in the app
 
-- AWS Bedrock, Azure AI Foundry, Vertex Model Garden: need cloud credentials and signed requests. Poor fit for a desktop key field.
-- Marketplaces with no public API (Tensor.art, LiblibAI, Shakker, PromptBase, FlowGPT, GPT Store): scraping only, and terms are unclear.
-- ModelScope: disabled by product scope.
+The app lists only sources that work, so there are no "Soon" entries (product decision, 27/12/2026). These were on the list and came off. Each can come back when its reason goes away.
+
+| Reason | Sources |
+| --- | --- |
+| Needs product sign-off (see `CONTRIBUTING.md`) | ModelScope (it has a working public API), RunComfy |
+| Service is gone | AgentSkillHub, Agent Skills Wiki, MCP.run, Continue Hub |
+| Needs an account, and its docs show no way to list models or servers with a simple key | Vertex AI Model Garden (Google login), Roboflow Universe, Leonardo.Ai, Zapier, OpenAI GPT Store |
+| Lists app integrations, not MCP servers | Composio, ACI.dev, Pipedream |
+| No public API found | Tensor.art, LiblibAI, Shakker, PromptHero (models and prompts), Mage.space, Vellum, MCP.so, MCP Atlas, PromptBase, FlowGPT, DevKit Market |
+| Blocks automated requests, or its `robots.txt` excludes the API | MCP Market, Cursor Directory, MCP Store |
+| Data does not fit | Semantic Scholar (papers), Papers With Code Archive (a 2025 snapshot), Pinokio (apps), CodeSOTA (no usable result on any of eight tasks), ClaudSkills (one 158 MB file), LangChain Hub (cannot be sorted, and the first results are adverts) |
 
 ## How to open a source
 
-1. Write the fetcher with a pure, exported mapper. Add a test for the mapper.
-2. Register it: `SyncOrchestrator.ts` (models), `useMCPServers.ts` (MCP) or `useSkills.ts` (skills).
+1. Write the fetcher with a pure, exported mapper. Add a test for the mapper. A leaderboard is a `BenchmarkSource` in `src/services/api/fetchers/benchmarks/`: it returns scores, not models.
+2. Register it: `modelSources.ts` (models), `benchmarks/index.ts` (leaderboards), `useMCPServers.ts` (MCP) or `useSkills.ts` (skills).
 3. Add the host to `electron/security.js` and to `connect-src` in `index.html`.
-4. Set `status: 'available'` in `src/services/sources/entitySources.ts`. This is the switch that makes it run.
+4. Add it to `src/services/sources/entitySources.ts` with `status: 'available'`. This is the switch that makes it run. Do not add a source before it works.

@@ -32,35 +32,34 @@ function expectAvailable(sources: Array<{ key: string; status: 'available' | 'pl
 }
 
 describe('entity source catalogs', () => {
-    it('keeps a broad researched model source backlog while only defaulting wired sources on', () => {
-        expect(MODEL_SOURCES.length).toBeGreaterThanOrEqual(40);
-        expect(MODEL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(25);
-        expectAvailable(MODEL_SOURCES, ['google-gemini', 'cohere', 'nvidia-ngc', 'onnx-model-zoo']);
+    it('lists the model sources, all wired and on by default', () => {
+        expectAvailable(MODEL_SOURCES, [
+            'google-gemini', 'cohere', 'nvidia-ngc', 'onnx-model-zoo', 'kaggle', 'tensorflow-hub', 'qualcomm-ai-hub',
+            'apple-coreml', 'torch-hub', 'replicate', 'lmarena', 'open-llm-leaderboard', 'livebench',
+            'mteb', 'azure-ai-foundry', 'aws-bedrock',
+        ]);
+        // CONTRIBUTING.md: these two stay out until there is a product decision.
+        for (const key of ['modelscope', 'runcomfy']) expect(MODEL_SOURCES.some(source => source.key === key)).toBe(false);
         expect(MODEL_SOURCES.some(source => source.key === 'openrouter')).toBe(true);
-        expect(MODEL_SOURCES.some(source => source.key === 'modelscope')).toBe(true);
-        expect(MODEL_SOURCES.some(source => source.key === 'codesota')).toBe(true);
         expectUniqueKeys(MODEL_SOURCES);
         expectDefaultsOnlyAvailable(MODEL_SOURCES, DEFAULT_MODEL_SOURCES);
     });
 
-    it('keeps a broad researched MCP source backlog while only defaulting wired sources on', () => {
-        expect(MCP_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(MCP_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(12);
-        expectAvailable(MCP_SOURCES, ['smithery', 'crates', 'reference-servers', 'awesome-mcp']);
-        expect(MCP_SOURCES.some(source => source.key === 'pulsemcp')).toBe(true);
-        expect(MCP_SOURCES.some(source => source.key === 'mcp-so')).toBe(true);
+    it('lists the MCP sources, all wired and on by default', () => {
+        expectAvailable(MCP_SOURCES, [
+            'smithery', 'crates', 'reference-servers', 'awesome-mcp', 'docker', 'docker-hub-mcp', 'cloudflare', 'microsoft', 'apify', 'pulsemcp',
+        ]);
         expect(MCP_SOURCES.some(source => source.key === 'pypi')).toBe(true);
         expectUniqueKeys(MCP_SOURCES);
         expectDefaultsOnlyAvailable(MCP_SOURCES, DEFAULT_MCP_SOURCES);
     });
 
-    it('keeps a broad researched skills source backlog while only defaulting wired sources on', () => {
-        expect(SKILL_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(SKILL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(15);
-        expectAvailable(SKILL_SOURCES, ['awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions']);
+    it('lists the skills sources, all wired and on by default', () => {
+        expectAvailable(SKILL_SOURCES, [
+            'awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions', 'huggingface-skills', 'skills-directory',
+            'agentskills-to', 'cursor-rules-awesome', 'awesome-chatgpt-prompts', 'aider-conventions',
+        ]);
         expect(SKILL_SOURCES.some(source => source.key === 'skills-directory')).toBe(true);
-        expect(SKILL_SOURCES.some(source => source.key === 'claudskills')).toBe(true);
-        expect(SKILL_SOURCES.some(source => source.key === 'cursor-directory')).toBe(true);
         expectUniqueKeys(SKILL_SOURCES);
         expectDefaultsOnlyAvailable(SKILL_SOURCES, DEFAULT_SKILL_SOURCES);
     });
@@ -71,7 +70,8 @@ describe('entity source catalogs', () => {
             const onboardingSources = getSourcesForSurface('onboarding', category);
 
             expect(settingsSources.map(source => source.key)).toEqual(onboardingSources.map(source => source.key));
-            expect(onboardingSources.some(source => source.status === 'planned')).toBe(true);
+            // Product decision, 27/12/2026: the app lists only sources that work, with no "Soon" entries.
+            expect(onboardingSources.filter(source => source.status === 'planned')).toEqual([]);
             expect(onboardingSources.every(source => source.isSelectable === (source.status === 'available'))).toBe(true);
         }
     });

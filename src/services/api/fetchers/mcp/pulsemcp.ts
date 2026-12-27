@@ -1,0 +1,89 @@
+/**
+ * PulseMCP fetcher.
+ *
+ * Source: https://www.pulsemcp.com/catalog/global.json (public, free, no key). It is an index of
+ * about 60 part files, each with some 350 entries in the format of the official registry.
+ *
+ * A server that has its own registry name keeps it as the id, so it joins the official record.
+ * PulseMCP names the others "com.pulsemcp.mirror/...". Verified status and visitor counts are
+ * only in the paid plan: the free files hold a notice there, which must not be stored as data.
+ *
+ * shortcut: 5,000 servers at most of over 20,000. The MCP list needs speed work before it can
+ * hold them all (docs/ROADMAP.md, "Full MCP registry").
+ */
+
+import { MCPServer } from '../../../../types';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
+import { requireList, trackParts } from '../../utils/source-result';
+import { mapRegistryEntryToMCPServer, RawRegistryEntry } from './official-registry';
+
+const INDEX_URL = 'https://www.pulsemcp.com/catalog/global.json';
+const PART_PREFIX = 'https://www.pulsemcp.com/catalog/';
+const CAP = 5000;
+/** Part files at a time. Each is about 500 KB. */
+const BATCH = 3;
+
+type RegistryServer = RawRegistryEntry['server'];
+
+export interface PulseEntry {
+    data?: Omit<RegistryServer, 'remotes'> & {
+        /** Publishers write these cards by hand, and some spell `type` another way. */
+        remotes?: { url?: string; type?: string; transportType?: string; transport?: string; headers?: NonNullable<RegistryServer['remotes']>[number]['headers'] }[];
+    };
+    extensions?: {
+        'com.pulsemcp/server'?: { name?: string; description?: string };
+        'com.pulsemcp/source'?: { listingUrl?: string };
+    };
+}
+
+/** Map one catalogue entry with the official registry's mapper. Null when it has no server document. Pure. */
+export function mapPulseEntry({ data, extensions }: PulseEntry): MCPServer | null {
+    if (!data?.name) return null;
+    const listing = extensions?.['com.pulsemcp/server'];
+    const listingUrl = extensions?.['com.pulsemcp/source']?.listingUrl;
+    const server = mapRegistryEntryToMCPServer({
+        server: {
+            ...data,
+            repository: data.repository?.url ? data.repository : undefined,
+            packages: data.packages?.filter(pkg => typeof pkg?.registryType === 'string' && typeof pkg.identifier === 'string'),
+            remotes: data.remotes?.map(remote => ({
+                url: remote.url,
+                headers: remote.headers,
+                type: [remote.type, remote.transportType, remote.transport].find(type => typeof type === 'string') ?? 'streamable-http',
+            })),
+        },
+    });
+    return {
+        ...server,
+        // The one in the server document is cut at 100 characters.
+        description: listing?.description || server.description,
+        // 0.0.0 is PulseMCP's filler for "not known".
+        version: server.version === '0.0.0' ? null : server.version,
+        websiteUrl: server.websiteUrl || listingUrl || null,
+        source: 'pulsemcp',
+        _meta: { ...server._meta, 'com.pulsemcp': { listingUrl } },
+    };
+}
+
+export async function fetchMCPServersFromPulse(
+    options: { abortSignal?: AbortSignal; onWarning?: (message: string) => void } = {}
+): Promise<MCPServer[]> {
+    const signal = options.abortSignal;
+    const read = (url: string) => withRateLimitRetry(() => fetchSourceJson<{ entries?: unknown }>(url, { signal }), signal);
+    const index = requireList<{ url?: string }>((await read(INDEX_URL))?.entries, 'PulseMCP');
+    const urls = index.map(entry => entry?.url || '').filter(url => url.startsWith(PART_PREFIX));
+    if (urls.length === 0) throw new Error('PulseMCP answered in a format this app does not know.');
+
+    const parts = trackParts();
+    const servers = new Map<string, MCPServer>();
+    for (let i = 0; i < urls.length && servers.size < CAP; i += BATCH) {
+        const pages = await Promise.all(urls.slice(i, i + BATCH).map(url =>
+            parts.attempt(async () => requireList<PulseEntry>((await read(url))?.entries, 'PulseMCP'))));
+        for (const entry of pages.flatMap(page => page || [])) {
+            const server = entry && mapPulseEntry(entry);
+            if (server && servers.size < CAP && !servers.has(server.id)) servers.set(server.id, server);
+        }
+    }
+    parts.finish(servers.size).forEach(warning => options.onWarning?.(warning));
+    return Array.from(servers.values());
+}

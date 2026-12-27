@@ -61,7 +61,7 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
   <tr>
     <td width="50%">
       <h3>Multi-Source Database</h3>
-      <p>Models, MCP servers and skills from more than 30 sources, such as Hugging Face and OpenRouter, in one database.</p>
+      <p>Models, MCP servers and skills from more than 60 sources, such as Hugging Face and OpenRouter, in one database.</p>
     </td>
     <td width="50%">
       <h3>LLM-Powered Validation</h3>
@@ -179,17 +179,17 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
 
 ### Data Sources
 
-More than 30 sources can be turned on in Settings. They cover three kinds of entry:
-- **Models** - Hugging Face, Civitai, OpenModelDB, Ollama, OpenRouter, Artificial Analysis (benchmarks and pricing), and provider catalogues such as OpenAI, Anthropic, Google Gemini, Cohere and NVIDIA NIM
-- **MCP servers** - the official MCP registry, npm, PyPI, crates.io, Smithery, Glama and curated lists
-- **Skills and rules** - curated prompt, rules and extension collections
+More than 60 sources can be turned on in Settings. They cover three kinds of entry:
+- **Models** - Hugging Face, Civitai, OpenModelDB, Ollama, OpenRouter, Artificial Analysis (benchmarks and pricing), Kaggle, Replicate, PyTorch Hub, leaderboards (LMArena, Open LLM Leaderboard, LiveBench, MTEB), Azure AI Foundry, AWS Bedrock, and provider catalogues such as OpenAI, Anthropic, Google Gemini, Cohere and NVIDIA NIM
+- **MCP servers** - the official MCP registry, npm, PyPI, crates.io, Smithery, Glama, PulseMCP, Docker, Apify and curated lists
+- **Skills and rules** - skill directories and curated prompt, rules and extension collections
 
 Good to know:
-- **Some sources need an API key**, for example Artificial Analysis and Glama (both free) and most provider catalogues. They show a "Needs a key" badge, and a sync skips them until you add the key.
+- **Some sources need an API key**, for example Artificial Analysis and Glama (both free), Replicate, AWS Bedrock, and most provider catalogues. They show a "Needs a key" badge, and a sync skips them until you add the key.
 - **Civitai** needs no key. It is not available in some countries, and its sync fails there.
 - **The official MCP registry list is partial.** The app reads the latest version of up to 10,000 servers. The full registry is larger.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live and what is planned.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live, what is next, and which sources are left out and why.
 
 ### Keyboard Shortcuts
 
