@@ -6,6 +6,7 @@
  * column names; its filled-in columns are listed in `editedFields`, so a later
  * sync does not overwrite data the user curated.
  */
+import { licenseInfoFrom } from "../services/api/utils/license-utils";
 import { LicenseInfo, Model, Pricing } from "../types";
 import { mapDomain, cleanModelDescription, pick } from "./format";
 import { REPO_SCHEMES, safeImportUrl, sanitizeNativeModel, sanitizePricingList } from "./importNative";
@@ -119,13 +120,17 @@ export function toNormalizedModel(record: unknown, idx: number, sheetName?: stri
     const licenseType = LICENSE_TYPES.find(type => type === (m.license_type ?? nested.type));
     const nestedHosting: Row = isObject(m.hosting) ? m.hosting : {};
     const yes = (key: string, fallback: boolean) => parseYesNo(m[key] ?? nested[key] ?? nestedHosting[key]) ?? fallback;
+    const commercial = parseYesNo(m.commercial ?? nested.commercial_use ?? pick(m, ["Commercial Use", "Commercial"]));
+    // With no answer in the row the licence name decides; a name the table does not know claims nothing.
+    const known = licenseInfoFrom(licenseName);
     const license: LicenseInfo = {
         name: licenseName,
         type: licenseType ?? mapLicenseType(licenseName),
-        commercial_use: parseYesNo(m.commercial ?? nested.commercial_use ?? pick(m, ["Commercial Use", "Commercial"])) ?? true,
+        commercial_use: commercial ?? known.commercial_use,
         attribution_required: yes('attribution_required', false),
         share_alike: yes('share_alike', false),
         copyleft: yes('copyleft', false),
+        ...(commercial === undefined && known.notes ? { notes: known.notes } : {}),
     };
 
     const modelOut: Model = {

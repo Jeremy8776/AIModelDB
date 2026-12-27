@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ExternalLink, Star, Copy, Check, Box, Wrench, FileText, MessageSquare, Zap, Key, Cpu, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { commercialUseOf } from '../../services/api/utils/license-utils';
 import { Skill } from '../../types';
 import { openExternalUrl } from '../../utils/electron';
 import { SourceBadges } from '../detail/SourceBadges';
@@ -29,6 +30,7 @@ export function SkillsDetailPanel({
 
     const meta = (skill._meta || {}) as { author?: { name?: string }; version?: string; homepage?: string };
     const requires = skill.requires || {};
+    const commercial = commercialUseOf(skill.license);
     const hasRequirements =
         (Array.isArray(requires.mcps) && requires.mcps.length > 0)
         || (Array.isArray(requires.plugins) && requires.plugins.length > 0)
@@ -181,8 +183,8 @@ export function SkillsDetailPanel({
                             </div>
                             <div className="flex items-center justify-between">
                                 <span className="text-text-secondary">{t('skillsDetail.commercialUse', { defaultValue: 'Commercial use' })}</span>
-                                <span className={skill.license.commercial_use ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
-                                    {skill.license.commercial_use ? t('common.allowed', { defaultValue: 'Allowed' }) : t('common.notAllowed', { defaultValue: 'Not allowed' })}
+                                <span className={commercial === null ? 'text-text-secondary' : commercial ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
+                                    {commercial === null ? t('common.unknown', { defaultValue: 'Unknown' }) : commercial ? t('common.allowed', { defaultValue: 'Allowed' }) : t('common.notAllowed', { defaultValue: 'Not allowed' })}
                                 </span>
                             </div>
                             {skill.license.url && (

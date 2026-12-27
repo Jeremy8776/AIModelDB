@@ -16,6 +16,7 @@ import {
     sanitizeMeta,
 } from './sourceHelpers';
 import { validateMCPServers, validateSkills } from '../services/api/schemas';
+import { repairLicense } from '../services/api/utils/license-repair';
 
 export { isSelfDeclaredMCP, matchMCPIndex } from './mcpMatch';
 
@@ -208,7 +209,7 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     if (!Array.isArray(stored)) return [];
     const records = stored.filter((item): item is MCPServer =>
         !!item && typeof item === 'object' && typeof (item as MCPServer).id === 'string' && typeof (item as MCPServer).name === 'string');
-    return collapseSameIds(records.map(cleanStoredMCP), mergeMCPRecords);
+    return collapseSameIds(records.map(cleanStoredMCP).map(repairLicense), mergeMCPRecords);
 }
 
 function skillRepoKey(skill: Skill): string {
@@ -376,5 +377,5 @@ export function restoreSkills(stored: unknown): Skill[] {
     const records = stored.filter((item): item is Skill =>
         !!item && typeof item === 'object' && typeof (item as Skill).id === 'string' && typeof (item as Skill).name === 'string'
         && typeof (item as Skill).type === 'string' && typeof (item as Skill).origin === 'string');
-    return collapseSameIds(records.map(cleanStoredSkill), mergeSkillRecords);
+    return collapseSameIds(records.map(cleanStoredSkill).map(repairLicense), mergeSkillRecords);
 }

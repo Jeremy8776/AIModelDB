@@ -18,6 +18,7 @@ import { MCPServer, Model, Skill } from '../../types';
 import { httpUrl, parseArgs } from './agentWrites';
 import { missingModelFields } from './agentRows';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
+import { commercialUseOf } from '../api/utils/license-utils';
 
 export type RecordKind = 'model' | 'mcp_server' | 'skill';
 export type Verdict = 'confirmed' | 'corrected' | 'flagged';
@@ -94,7 +95,8 @@ function modelCandidate(m: Model, now: number): Candidate {
         checks.push('flagged NSFW in this app. Confirm the flag is right.');
     }
     if (m.license?.name && !isPlaceholderLicense(m.license) && conflicts.length === 0) {
-        checks.push(`license: confirm "${m.license.name}" (${m.license.type}, commercial use ${m.license.commercial_use ? 'yes' : 'no'}).`);
+        const commercial = commercialUseOf(m.license);
+        checks.push(`license: confirm "${m.license.name}" (${m.license.type}, commercial use ${commercial === null ? 'not known' : commercial ? 'yes' : 'no'}).`);
     }
     return { kind: 'model', id: m.id, name: m.name, url: m.url || m.repo || null, popularity: m.downloads ?? 0, reasons, checks };
 }

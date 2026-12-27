@@ -8,6 +8,7 @@
  */
 
 import { Model, Pricing } from '../types';
+import { commercialUseOf } from './api/utils/license-utils';
 import { DatabaseExportBundle } from '../utils/exportBundle';
 import { fmtDate, FORMULA_START, toCSV } from '../utils/format';
 
@@ -116,7 +117,7 @@ function toFlatRows(models: Model[]) {
         url: m.url,
         license_name: m.license?.name,
         license_type: m.license?.type,
-        commercial: m.license?.commercial_use,
+        commercial: commercialUseOf(m.license),
         attribution_required: m.license?.attribution_required,
         copyleft: m.license?.copyleft,
         updated_at: m.updated_at,
@@ -172,7 +173,7 @@ function exportYAML(models: Model[], filename: string): void {
             `  license:`,
             `    name: ${y(model.license?.name)}`,
             `    type: ${y(model.license?.type)}`,
-            `    commercial_use: ${model.license?.commercial_use || false}`,
+            `    commercial_use: ${commercialUseOf(model.license)}`,
             `    attribution_required: ${model.license?.attribution_required || false}`,
             `    copyleft: ${model.license?.copyleft || false}`,
             `  updated_at: ${y(model.updated_at)}`,
@@ -207,7 +208,7 @@ function exportXML(models: Model[], filename: string): void {
             '    <license>',
             `      <name>${escapeXML(model.license?.name || '')}</name>`,
             `      <type>${escapeXML(model.license?.type || '')}</type>`,
-            `      <commercial_use>${model.license?.commercial_use || false}</commercial_use>`,
+            `      <commercial_use>${commercialUseOf(model.license) ?? ''}</commercial_use>`,
             `      <attribution_required>${model.license?.attribution_required || false}</attribution_required>`,
             `      <copyleft>${model.license?.copyleft || false}</copyleft>`,
             '    </license>',

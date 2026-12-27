@@ -12,6 +12,7 @@
  * database into an agent's context.
  */
 import { Model, MCPServer, Skill } from '../../types';
+import { commercialUseOf } from '../api/utils/license-utils';
 import { matchesMCP, matchesModel, matchesSkill } from '../../utils/searchMatch';
 import { addModel, enrichModel } from './agentWrites';
 import { addMcpServer, enrichMcpServer, enrichSkill } from './agentEntityWrites';
@@ -129,7 +130,7 @@ function searchModels(data: AgentData, args: Args, options: OutputOptions) {
         && (!provider || (m.provider || '').toLowerCase().includes(provider))
         && hasSource(m, source)
         && (!licenseType || m.license?.type === licenseType)
-        && (commercial === undefined || m.license?.commercial_use === commercial)
+        && (commercial === undefined || commercialUseOf(m.license) === commercial)
         && (minDownloads === undefined || (m.downloads ?? 0) >= minDownloads));
 
     const sorted = hits.slice().sort((a, b) => {
@@ -193,7 +194,7 @@ function compareModels(models: Model[], args: Args) {
             domain: m.domain,
             parameters: m.parameters ?? null,
             context_window: m.context_window ?? null,
-            license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: m.license.commercial_use } : null,
+            license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
             release_date: m.release_date ?? null,
             downloads: m.downloads ?? null,
             hosting: m.hosting ? { weights_available: m.hosting.weights_available, api_available: m.hosting.api_available } : null,

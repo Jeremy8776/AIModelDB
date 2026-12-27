@@ -5,6 +5,7 @@
  * query. The table, the tab counts, the suggestions and the agent search all
  * use it, so they always agree.
  */
+import { commercialUseOf } from '../services/api/utils/license-utils';
 import type { Model } from '../types';
 
 /**
@@ -127,7 +128,7 @@ export function compileModelQuery(query: string): (model: Model) => boolean {
         if (parsed.sourceFilter && !lower(model.source).includes(parsed.sourceFilter)) return false;
         if (parsed.providerFilter && !lower(model.provider).includes(parsed.providerFilter)) return false;
         if (parsed.favoritesOnly && !model.isFavorite) return false;
-        if (parsed.commercialOnly && model.license?.commercial_use !== true) return false;
+        if (parsed.commercialOnly && commercialUseOf(model.license) !== true) return false;
 
         if (parsed.includeTags.length || parsed.excludeTags.length) {
             const tags = (model.tags || []).map(t => String(t).toLowerCase());

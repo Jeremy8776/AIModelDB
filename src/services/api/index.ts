@@ -3,13 +3,12 @@
  * 
  * Main barrel export for the refactored API service.
  * This module provides a clean public API for all model fetching,
- * enrichment, translation, and provider interaction functionality.
+ * translation, and provider interaction functionality.
  * 
  * Organized by category:
  * - Configuration and Constants
  * - Provider API Calls
  * - Data Source Fetchers
- * - Model Enrichment
  * - Translation
  * - Filtering and Validation
  * - Utilities
@@ -77,16 +76,6 @@ export {
     fireworksFetcher,
     deepinfraFetcher,
 } from './fetchers';
-
-// ============================================================================
-// Model Enrichment
-// ============================================================================
-export {
-    enrichModelsDeep,
-    enrichFromGitHub,
-    enrichFromHuggingFace,
-    enrichFromWebScraping
-} from './enrichment';
 
 // ============================================================================
 // Translation

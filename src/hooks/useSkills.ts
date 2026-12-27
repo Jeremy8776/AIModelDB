@@ -113,6 +113,9 @@ export function useSkills() {
         const gitHubToken = settings.gitHubToken || undefined;
 
         let totalFetched = 0;
+        const errors: string[] = [];
+        /** For a source that got part of its list: what came in stays, and the sync says what is missing. */
+        const warnFrom = (key: string) => (message: string) => { errors.push(`${key}: ${message}`); };
         const setSourceProgress = (source: string, page: number) => {
             setSyncProgress({ fetched: totalFetched, page, source });
         };
@@ -158,6 +161,7 @@ export function useSkills() {
             const found = await fetchSkillsFromGitHubTopics({
                 gitHubToken,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('github-skills'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -186,10 +190,9 @@ export function useSkills() {
             ['goose-extensions', runList('goose-extensions', () => fetchGooseExtensions({ abortSignal: signal }))],
             ['awesome-cursorrules', runList('awesome-cursorrules', () => fetchRuleDirSkills(CURSOR_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
             ['cline-rules', runList('cline-rules', () => fetchRuleDirSkills(CLINE_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
-            ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE }))],
+            ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE, onWarning: warnFrom('system-prompts-github') }))],
         ];
 
-        const errors: string[] = [];
         try {
             for (const [key, run] of runners) {
                 if (controller.signal.aborted) break;

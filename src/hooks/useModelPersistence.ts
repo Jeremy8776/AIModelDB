@@ -13,7 +13,7 @@ import {
     deleteDatabase,
     migrateFromLocalStorage
 } from '../services/storage';
-import { repairStoredModel } from '../utils/storedModelRepair';
+import { restoreStoredModels } from '../utils/storedModelRepair';
 import { diffModels, shouldRewriteAll } from '../services/storage/modelDiff';
 
 // Storage threshold - use IndexedDB if more than 500 models (to stay well under localStorage limits)
@@ -70,14 +70,14 @@ export function useModelPersistence() {
         }
 
         const parsed: Model[] = JSON.parse(savedModels);
-        return { models: parsed.map(repairStoredModel), lastSync: lastSyncTime };
+        return { models: restoreStoredModels(parsed), lastSync: lastSyncTime };
     }, []);
 
     // Load from IndexedDB (primary)
-    const loadFromIndexedDB = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
-        const loadedModels = await loadModelsFromIDB();
+    const loadFromIndexedDB = useCallback(async (): Promise<{ stored: Model[]; models: Model[]; lastSync: string | null }> => {
+        const stored = await loadModelsFromIDB();
         const lastSyncTime = await loadMetadata('lastSync');
-        return { models: loadedModels.map(repairStoredModel), lastSync: lastSyncTime };
+        return { stored, models: restoreStoredModels(stored), lastSync: lastSyncTime };
     }, []);
 
     // Load models on initial mount
@@ -103,11 +103,11 @@ export function useModelPersistence() {
                     setLoadingProgress({ current: 50, total: 100 });
 
                     // Load from IndexedDB
-                    const { models: loadedModels, lastSync: loadedSync } = await loadFromIndexedDB();
+                    const { stored, models: loadedModels, lastSync: loadedSync } = await loadFromIndexedDB();
 
                     if (loadedModels.length > 0) {
-                        // What was just read is what is on disk: remember it so the first save only writes real changes.
-                        lastSavedModels.current = loadedModels;
+                        // Remember what is on disk, so the first save writes the repaired and dropped records and nothing else.
+                        lastSavedModels.current = stored;
                         setModels(loadedModels);
                         setLastSync(loadedSync);
                         console.log(`[Persistence] Loaded ${loadedModels.length} models from IndexedDB`);

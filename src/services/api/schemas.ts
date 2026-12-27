@@ -18,7 +18,8 @@ import { DOMAINS, MCPServer, Skill } from '../../types';
 export const LicenseSchema = z.object({
     name: z.string().optional().default('Unknown'),
     type: z.enum(['OSI', 'Copyleft', 'Non-Commercial', 'Proprietary', 'Custom', 'Research', 'Custom-Commercial', 'Unknown']).optional().default('Custom'),
-    commercial_use: z.boolean().optional().default(true),
+    // Missing means not known, and an unknown licence must not claim a right.
+    commercial_use: z.boolean().optional().default(false),
     attribution_required: z.boolean().optional().default(false),
     share_alike: z.boolean().optional().default(false),
     copyleft: z.boolean().optional().default(false),

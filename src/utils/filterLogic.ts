@@ -1,3 +1,4 @@
+import { commercialUseOf } from '../services/api/utils/license-utils';
 import { Domain, Model } from '../types';
 import { compareNumbers, dateValue, SortDirection } from './compare';
 import { compileModelQuery } from './modelQuery';
@@ -60,7 +61,8 @@ export const filterModels = (models: Model[], options: FilterOptions): Model[] =
     }
 
     if (commercialAllowed !== null) {
-        list = list.filter(m => (m.license?.commercial_use ?? false) === commercialAllowed);
+        // A licence that is not known is neither "allowed" nor "not allowed".
+        list = list.filter(m => commercialUseOf(m.license) === commercialAllowed);
     }
 
     if (favoritesOnly) {

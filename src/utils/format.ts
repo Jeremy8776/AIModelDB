@@ -1,4 +1,5 @@
 import i18next from "i18next";
+import { commercialUseOf } from "../services/api/utils/license-utils";
 import { Domain, LicenseInfo, Model, RiskScore, SELECTABLE_DOMAINS } from "../types";
 
 // Date formatting. One format for tables and detail panels ("7 Jun 2026"),
@@ -274,6 +275,7 @@ export function riskScore(m: Model): RiskScore {
   if (!L) return { level: "Amber", reason: "No license info" };
   if (L.type === "Non-Commercial") return { level: "Red", reason: "Non‑commercial license" };
   if (L.copyleft) return { level: "Amber", reason: "Copyleft obligations (distribution triggers)" };
+  if (commercialUseOf(L) === null) return { level: "Amber", reason: "License not known" };
   if (L.type === "Proprietary" || L.type === "Custom") return L.commercial_use ?
     { level: "Amber", reason: "Proprietary/custom terms — review T&Cs" } :
     { level: "Red", reason: "No commercial rights" };

@@ -16,7 +16,6 @@ vi.mock('./api', () => ({
     fetchArtificialAnalysisIndex: vi.fn().mockResolvedValue([]),
     fetchPopularGenerativeRepos: vi.fn().mockResolvedValue([]),
     fetchModelScopeRecent: vi.fn().mockResolvedValue([]),
-    enrichModelsDeep: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     translateChineseModels: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     applyCorporateFilteringAsync: vi.fn().mockImplementation((m) => Promise.resolve({ safe: m, flagged: [] })),
     applyCorporateFiltering: vi.fn().mockImplementation((m) => ({ safeModels: m, flaggedModels: [] })),

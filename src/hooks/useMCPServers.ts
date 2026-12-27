@@ -30,9 +30,6 @@ const AVAILABLE_MCP_KEYS = new Set(
 const STORAGE_KEY = 'aiModelDB_mcpServers';
 const META_KEY = 'aiModelDB_mcpMeta';
 
-/** False when the registry stopped at its page limit: the cursor must then stay, or the rest is never fetched. */
-const isCompletePull = (result: unknown): boolean => (result as { complete?: boolean } | null | undefined)?.complete !== false;
-
 interface MCPMeta {
     lastSync: string | null;
     lastError?: string | null;
@@ -109,7 +106,7 @@ export function useMCPServers() {
             let fetchedTotal = 0;
             const plan = planSourceSync('mcp-registry', { fullRefresh: settings.incrementalSync === false });
             const startedAt = Date.now();
-            const result: unknown = await fetchOfficialMCPRegistry({
+            const result = await fetchOfficialMCPRegistry({
                 pageSize: 100,
                 updatedSince: plan.cutoffIso ?? undefined,
                 abortSignal: controller.signal,
@@ -123,9 +120,10 @@ export function useMCPServers() {
                     });
                 },
             });
-            if (isCompletePull(result)) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
+            // The cursor stays when the registry stopped at its page limit, or the rest is never fetched.
+            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
             flushServers();
-            setMetaState(prev => ({ ...prev, lastSync: new Date().toISOString(), lastError: null }));
+            setMetaState(prev => ({ ...prev, lastSync: new Date().toISOString(), lastError: result.warnings.join(' ') || null }));
         } catch (e: unknown) {
             const message = e instanceof Error ? e.message : String(e);
             console.error('[MCP] Sync error:', message);
@@ -155,6 +153,9 @@ export function useMCPServers() {
         const glamaApiKey = settings.glamaApiKey || undefined;
 
         let totalFetched = 0;
+        const errors: string[] = [];
+        /** For a source that got part of its list: what came in stays, and the sync says what is missing. */
+        const warnFrom = (key: string) => (message: string) => { errors.push(`${key}: ${message}`); };
 
         const setSourceProgress = (source: string, page: number) => {
             setSyncProgress({ fetched: totalFetched, page, source });
@@ -166,7 +167,7 @@ export function useMCPServers() {
             // or a full refresh is due (see services/sync/syncCursor.ts).
             const plan = planSourceSync('mcp-registry', { fullRefresh });
             const startedAt = Date.now();
-            const result: unknown = await fetchOfficialMCPRegistry({
+            const result = await fetchOfficialMCPRegistry({
                 pageSize: 100,
                 updatedSince: plan.cutoffIso ?? undefined,
                 abortSignal: controller.signal,
@@ -176,7 +177,8 @@ export function useMCPServers() {
                     setSourceProgress('mcp-registry', pageIndex + 1);
                 },
             });
-            if (isCompletePull(result)) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
+            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
+            result.warnings.forEach(warnFrom('mcp-registry'));
         };
 
         const runGitHubTopics = async () => {
@@ -184,6 +186,7 @@ export function useMCPServers() {
             const found = await fetchMCPServersFromGitHubTopics({
                 gitHubToken,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('github'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -196,6 +199,7 @@ export function useMCPServers() {
             setSourceProgress('npm', 0);
             const found = await fetchMCPServersFromNpm({
                 abortSignal: controller.signal,
+                onWarning: warnFrom('packages'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -229,6 +233,7 @@ export function useMCPServers() {
             await fetchMCPServersFromPyPI({
                 maxPackages: 120,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('pypi'),
                 onPage: (pageServers) => {
                     totalFetched += pageServers.length;
                     mergeServers(pageServers);
@@ -274,11 +279,9 @@ export function useMCPServers() {
             ['pypi', runPyPI],
             ['reference-servers', runList('reference-servers', () => fetchMCPReferenceServers({ gitHubToken, abortSignal: controller.signal }))],
             ['smithery', runSmithery],
-            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal }))],
+            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],
             ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
         ];
-
-        const errors: string[] = [];
 
         try {
             for (const [key, run] of runners) {

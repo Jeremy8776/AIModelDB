@@ -10,6 +10,7 @@
  */
 import { isLanguageDomain, MCPServer, Model, Skill } from '../../types';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
+import { commercialUseOf } from '../api/utils/license-utils';
 
 export interface OutputOptions {
     /** compact: short rows. full: rows also carry description, tags and last validation. */
@@ -63,7 +64,7 @@ export function modelRow(m: Model, options: OutputOptions = {}, lastValidated?: 
         domain: m.domain,
         parameters: m.parameters ?? null,
         context_window: m.context_window ?? null,
-        license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: m.license.commercial_use } : null,
+        license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
         downloads: m.downloads ?? null,
         release_date: m.release_date ?? null,
         source: m.source,

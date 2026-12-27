@@ -248,15 +248,17 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     } else if (isPlaceholderLicense(existing.license) && !isPlaceholderLicense(incoming.license)) {
         merged.license = incoming.license;
     } else {
+        // The link and notes describe one licence, so they do not carry over to another.
+        const stored = !incoming.license?.name || incoming.license.name === existing.license?.name ? existing.license : undefined;
         merged.license = {
             name: incoming.license?.name || existing.license?.name || 'Unknown',
             type: incoming.license?.type || existing.license?.type || 'Custom',
-            commercial_use: incoming.license?.commercial_use ?? existing.license?.commercial_use ?? true,
+            commercial_use: incoming.license?.commercial_use ?? existing.license?.commercial_use ?? false,
             attribution_required: incoming.license?.attribution_required ?? existing.license?.attribution_required ?? false,
             share_alike: incoming.license?.share_alike ?? existing.license?.share_alike ?? false,
             copyleft: incoming.license?.copyleft ?? existing.license?.copyleft ?? false,
-            url: incoming.license?.url || existing.license?.url || undefined,
-            notes: incoming.license?.notes || existing.license?.notes || undefined
+            url: incoming.license?.url || stored?.url || undefined,
+            notes: incoming.license?.notes || stored?.notes || undefined
         };
     }
 

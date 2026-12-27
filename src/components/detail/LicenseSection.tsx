@@ -4,6 +4,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { FileText, ExternalLink } from 'lucide-react';
+import { commercialUseOf } from '../../services/api/utils/license-utils';
 import { Model } from '../../types';
 import { handleExternalLink, safeHref } from '../../utils/external-links';
 import { LicenseHover } from './LicenseHover';
@@ -11,6 +12,7 @@ import { TEXT_SUBTLE as textSubtle } from './styles';
 
 export function LicenseSection({ model }: { model: Model }) {
   const { t } = useTranslation();
+  const commercial = commercialUseOf(model.license);
 
   return (
     <section className="mt-4 rounded-xl border border-border p-4">
@@ -31,7 +33,7 @@ export function LicenseSection({ model }: { model: Model }) {
         </div>
         <div>
           <span className={textSubtle}>{t('detailPanel.commercial')}</span>
-          <div>{model.license.commercial_use ? t('detailPanel.allowed') : t('detailPanel.notAllowed')}</div>
+          <div>{commercial === null ? t('common.unknown', { defaultValue: 'Unknown' }) : commercial ? t('detailPanel.allowed') : t('detailPanel.notAllowed')}</div>
         </div>
         <div>
           <span className={textSubtle}>{t('detailPanel.attribution')}</span>

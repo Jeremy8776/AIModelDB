@@ -11,6 +11,8 @@
  * at 20 a month gained "input 0, output 0" and read as a free API price. A token
  * price saved without a unit gained "flat 0" and the unit "month".
  */
+import { isInventedCivitaiModel } from '../services/api/fetchers/image-platforms/civitai';
+import { repairLicense } from '../services/api/utils/license-repair';
 import { Model, Pricing } from '../types';
 import { repairInflatedDownloads } from './downloadStats';
 import { parsePriceUnit } from './priceUnits';
@@ -48,9 +50,18 @@ function repairPrice(stored: Pricing): Pricing {
 }
 
 export function repairStoredModel(model: Model): Model {
-    const fixed = repairInflatedDownloads(model);
+    const fixed = repairLicense(repairInflatedDownloads(model));
     if (!Array.isArray(fixed.pricing)) return fixed;
     const pricing = fixed.pricing.filter(p => p && typeof p === 'object').map(repairPrice);
     const same = pricing.length === fixed.pricing.length && pricing.every((p, i) => p === fixed.pricing![i]);
     return same ? fixed : { ...fixed, pricing };
+}
+
+/**
+ * The stored list, repaired, without the three Civitai models an old version made up.
+ * Comes back as the same array when nothing needed a repair.
+ */
+export function restoreStoredModels(stored: Model[]): Model[] {
+    const models = stored.filter(model => !isInventedCivitaiModel(model)).map(repairStoredModel);
+    return models.length === stored.length && models.every((model, i) => model === stored[i]) ? stored : models;
 }

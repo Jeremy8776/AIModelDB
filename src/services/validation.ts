@@ -7,6 +7,7 @@
  */
 import { Model } from "../types";
 import { parseCSV } from "../utils/format";
+import { commercialUseOf } from "./api/utils/license-utils";
 
 /** One returned row: column name to text. An empty string means "not stated". */
 export type ValidationRow = Record<string, string>;
@@ -82,7 +83,7 @@ export function convertModelsToCSV(models: Model[]): string {
     model.repo || '',
     model.license?.name || '',
     model.license?.type || '',
-    model.license?.commercial_use == null ? '' : String(model.license.commercial_use),
+    String(commercialUseOf(model.license) ?? ''),
     model.license?.attribution_required == null ? '' : String(model.license.attribution_required),
     model.license?.share_alike == null ? '' : String(model.license.share_alike),
     model.license?.copyleft == null ? '' : String(model.license.copyleft),

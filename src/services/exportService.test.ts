@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { exportModels } from './exportService';
+import { commercialUseOf } from './api/utils/license-utils';
 import { collectImport } from '../utils/importCollect';
 import { parseImportText } from '../utils/importParse';
 
@@ -23,6 +24,17 @@ describe('exportModels escaping', () => {
 
   it('escapes yaml strings', async () => {
     expect(await capture('yaml')).toContain('MIT \\"Quoted\\"');
+  });
+});
+
+describe('exportModels licence', () => {
+  it('leaves commercial use empty when the licence is not known, and import does not turn that into a yes or a no', async () => {
+    const unknown = { ...model, license: { name: 'Unknown', type: 'Custom', commercial_use: false, attribution_required: false, copyleft: false } };
+    expect(await capture('yaml', [unknown])).toContain('commercial_use: null');
+    expect(await capture('xml', [unknown])).toContain('<commercial_use></commercial_use>');
+    const [restored] = collectImport(parseImportText(await capture('csv', [unknown]), 'x.csv')).models;
+    expect(commercialUseOf(restored.license)).toBeNull();
+    expect(await capture('yaml')).toContain('commercial_use: true');
   });
 });
 

@@ -7,31 +7,39 @@ import type { MCPServer, Skill } from '../types';
 
 type Page<T> = { onPage: (records: T[], page: number) => void; abortSignal: AbortSignal };
 const registry = vi.hoisted(() => ({ fetchOfficialMCPRegistry: vi.fn() }));
+const npm = vi.hoisted(() => ({ fetchMCPServersFromNpm: vi.fn() }));
 const market = vi.hoisted(() => ({ fetchOfficialPluginsMarketplace: vi.fn() }));
 const cursor = vi.hoisted(() => ({ commitSourceSync: vi.fn(), planSourceSync: vi.fn(() => ({ mode: 'full', cutoffIso: null })) }));
 vi.mock('../services/api/fetchers/mcp/official-registry', () => registry);
+vi.mock('../services/api/fetchers/mcp/npm-registry', () => npm);
 vi.mock('../services/api/fetchers/skills/plugins-marketplace', () => market);
 vi.mock('../services/sync/syncCursor', () => cursor);
 
 import { settingsWrapper } from './settings.test-utils';
 import { useMCPServers } from './useMCPServers';
 import { useSkills } from './useSkills';
+import { MCP_SOURCES } from '../services/sources/entitySources';
 import { clearEntityList } from '../services/storage/entityStorage';
 
+/** What the registry fetcher returns after a pull that worked. */
+const pull = (over: { complete?: boolean; warnings?: string[] } = {}) => ({ servers: [], complete: true, warnings: [], ...over });
 const one = server({ id: 'one', name: 'one', repository: null as never });
 const two = server({ id: 'two', name: 'two', repository: null as never });
+
+/** No other source may run: they would use the network. */
+const ONLY_TWO_SOURCES = Object.fromEntries(MCP_SOURCES.map(s => [s.key, s.key === 'mcp-registry' || s.key === 'packages']));
 
 beforeEach(async () => {
     vi.clearAllMocks();
     await clearEntityList('aiModelDB_mcpServers');
     await clearEntityList('aiModelDB_skills');
-    registry.fetchOfficialMCPRegistry.mockImplementation(async ({ onPage }: Page<MCPServer>) => { onPage([one, two], 0); return [one, two]; });
+    registry.fetchOfficialMCPRegistry.mockImplementation(async ({ onPage }: Page<MCPServer>) => { onPage([one, two], 0); return pull(); });
     market.fetchOfficialPluginsMarketplace.mockImplementation(async ({ onPage }: Page<Skill>) => { onPage([skill({ id: 's1' }), skill({ id: 's2', name: 'other' })], 0); });
 });
 
 describe('useMCPServers', () => {
     async function mount(ignoredMcpServers: string[] = []) {
-        const { Wrapper, live } = settingsWrapper({ ignoredMcpServers });
+        const { Wrapper, live } = settingsWrapper({ ignoredMcpServers, mcpSources: ONLY_TWO_SOURCES });
         const { result } = renderHook(() => useMCPServers(), { wrapper: Wrapper });
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         return { result, live, ids: () => result.current.servers.map(s => s.id) };
@@ -56,6 +64,7 @@ describe('useMCPServers', () => {
         registry.fetchOfficialMCPRegistry.mockImplementation(async ({ onPage }: Page<MCPServer>) => {
             onPage([one, two], 0);
             result.current.deleteServer('two');
+            return pull();
         });
         await act(() => result.current.syncOfficialRegistry());
         expect(ids()).toEqual(['one']);
@@ -70,12 +79,26 @@ describe('useMCPServers', () => {
 
     it('moves the registry cursor only after a complete pull', async () => {
         const { result } = await mount();
-        registry.fetchOfficialMCPRegistry.mockResolvedValueOnce({ complete: false });
+        registry.fetchOfficialMCPRegistry.mockResolvedValueOnce(pull({ complete: false, warnings: ['The list is not complete.'] }));
         await act(() => result.current.syncOfficialRegistry());
         expect(cursor.commitSourceSync).not.toHaveBeenCalled();
-        registry.fetchOfficialMCPRegistry.mockResolvedValueOnce({ complete: true });
+        expect(result.current.meta.lastError).toBe('The list is not complete.');
+        registry.fetchOfficialMCPRegistry.mockResolvedValueOnce(pull());
         await act(() => result.current.syncOfficialRegistry());
         expect(cursor.commitSourceSync).toHaveBeenCalledTimes(1);
+        expect(result.current.meta.lastError).toBeNull();
+    });
+
+    it('says in the sync summary which source got only part of its list', async () => {
+        const { result, ids } = await mount();
+        registry.fetchOfficialMCPRegistry.mockImplementation(async ({ onPage }: Page<MCPServer>) => {
+            onPage([one], 0);
+            return pull({ complete: false, warnings: ['stopped early'] });
+        });
+        npm.fetchMCPServersFromNpm.mockImplementation(async ({ onWarning }: { onWarning: (m: string) => void }) => { onWarning('1 of 3 searches failed'); return [two]; });
+        await act(() => result.current.syncAll());
+        expect(ids()).toEqual(['one', 'two']);
+        expect(result.current.meta.lastError).toBe('mcp-registry: stopped early · packages: 1 of 3 searches failed');
     });
 });
 
