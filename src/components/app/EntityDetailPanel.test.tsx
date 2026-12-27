@@ -1,4 +1,4 @@
-/** Deleting an MCP server or a skill from its panel, and the undo. */
+/** Deleting an MCP server or a skill from its panel, the undo, and Escape. */
 import { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -17,6 +17,12 @@ let request: ConfirmationRequest | undefined;
 const onQuestion = (e: Event) => { request = (e as CustomEvent).detail; };
 afterEach(() => window.removeEventListener(SHOW_CONFIRMATION_EVENT, onQuestion));
 
+function mountAndDelete(activeEntity: Props['activeEntity']) {
+    const mounted = mount(activeEntity);
+    fireEvent.click(screen.getByLabelText('common.delete'));
+    return mounted;
+}
+
 function mount(activeEntity: Props['activeEntity']) {
     window.addEventListener(SHOW_CONFIRMATION_EVENT, onQuestion);
     let undo: UndoToastData | undefined;
@@ -32,13 +38,12 @@ function mount(activeEntity: Props['activeEntity']) {
         mcpList={{ currentMcpSelected: server, setMcpSelected: close } as unknown as Props['mcpList']}
         skillList={{ currentSkillSelected: skill, setSkillSelected: close } as unknown as Props['skillList']}
     />);
-    fireEvent.click(screen.getByLabelText('common.delete'));
     return { mcp, skills, close, undo: () => undo };
 }
 
 describe('delete from the detail panel', () => {
     it('asks first, then deletes the MCP server and can put it back', () => {
-        const { mcp, close, undo } = mount('mcp');
+        const { mcp, close, undo } = mountAndDelete('mcp');
         expect(request?.type).toBe('danger');
         expect(mcp.deleteServer).not.toHaveBeenCalled();
 
@@ -51,10 +56,30 @@ describe('delete from the detail panel', () => {
     });
 
     it('does the same for a skill', () => {
-        const { skills, undo } = mount('skills');
+        const { skills, undo } = mountAndDelete('skills');
         request?.onConfirm();
         expect(skills.deleteSkill).toHaveBeenCalledWith(skill.id);
         undo()?.onUndo();
         expect(skills.restoreSkill).toHaveBeenCalledWith(skill);
+    });
+});
+
+describe('Escape', () => {
+    it.each(['mcp', 'skills'] as const)('closes the open %s panel', (entity) => {
+        const { close } = mount(entity);
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(close).toHaveBeenCalledWith(null);
+    });
+
+    it('stays quiet in a field and behind a dialog', () => {
+        const { close } = mount('mcp');
+        const input = document.body.appendChild(document.createElement('input'));
+        fireEvent.keyDown(input, { key: 'Escape' });
+        input.remove();
+        const dialog = document.body.appendChild(document.createElement('div'));
+        dialog.setAttribute('aria-modal', 'true');
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        dialog.remove();
+        expect(close).not.toHaveBeenCalled();
     });
 });

@@ -20,6 +20,15 @@ export function shortcutBlocked(event: KeyboardEvent): boolean {
     return event.defaultPrevented || event.isComposing || isDialogOpen() || focusIsIn(FIELD);
 }
 
+/**
+ * For Escape on an open panel. It looks at where the key was pressed, not at the focus now:
+ * Escape in a field only leaves that field, and useKeyboardShortcuts may already have done so.
+ */
+export function escapeBlocked(event: KeyboardEvent): boolean {
+    return event.defaultPrevented || event.isComposing || event.repeat || isDialogOpen()
+        || (event.target instanceof Element && event.target.closest(FIELD) !== null);
+}
+
 /** For Enter and Space: also leave the key to the button or checkbox that has the focus. */
 export function activationBlocked(event: KeyboardEvent): boolean {
     return shortcutBlocked(event) || focusIsIn(CONTROL);
