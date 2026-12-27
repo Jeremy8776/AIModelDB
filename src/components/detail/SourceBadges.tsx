@@ -9,7 +9,7 @@ interface SourceBadgesProps {
 
 /**
  * Renders every data source an entity was aggregated from as a row of
- * button-style pills. Shared across the Models / MCP / Skills detail panels so
+ * button-style pills. Shared by the MCP and Skills detail panels (Models: SourceLinks) so
  * multi-source provenance reads identically everywhere.
  *
  * Uses parseSources() so the brittle comma-joined `source` string is split,

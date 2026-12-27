@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 - **"Needs a key" badge** on sources that a sync skips until you add their API key, with a link to the right setting.
 - Sort by price on the Models tab.
 - **More decision models.** A sync also asks Hugging Face for its 1,000 most downloaded decision models. Few of them reach the main list.
-- **Every source is shown.** Each row on the Models tab names its sources, and the detail panel lists all of them.
+- **Every source is shown.** Each row on the Models tab names its sources, and the detail panel links each source to the model's page there.
 - A sync, a validation or a restore asks first when no backup could be saved.
 - Bulk delete says how many of the selected rows a filter hides, and offers to delete only the rows you can see.
 - Settings can delete a custom AI provider or a saved key, and can save a key without checking it.

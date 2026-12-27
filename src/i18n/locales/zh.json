@@ -907,7 +907,7 @@
         "gallery": "图库",
         "tags": "模型标签",
         "links": {
-            "sources": "来源与外部链接"
+            "sources": "来源链接"
         },
         "licenseTipDefault": "查看许可证条款以了解商业权利、署名和限制。",
         "licenseTips": {

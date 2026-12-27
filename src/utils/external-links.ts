@@ -1,5 +1,3 @@
-import { safeText } from '../i18n/safeText';
-
 /**
  * True only for http(s) URLs. Guards the non-Electron `window.open` fallback
  * against `javascript:` / `data:` / `file:` schemes in untrusted source
@@ -44,29 +42,4 @@ export function openExternal(url: string) {
 export function handleExternalLink(e: React.MouseEvent, url: string) {
     e.preventDefault();
     openExternal(url);
-}
-
-/** A repository on Hugging Face goes by that name; "Repository" suggests source code. */
-const repoLabel = (url: string): string =>
-    /^https?:\/\/huggingface\.co\//i.test(url) ? 'Hugging Face' : safeText('mcpDetail.repository', 'Repository');
-
-/**
- * Link buttons for the detail panel. A model's own `links` win; without them
- * the primary url (labelled with the first source name) and the repo are used.
- */
-export function resolveDisplayLinks(model: {
-    links?: { label: string; url: string }[];
-    url?: string | null;
-    repo?: string | null;
-    source: string;
-}): { label: string; url: string }[] {
-    const allLinks = model.links || [];
-    if (allLinks.length > 0) {
-        // The merge stores every repo link under this fixed label.
-        return allLinks.map(link => (link.label === 'Repository' ? { ...link, label: repoLabel(link.url) } : link));
-    }
-    return [
-        ...(model.url ? [{ label: model.source.split(',')[0].trim(), url: model.url }] : []),
-        ...(model.repo && model.repo !== model.url ? [{ label: repoLabel(model.repo), url: model.repo }] : []),
-    ];
 }

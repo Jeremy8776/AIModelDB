@@ -907,7 +907,7 @@
         "gallery": "ギャラリー",
         "tags": "モデルタグ",
         "links": {
-            "sources": "ソースと外部リンク"
+            "sources": "ソースへのリンク"
         },
         "licenseTipDefault": "商用利用権、帰属表示、および制限については、ライセンス条項を確認してください。",
         "licenseTips": {

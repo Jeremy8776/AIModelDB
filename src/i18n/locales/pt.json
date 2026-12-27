@@ -923,7 +923,7 @@
         "gallery": "Galeria",
         "tags": "Tags do Modelo",
         "links": {
-            "sources": "Fontes e links externos"
+            "sources": "Links para as fontes"
         },
         "licenseTipDefault": "Revise os termos da licença para direitos comerciais, atribuição e restrições.",
         "licenseTips": {

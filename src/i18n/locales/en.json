@@ -915,7 +915,7 @@
         "gallery": "Gallery",
         "tags": "Model Tags",
         "links": {
-            "sources": "Sources & External Links"
+            "sources": "Links to sources"
         },
         "licenseTipDefault": "Review the license terms for commercial rights, attribution, and restrictions.",
         "licenseTips": {

@@ -1,20 +1,16 @@
 /**
  * Metadata card of the model detail panel: dates, parameters, benchmarks,
- * per-source stats, analytics, tags and the credited source links.
- *
- * Every source is named, also one that has a link button below: the links can point
- * to pages that are not a source.
+ * per-source stats, analytics, tags and the links to the sources.
  */
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, ExternalLink } from 'lucide-react';
+import { Info } from 'lucide-react';
 import ThemeContext from '../../context/ThemeContext';
 import { Model } from '../../types';
 import { Badge } from '../UI';
 import { fmtDate, kfmt } from '../../utils/format';
-import { handleExternalLink, safeHref, resolveDisplayLinks } from '../../utils/external-links';
 import { formatReleaseDate } from '../../utils/pricing';
-import { SourceBadges } from './SourceBadges';
+import { SourceLinks } from './SourceLinks';
 import { TEXT_SUBTLE as textSubtle } from './styles';
 
 export function MetaSection({ model }: { model: Model }) {
@@ -101,53 +97,21 @@ export function MetaSection({ model }: { model: Model }) {
         </div>
       )}
 
-      {/* Credits & External References */}
-      {(() => {
-        const displayLinks = resolveDisplayLinks(model);
-
-        if (displayLinks.length === 0 && !model.source && !model.tags?.length) return null;
-
-        return (
-          <div className="mt-6 space-y-5">
-            {/* Tags */}
-            {model.tags && model.tags.length > 0 && (
-              <div>
-                <div className={`text-[10px] font-bold uppercase tracking-widest mb-2.5 ${textSubtle} opacity-60`}>
-                  {t('detailPanel.tags', 'Model Tags')}
-                </div>
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pe-1 scrollbar-thin">
-                  {model.tags.map(t => <Badge key={t}>{t}</Badge>)}
-                </div>
-              </div>
-            )}
-
-            {/* Sources & External Links */}
-            <div className={`rounded-xl p-4 bg-bg-card`}>
-              <div className={`text-[10px] font-bold uppercase tracking-widest mb-3 ${textSubtle} opacity-60`}>
-                {t('detailPanel.links.sources', 'Sources & External Links')}
-              </div>
-              <SourceBadges entity={model} className="mb-3" />
-              <div className="flex flex-wrap gap-2">
-                {displayLinks.map((btn, i) => (
-                  <a
-                    key={i}
-                    href={safeHref(btn.url)}
-                    onClick={(e) => handleExternalLink(e, btn.url)}
-                    className={`
-                      inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold
-                      transition-all hover:scale-105 active:scale-95 hover:shadow-md
-                      bg-purple-600/10 text-purple-700 dark:text-purple-300 border-purple-600/20
-                      hover:bg-purple-600/20
-                    `}
-                  >
-                    {btn.label} <ExternalLink className="size-3" />
-                  </a>
-                ))}
-              </div>
+      <div className="mt-6 space-y-5">
+        {/* Tags */}
+        {model.tags && model.tags.length > 0 && (
+          <div>
+            <div className={`text-[10px] font-bold uppercase tracking-widest mb-2.5 ${textSubtle} opacity-60`}>
+              {t('detailPanel.tags', 'Model Tags')}
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pe-1 scrollbar-thin">
+              {model.tags.map(tag => <Badge key={tag}>{tag}</Badge>)}
             </div>
           </div>
-        );
-      })()}
+        )}
+
+        <SourceLinks model={model} />
+      </div>
     </section>
   );
 }
