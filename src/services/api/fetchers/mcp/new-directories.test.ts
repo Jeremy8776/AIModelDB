@@ -79,6 +79,8 @@ describe('vendor READMEs', () => {
     it.each([
         ['Use <owner/repo> or <your token> at <HOST:PORT>.', 'Use <owner/repo> or <your token> at <HOST:PORT>.'],
         ['Set <title> and <data>.', 'Set <title> and <data>.'],
+        ['Set <time> in config, see <output>.', 'Set <time> in config, see <output>.'],
+        ['Set <API KEY> or <api.key>.', 'Set <API KEY> or <api.key>.'],
         ['See <https://learn.microsoft.com/x>.', 'See https://learn.microsoft.com/x.'],
         ['Run <code>npx x</code><br/> now <!-- not <this> -->here.', 'Run npx x now here.'],
         ['A <a href="https://x.test">link</a> <svg width="1"><path d="M0"/></svg>end.', 'A link end.'],

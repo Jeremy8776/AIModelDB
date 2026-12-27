@@ -120,7 +120,8 @@ async function readPages<T extends { slug: string }>(
         SkillSchema.parse(skill);
         return skill;
     };
-    // Set when the reading stopped before the directory did. A failed request is reported apart.
+    // No short page was seen, so the end is not known: a directory that holds exactly the cap looks the
+    // same as a larger one. The note says "may" for that reason. A failed request is reported apart.
     let mayHoldMore = true;
     for (let offset = 0; offset < cap; offset += pageSize) {
         const rows = await parts.attempt(async () => requireList<T>((await withRateLimitRetry(
@@ -137,7 +138,7 @@ async function readPages<T extends { slug: string }>(
         if (found.size === before) break;
     }
     if (mayHoldMore) {
-        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list is not complete.`);
+        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list may not be complete.`);
     }
     parts.finish(found.size).forEach(message => options.onWarning?.(message));
     return Array.from(found.values());

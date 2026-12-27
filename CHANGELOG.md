@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
-- **Partial lists say so.** PulseMCP, Skills Directory, AgentSkills.to, Kaggle, TensorFlow Hub and Replicate hold more entries than the app reads in one sync. The sync message now says that these lists are not complete. Azure AI Foundry, Qualcomm AI Hub and Apple Core ML say so too if they ever pass their limit.
+- **Partial lists say so.** PulseMCP, Skills Directory, AgentSkills.to, Kaggle, TensorFlow Hub and Replicate hold more entries than the app reads in one sync. The sync message now says that these lists are not, or may not be, complete. Azure AI Foundry, Qualcomm AI Hub and Apple Core ML say so too if they ever pass their limit.
 
 ### Fixed
 - Computer vision models from Kaggle, TensorFlow Hub, PyTorch Hub and the ONNX Model Zoo had an old "Vision" label that no filter offers. They are now under VLM, like the vision models from other sources. A sync corrects the ones you already have, but not a domain you set by hand.
@@ -19,7 +19,7 @@ All notable changes to this project will be documented in this file.
 - Placeholders such as `<GITHUB_TOKEN>` and `<owner/repo>` disappeared from the descriptions of Cloudflare and Microsoft MCP servers.
 
 ### Security
-- Updated `semver`, which the app updater uses, to 7.8.6. Older versions could become very slow on a specially made version number (ReDoS).
+- Updated `semver`, which the app updater and the build tools use, to 7.8.6. Older versions could become very slow on a specially made version number (ReDoS).
 
 ## [0.11.0] - 2026-12-27
 
