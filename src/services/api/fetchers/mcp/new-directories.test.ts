@@ -69,4 +69,11 @@ describe('vendor READMEs', () => {
         ]);
         expect(servers[0].tags).toContain('developer-tools');
     });
+
+    it('leaves no tag behind when tags are nested in each other', () => {
+        const [server] = parseMicrosoftReadme('### A <b>B</b>\n- **DESCRIPTION**: One <scr<b>ipt>two</script> [three](https://x.test) for < 5 users.\n- **TYPE**: `Local`');
+        expect(server.name).toBe('A B');
+        expect(server.description).not.toMatch(/<\/?\w/);
+        expect(server.description).toMatch(/^One .*two three for < 5 users\.$/);
+    });
 });

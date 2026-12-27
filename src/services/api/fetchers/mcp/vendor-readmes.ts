@@ -22,9 +22,12 @@ const CLOUDFLARE_REPO = 'https://github.com/cloudflare/mcp-server-cloudflare';
 
 const slugOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-/** Markdown and inline HTML to plain text. Emoji in front of a heading go too. */
-const plainText = (markdown: string): string => markdown
-    .replace(/<[^<>]*>/g, '')
+/**
+ * Markdown and inline HTML to plain text. Emoji in front of a heading go too.
+ * DOMParser removes the tags, because a pattern can leave a new tag behind ("<scr<b>ipt>").
+ * It does not run scripts or load images.
+ */
+const plainText = (markdown: string): string => (new DOMParser().parseFromString(markdown, 'text/html').body.textContent || '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*`]/g, '')
