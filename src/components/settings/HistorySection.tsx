@@ -1,10 +1,10 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { History, RotateCcw, Trash2, HardDrive, AlertTriangle } from 'lucide-react';
 import { useSyncHistory, HistoryItem } from '../../hooks/useSyncHistory';
 import { Model } from '../../types';
-import { showConfirmation } from '../../utils/confirmation';
+import { showAlert, showConfirmation } from '../../utils/confirmation';
 
 interface HistorySectionProps {
     currentModels: Model[];
@@ -17,9 +17,16 @@ export function HistorySection({ currentModels, onRestore, addConsoleLog }: Hist
     const { history, saveSnapshot, restoreSnapshot, clearHistory, deleteSnapshot } = useSyncHistory();
     const [confirmClear, setConfirmClear] = useState(false);
 
-    const handleCreateSnapshot = () => {
-        saveSnapshot(currentModels, `${t('settings.history.manualSnapshot')} (${currentModels.length} ${t('settings.history.models')})`);
-        addConsoleLog(t('settings.history.createdManual'));
+    const handleCreateSnapshot = async () => {
+        const saved = await saveSnapshot(currentModels, `${t('settings.history.manualSnapshot')} (${currentModels.length} ${t('settings.history.models')})`);
+        if (saved) {
+            addConsoleLog(t('settings.history.createdManual'));
+            return;
+        }
+        showAlert(t('backup.failedTitle', { defaultValue: 'No backup could be saved' }), {
+            message: t('settings.history.createFailed', { defaultValue: 'The snapshot is not saved. The disk may be full. Delete old snapshots or free some space, then try again.' }),
+            confirmText: t('common.ok'),
+        });
     };
 
     const handleRestore = (item: HistoryItem) => {
@@ -35,6 +42,10 @@ export function HistorySection({ currentModels, onRestore, addConsoleLog }: Hist
                     addConsoleLog(t('settings.history.restored', { desc: item.description }));
                 } else {
                     addConsoleLog(t('settings.history.restoreFailed', { id: item.id }));
+                    showAlert(t('settings.history.restoreFailedTitle', { defaultValue: 'The snapshot could not be restored' }), {
+                        message: t('settings.history.restoreFailedMessage', { defaultValue: 'Your current data did not change.' }),
+                        confirmText: t('common.ok'),
+                    });
                 }
             },
         });
@@ -127,7 +138,7 @@ export function HistorySection({ currentModels, onRestore, addConsoleLog }: Hist
                                     <button
                                         onClick={() => deleteSnapshot(item.id)}
                                         className="p-1.5 text-text-subtle hover:text-red-500 rounded-md transition-colors"
-                                        title="Delete snapshot"
+                                        title={t('settings.history.deleteSnapshot', { defaultValue: 'Delete snapshot' })}
                                     >
                                         <Trash2 size={14} />
                                     </button>

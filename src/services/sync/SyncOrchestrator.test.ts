@@ -195,7 +195,7 @@ describe('AI discovery', () => {
     const suggestion = { id: 'novel-1', name: 'Novel One', url: 'https://example.com/novel' };
 
     it('is off unless the user opted in, whatever the old source toggle says', async () => {
-        await run({ apiConfig, dataSources: { apiDiscovery: true } });
+        await run({ apiConfig, dataSources: { apiDiscovery: true } as Record<string, boolean> });
         expect(callProviderLLM).not.toHaveBeenCalled();
     });
 

@@ -48,18 +48,6 @@ export function useModelPersistence() {
         } catch { /* best-effort cleanup — ignore failures */ }
     }, [settings?.apiConfig]);
 
-    // Load API config from localStorage
-    useEffect(() => {
-        try {
-            const savedConfig = localStorage.getItem('aiModelDB_apiConfig');
-            if (savedConfig) {
-                setApiConfig(JSON.parse(savedConfig));
-            }
-        } catch (error) {
-            console.error('Error loading API config from localStorage:', error);
-        }
-    }, []);
-
     // Load from localStorage (fallback)
     const loadFromLocalStorage = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
         const savedModels = localStorage.getItem('aiModelDB_models');

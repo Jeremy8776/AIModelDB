@@ -1,21 +1,28 @@
 /**
  * First-run setup wizard: sources, local AI, API keys, discovery, summary.
  *
- * This file owns the dialog shell, the step counter and the state that must
- * survive moving between steps. Each step's markup is in `./onboarding/`.
- * Nothing is saved until the last step; `handleComplete` writes everything in
- * one `saveSettings` call and always calls `onComplete`, even if saving throws.
+ * This file owns the dialog shell, the step counter and the choices, which must survive
+ * moving between steps. Each step's markup is in `./onboarding/`.
+ *
+ * Invariants:
+ *  - The dialog mounts when it opens, so it always starts from the settings as they are then.
+ *  - Nothing is saved until the last step, and then only what the user changed.
+ *  - Skip is remembered: the wizard does not open by itself again.
+ *  - Escape, the X and a click beside the dialog mean Skip. They ask first when that would
+ *    throw away something the user entered.
  */
-import { useDialog } from '../hooks/useDialog';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Database, CheckCircle, ArrowRight, ArrowLeft, X } from 'lucide-react';
-import { useSettings } from '../context/SettingsContext';
+import { DEFAULT_OLLAMA_URL } from '../constants/apiProviders';
+import { LATEST_CONFIG_VERSION, useSettings } from '../context/SettingsContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useDialog } from '../hooks/useDialog';
 import { EntitySourceCategory } from '../services/sources/entitySources';
+import { showAlert, showConfirmation } from '../utils/confirmation';
 import { useOnboardingSources } from './onboarding/useOnboardingSources';
 import { useOnboardingOllama } from './onboarding/useOnboardingOllama';
-import { buildOnboardingApiConfig } from './onboarding/onboardingLogic';
+import { buildWizardChanges, choicesFromSettings, startingChoices, type WizardChoices } from './onboarding/onboardingLogic';
 import { SourcesStep } from './onboarding/SourcesStep';
 import { LocalAIStep } from './onboarding/LocalAIStep';
 import { ApiKeysStep } from './onboarding/ApiKeysStep';
@@ -29,42 +36,61 @@ interface OnboardingWizardProps {
     initialStep?: number;
 }
 
-export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 }: OnboardingWizardProps) {
+export function OnboardingWizard({ isOpen, ...props }: OnboardingWizardProps) {
+    return isOpen ? <OnboardingDialog {...props} /> : null;
+}
+
+function OnboardingDialog({ onClose, onComplete, initialStep = 1 }: Omit<OnboardingWizardProps, 'isOpen'>) {
     const { t } = useTranslation();
-    const dialogProps = useDialog();
     const { settings, saveSettings } = useSettings();
     const [step, setStep] = useState(initialStep);
-    const [activeSourceCategory, setActiveSourceCategory] = useState<EntitySourceCategory>('models');
+    const [category, setCategory] = useState<EntitySourceCategory>('models');
+    const [saved] = useState(() => choicesFromSettings(settings));
+    const [choices, setChoices] = useState(() => startingChoices(settings));
+    /** True after a click or key of the user; a model the check preselects does not count. */
+    const [touched, setTouched] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [finished, setFinished] = useState(false);
 
-    // Reset step when modal re-opens with a new initialStep
+    const change = useCallback((update: Partial<WizardChoices> | ((choices: WizardChoices) => Partial<WizardChoices>)) => {
+        setTouched(true);
+        setChoices(prev => ({ ...prev, ...(typeof update === 'function' ? update(prev) : update) }));
+    }, []);
+
+    const sources = useOnboardingSources(choices, change, settings, t);
+    const ollamaUrl = settings.apiConfig?.ollama?.baseUrl || DEFAULT_OLLAMA_URL;
+    const ollama = useOnboardingOllama(step === 2, ollamaUrl, ([firstModel]) => {
+        if (firstModel) setChoices(prev => (prev.ollamaModel ? prev : { ...prev, ollamaModel: firstModel }));
+    });
+
+    // The first sync must read the new settings, so it starts only after they are rendered.
+    const onCompleteRef = useRef(onComplete);
+    useEffect(() => { onCompleteRef.current = onComplete; });
     useEffect(() => {
-        if (isOpen) {
-            setStep(initialStep);
+        if (finished) onCompleteRef.current();
+    }, [finished]);
+
+    const skip = () => {
+        void saveSettings({ configVersion: LATEST_CONFIG_VERSION });
+        onClose();
+    };
+
+    const requestClose = () => {
+        if (saving) return;
+        if (!touched) {
+            skip();
+            return;
         }
-    }, [isOpen, initialStep]);
+        showConfirmation({
+            title: t('onboarding.leaveTitle', { defaultValue: 'Leave the setup?' }),
+            message: t('onboarding.leaveMessage', { defaultValue: 'Your choices here are not saved yet. You can set all of this later in Settings.' }),
+            confirmText: t('onboarding.skip'),
+            onConfirm: skip,
+        });
+    };
 
-    const sources = useOnboardingSources(settings, t);
-    const { selectedSources, selectedMcpSources, selectedSkillSources, dataSources, toggleSource } = sources;
-
-    const [apiKeys, setApiKeys] = useState({
-        artificialAnalysisApiKey: settings?.artificialAnalysisApiKey || '',
-        gitHubToken: settings?.gitHubToken || '',
-    });
-    const [llmApiKeys, setLlmApiKeys] = useState<Record<string, string>>(() => {
-        const initialKeys: Record<string, string> = {};
-        if (settings?.apiConfig) {
-            Object.entries(settings.apiConfig).forEach(([key, cfg]: [string, any]) => {
-                if (cfg && cfg.apiKey) {
-                    initialKeys[key] = cfg.apiKey;
-                }
-            });
-        }
-        return initialKeys;
-    });
-    const [enableOllama, setEnableOllama] = useState(true);
-    const ollama = useOnboardingOllama(step === 2 && isOpen);
-
-    useBodyScrollLock(isOpen);
+    const dialogProps = useDialog(undefined, requestClose);
+    useBodyScrollLock(true);
 
     const steps = useMemo(() => [
         { num: 1, label: t('onboarding.steps.sources') },
@@ -74,42 +100,17 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
         { num: 5, label: t('onboarding.steps.done') }
     ], [t]);
 
-    const bgModal = 'border-border bg-bg text-text';
-
-    // Don't render if not open
-    if (!isOpen) return null;
-
-    const sourcesRequiringKeys = dataSources.filter(s => s.requiresKey && selectedSources[s.key]);
-
-    const handleComplete = () => {
-        try {
-            // Build updated apiConfig
-            const updatedApiConfig = buildOnboardingApiConfig(settings.apiConfig, {
-                enableOllama,
-                ollamaModel: ollama.selectedModel,
-                llmApiKeys,
-            });
-
-            // Save selected data sources and API keys with VERSION UPGRADE
-            saveSettings({
-                dataSources: selectedSources as any,
-                mcpSources: { ...settings.mcpSources, ...selectedMcpSources },
-                skillSources: { ...settings.skillSources, ...selectedSkillSources },
-                artificialAnalysisApiKey: apiKeys.artificialAnalysisApiKey,
-                gitHubToken: apiKeys.gitHubToken,
-                apiConfig: updatedApiConfig,
-                configVersion: 2 // Mark as updated to latest version
-            });
-        } catch (err) {
-            console.error("Error completing onboarding:", err);
-        } finally {
-            onComplete();
+    const handleComplete = async () => {
+        setSaving(true);
+        if (!await saveSettings(buildWizardChanges(saved, choices))) {
+            showAlert(t('settings.saveFailed', { defaultValue: 'This could not be saved to disk. It works until you close the app.' }), { confirmText: t('common.ok') });
         }
+        setFinished(true);
     };
 
     return (
-        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-            <div className={`w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl border ${bgModal} shadow-2xl`} onClick={(e) => e.stopPropagation()}>
+        <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={requestClose}>
+            <div className={`w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl border border-border bg-bg text-text shadow-2xl`} onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-border">
                     <div className="flex items-center gap-3">
@@ -119,7 +120,7 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
                             <p className="text-sm text-zinc-500">{t('onboarding.subtitle')}</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="rounded-lg p-2 hover:bg-zinc-800 transition-colors">
+                    <button onClick={requestClose} aria-label={t('common.close')} className="rounded-lg p-2 hover:bg-bg-input transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -146,28 +147,26 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
                 {/* Content */}
                 <div className="p-6 overflow-y-auto max-h-[calc(90vh-240px)]">
                     {step === 1 && (
-                        <SourcesStep
-                            sources={sources}
-                            activeSourceCategory={activeSourceCategory}
-                            setActiveSourceCategory={setActiveSourceCategory}
-                        />
+                        <SourcesStep sources={sources} category={category} setCategory={setCategory} />
                     )}
                     {step === 2 && (
-                        <LocalAIStep enableOllama={enableOllama} setEnableOllama={setEnableOllama} ollama={ollama} />
-                    )}
-                    {step === 3 && (
-                        <ApiKeysStep sourcesRequiringKeys={sourcesRequiringKeys} apiKeys={apiKeys} setApiKeys={setApiKeys} />
-                    )}
-                    {step === 4 && (
-                        <DiscoveryStep
-                            selectedSources={selectedSources}
-                            toggleSource={toggleSource}
-                            llmApiKeys={llmApiKeys}
-                            setLlmApiKeys={setLlmApiKeys}
+                        <LocalAIStep
+                            enableOllama={choices.ollamaEnabled}
+                            setEnableOllama={ollamaEnabled => change({ ollamaEnabled })}
+                            ollama={ollama}
+                            baseUrl={ollamaUrl}
+                            model={choices.ollamaModel}
+                            setModel={ollamaModel => change({ ollamaModel })}
                         />
                     )}
+                    {step === 3 && (
+                        <ApiKeysStep selectedSources={sources.getSelected('models')} choices={choices} onChange={change} />
+                    )}
+                    {step === 4 && (
+                        <DiscoveryStep choices={choices} onChange={change} />
+                    )}
                     {step === 5 && (
-                        <CompleteStep sources={sources} enableOllama={enableOllama} ollamaStatus={ollama.status} />
+                        <CompleteStep sources={sources} enableOllama={choices.ollamaEnabled} ollamaStatus={ollama.status} />
                     )}
                 </div>
 
@@ -187,7 +186,8 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
 
                     <div className="flex gap-2">
                         <button
-                            onClick={onClose}
+                            onClick={skip}
+                            disabled={saving}
                             className="px-4 py-2 rounded-lg font-medium hover:bg-zinc-800 transition-colors"
                         >
                             {t('onboarding.skip')}
@@ -204,6 +204,7 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
                         ) : (
                             <button
                                 onClick={handleComplete}
+                                disabled={saving}
                                 className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-accent hover:bg-accent-dark text-white transition-colors"
                             >
                                 <CheckCircle size={16} />
@@ -213,6 +214,6 @@ export function OnboardingWizard({ isOpen, onClose, onComplete, initialStep = 1 
                     </div>
                 </div>
             </div>
-        </div >
+        </div>
     );
 }

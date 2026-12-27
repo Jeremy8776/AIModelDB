@@ -4,6 +4,8 @@
  */
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, Cpu, RefreshCw, AlertCircle } from 'lucide-react';
+import { ThemedSelect } from '../ThemedSelect';
+import { SettingToggle } from '../settings/SettingToggle';
 import { OnboardingOllama } from './useOnboardingOllama';
 import { BG_CARD as bgCard } from './styles';
 
@@ -11,18 +13,19 @@ interface LocalAIStepProps {
     enableOllama: boolean;
     setEnableOllama: (enabled: boolean) => void;
     ollama: OnboardingOllama;
+    /** Where the check looks: the saved address, or the default one. */
+    baseUrl: string;
+    model: string;
+    setModel: (model: string) => void;
 }
 
-export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAIStepProps) {
+export function LocalAIStep({ enableOllama, setEnableOllama, ollama, baseUrl, model, setModel }: LocalAIStepProps) {
     const { t } = useTranslation();
-    const {
-        status: ollamaStatus,
-        modelCount: ollamaModelCount,
-        models: ollamaModels,
-        selectedModel: selectedOllamaModel,
-        setSelectedModel: setSelectedOllamaModel,
-        check: checkOllamaStatus,
-    } = ollama;
+    const { status: ollamaStatus, models: ollamaModels, check: checkOllamaStatus } = ollama;
+    const ollamaModelCount = ollamaModels.length;
+    const options = ollamaModels.map(m => ({ value: m.name, label: `${m.name} (${m.details?.parameter_size || t('common.unknown')})` }));
+    // A saved model that is not installed here stays visible, so nothing changes unseen.
+    if (model && !ollamaModels.some(m => m.name === model)) options.unshift({ value: model, label: model });
 
     return (
         <div className="space-y-6">
@@ -39,28 +42,15 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
             </div>
 
             <div className={`rounded-xl border p-4 ${bgCard}`}>
-                <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                        <div className="relative flex items-center justify-center">
-                            <input
-                                type="checkbox"
-                                checked={enableOllama}
-                                onChange={(e) => setEnableOllama(e.target.checked)}
-                                className="sr-only"
-                            />
-                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${enableOllama ? 'bg-accent border-accent' : 'border-zinc-600'}`}>
-                                {enableOllama && <CheckCircle size={14} className="text-white" />}
-                            </div>
-                        </div>
-                        <div>
-                            <h4 className="font-medium text-lg">{t('onboarding.enableOllama')}</h4>
-                            <p className="text-xs text-zinc-500">{t('onboarding.ollamaConnectHint', { address: '127.0.0.1:11434' })}</p>
-                        </div>
-                    </div>
-                </div>
+                <SettingToggle
+                    title={t('onboarding.enableOllama')}
+                    description={t('onboarding.ollamaConnectHint', { address: baseUrl })}
+                    checked={enableOllama}
+                    onChange={setEnableOllama}
+                />
 
                 {enableOllama && (
-                    <div className="bg-zinc-900/50 rounded-lg p-4 border border-zinc-800 ml-9">
+                    <div className="bg-zinc-900/50 rounded-lg p-4 border border-zinc-800 mt-4">
                         <div className="flex items-center justify-between mb-3">
                             <span className="text-sm font-medium text-zinc-300">{t('onboarding.ollamaStatus')}</span>
                             <div className="flex items-center gap-2">
@@ -75,18 +65,13 @@ export function LocalAIStep({ enableOllama, setEnableOllama, ollama }: LocalAISt
 
                         {ollamaStatus === 'running' && ollamaModelCount > 0 && (
                             <div className="mb-4">
-                                <label className="block text-xs font-medium text-zinc-400 mb-1">{t('onboarding.ollamaSelectModel')}</label>
-                                <select
-                                    value={selectedOllamaModel}
-                                    onChange={(e) => setSelectedOllamaModel(e.target.value)}
-                                    className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:border-accent"
-                                >
-                                    {ollamaModels.map((m: any) => (
-                                        <option key={m.name} value={m.name}>
-                                            {m.name} ({m.details?.parameter_size || t('common.unknown')})
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="block text-xs font-medium text-zinc-400 mb-1">{t('onboarding.ollamaSelectModel')}</div>
+                                <ThemedSelect
+                                    value={model}
+                                    onChange={setModel}
+                                    options={options}
+                                    ariaLabel={t('onboarding.ollamaSelectModel')}
+                                />
                                 <p className="text-[10px] text-zinc-500 mt-1">
                                     {t('onboarding.ollamaModelHint')}
                                 </p>

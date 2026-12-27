@@ -24,8 +24,11 @@ export interface ValidateDatabaseOptions {
     apiConfig?: ApiDir;
     preferredModelProvider?: string | null;
     modelsOverride?: Model[];
-    /** Called once, with the current records, before the first change is written. */
-    beforeFirstChange?: (models: Model[]) => Promise<void>;
+    /**
+     * Called once, with the current records, before the first change is written. The answer
+     * false stops the run with nothing changed.
+     */
+    beforeFirstChange?: (models: Model[], signal: AbortSignal) => Promise<boolean>;
 }
 
 export interface ValidateDatabaseResult {
@@ -94,7 +97,9 @@ export function useModelValidation(
                 onProgress: (current, total) => setValidationProgress({ current, total }),
                 applyRows: async rows => {
                     if (!snapshotTaken) {
-                        await opts.beforeFirstChange?.(modelsRef.current);
+                        const goOn = await opts.beforeFirstChange?.(modelsRef.current, run.signal);
+                        if (goOn === false) run.abort();
+                        run.signal.throwIfAborted();
                         snapshotTaken = true;
                     }
                     return applyRows(rows);

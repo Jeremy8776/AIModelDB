@@ -27,9 +27,10 @@ describe('buildModelListRequest', () => {
     expect(request.headers['Authorization']).toBeUndefined();
   });
 
-  it('sends the Google key as an encoded query parameter and no auth header', () => {
-    const request = buildModelListRequest('google', 'https://generativelanguage.googleapis.com/v1beta', 'a b&c');
-    expect(request.url).toBe('https://generativelanguage.googleapis.com/v1beta/models?key=a+b%26c&pageSize=100');
+  it('sends the Google key as a header, never in the URL, where logs could pick it up', () => {
+    const request = buildModelListRequest('google', 'https://generativelanguage.googleapis.com/v1beta', 'test-key');
+    expect(request.url).toBe('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100');
+    expect(request.headers['x-goog-api-key']).toBe('test-key');
     expect(request.headers['Authorization']).toBeUndefined();
   });
 
@@ -61,6 +62,7 @@ describe('extractModels', () => {
   it('returns an empty list when the expected field is missing', () => {
     expect(extractModels('anthropic', {})).toEqual([]);
     expect(extractModels('ollama', {})).toEqual([]);
+    expect(extractModels('openai', { models: [{ name: 'command-a' }] })).toEqual([{ name: 'command-a' }]);
   });
 });
 

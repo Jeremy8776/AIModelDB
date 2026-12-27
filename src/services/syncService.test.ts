@@ -117,7 +117,6 @@ describe('Data Source Configuration', () => {
             huggingface: true,
             github: true,
             artificialanalysis: true,
-            apiDiscovery: true,
             localDiscovery: true,
             roboflow: false,
             kaggle: false,
@@ -133,7 +132,7 @@ describe('Data Source Configuration', () => {
 
         // Count enabled sources
         const enabledCount = Object.values(dataSources).filter(v => v).length;
-        expect(enabledCount).toBe(12);
+        expect(enabledCount).toBe(11);
     });
 
     it('should handle empty data sources gracefully', () => {

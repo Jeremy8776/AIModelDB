@@ -79,8 +79,8 @@ export function OllamaStatusPanel({ ollama, baseUrl }: OllamaStatusPanelProps) {
       )}
 
       {ollamaStatus === 'running' && ollamaModelCount > 0 && (
-        <div className="text-xs text-green-500/80 mb-2">
-          ✅ {t('settings.apiConfig.ollama.connected', { count: ollamaModelCount })}
+        <div className="flex items-center gap-1 text-xs text-green-500/80 mb-2">
+          <CheckCircle size={12} /> {t('settings.apiConfig.ollama.connected', { count: ollamaModelCount })}
         </div>
       )}
     </div>

@@ -1,9 +1,7 @@
 import { useDialog } from '../hooks/useDialog';
-import React, { useContext, useState } from 'react';
+import { useState } from 'react';
 import { X, Settings, Database, Shield, Server, Palette, Info, History, Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import ThemeContext from '../context/ThemeContext';
-import { useSettings } from '../context/SettingsContext';
 import { useUpdate } from '../context/UpdateContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
@@ -25,7 +23,7 @@ const ONLINE_ONLY_TABS = new Set(['data-sources', 'api-config', 'validation', 'a
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSync: (options?: any) => void;
+  onSync: (options?: unknown) => Promise<void> | void;
   addConsoleLog: (msg: string) => void;
   currentModels: Model[];
   onRestore: (models: Model[]) => void;
@@ -33,12 +31,17 @@ interface SettingsModalProps {
 
 export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentModels, onRestore }: SettingsModalProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog();
-  const { theme } = useContext(ThemeContext);
-  const { settings } = useSettings();
+  const dialogProps = useDialog(undefined, onClose);
   const { updateAvailable } = useUpdate();
   const hosted = isHostedBuild();
   const [activeTab, setActiveTab] = useState(hosted ? 'display' : 'data-sources');
+  /** The provider a data source sent the user to. A click on a tab clears it. */
+  const [focusProvider, setFocusProvider] = useState<string>();
+
+  const openTab = (tab: string, provider?: string) => {
+    setActiveTab(tab);
+    setFocusProvider(provider);
+  };
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -60,14 +63,18 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
     { id: 'system', label: t('settings.tabs.system'), icon: Settings, hasNotification: updateAvailable },
   ].filter(tab => !hosted || !ONLINE_ONLY_TABS.has(tab.id));
 
+  const dataSources = (
+    <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} onOpenApiConfig={provider => openTab('api-config', provider)} />
+  );
+
   const renderActiveSection = () => {
     switch (hosted && ONLINE_ONLY_TABS.has(activeTab) ? 'display' : activeTab) {
       case 'data-sources':
-        return <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} />;
+        return dataSources;
       case 'history':
         return <HistorySection currentModels={currentModels} onRestore={onRestore} addConsoleLog={addConsoleLog} />;
       case 'api-config':
-        return <APIConfigSection />;
+        return <APIConfigSection key={focusProvider} focusProvider={focusProvider} />;
       case 'validation':
         return <ValidationSection />;
       case 'display':
@@ -79,7 +86,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
       case 'system':
         return <SystemSection />;
       default:
-        return hosted ? <DisplaySection /> : <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} />;
+        return hosted ? <DisplaySection /> : dataSources;
     }
   };
 
@@ -98,6 +105,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
           </div>
           <button
             onClick={onClose}
+            aria-label={t('common.close')}
             className="rounded-lg p-1 hover:bg-bg-input transition-colors text-text"
           >
             <X size={18} />
@@ -114,7 +122,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => openTab(tab.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors relative ${isActive
                       ? `${bgActiveTab} shadow-sm`
                       : `${bgTab} hover:bg-bg-card`

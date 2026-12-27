@@ -1,19 +1,23 @@
-import { useDialog } from '../hooks/useDialog';
 /**
- * Keyboard Shortcuts Modal Component
- * 
- * Displays all available keyboard shortcuts in the application.
- * Triggered by pressing '?' key.
- * 
- * @module KeyboardShortcutsModal
+ * Keyboard shortcuts help, opened with "?".
+ *
+ * List only keys that work: hooks/useKeyboardShortcuts (app) and
+ * components/table/useRowNavigation (rows).
  */
 
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Keyboard } from 'lucide-react';
 import ThemeContext from '../context/ThemeContext';
+import { useDialog } from '../hooks/useDialog';
 
 
+
+interface Shortcut {
+    /** Ways to do the same thing. The keys in one entry are pressed together. */
+    keys: string[][];
+    description: string;
+}
 
 interface KeyboardShortcutsModalProps {
     isOpen: boolean;
@@ -23,39 +27,36 @@ interface KeyboardShortcutsModalProps {
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
-    const dialogProps = useDialog();
+    const dialogProps = useDialog(undefined, onClose);
 
-    const SHORTCUT_GROUPS = [
+    const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
         {
             title: t('shortcutsModal.navigation'),
             shortcuts: [
-                { keys: ['↓', 'J'], description: t('shortcutsModal.navNext') },
-                { keys: ['↑', 'K'], description: t('shortcutsModal.navPrev') },
-                { keys: ['Enter'], description: t('shortcutsModal.navOpen') },
-                { keys: ['Esc'], description: t('shortcutsModal.navClose') },
+                { keys: [['↓'], ['J']], description: t('shortcutsModal.navNext') },
+                { keys: [['↑'], ['K']], description: t('shortcutsModal.navPrev') },
+                { keys: [['Enter']], description: t('shortcutsModal.navOpen') },
+                { keys: [['Esc']], description: t('shortcutsModal.navClose') },
             ]
         },
         {
             title: t('shortcutsModal.selection'),
             shortcuts: [
-                { keys: ['Space', 'X'], description: t('shortcutsModal.selToggle') },
-                { keys: ['Ctrl', 'A'], description: t('shortcutsModal.selAll') },
+                { keys: [['Space'], ['X']], description: t('shortcutsModal.selToggle') },
             ]
         },
         {
             title: t('shortcutsModal.actions'),
             shortcuts: [
-                { keys: ['Ctrl', 'F'], description: t('shortcutsModal.actFocus') },
-                { keys: ['Ctrl', 'R'], description: t('shortcutsModal.actRefresh') },
-                { keys: ['Ctrl', 'E'], description: t('shortcutsModal.actExport') },
-                { keys: ['Del'], description: t('shortcutsModal.actDelete') },
+                { keys: [['/'], ['Ctrl', 'F']], description: t('shortcutsModal.actFocus') },
+                { keys: [['R']], description: t('shortcutsModal.actRefresh') },
             ]
         },
         {
             title: t('shortcutsModal.general'),
             shortcuts: [
-                { keys: ['?'], description: t('shortcutsModal.genHelp') },
-                { keys: ['Ctrl', ','], description: t('shortcutsModal.genSettings') },
+                { keys: [['?']], description: t('shortcutsModal.genHelp') },
+                { keys: [['Ctrl', ',']], description: t('shortcutsModal.genSettings') },
             ]
         }
     ];
@@ -112,15 +113,20 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
                                     >
                                         <span className={`text-sm ${textMuted}`}>{shortcut.description}</span>
                                         <div className="flex items-center gap-1">
-                                            {shortcut.keys.map((key, keyIdx) => (
-                                                <React.Fragment key={keyIdx}>
-                                                    {keyIdx > 0 && <span className={`text-xs ${textMuted}`}>+</span>}
-                                                    <kbd
-                                                        className={`px-2 py-1 text-xs font-mono rounded border ${bgKey}`}
-                                                        style={{ minWidth: '24px', textAlign: 'center' }}
-                                                    >
-                                                        {key}
-                                                    </kbd>
+                                            {shortcut.keys.map((combination, choice) => (
+                                                <React.Fragment key={combination.join()}>
+                                                    {choice > 0 && <span className={`text-xs ${textMuted}`}>{t('shortcutsModal.or', { defaultValue: 'or' })}</span>}
+                                                    {combination.map((key, keyIdx) => (
+                                                        <React.Fragment key={key}>
+                                                            {keyIdx > 0 && <span className={`text-xs ${textMuted}`}>+</span>}
+                                                            <kbd
+                                                                className={`px-2 py-1 text-xs font-mono rounded border ${bgKey}`}
+                                                                style={{ minWidth: '24px', textAlign: 'center' }}
+                                                            >
+                                                                {key}
+                                                            </kbd>
+                                                        </React.Fragment>
+                                                    ))}
                                                 </React.Fragment>
                                             ))}
                                         </div>

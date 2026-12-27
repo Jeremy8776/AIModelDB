@@ -1,131 +1,165 @@
 /**
- * "Add custom provider" form. The key is the name in lower case with spaces
- * as underscores; a name that maps to an existing key is refused, and so are
- * custom headers that are not valid JSON (both shown in the themed alert).
- * On success the form clears.
+ * "Add custom provider" form. The provider is saved under the key that providerKeyFor gives
+ * its name; a name that maps to a saved provider is refused. After the save the app asks the
+ * user to approve an unknown address: Deny keeps the provider, and its card shows the notice.
+ *
+ * `preset` fills the form for a data source whose provider has no card.
  */
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { useSettings } from '../../../context/SettingsContext';
+import type { ProviderCfg } from '../../../types';
 import { ThemedSelect } from '../../ThemedSelect';
-import { showAlert } from '../../../utils/confirmation';
+import { isServerAddress } from './addresses';
+import { providerKeyFor, type ProviderPreset } from './providerPresets';
+import type { CustomOrigins } from './useCustomOrigins';
 import { BG_CARD as bgCard, BG_INPUT as bgInput } from './styles';
 
-export function CustomProviderForm() {
+type Protocol = NonNullable<ProviderCfg['protocol']>;
+
+interface CustomProviderFormProps {
+  customOrigins: CustomOrigins;
+  preset?: ProviderPreset;
+  onAdded: (key: string) => void;
+}
+
+/** The headers typed as JSON, or null when they are not an object of strings. */
+export function parseHeaders(json: string): Record<string, string> | null {
+  if (!json.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    return Object.values(parsed).every(value => typeof value === 'string') ? parsed as Record<string, string> : null;
+  } catch {
+    return null;
+  }
+}
+
+export function CustomProviderForm({ customOrigins, preset, onAdded }: CustomProviderFormProps) {
   const { t } = useTranslation();
   const { settings, saveSettings } = useSettings();
-  const [customProviderName, setCustomProviderName] = useState('');
-  const [customProviderBaseUrl, setCustomProviderBaseUrl] = useState('');
-  const [customProviderProtocol, setCustomProviderProtocol] = useState<'openai' | 'anthropic' | 'google' | 'ollama'>('openai');
-  const [customProviderHeaders, setCustomProviderHeaders] = useState('');
+  const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [name, setName] = useState(preset?.name ?? '');
+  const [baseUrl, setBaseUrl] = useState(preset?.baseUrl ?? '');
+  const [protocol, setProtocol] = useState<Protocol>('openai');
+  const [headers, setHeaders] = useState('');
+  const [error, setError] = useState('');
 
-  const handleAddCustomProvider = () => {
-    if (!customProviderName) return;
-    const key = customProviderName.toLowerCase().replace(/\s+/g, '_');
+  useEffect(() => {
+    if (preset) formRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [preset]);
 
+  const addProvider = async () => {
+    const key = providerKeyFor(name);
+    if (!key) return;
     if (settings.apiConfig?.[key]) {
-      showAlert(t('settings.apiConfig.custom.existsError'), { confirmText: t('common.ok') });
+      setError(t('settings.apiConfig.custom.existsError'));
+      return;
+    }
+    const address = baseUrl.trim();
+    // The other protocols fall back to the provider's own server.
+    if (address ? !isServerAddress(address) : protocol === 'openai') {
+      setError(t('settings.apiConfig.errors.addressInvalid', { defaultValue: 'Enter a full address that starts with https:// or http://' }));
+      return;
+    }
+    const parsedHeaders = parseHeaders(headers);
+    if (!parsedHeaders) {
+      setError(t('settings.apiConfig.custom.jsonError'));
       return;
     }
 
-    let parsedHeaders = {};
-    try {
-      if (customProviderHeaders) {
-        parsedHeaders = JSON.parse(customProviderHeaders);
-      }
-    } catch (e) {
-      showAlert(t('settings.apiConfig.custom.jsonError'), { confirmText: t('common.ok') });
-      return;
-    }
-
-    saveSettings({
+    await saveSettings({
       apiConfig: {
-        ...settings.apiConfig,
         [key]: {
-          enabled: true,
-          name: customProviderName,
-          baseUrl: customProviderBaseUrl,
-          isCustom: true,
-          protocol: customProviderProtocol,
-          headers: parsedHeaders,
-          apiKey: '',
-          model: '',
-          cachedModels: []
-        }
-      }
+          // A preset is here for its data source, which needs only the key. AI checks stay the user's choice.
+          enabled: key !== preset?.key, name: name.trim(), baseUrl: address, isCustom: true, protocol,
+          headers: parsedHeaders, apiKey: '', model: '', cachedModels: [],
+        },
+      },
     });
-    setCustomProviderName('');
-    setCustomProviderBaseUrl('');
-    setCustomProviderProtocol('openai');
-    setCustomProviderHeaders('');
+    setName('');
+    setBaseUrl('');
+    setProtocol('openai');
+    setHeaders('');
+    setError('');
+    if (address) await customOrigins.approve(address);
+    onAdded(key);
   };
 
   return (
-    <div className={`rounded-xl border p-4 ${bgCard} border-dashed border-zinc-700`}>
+    <form
+      ref={formRef}
+      onSubmit={e => { e.preventDefault(); void addProvider(); }}
+      className={`rounded-xl border p-4 ${bgCard} border-dashed`}
+    >
       <div className="mb-4">
         <h4 className="font-medium flex items-center gap-2 mb-1">
           <Plus size={16} /> {t('settings.apiConfig.custom.title')}
         </h4>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-text-subtle">
           {t('settings.apiConfig.custom.description')}
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div>
-          <label className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.providerName')}</label>
+          <label htmlFor={`${id}-name`} className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.providerName')}</label>
           <input
+            id={`${id}-name`}
             type="text"
-            value={customProviderName}
-            onChange={(e) => setCustomProviderName(e.target.value)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             placeholder={t('settings.apiConfig.fields.providerNamePlaceholder')}
             className={`w-full rounded-lg border ${bgInput} px-3 py-2 text-sm`}
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.protocol')}</label>
+          <div className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.protocol')}</div>
           <ThemedSelect
-            value={customProviderProtocol}
-            onChange={(val) => setCustomProviderProtocol(val as any)}
+            value={protocol}
+            onChange={value => setProtocol(value as Protocol)}
             options={[
-              { value: 'openai', label: 'Standard / OpenAI Compatible' },
-              { value: 'anthropic', label: 'Anthropic Compatible' },
-              { value: 'ollama', label: 'Ollama Native' },
-              { value: 'google', label: 'Google Gemini' },
-              { value: 'other', label: 'Other / Custom (Generic)' }
+              { value: 'openai', label: t('settings.apiConfig.protocols.openai', { defaultValue: 'OpenAI compatible (most servers)' }) },
+              { value: 'anthropic', label: t('settings.apiConfig.protocols.anthropic', { defaultValue: 'Anthropic compatible' }) },
+              { value: 'ollama', label: t('settings.apiConfig.protocols.ollama', { defaultValue: 'Ollama' }) },
+              { value: 'google', label: t('settings.apiConfig.protocols.google', { defaultValue: 'Google Gemini' }) },
             ]}
-            ariaLabel="Protocol"
+            ariaLabel={t('settings.apiConfig.fields.protocol')}
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.baseUrl')}</label>
+          <label htmlFor={`${id}-address`} className="block text-sm font-medium mb-1">{t('settings.apiConfig.fields.baseUrl')}</label>
           <input
+            id={`${id}-address`}
             type="text"
-            value={customProviderBaseUrl}
-            onChange={(e) => setCustomProviderBaseUrl(e.target.value)}
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
             placeholder="https://api.example.com/v1"
             className={`w-full rounded-lg border ${bgInput} px-3 py-2 text-sm`}
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium mb-1">
-            {t('settings.apiConfig.fields.customHeaders')} <span className="text-zinc-500 font-normal text-xs">{t('settings.apiConfig.fields.optionalJson')}</span>
+          <label htmlFor={`${id}-headers`} className="block text-sm font-medium mb-1">
+            {t('settings.apiConfig.fields.customHeaders')} <span className="text-text-subtle font-normal text-xs">{t('settings.apiConfig.fields.optionalJson')}</span>
           </label>
           <textarea
-            value={customProviderHeaders}
-            onChange={(e) => setCustomProviderHeaders(e.target.value)}
+            id={`${id}-headers`}
+            value={headers}
+            onChange={(e) => setHeaders(e.target.value)}
             placeholder={t('settings.apiConfig.fields.headersPlaceholder')}
             className={`w-full rounded-lg border ${bgInput} px-3 py-2 text-sm font-mono h-16`}
           />
         </div>
       </div>
+      {error && <p role="alert" className="mb-3 text-red-500 text-xs">{error}</p>}
       <button
-        onClick={handleAddCustomProvider}
-        disabled={!customProviderName}
-        className="w-full py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white rounded-lg transition-colors font-medium border border-zinc-700"
+        type="submit"
+        disabled={!name.trim()}
+        className="w-full py-2 bg-bg-input hover:text-accent disabled:opacity-50 text-text rounded-lg transition-colors font-medium border border-border"
       >
         {t('settings.apiConfig.custom.addProvider')}
       </button>
-    </div>
+    </form>
   );
 }

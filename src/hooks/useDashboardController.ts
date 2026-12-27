@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Model } from "../types";
 import { useTheme } from "../context/ThemeContext";
-import { useSettings, Settings } from "../context/SettingsContext";
+import { LATEST_CONFIG_VERSION, useSettings } from "../context/SettingsContext";
 import { useUpdate } from "../context/UpdateContext";
 import { useModels, isModelIncomplete } from "./useModels";
 import { useModelFiltering } from "./useModelFiltering";
@@ -22,6 +22,8 @@ import { useWindowEvents } from "./useWindowEvents";
 import { useConsoleLogging } from "./useConsoleLogging";
 import { useOnlineStatus } from "./useOnlineStatus";
 import { useSyncHistory } from "./useSyncHistory";
+import { useBackup } from "./useBackup";
+import { useImportToastSetting, usePageSizeSetting } from "./useDisplaySettings";
 import { useDashboardToggles } from "./useDashboardToggles";
 import { useMergeToast } from "./useMergeToast";
 
@@ -62,10 +64,14 @@ export function useDashboardController() {
         }
     }, [validationState.validationToast]);
 
-    const modalState = useModal();
+    const modal = useModal();
+    const setImportToast = useImportToastSetting(modal.setImportToast);
+    const modalState = useMemo(() => ({ ...modal, setImportToast }), [modal, setImportToast]);
     const consoleLogging = useConsoleLogging();
     const isOnline = useOnlineStatus();
     const syncHistory = useSyncHistory();
+    const backUp = useBackup(syncHistory.saveSnapshot);
+    usePageSizeSetting(uiState.setPageSize);
 
     // True when some AI provider can be called (a key, or a local Ollama).
     const hasApiProvider = usableProviderKeys(settings?.apiConfig).length > 0;
@@ -163,9 +169,10 @@ export function useDashboardController() {
     // The AI fills fields across the whole database, so the state before it can be restored.
     const validateEntireDatabase = (options?: ValidateDatabaseOptions) => runDatabaseValidation({
         ...options,
-        beforeFirstChange: current => syncHistory.saveSnapshot(
+        beforeFirstChange: (current, signal) => backUp(
             current,
-            t('validation.snapshotDescription', { defaultValue: 'Before AI validation' })
+            t('validation.snapshotDescription', { defaultValue: 'Before AI validation' }),
+            signal
         ),
     });
 
@@ -265,7 +272,7 @@ export function useDashboardController() {
     }, [saveError, addConsoleLog, setConfirmationToast, t]);
 
     // Auto-hide import toast
-    const { importToast, setImportToast, setShowOnboarding, setOnboardingStartStep } = modalState;
+    const { importToast, setShowOnboarding, setOnboardingStartStep } = modalState;
     useEffect(() => {
         if (!importToast) return;
         const timer = window.setTimeout(() => setImportToast(null), 6000);
@@ -285,7 +292,7 @@ export function useDashboardController() {
     useEffect(() => {
         if (hasTriggeredConfigOnboarding.current) return;
 
-        if (typeof configVersion === 'number' && configVersion < 2 && models.length > 0) {
+        if (typeof configVersion === 'number' && configVersion < LATEST_CONFIG_VERSION && models.length > 0) {
             hasTriggeredConfigOnboarding.current = true;
             addConsoleLog("Detected old configuration version. Launching setup wizard for new features.");
             setOnboardingStartStep(2);

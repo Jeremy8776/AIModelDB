@@ -13,7 +13,6 @@ export interface SyncOptions {
         openmodeldb?: boolean;
         civitasbay?: boolean;
         ollamaLibrary?: boolean;
-        apiDiscovery?: boolean;
         localDiscovery?: boolean;
     };
     artificialAnalysisApiKey?: string;

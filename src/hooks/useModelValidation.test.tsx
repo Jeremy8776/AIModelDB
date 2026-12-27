@@ -39,6 +39,7 @@ describe('useModelValidation', () => {
         callProviderReply.mockImplementation(async batch => filled(batch));
         const beforeFirstChange = vi.fn(async (list: Model[]) => {
             expect(list.every(m => !m.parameters)).toBe(true);
+            return true;
         });
         await act(async () => {
             const result = await hook.result.current.validateEntireDatabase({ batchSize: 1, beforeFirstChange });
@@ -47,6 +48,18 @@ describe('useModelValidation', () => {
         expect(beforeFirstChange).toHaveBeenCalledTimes(1);
         expect(hook.result.current.models.map(m => m.parameters)).toEqual(['7B', '7B']);
         expect(hook.result.current.isValidating).toBe(false);
+    });
+
+    it('changes nothing when there is no backup and the user does not want to go on', async () => {
+        const { hook } = setup([model('a'), model('b')]);
+        const before = hook.result.current.models;
+        callProviderReply.mockImplementation(async batch => filled(batch));
+        await act(async () => {
+            const result = await hook.result.current.validateEntireDatabase({ batchSize: 1, beforeFirstChange: async () => false });
+            expect(result).toMatchObject({ success: false, summary: { modelsUpdated: 0, cancelled: true } });
+        });
+        expect(callProviderReply).toHaveBeenCalledTimes(1);
+        expect(hook.result.current.models).toBe(before);
     });
 
     it('merges into the records as they are when the answer arrives', async () => {

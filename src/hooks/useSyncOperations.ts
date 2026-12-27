@@ -9,8 +9,9 @@ import { beginModelSync, endModelSync } from '../services/sync/syncSession';
 import { LLM_CHECK_BATCH_SIZE } from '../services/api/filtering';
 import { performMergeBatch } from '../utils/mergeLogic';
 import { Settings } from '../context/SettingsContext';
-import { useModal } from '../context/ModalContext';
 import { isHostedBuild } from '../utils/hosted';
+import { useAskUser } from './useAskUser';
+import { useBackup, type SaveSnapshot } from './useBackup';
 import type { SyncSummary } from './useSyncState';
 
 interface SyncCallbacks {
@@ -25,7 +26,7 @@ interface SyncCallbacks {
     setPage: (page: number) => void;
     setFlaggedModels: (models: Model[]) => void;
     setShowFlaggedModal: (show: boolean) => void;
-    saveSnapshot: (models: Model[], description: string) => void;
+    saveSnapshot: SaveSnapshot;
     setShowSync?: (show: boolean) => void;
 }
 
@@ -57,7 +58,7 @@ const SETTLE_MS = 1500;
  */
 export function useSyncOperations({ models, settings, callbacks }: UseSyncOperationsOptions) {
     const { t } = useTranslation();
-    const { setConfirmationToast } = useModal();
+    const ask = useAskUser();
     const {
         setIsSyncing,
         setSyncProgress,
@@ -73,6 +74,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
         saveSnapshot,
         setShowSync
     } = callbacks;
+    const backUp = useBackup(saveSnapshot);
 
     // A model deleted while the sync runs must not come back with the next source.
     const ignoredRef = useRef(settings.ignoredModels);
@@ -81,28 +83,16 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
     }, [settings.ignoredModels]);
 
     /** Shows how many models a paid check would send, and waits for the answer. */
-    const confirmAiCheck = useCallback((modelCount: number, signal: AbortSignal) => new Promise<boolean>(resolve => {
-        const answer = (agreed: boolean) => {
-            signal.removeEventListener('abort', onAbort);
-            setConfirmationToast(null);
-            resolve(agreed);
-        };
-        const onAbort = () => answer(false);
-        signal.addEventListener('abort', onAbort, { once: true });
-        setConfirmationToast({
-            title: t('sync.aiSafetyCheckTitle', { defaultValue: 'Check new models with AI?' }),
-            message: t('sync.aiSafetyCheckMessage', {
-                defaultValue: '{{modelCount}} new models would be sent to your AI provider in {{requestCount}} requests. Your provider may charge for this. Without the check they are still filtered by keyword.',
-                modelCount,
-                requestCount: Math.ceil(modelCount / LLM_CHECK_BATCH_SIZE),
-            }),
-            type: 'confirm',
-            confirmText: t('common.runCheck'),
-            cancelText: t('common.skip'),
-            onConfirm: () => answer(true),
-            onCancel: () => answer(false),
-        });
-    }), [setConfirmationToast, t]);
+    const confirmAiCheck = useCallback((modelCount: number, signal: AbortSignal) => ask({
+        title: t('sync.aiSafetyCheckTitle', { defaultValue: 'Check new models with AI?' }),
+        message: t('sync.aiSafetyCheckMessage', {
+            defaultValue: '{{modelCount}} new models would be sent to your AI provider in {{requestCount}} requests. Your provider may charge for this. Without the check they are still filtered by keyword.',
+            modelCount,
+            requestCount: Math.ceil(modelCount / LLM_CHECK_BATCH_SIZE),
+        }),
+        confirmText: t('common.runCheck'),
+        cancelText: t('common.skip'),
+    }, signal), [ask, t]);
 
     const runSync = useCallback(async (
         start: StartSync,
@@ -127,9 +117,11 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             setSyncSummary(null);
 
             // Save a snapshot before sync (for rollback)
-            if (models.length > 0) {
-                saveSnapshot(models, `Pre-sync backup (${models.length} models)`);
-                addConsoleLog("Created pre-sync snapshot for rollback");
+            const goOn = await backUp(models, `Pre-sync backup (${models.length} models)`, session.signal);
+            if (!goOn || session.signal.aborted) {
+                addConsoleLog('Sync stopped before it started. Nothing was changed.');
+                end();
+                return;
             }
             const idsBeforeSync = new Set(models.map(model => model.id));
 
@@ -204,7 +196,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             end();
         }
     }, [
-        models, settings, setIsSyncing, setLastMergeStats, saveSnapshot, addConsoleLog,
+        models, settings, setIsSyncing, setLastMergeStats, backUp, addConsoleLog,
         setSyncProgress, setModels, mergeInModels, setSyncSummary, setLastSync, setPage,
         setFlaggedModels, setShowFlaggedModal, confirmAiCheck
     ]);

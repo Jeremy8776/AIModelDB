@@ -5,7 +5,17 @@
  *
  * The network call itself lives in `useProviderModels`.
  */
+import type { ProviderCfg } from '../../../types';
+import { buildHeaders } from '../../../services/api/providers/request-builder';
 import { ModelOption } from './providers';
+
+/** One entry of a provider's model list. Each protocol fills in some of these. */
+interface RawModel {
+  id?: string;
+  name?: string;
+  display_name?: string;
+  displayName?: string;
+}
 
 /**
  * Protocol for a provider. A saved protocol wins; otherwise the three
@@ -13,64 +23,41 @@ import { ModelOption } from './providers';
  * OpenAI-compatible. 'other' also means OpenAI-compatible, the most common
  * custom format.
  */
-export function resolveProtocol(configProtocol: string | undefined, providerKey: string): string {
+export function resolveProtocol(configProtocol: string | undefined, providerKey: string): NonNullable<ProviderCfg['protocol']> {
   const protocol = configProtocol || (['anthropic', 'google', 'ollama'].includes(providerKey) ? providerKey : 'openai');
-  return protocol === 'other' ? 'openai' : protocol;
+  return protocol === 'anthropic' || protocol === 'google' || protocol === 'ollama' ? protocol : 'openai';
 }
 
-/** URL and headers for the "list models" call of each protocol. */
+/** URL and headers for the "list models" call of each protocol. The key goes in a header, never in the URL. */
 export function buildModelListRequest(
-  protocol: string,
+  protocol: NonNullable<ProviderCfg['protocol']>,
   baseUrl: string,
   apiKey: string | undefined,
   extraHeaders?: Record<string, string>,
 ): { url: string; headers: Record<string, string> } {
   // No trailing slash, so paths append the same way for every provider.
   const base = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(extraHeaders || {})
-  };
+  const headers = buildHeaders(protocol, apiKey || '', extraHeaders);
 
-  if (protocol === 'anthropic') {
-    headers['x-api-key'] = apiKey || '';
-    headers['anthropic-version'] = '2023-06-01';
-    const params = new URLSearchParams();
-    params.append('limit', '100');
-    return { url: `${base}/models?${params.toString()}`, headers };
-  }
-
-  if (protocol === 'google') {
-    // Google takes the key as a query parameter, not a header.
-    const params = new URLSearchParams();
-    if (apiKey) params.append('key', apiKey);
-    params.append('pageSize', '100');
-    return { url: `${base}/models?${params.toString()}`, headers };
-  }
-
-  if (protocol === 'ollama') {
-    return { url: `${base}/api/tags`, headers };
-  }
-
-  // OpenAI compatible (default)
-  if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+  if (protocol === 'anthropic') return { url: `${base}/models?limit=100`, headers };
+  if (protocol === 'google') return { url: `${base}/models?pageSize=100`, headers };
+  if (protocol === 'ollama') return { url: `${base}/api/tags`, headers };
   return { url: `${base}/models`, headers };
 }
 
 /** The raw model array inside a provider's response body. */
-export function extractModels(protocol: string, data: any): any[] {
+export function extractModels(protocol: string, data: { data?: unknown; models?: unknown } | unknown[]): RawModel[] {
+  const list = (value: unknown): RawModel[] => (Array.isArray(value) ? value : []);
+  if (Array.isArray(data)) return list(data);
   if (protocol === 'anthropic') {
-    return data.data ? data.data : [];
+    return list(data.data);
   }
   if (protocol === 'google' || protocol === 'ollama') {
     // Ollama: { models: [ { name: 'llama2', ... } ] }
-    return data.models ? data.models : [];
+    return list(data.models);
   }
-  if (Array.isArray(data)) return data;
-  if (data.data && Array.isArray(data.data)) return data.data;
-  // Fallback for some proxies that might return { models: [...] }
-  console.warn('Unexpected response format:', data);
-  return data.models || [];
+  // Cohere and some proxies answer { models: [...] }.
+  return Array.isArray(data.data) ? list(data.data) : list(data.models);
 }
 
 /**
@@ -78,14 +65,13 @@ export function extractModels(protocol: string, data: any): any[] {
  * removed), entries without an id dropped, duplicates removed (last one
  * wins), sorted by label.
  */
-export function normalizeModelList(allModels: any[]): ModelOption[] {
+export function normalizeModelList(allModels: RawModel[]): ModelOption[] {
   let modelList: ModelOption[] = allModels.map(m => {
     // Anthropic: id, display_name
     // Google: name (models/...), display_name
     // OpenAI: id
     // Ollama: name
-    let id = m.id || m.name;
-    if (id && id.startsWith('models/')) id = id.replace('models/', '');
+    const id = (m.id || m.name || '').replace(/^models\//, '');
 
     return {
       value: id,

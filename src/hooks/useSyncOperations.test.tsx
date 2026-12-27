@@ -27,7 +27,7 @@ function mount() {
     const callbacks = {
         setIsSyncing: vi.fn(), setSyncProgress: vi.fn(), setSyncSummary: vi.fn(), addConsoleLog: vi.fn(),
         setModels: vi.fn(), mergeInModels: vi.fn(), setLastMergeStats: vi.fn(), setLastSync: vi.fn(), setPage: vi.fn(),
-        setFlaggedModels: vi.fn(), setShowFlaggedModal: vi.fn(), saveSnapshot: vi.fn(), setShowSync: vi.fn(),
+        setFlaggedModels: vi.fn(), setShowFlaggedModal: vi.fn(), saveSnapshot: vi.fn(async () => true), setShowSync: vi.fn(),
     };
     const { result } = renderHook(
         () => ({ sync: useSyncOperations({ models: stored, settings, callbacks }), modal: useModal() }),
@@ -87,13 +87,29 @@ describe('useSyncOperations', () => {
             }));
         })) as Start);
         let running: Promise<void> = Promise.resolve();
-        act(() => { running = result.current.sync.syncAll(); });
+        await act(async () => { running = result.current.sync.syncAll(); });
         await act(async () => { cancelModelSync(); await running; });
         expect(callbacks.setLastSync).not.toHaveBeenCalled();
         expect(callbacks.mergeInModels).not.toHaveBeenCalled();
         // Blocked models of the finished sources can still be reviewed.
         expect(callbacks.setFlaggedModels).toHaveBeenCalledWith([expect.objectContaining({ id: 'bad' })]);
         expect(callbacks.setIsSyncing).toHaveBeenLastCalledWith(false);
+    });
+
+    it('says when no backup could be saved, and syncs without one only when the user agrees', async () => {
+        const { result, callbacks } = mount();
+        callbacks.saveSnapshot.mockResolvedValue(false);
+        let running: Promise<void> = Promise.resolve();
+        await act(async () => { running = result.current.sync.syncAll(); });
+        expect(result.current.modal.confirmationToast?.title).toMatch(/backup/i);
+        expect(service.syncAllSources).not.toHaveBeenCalled();
+        await act(async () => { result.current.modal.confirmationToast?.onCancel?.(); await running; });
+        expect(service.syncAllSources).not.toHaveBeenCalled();
+        expect(callbacks.setIsSyncing).toHaveBeenLastCalledWith(false);
+
+        await act(async () => { running = result.current.sync.syncAll(); });
+        await act(async () => { result.current.modal.confirmationToast?.onConfirm(); await running; });
+        expect(service.syncAllSources).toHaveBeenCalledTimes(1);
     });
 
     it('puts failed sources in the summary, and does not claim a sync when nothing arrived', async () => {

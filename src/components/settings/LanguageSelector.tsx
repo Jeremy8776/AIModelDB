@@ -42,9 +42,9 @@ export function LanguageSelector() {
                         window.location.reload();
                     }}
                     className="px-3 py-2 text-xs rounded border border-zinc-700 text-zinc-500 hover:text-zinc-300 transition-colors h-full"
-                    title="Clear translation cache and reload"
+                    title={t('settings.general.refreshTranslationsHint', { defaultValue: 'Clear the saved translations and reload the app' })}
                 >
-                    Refresh
+                    {t('settings.general.refreshTranslations', { defaultValue: 'Refresh' })}
                 </button>
             </div>
             <p className="text-xs text-zinc-500">
