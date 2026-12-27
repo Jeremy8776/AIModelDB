@@ -20,4 +20,13 @@ describe('replicateFetcher', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer k');
     });
+
+    it('keeps the pages it has when a later one has another format', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(reply({ next: 'https://api.replicate.com/v1/models?cursor=2', results: [{ owner: 'a', name: 'one' }] }))
+            .mockResolvedValueOnce(reply({ detail: 'oops' })));
+        const result = await replicateFetcher.fetch({ dataSources: { replicate: true }, replicateApiKey: 'k' });
+        expect(result.complete.map(model => model.name)).toEqual(['one']);
+        expect(result.warnings?.[0]).toMatch(/1 of 2 requests failed/);
+    });
 });

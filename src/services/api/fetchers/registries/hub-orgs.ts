@@ -38,7 +38,8 @@ function hubOrgFetcher(key: string, name: string, author: string, tag?: string):
                 .filter(row => row?.id)
                 .map(row => mapHuggingFaceModel(withoutUsageTags(row)))
                 .map(model => ({ ...model, tags: Array.from(new Set([...(model.tags || []), key])) }));
-            return toSyncResult(models);
+            return toSyncResult(models, page.nextUrl
+                ? [`${name} has more than the ${PAGE_LIMIT.toLocaleString('en-GB')} models read in one sync, so the list is not complete.`] : []);
         },
     };
 }

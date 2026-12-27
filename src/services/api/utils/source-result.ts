@@ -35,6 +35,11 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
 export interface PartialFetch {
     /** Runs one request of several. Returns undefined when it failed. Cancelling still throws. */
     attempt<T>(run: () => Promise<T>): Promise<T | undefined>;
+    /**
+     * Maps every row, and leaves out the ones the mapper cannot read (it throws, or gives null).
+     * For lists written by hand, where one odd entry must not cost the whole source.
+     */
+    mapEach<Row, T>(rows: Row[], map: (row: Row) => T | null): T[];
     /** Notes something that is missing for another reason, such as a page cap. */
     note(message: string): void;
     readonly failed: number;
@@ -49,6 +54,7 @@ export interface PartialFetch {
 export function trackParts(): PartialFetch {
     let attempts = 0;
     let failed = 0;
+    let unreadable = 0;
     let firstError: unknown;
     const notes: string[] = [];
     return {
@@ -63,12 +69,26 @@ export function trackParts(): PartialFetch {
                 return undefined;
             }
         },
+        mapEach(rows, map) {
+            return rows.flatMap(row => {
+                try {
+                    const mapped = map(row);
+                    return mapped === null ? [] : [mapped];
+                } catch {
+                    unreadable++;
+                    return [];
+                }
+            });
+        },
         note: (message) => { notes.push(message); },
         finish(obtained) {
             if (failed > 0 && obtained === 0) throw firstError;
-            return failed > 0
-                ? [`${failed} of ${attempts} requests failed, so some records are missing. ${messageOf(firstError)}`, ...notes]
-                : notes;
+            if (unreadable > 0 && obtained === 0) throw new Error('No entry in the list could be read. Its format may have changed.');
+            return [
+                ...(failed > 0 ? [`${failed} of ${attempts} requests failed, so some records are missing. ${messageOf(firstError)}`] : []),
+                ...(unreadable > 0 ? [`${unreadable} ${unreadable === 1 ? 'entry' : 'entries'} could not be read and ${unreadable === 1 ? 'was' : 'were'} left out.`] : []),
+                ...notes,
+            ];
         },
     };
 }

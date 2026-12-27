@@ -83,10 +83,13 @@ export const replicateFetcher: Fetcher = {
         while (url && models.size < CAP && !visited.has(url)) {
             const pageUrl: string = url;
             visited.add(pageUrl);
-            const page: { next?: string | null; results?: unknown } | undefined = await parts.attempt(() => withRateLimitRetry(
-                () => fetchProviderJson(pageUrl, { Authorization: `Bearer ${token}` }, signal), signal));
+            const page: { next?: string | null; rows: ReplicateModel[] } | undefined = await parts.attempt(async () => {
+                const answer = await withRateLimitRetry(() => fetchProviderJson<{ next?: string | null; results?: unknown }>(
+                    pageUrl, { Authorization: `Bearer ${token}` }, signal), signal);
+                return { next: answer?.next, rows: requireList<ReplicateModel>(answer?.results, SOURCE) };
+            });
             if (!page) break;
-            for (const row of requireList<ReplicateModel>(page.results, SOURCE)) {
+            for (const row of page.rows) {
                 if (!row?.owner || !row.name || row.visibility === 'private') continue;
                 const model = mapReplicateModel(row);
                 models.set(model.id, model);

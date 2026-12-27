@@ -1,12 +1,52 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SELECTABLE_DOMAINS } from '../../../../types';
 import { performMergeBatch } from '../../../../utils/mergeLogic';
 import { mapReplicateModel } from '../providers/replicate';
 import { mapHuggingFaceModel } from '../huggingface';
-import { withoutUsageTags } from './hub-orgs';
-import { isTensorFlowModel, KaggleModel, mapKaggleModel } from './kaggle';
+import { appleCoreMlFetcher, withoutUsageTags } from './hub-orgs';
+import { isTensorFlowModel, kaggleFetcher, KaggleModel, mapKaggleModel } from './kaggle';
 import { mapTorchHubPage } from './torch-hub';
 
 const kaggle = (ref: string, over: Partial<KaggleModel> = {}): KaggleModel => ({ ref, title: ref.split('/')[1], author: 'Google', ...over });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('domains', () => {
+    it('never files a model under the legacy label that no filter offers', () => {
+        const page = '---\nlayout: hub_detail\ntitle: ResNet\ntags: [vision, scriptable]\n---\n';
+        const domains = [
+            mapTorchHubPage('resnet.md', page)!.domain,
+            ...['image classification', 'object detection', 'image segmentation'].map(name => mapKaggleModel(kaggle('a/b', { tags: [{ name }] })).domain),
+        ];
+        expect(domains).toEqual(['VLM', 'VLM', 'VLM', 'VLM']);
+        expect(domains.every(domain => SELECTABLE_DOMAINS.includes(domain))).toBe(true);
+    });
+
+    it('files a Kaggle image generator as one', () => {
+        expect(mapKaggleModel(kaggle('deepmind/biggan', { tags: [{ name: 'image' }, { name: 'image generator' }] })).domain).toBe('ImageGen');
+    });
+});
+
+describe('fetching', () => {
+    const reply = (body: unknown, headers?: Record<string, string>) => new Response(JSON.stringify(body), { headers });
+
+    it('keeps the Kaggle pages it has when a later one has another format', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(reply({ models: [kaggle('google/one')], nextPageToken: 'x' }))
+            .mockResolvedValueOnce(reply({ error: 'oops' })));
+        const result = await kaggleFetcher.fetch({ dataSources: {} });
+        expect(result.complete.map(model => model.name)).toEqual(['one']);
+        expect(result.warnings?.[0]).toMatch(/1 of 2 requests failed/);
+    });
+
+    it('says so when an organisation has more models than one page', async () => {
+        const next = '<https://huggingface.co/api/models?cursor=2>; rel="next"';
+        vi.stubGlobal('fetch', vi.fn(async () => reply([{ id: 'apple/one' }], { link: next })));
+        expect((await appleCoreMlFetcher.fetch({ dataSources: {} })).warnings?.[0]).toMatch(/not complete/);
+        vi.stubGlobal('fetch', vi.fn(async () => reply([{ id: 'apple/one' }])));
+        expect((await appleCoreMlFetcher.fetch({ dataSources: {} })).warnings).toBeUndefined();
+    });
+});
 
 describe('mapKaggleModel', () => {
     it('maps tags, frameworks and votes, and never reports votes as downloads', () => {
@@ -14,7 +54,7 @@ describe('mapKaggleModel', () => {
             tags: [{ name: 'image classification' }], voteCount: 560,
             instances: [{ framework: 'tensorFlow2', licenseName: 'Apache 2.0' }, { framework: 'tensorFlow2', licenseName: 'Apache 2.0' }],
         }));
-        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'Vision', downloads: null, analytics: { votes: 560 } });
+        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'VLM', downloads: null, analytics: { votes: 560 } });
         expect(model.license.name).toBe('Apache-2.0');
         expect(model.tags).toEqual(['image classification', 'framework:tensorFlow2']);
     });

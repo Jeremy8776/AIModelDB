@@ -70,6 +70,17 @@ describe('vendor READMEs', () => {
         expect(servers[0].tags).toContain('developer-tools');
     });
 
+    it('keeps placeholders, and still removes real tags', () => {
+        const [server] = parseMicrosoftReadme('### <img src="x" alt="Logo" /> Azure\n- **DESCRIPTION**: Set <GITHUB_TOKEN> for <workspace-id> in <region>.<br> See <b>docs</b>.\n- **TYPE**: `Local`');
+        expect(server.name).toBe('Azure');
+        expect(server.description).toBe('Set <GITHUB_TOKEN> for <workspace-id> in <region>. See docs.');
+    });
+
+    it('does not let a placeholder build a tag', () => {
+        const [server] = parseMicrosoftReadme('### A\n- **DESCRIPTION**: One <scr<x_y>ipt>two</script> <script>three</script> <img src=x onerror=y> four.\n- **TYPE**: `Local`');
+        expect(server.description).not.toMatch(/<\/?(script|img)/i);
+    });
+
     it('leaves no tag behind when tags are nested in each other', () => {
         const [server] = parseMicrosoftReadme('### A <b>B</b>\n- **DESCRIPTION**: One <scr<b>ipt>two</script> [three](https://x.test) for < 5 users.\n- **TYPE**: `Local`');
         expect(server.name).toBe('A B');

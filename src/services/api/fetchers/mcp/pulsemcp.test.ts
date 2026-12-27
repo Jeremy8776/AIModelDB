@@ -34,14 +34,49 @@ describe('mapPulseEntry', () => {
         expect(appendMCPServers([], [server])).toHaveLength(1);
     });
 
+    it('tolerates packages and remotes that are not lists', () => {
+        const base = entry('x/one');
+        const server = mapPulseEntry({ ...base, data: { ...base.data!, packages: {} as never, remotes: 'https://a.test' as never } })!;
+        expect(server).toMatchObject({ id: 'x/one', packages: undefined, remotes: undefined });
+    });
+
     it('skips an entry without a server document', () => {
         expect(mapPulseEntry({ extensions: {} })).toBeNull();
     });
 });
 
 describe('fetchMCPServersFromPulse', () => {
+    const part = (n: number) => `https://www.pulsemcp.com/catalog/global/${n}.json`;
+    /** A catalogue with one part file for each list of entries. */
+    const stubCatalogue = (...lists: PulseEntry[][]) => vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify({
+        entries: url.endsWith('/global.json') ? lists.map((_, n) => ({ url: part(n) })) : lists[Number(url.match(/(\d+)\.json$/)![1])],
+    }))));
+
+    it('leaves out one entry it cannot read, and keeps the rest', async () => {
+        const odd = entry('x/odd');
+        stubCatalogue([entry('x/one'), { ...odd, data: { ...odd.data!, repository: { url: 'https://github.com/a/b', subfolder: 5 as never } } }, entry('x/two')]);
+        const onWarning = vi.fn();
+        expect((await fetchMCPServersFromPulse({ onWarning })).map(server => server.id)).toEqual(['x/one', 'x/two']);
+        expect(onWarning).toHaveBeenCalledWith('1 entry could not be read and was left out.');
+    });
+
+    it('says that the list is partial at the cap, and only then', async () => {
+        const many = (from: number, count: number) => Array.from({ length: count }, (_, i) => entry(`x/s${from + i}`));
+        const onWarning = vi.fn();
+        stubCatalogue(many(0, 5000), [], [], many(5000, 1));
+        expect(await fetchMCPServersFromPulse({ onWarning })).toHaveLength(5000);
+        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/more than the 5,000 servers/));
+        onWarning.mockClear();
+        stubCatalogue(many(0, 5001));
+        expect(await fetchMCPServersFromPulse({ onWarning })).toHaveLength(5000);
+        expect(onWarning).toHaveBeenCalledOnce();
+        onWarning.mockClear();
+        stubCatalogue(many(0, 5000));
+        await fetchMCPServersFromPulse({ onWarning });
+        expect(onWarning).not.toHaveBeenCalled();
+    });
+
     it('reads only the parts on its own address, and reports one that fails', async () => {
-        const part = (n: number) => `https://www.pulsemcp.com/catalog/global/${n}.json`;
         const fetchMock = vi.fn(async (url: string) => {
             if (url.endsWith('/global.json')) return new Response(JSON.stringify({ entries: [{ url: part(0) }, { url: part(1) }, { url: 'https://evil.test/2.json' }] }));
             if (url === part(1)) return new Response('', { status: 500 });

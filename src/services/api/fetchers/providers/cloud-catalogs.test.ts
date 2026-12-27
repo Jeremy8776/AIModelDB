@@ -46,6 +46,31 @@ describe('azureFetcher', () => {
         expect(second.body).toMatchObject({ continuationToken: 'next', filters: first.body.filters });
     });
 
+    it('reads on after a page with only retired models', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(reply({ continuationToken: '1', summaries: [{ name: 'a', publisher: 'P' }] }))
+            .mockResolvedValueOnce(reply({ continuationToken: '2', summaries: [{ name: 'old', lifecycle: 'Retired' }] }))
+            .mockResolvedValueOnce(reply({ continuationToken: null, summaries: [{ name: 'b', publisher: 'P' }] })));
+        const result = await azureFetcher.fetch({ dataSources: {} });
+        expect(result.complete.map(model => model.name)).toEqual(['a', 'b']);
+        expect(result.warnings).toBeUndefined();
+    });
+
+    it('stops when a token repeats or the pages never end, and says so', async () => {
+        const same = vi.fn(async () => reply({ continuationToken: 'x', summaries: [{ name: 'a', publisher: 'P' }] }));
+        vi.stubGlobal('fetch', same);
+        expect((await azureFetcher.fetch({ dataSources: {} })).warnings?.[0]).toMatch(/may not be complete/);
+        expect(same).toHaveBeenCalledTimes(2);
+
+        let page = 0;
+        const endless = vi.fn(async () => reply({ continuationToken: String(++page), summaries: [{ name: `m${page}`, publisher: 'P' }] }));
+        vi.stubGlobal('fetch', endless);
+        const result = await azureFetcher.fetch({ dataSources: {} });
+        expect(endless).toHaveBeenCalledTimes(20);
+        expect(result.complete).toHaveLength(20);
+        expect(result.warnings?.[0]).toMatch(/may not be complete/);
+    });
+
     it('reports a list in another format instead of finding nothing', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => reply({ models: [] })));
         await expect(azureFetcher.fetch({ dataSources: {} })).rejects.toThrow(/format/);

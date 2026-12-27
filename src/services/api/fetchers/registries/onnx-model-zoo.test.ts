@@ -33,7 +33,7 @@ describe('mapOnnxManifest', () => {
         const [cls] = mapOnnxManifest([row('MobileNet', 'validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx', 12)]);
         expect(text.domain).toBe('LLM');
         expect(sr.domain).toBe('Upscaler');
-        expect(cls.domain).toBe('Vision');
+        expect(cls.domain).toBe('VLM');
         expect(cls.license.name).toBe('Apache-2.0');
         expect(cls.hosting.weights_available).toBe(true);
     });

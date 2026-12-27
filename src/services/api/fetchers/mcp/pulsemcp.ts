@@ -38,19 +38,21 @@ export interface PulseEntry {
 
 /** Map one catalogue entry with the official registry's mapper. Null when it has no server document. Pure. */
 export function mapPulseEntry({ data, extensions }: PulseEntry): MCPServer | null {
-    if (!data?.name) return null;
+    if (!data?.name || typeof data.name !== 'string') return null;
+    const { packages, remotes } = data;
     const listing = extensions?.['com.pulsemcp/server'];
     const listingUrl = extensions?.['com.pulsemcp/source']?.listingUrl;
     const server = mapRegistryEntryToMCPServer({
         server: {
             ...data,
             repository: data.repository?.url ? data.repository : undefined,
-            packages: data.packages?.filter(pkg => typeof pkg?.registryType === 'string' && typeof pkg.identifier === 'string'),
-            remotes: data.remotes?.map(remote => ({
+            packages: Array.isArray(packages)
+                ? packages.filter(pkg => typeof pkg?.registryType === 'string' && typeof pkg.identifier === 'string') : undefined,
+            remotes: Array.isArray(remotes) ? remotes.filter(remote => remote && typeof remote === 'object').map(remote => ({
                 url: remote.url,
                 headers: remote.headers,
                 type: [remote.type, remote.transportType, remote.transport].find(type => typeof type === 'string') ?? 'streamable-http',
-            })),
+            })) : undefined,
         },
     });
     return {
@@ -76,13 +78,20 @@ export async function fetchMCPServersFromPulse(
 
     const parts = trackParts();
     const servers = new Map<string, MCPServer>();
+    let unread = urls.length;
+    let leftOut = false;
     for (let i = 0; i < urls.length && servers.size < CAP; i += BATCH) {
+        unread = Math.max(0, urls.length - i - BATCH);
         const pages = await Promise.all(urls.slice(i, i + BATCH).map(url =>
             parts.attempt(async () => requireList<PulseEntry>((await read(url))?.entries, 'PulseMCP'))));
-        for (const entry of pages.flatMap(page => page || [])) {
-            const server = entry && mapPulseEntry(entry);
-            if (server && servers.size < CAP && !servers.has(server.id)) servers.set(server.id, server);
+        for (const server of parts.mapEach(pages.flatMap(page => page || []), entry => (entry ? mapPulseEntry(entry) : null))) {
+            if (servers.has(server.id)) continue;
+            if (servers.size < CAP) servers.set(server.id, server);
+            else leftOut = true;
         }
+    }
+    if (unread > 0 || leftOut) {
+        parts.note(`PulseMCP lists more than the ${servers.size.toLocaleString('en-GB')} servers read in one sync, so the list is not complete.`);
     }
     parts.finish(servers.size).forEach(warning => options.onWarning?.(warning));
     return Array.from(servers.values());

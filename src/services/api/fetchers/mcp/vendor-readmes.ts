@@ -22,12 +22,20 @@ const CLOUDFLARE_REPO = 'https://github.com/cloudflare/mcp-server-cloudflare';
 
 const slugOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+/** Is it a tag of HTML? A name with "-" or "_" ("workspace-id") never is, and is a placeholder here. */
+const isHtmlTag = (name: string): boolean =>
+    /^[a-z][a-z0-9]*$/i.test(name) && !(document.createElement(name) instanceof HTMLUnknownElement);
+
+/** "<GITHUB_TOKEN>" is text for the reader, but a parser takes it for a tag and drops it. */
+const keepPlaceholders = (markdown: string): string =>
+    markdown.replace(/<([A-Za-z][\w-]*)>/g, (tag, name: string) => (isHtmlTag(name) ? tag : `&lt;${name}&gt;`));
+
 /**
  * Markdown and inline HTML to plain text. Emoji in front of a heading go too.
  * DOMParser removes the tags, because a pattern can leave a new tag behind ("<scr<b>ipt>").
  * It does not run scripts or load images.
  */
-const plainText = (markdown: string): string => (new DOMParser().parseFromString(markdown, 'text/html').body.textContent || '')
+const plainText = (markdown: string): string => (new DOMParser().parseFromString(keepPlaceholders(markdown), 'text/html').body.textContent || '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*`]/g, '')

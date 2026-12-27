@@ -58,7 +58,7 @@ interface Listing {
     meta: Record<string, unknown>;
 }
 
-function toSkill({ source, slug, name, description, repo, category, tags = [], installCommand, meta }: Listing): Skill {
+function toSkill({ source, slug, name, description, repo, category, tags, installCommand, meta }: Listing): Skill {
     const base = repo ? `${repo.owner}/${repo.repo}`.toLowerCase() : source;
     const path = !repo ? slug : INDEXED_REPOS.has(base) ? `skills/${name}` : name;
     return {
@@ -77,7 +77,8 @@ function toSkill({ source, slug, name, description, repo, category, tags = [], i
         source_repo: repo ? { ...repo, path: '' } : null,
         redistributable: 'metadata-only',
         license: UNKNOWN_LICENSE,
-        tags: Array.from(new Set([...(category ? [category] : []), ...tags].map(tag => tag.toLowerCase()))),
+        tags: Array.from(new Set([category, ...(Array.isArray(tags) ? tags : [])]
+            .filter((tag): tag is string => typeof tag === 'string' && tag !== '').map(tag => tag.toLowerCase()))),
         updated_at: null,
         isFavorite: false,
         editedFields: [],
@@ -111,19 +112,24 @@ async function readPages<T extends { slug: string }>(
     const signal = options.abortSignal;
     const parts = trackParts();
     const found = new Map<string, Skill>();
+    // Set when the reading stopped before the directory did. A failed request is reported apart.
+    let mayHoldMore = true;
     for (let offset = 0; offset < cap; offset += pageSize) {
-        const page = await parts.attempt(() => withRateLimitRetry(
-            () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal));
-        if (!page) break;
-        const rows = requireList<T>(page.skills, label);
+        const rows = await parts.attempt(async () => requireList<T>((await withRateLimitRetry(
+            () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal))?.skills, label));
         const before = found.size;
-        for (const row of rows) {
-            if (!row?.slug) continue;
-            const skill = map(row);
+        for (const skill of parts.mapEach(rows ?? [], row => (row?.slug ? map(row) : null))) {
             if (!found.has(skill.id)) found.set(skill.id, skill);
         }
+        if (!rows || rows.length < pageSize) {
+            mayHoldMore = false;
+            break;
+        }
         // A page with nothing new means the directory ignores the offset.
-        if (rows.length < pageSize || found.size === before) break;
+        if (found.size === before) break;
+    }
+    if (mayHoldMore) {
+        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list is not complete.`);
     }
     parts.finish(found.size).forEach(message => options.onWarning?.(message));
     return Array.from(found.values());

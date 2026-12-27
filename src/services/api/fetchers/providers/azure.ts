@@ -113,19 +113,26 @@ export const azureFetcher: Fetcher = {
         const models = new Map<string, Model>();
         let continuationToken: string | null | undefined;
 
-        for (let page = 0; page < MAX_PAGES; page++) {
+        for (let page = 1; page <= MAX_PAGES; page++) {
             const body = { filters: FILTERS, pageSize: PAGE_SIZE, ...(continuationToken ? { continuationToken } : {}) };
-            const data = await parts.attempt(() => withRateLimitRetry(
-                () => fetchSourceJson<{ summaries?: unknown; continuationToken?: string | null }>(LIST_URL, { body, signal }), signal));
+            const data = await parts.attempt(async () => {
+                const answer = await withRateLimitRetry(
+                    () => fetchSourceJson<{ summaries?: unknown; continuationToken?: string | null }>(LIST_URL, { body, signal }), signal);
+                return { rows: requireList<AzureModel>(answer?.summaries, SOURCE), next: answer.continuationToken };
+            });
             if (!data) break;
-            const before = models.size;
-            for (const row of requireList<AzureModel>(data.summaries, SOURCE)) {
+            for (const row of data.rows) {
                 if (!row?.name || /^retired$/i.test(row.lifecycle || '')) continue;
                 const model = mapAzureModel(row);
                 if (!models.has(model.id)) models.set(model.id, model);
             }
-            continuationToken = data.continuationToken;
-            if (!continuationToken || models.size === before) break;
+            // Only the token says if there is more: a page can hold nothing but retired models.
+            if (!data.next) break;
+            if (data.next === continuationToken || page === MAX_PAGES) {
+                parts.note(`${SOURCE} did not come to an end after ${page} pages, so the list may not be complete.`);
+                break;
+            }
+            continuationToken = data.next;
         }
         const found = Array.from(models.values());
         return toSyncResult(found, parts.finish(found.length));

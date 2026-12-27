@@ -54,7 +54,9 @@ function kaggleDomain(name: string, tags: string[]): Model['domain'] {
     const domain = determineDomain(tags.map(tag => tag.toLowerCase().replace(/\s+/g, '-')));
     if (domain !== 'Other') return domain;
     const words = tags.join(' ').toLowerCase();
-    if (/\b(image|object detection|pose detection|segmentation)\b/.test(words)) return 'Vision';
+    if (/\bimage (generat|style transfer)/.test(words)) return 'ImageGen';
+    // VLM is where the shared classifier files computer vision. "Vision" itself is a legacy label.
+    if (/\b(image|object detection|pose detection|segmentation)\b/.test(words)) return 'VLM';
     if (/\b(audio|speech)\b/.test(words)) return 'Audio';
     const byName = inferDomainFromId(name, 'Other');
     return byName === 'Other' && /\btext\b/.test(words) && !/embed/i.test(`${name} ${words}`) ? 'LLM' : byName;
@@ -115,12 +117,13 @@ async function listKaggle(cap: number, parts: Parts, signal?: AbortSignal, owner
         const params = new URLSearchParams({ sortBy: 'downloadCount', pageSize: String(PAGE_SIZE) });
         if (owner) params.set('owner', owner);
         if (pageToken) params.set('pageToken', pageToken);
-        const page = await parts.attempt(() => withRateLimitRetry(
-            () => fetchProviderJson<KaggleResponse>(`${LIST_URL}?${params}`, {}, signal), signal));
+        const page = await parts.attempt(async () => {
+            const answer = await withRateLimitRetry(() => fetchProviderJson<KaggleResponse>(`${LIST_URL}?${params}`, {}, signal), signal);
+            return { found: requireList<KaggleModel>(answer?.models, SOURCE), next: answer.nextPageToken || undefined };
+        });
         if (!page) break;
-        const found = requireList<KaggleModel>(page.models, SOURCE);
+        const { found, next } = page;
         rows.push(...found.filter(row => row?.ref && !row.isPrivate));
-        const next = page.nextPageToken || undefined;
         pageToken = found.length > 0 && next !== pageToken ? next : undefined;
     } while (pageToken && rows.length < cap);
     return rows.slice(0, cap);
