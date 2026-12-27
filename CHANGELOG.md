@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - One entry with an unexpected format made the whole PulseMCP, Skills Directory or AgentSkills.to sync fail. The app now leaves that entry out and tells you.
 - Kaggle, Replicate, Azure AI Foundry, Skills Directory and AgentSkills.to keep the pages they already read when a later page has an unexpected format.
 - Azure AI Foundry stopped reading at a page with no new models, which could cut the list short.
+- The safety check held many ordinary models for review because of words such as "open" (OpenAI, OpenMed), "tiny", "paddle" (PaddleOCR), "amazon" and "seed". These words now count only next to another listed term. In a test with 14,036 models, the number held went from 2,648 to 1,437. Names with "uncensored", "nsfw" or "decensored" are still held. Civitai models are checked as strictly as before.
 - Placeholders such as `<GITHUB_TOKEN>` disappeared from the descriptions of Cloudflare and Microsoft MCP servers.
 
 ### Security

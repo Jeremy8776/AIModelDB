@@ -7,7 +7,7 @@ export interface NSFWCheckResult {
   flaggedTerms: string[];
 }
 
-import { EXPLICIT_NAME_TERMS, EXPLICIT_TAGS } from './nsfw-keywords';
+import { EXPLICIT_NAME_TERMS, EXPLICIT_TAGS, ORDINARY_WORDS } from './nsfw-keywords';
 import { cleanNsfwKeywords } from './nsfwOverride';
 
 // Re-export for use in other files if necessary, or just use them here.
@@ -270,6 +270,15 @@ function checkTagsForNSFW(tags: string[], customKeywords: string[] = []): { scor
   return { score, flaggedTags };
 }
 
+/** Drops the ordinary words ("open", "tiny") that say nothing alone. A user's own keyword always counts. */
+function withoutOrdinaryWords(terms: string[], customKeywords: string[]): string[] {
+  const custom = new Set(customKeywords.map(keyword => keyword.trim().toLowerCase()));
+  return terms.filter(term => {
+    const word = term.toLowerCase();
+    return !ORDINARY_WORDS.has(word) || custom.has(word);
+  });
+}
+
 /**
  * Checks if provider/source is known to host NSFW content
  */
@@ -310,9 +319,15 @@ export function detectNSFW(model: any, savedKeywords: string[] = []): NSFWCheckR
     };
   }
 
+  // On sites that host a lot of adult content every listed word counts. Elsewhere,
+  // ordinary words count only next to another listed term.
+  const isHighRiskSource = NSFW_PROVIDERS.some(risk => provider.includes(risk) || source.includes(risk));
+  const hasTelling = (terms: string[]): boolean =>
+    (isHighRiskSource ? terms : withoutOrdinaryWords(terms, customKeywords)).length > 0;
+
   // SECOND: Check for explicit terms in name - this takes priority over other patterns
   const nameCheck = analyzeTextForExplicitName(modelName, customKeywords);
-  if (nameCheck.score > 0) {
+  if (hasTelling(nameCheck.flaggedTerms)) {
     // Found explicit content - flag immediately, don't apply safe patterns
     return {
       isNSFW: true,
@@ -344,8 +359,6 @@ export function detectNSFW(model: any, savedKeywords: string[] = []): NSFWCheckR
 
   // Continue checking other fields (description, tags) for high-risk sources
   // Smart Description Check: Only check description for high-risk providers
-  const isHighRiskSource = NSFW_PROVIDERS.some(risk => provider.includes(risk) || source.includes(risk));
-
   if (isHighRiskSource) {
     // Use the same regex analysis on description
     const descCheck = analyzeTextForExplicitName(model.description || '', customKeywords);
@@ -358,9 +371,9 @@ export function detectNSFW(model: any, savedKeywords: string[] = []): NSFWCheckR
 
   // Check tags
   const tagsCheck = checkTagsForNSFW(model.tags || [], customKeywords);
-  totalScore += tagsCheck.score;
-  flaggedTerms.push(...tagsCheck.flaggedTags);
-  if (tagsCheck.score > 0) {
+  if (hasTelling(tagsCheck.flaggedTags)) {
+    totalScore += tagsCheck.score;
+    flaggedTerms.push(...tagsCheck.flaggedTags);
     reasons.push('NSFW tags detected');
   }
 

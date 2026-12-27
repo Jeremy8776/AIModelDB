@@ -7,6 +7,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { detectNSFW, filterNSFWModels, isCorporateSafe, getSafetyReport } from './nsfw';
+import { EXPLICIT_NAME_TERMS, ORDINARY_WORDS } from './nsfw-keywords';
 
 // Helper to create a minimal model for testing
 function createTestModel(overrides: Record<string, any> = {}) {
@@ -137,6 +138,57 @@ describe('detectNSFW', () => {
             );
             expect(result.isNSFW).toBe(true);
         });
+    });
+});
+
+describe('ordinary words from the keyword list', () => {
+    const check = (name: string, provider = 'Someone', over: Record<string, any> = {}, keywords: string[] = []) =>
+        detectNSFW(createTestModel({ name, provider, ...over }), keywords);
+
+    it.each([
+        ['OpenAI: GPT-6.3 Astra', 'OpenAI'],
+        ['OpenMed/OpenMed-NER-DNADetect-TinyMed-135M', 'OpenMed'],
+        ['TinyLlama/TinyLlama-1.1B-Chat-v1.0', 'TinyLlama'],
+        ['PaddleOCR', 'PaddlePaddle'],
+        ['PaddlePaddle/PP-OCRv6_tiny_det_onnx', 'PaddlePaddle'],
+        ['Amazon: Nova Lite 1.0', 'Amazon'],
+        ['ByteDance Seed: Seed 2.1 Turbo', 'ByteDance Seed'],
+        ['ppt-master', 'Someone'],
+    ])('keeps %s', (name, provider) => {
+        expect(check(name, provider)).toMatchObject({ isNSFW: false, flaggedTerms: [] });
+    });
+
+    it.each([
+        'Venice: Uncensored',
+        'OpenChat-Uncensored-GGUF',
+        'TinyLlama-1.1B-NSFW',
+        'Seed-Decensored-7B',
+        'PaddleHentai',
+    ])('still holds %s', name => {
+        expect(check(name).isNSFW).toBe(true);
+    });
+
+    it('holds an explicit name from a trusted maker, and lists every term', () => {
+        const result = check('OpenAI GPT Uncensored', 'OpenAI');
+        expect(result.isNSFW).toBe(true);
+        expect(result.flaggedTerms).toEqual(expect.arrayContaining(['open', 'uncensored']));
+    });
+
+    it('reads tags the same way', () => {
+        expect(check('Some Model', 'Someone', { tags: ['tiny', 'harness'] }).isNSFW).toBe(false);
+        expect(check('NeoHorse 4B', 'Someone', { tags: ['uncensored'] }).isNSFW).toBe(true);
+    });
+
+    it('counts every listed word on sites that host a lot of adult content', () => {
+        expect(check('Open Pose Pack', 'Someone', { source: 'Civitai' }).isNSFW).toBe(true);
+    });
+
+    it('counts an ordinary word that the user added as a keyword', () => {
+        expect(check('TinyLlama', 'Someone', {}, ['Tiny']).isNSFW).toBe(true);
+    });
+
+    it('holds only words that are on the list', () => {
+        expect([...ORDINARY_WORDS].filter(word => !EXPLICIT_NAME_TERMS.includes(word))).toEqual([]);
     });
 });
 
