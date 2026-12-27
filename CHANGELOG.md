@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-27
+
 ### Changed
 - **Partial lists say so.** PulseMCP, Skills Directory, AgentSkills.to, Kaggle, TensorFlow Hub and Replicate hold more entries than the app reads in one sync. The sync message now says that these lists are not, or may not be, complete. Azure AI Foundry, Qualcomm AI Hub and Apple Core ML say so too if they ever pass their limit.
 
