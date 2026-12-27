@@ -318,7 +318,7 @@ type ProviderCfg = {
   model?: string;              // Default model
   webSearch?: boolean;         // Web search capability
   protocol?: 'openai' | 'anthropic' | 'google' | 'ollama';
-  headers?: Record<string, string>;  // Custom headers
+  headers?: Record<string, string>;  // Custom headers (values encrypted)
 };
 ```
 

@@ -1,7 +1,7 @@
 /**
  * Reading, changing and storing the settings object. No React here.
  *
- * Secrets (provider keys, tokens) are plain text in memory and encrypted in localStorage
+ * Secrets (provider keys, tokens, custom header values) are plain text in memory and encrypted in localStorage
  * (utils/secretStorage). Nothing in this file may log a settings object.
  */
 import type { ApiDir, ProviderCfg } from '../types';
@@ -62,11 +62,30 @@ export function withoutApiProvider(settings: Settings, key: string): Settings {
   };
 }
 
-async function mapSecrets(settings: Settings, change: (secret: string) => string | Promise<string>): Promise<Settings> {
+type Change = (secret: string) => string | Promise<string>;
+
+/**
+ * Marks a header value that went through protectSecret. Older versions saved the values as they
+ * were, and a long hex value looks like encrypted text, so without the mark it would be lost.
+ */
+const SEALED = 'sealed:';
+const sealHeader: Change = async value => SEALED + await protectSecret(value);
+const openHeader: Change = value => value.startsWith(SEALED) ? revealSecret(value.slice(SEALED.length)) : value;
+
+async function mapHeaders(headers: Record<string, string>, change: Change): Promise<Record<string, string>> {
+  const next: Record<string, string> = {};
+  for (const [name, value] of Object.entries(headers)) {
+    if (typeof value === 'string') next[name] = await change(value);
+  }
+  return next;
+}
+
+async function mapSecrets(settings: Settings, change: Change, changeHeader: Change): Promise<Settings> {
   const next = { ...settings };
   const apiConfig: ApiDir = {};
   for (const [key, config] of Object.entries(settings.apiConfig)) {
     apiConfig[key] = config?.apiKey ? { ...config, apiKey: await change(config.apiKey) } : config;
+    if (config?.headers) apiConfig[key] = { ...apiConfig[key], headers: await mapHeaders(config.headers, changeHeader) };
   }
   next.apiConfig = apiConfig;
   for (const field of SECRET_FIELDS) {
@@ -75,15 +94,18 @@ async function mapSecrets(settings: Settings, change: (secret: string) => string
   return next;
 }
 
-export const encryptSecrets = (settings: Settings) => mapSecrets(settings, protectSecret);
-export const decryptSecrets = (settings: Settings) => mapSecrets(settings, revealSecret);
+export const encryptSecrets = (settings: Settings) => mapSecrets(settings, protectSecret, sealHeader);
+export const decryptSecrets = (settings: Settings) => mapSecrets(settings, revealSecret, openHeader);
 /** For the moment before decryption is done: encrypted text must never be used as a key. */
-export const blankSecrets = (settings: Settings) => mapSecrets(settings, () => '');
+export const blankSecrets = (settings: Settings) => mapSecrets(settings, () => '', () => '');
 
 /** True when `next` lacks a secret that `previous` had. */
 export function dropsSecret(previous: Settings, next: Settings): boolean {
   return SECRET_FIELDS.some(field => previous[field] && !next[field])
-    || Object.entries(previous.apiConfig).some(([key, config]) => config?.apiKey && !next.apiConfig[key]?.apiKey);
+    || Object.entries(previous.apiConfig).some(([key, config]) => {
+      const left = next.apiConfig[key];
+      return (config?.apiKey && !left?.apiKey) || Object.keys(config?.headers ?? {}).some(name => !left?.headers?.[name]);
+    });
 }
 
 export function removeOldCopies(): void {

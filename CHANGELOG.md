@@ -67,7 +67,7 @@ All notable changes to this project will be documented in this file.
 ### Security
 - An update that fails its signature check is deleted, and the app warns you not to install that version by hand.
 - The desktop app sends AI requests only to known providers and to addresses you approved in a system prompt.
-- Custom headers never go to another address, and their values are removed from the error messages of a server.
+- Custom headers never go to another address, and their values are removed from the error messages of a server. The values are saved encrypted, like API keys.
 - Only the app's own page can write to the clipboard.
 - Agent Access and settings files are written in one step, so a crash cannot leave half a file.
 - Dependency updates clear the critical `npm audit` finding, which was in a development tool.

@@ -35,7 +35,7 @@ We take security seriously. If you discover a security vulnerability in AI Model
 
 AI Model DB stores all data locally on your machine:
 
-- **API Keys**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
+- **API keys and custom header values**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
 - **Models, MCP servers, skills and history snapshots**: Stored in IndexedDB
 - **Settings**: Stored in localStorage
 - **Agent Access settings and the approved AI addresses**: Files in the app's data folder
@@ -63,12 +63,12 @@ The desktop app sends AI requests only to the built-in providers, to Ollama on i
 - Allow only an address you set up or trust. It receives your API key for that provider, your custom headers and the model data that is checked. An address that starts with `http://` is not encrypted, and the prompt says so.
 - Custom headers of a provider are sent only to an address you approved, and they do not follow a redirect to another address. The built-in providers and Ollama on this computer get only the standard headers the app itself uses, such as `Authorization` and `User-Agent`.
 - The app never sends custom headers that control the connection or say who is asking, such as Host, Cookie, Origin, and names that start with `Proxy-` or `Sec-`. It also leaves out values with line breaks.
-- Values of custom headers are removed from server error messages before the app shows or logs them. They are saved as plain text on this device, not encrypted like an API key, so use the API key field for the key when the server accepts it there.
+- Values of custom headers are removed from server error messages before the app shows or logs them. They are saved in the same way as API keys (see "API Key Handling"). Values that an older version saved as plain text are encrypted the next time the app saves its settings.
 
 ### API Key Handling
 
-- In the desktop app, API keys are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
-- **Keys are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
+- In the desktop app, API keys and custom header values are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
+- **They are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
 - Keys are only used for direct API calls to their respective services
 - Keys are never logged or transmitted elsewhere
 

@@ -46,6 +46,33 @@ describe('SettingsContext', () => {
     expect(decrypt(saved().apiConfig.openai.apiKey)).toBe('secret-2');
   });
 
+  it('encrypts custom header values, and reads ones an older version saved as plain text', async () => {
+    const oldHex = 'ab'.repeat(32); // looks like encrypted text, but is the value itself
+    const result = await mount({ apiConfig: { mine: { ...custom, headers: { 'X-Old': oldHex, 'X-Team': 'blue' } } } });
+    const headers = { 'X-Old': oldHex, 'X-Team': 'blue' };
+    expect(result.current.settings.apiConfig.mine.headers).toEqual(headers);
+
+    await act(async () => { await result.current.saveSettings({ currency: 'GBP' }); });
+    expect(saved().apiConfig.mine.headers).toEqual({ 'X-Old': `sealed:${encrypt(oldHex)}`, 'X-Team': `sealed:${encrypt('blue')}` });
+    expect((await mount()).current.settings.apiConfig.mine.headers).toEqual(headers);
+  });
+
+  it('keeps custom headers when there is no keystore, in the app and in the web build', async () => {
+    for (const api of [{ encryptString: async () => '', decryptString: async () => null }, undefined]) {
+      vi.stubGlobal('electronAPI', api);
+      const result = await mount({ apiConfig: {} });
+      await act(async () => { await result.current.saveSettings({ apiConfig: { mine: { ...custom, protocol: 'openai', headers: { 'X-Team': 'blue' } } } }); });
+      expect((await mount()).current.settings.apiConfig.mine.headers).toEqual({ 'X-Team': 'blue' });
+    }
+  });
+
+  it('removes old plain-text copies when a provider with headers and no key is removed', async () => {
+    const result = await mount({ apiConfig: { mine: { ...custom, headers: { 'X-Team': 'blue' } } } });
+    store.set('aiModelDB_apiConfig', JSON.stringify({ mine: { headers: { 'X-Team': 'blue' } } }));
+    await act(async () => { await result.current.removeApiProvider('mine'); });
+    expect(store.has('aiModelDB_apiConfig')).toBe(false);
+  });
+
   it('clears a key', async () => {
     const result = await mount({ gitHubToken: encrypt('token-1'), apiConfig: { openai: { enabled: true, apiKey: encrypt('secret-2') } } });
     await act(async () => {
