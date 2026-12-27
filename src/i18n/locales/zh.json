@@ -371,6 +371,7 @@
                 "providerNamePlaceholder": "例如 LocalAI, Ollama",
                 "protocol": "协议 / API 格式",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "桌面应用只会将这些标头发送到您批准的地址，不会发送给内置提供商或本机上的 Ollama。",
                 "showKey": "显示 API 密钥",
                 "removeKey": "移除密钥",
                 "keyNotSaved": "检查失败，因此密钥尚未保存。",
@@ -382,7 +383,8 @@
                 "description": "没看到您的提供商？连接到任何其他兼容的 API 或您自己的本地/私有服务器（例如 Ollama, LocalAI）。",
                 "addProvider": "添加自定义提供商",
                 "existsError": "提供商已存在！",
-                "jsonError": "标头的 JSON 格式无效。请检查语法。"
+                "jsonError": "标头的 JSON 格式无效。请检查语法。",
+                "headersRefused": "请删除或更正以下标头，应用不会发送它们：{{names}}。不允许使用控制连接的标头，例如 Host 或 Cookie。值必须是单行纯文本。最多 {{max}} 个标头。"
             },
             "errors": {
                 "fetchFailed": "获取失败",

@@ -74,6 +74,12 @@ describe('errorSnippet', () => {
         expect(errorSnippet('Authorization: Bearer abc', request)).not.toContain('abc');
     });
 
+    it('removes the values of custom headers, also short ones and ones JSON has to escape', () => {
+        const custom = { url: 'http://llm.lan:1234/v1', headers: { Accept: 'application/json', 'X-Team': 'blue sky-pass', 'X-Pin': '4821', 'X-Quote': 'pa"ss-word' } };
+        expect(errorSnippet('{"error":"bad blue sky-pass, sky-pass, 4821 or pa\\"ss-word"}', custom)).toBe('{"error":"bad [redacted], [redacted], [redacted] or [redacted]"}');
+        expect(errorSnippet('send application/json, id 148210', custom)).toBe('send application/json, id 148210');
+    });
+
     it('leaves the useful part readable', () => {
         const text = 'model: claude-3-5-sonnet-20241022 not found. max_tokens: 4096 > 2048. deepseek-r1-distill-llama-70b-preview';
         expect(errorSnippet(text, request)).toBe(text);
@@ -174,6 +180,29 @@ describe('proxy-request time limit and cancel', () => {
 
 describe('proxy-request to approved origins', () => {
     const HOST = 'http://llm.lan:1234';
+    const headers = { 'X-Custom-Auth': 'plain words' };
+
+    it('sends custom headers there, and never returns or logs their values', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+        for (const answer of [
+            new Response('no access for plain words', { status: 403 }),
+            new Response('plain words', { headers: { 'content-type': 'application/json' } }), // not JSON
+        ]) {
+            const { request, fetchImpl } = setup({ approved: [HOST], fetchImpl: vi.fn(async () => answer) });
+            const result = await request({ url: `${HOST}/v1/models`, headers });
+            expect(fetchImpl.mock.calls[0][1].headers).toEqual(headers);
+            expect(result.success).toBe(false);
+            expect(JSON.stringify([result, console.error.mock.calls, log.mock.calls])).not.toContain('plain');
+        }
+    });
+
+    it('does not send custom headers to a built-in host or local Ollama', async () => {
+        for (const url of ['https://api.openai.com/v1/models', 'http://localhost:11434/api/tags']) {
+            const { request, fetchImpl } = setup({ approved: [HOST] });
+            await request({ url, headers });
+            expect(fetchImpl.mock.calls[0][1].headers, url).toEqual({});
+        }
+    });
 
     it('reaches an approved address and refuses it otherwise', async () => {
         expect(await setup({ approved: [HOST], addresses: ['192.168.1.20'] }).request({ url: `${HOST}/v1/models` })).toMatchObject({ success: true, status: 200 });
@@ -193,7 +222,7 @@ describe('proxy-request to approved origins', () => {
     it('does not follow a redirect away from the approved origin', async () => {
         for (const location of ['http://llm.lan:9999/', 'https://huggingface.co/', 'http://169.254.169.254/', 'http://localhost:11434/']) {
             const { request, fetchImpl } = setup({ approved: [HOST], fetchImpl: vi.fn(async () => new Response(null, { status: 307, headers: { location } })) });
-            expect((await request({ url: `${HOST}/`, method: 'POST', body: {} })).error, location).toMatch(/not allowed/);
+            expect((await request({ url: `${HOST}/`, method: 'POST', body: {}, headers })).error, location).toMatch(/not allowed/);
             expect(fetchImpl).toHaveBeenCalledTimes(1);
         }
     });

@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **Ask before AI is used in a sync.** AI discovery and the AI safety check each have their own switch in Settings > API Config, and both are off until you turn them on. The safety check looks at new models only, and shows how many models and requests it needs before it starts.
 - **Your own AI servers.** A custom provider, or Ollama on another port or computer, now works in the desktop app. The first time, a system prompt asks you to allow that exact address. Settings > API Config lists the approved addresses, and you can remove them there.
+- **Custom headers for your own AI servers.** The desktop app now sends the headers you enter for a custom provider, but only to an address you approved. The form names the headers it cannot send, such as Host or Cookie.
 - **Cancel a sync.** The header has a Cancel button while a sync runs. Models that were already added stay.
 - **The export dialog is back**, with filters and CSV, TSV, YAML, XML and Markdown next to JSON. A full export holds models, MCP servers and skills in one file.
 - **Import can restore a full export.** Models, MCP servers and skills come back as they were. Drag and drop works, and an import that finds nothing says why.
@@ -66,6 +67,7 @@ All notable changes to this project will be documented in this file.
 ### Security
 - An update that fails its signature check is deleted, and the app warns you not to install that version by hand.
 - The desktop app sends AI requests only to known providers and to addresses you approved in a system prompt.
+- Custom headers never go to another address, and their values are removed from the error messages of a server.
 - Only the app's own page can write to the clipboard.
 - Agent Access and settings files are written in one step, so a crash cannot leave half a file.
 - Dependency updates clear the critical `npm audit` finding, which was in a development tool.

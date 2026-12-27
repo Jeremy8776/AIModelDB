@@ -133,7 +133,9 @@ function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false,
         } catch (error) {
             // A deadline that ends the body read arrives as a bare TimeoutError.
             const message = controller.signal.aborted ? 'Request cancelled'
-                : error.name === 'TimeoutError' ? `Request timed out after ${timeoutMs / 1000}s` : error.message;
+                : error.name === 'TimeoutError' ? `Request timed out after ${timeoutMs / 1000}s`
+                // The original text quotes the reply, and the reply may echo a secret.
+                : error instanceof SyntaxError ? 'The reply is not valid JSON' : error.message;
             console.error('[Proxy] Request error:', message);
             return { success: false, error: message };
         } finally {

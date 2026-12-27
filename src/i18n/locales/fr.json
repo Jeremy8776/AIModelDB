@@ -375,6 +375,7 @@
                 "providerNamePlaceholder": "ex. LocalAI, Ollama",
                 "protocol": "Protocole / Format API",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "L'application de bureau les envoie uniquement à une adresse que vous approuvez. Ils ne sont pas envoyés aux fournisseurs intégrés ni à Ollama sur cet ordinateur.",
                 "showKey": "Afficher la clé d'API",
                 "removeKey": "Retirer la clé",
                 "keyNotSaved": "La vérification a échoué, la clé n'est donc pas encore enregistrée.",
@@ -386,7 +387,8 @@
                 "description": "Vous ne voyez pas votre fournisseur listé ? Connectez-vous à toute autre API compatible ou à votre propre serveur local/privé (ex. Ollama, LocalAI).",
                 "addProvider": "Ajouter un Fournisseur Personnalisé",
                 "existsError": "Le fournisseur existe déjà !",
-                "jsonError": "Format JSON invalide pour les En-têtes. Veuillez vérifier la syntaxe."
+                "jsonError": "Format JSON invalide pour les En-têtes. Veuillez vérifier la syntaxe.",
+                "headersRefused": "Supprimez ou corrigez ces en-têtes, car l'application ne les envoie pas : {{names}}. Les en-têtes qui contrôlent la connexion, comme Host ou Cookie, ne sont pas autorisés. Une valeur doit tenir sur une seule ligne de texte brut. La limite est de {{max}} en-têtes."
             },
             "errors": {
                 "fetchFailed": "Échec de récupération",

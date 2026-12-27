@@ -6,10 +6,11 @@
  * errorSnippet redacts first and shortens second (a cut must never save half a key from
  * being recognised). It prefers to remove too much.
  */
+const { isSecretHeader } = require('./header-rules');
+
 const MAX_SNIPPET_CHARS = 1000;
 const MIN_SECRET_CHARS = 6;
 const HIDDEN = '[redacted]';
-const SECRET_HEADERS = new Set(['authorization', 'x-api-key', 'x-goog-api-key']);
 const SECRET_PARAM = /key|token|secret|auth/i;
 
 const KEY_PATTERNS = [
@@ -24,21 +25,32 @@ const KEY_PATTERNS = [
 // api_key=..., "access_token": "...", password: ...
 const NAMED_SECRET = /((?:api[-_ ]?key|(?:access|refresh|auth|id)[-_]?token|client[-_]?secret|secret|password|authorization)["']?\s*[:=]\s*["']?)[^\s"',&<>}]+/gi;
 
-/** The secret values this request carried, so an echo is removed whatever it looks like. */
+/**
+ * The secret values this request carried, so an echo is removed whatever it looks like. A value
+ * is also listed the way JSON writes it, because most error bodies are JSON.
+ */
 function sentSecrets({ url, headers }) {
     const values = [];
     for (const [name, value] of Object.entries(headers || {})) {
-        if (!SECRET_HEADERS.has(name.toLowerCase())) continue;
+        if (!isSecretHeader(name)) continue;
         values.push(String(value), ...String(value).split(/\s+/).slice(1));
     }
     for (const [name, value] of new URL(url).searchParams) if (SECRET_PARAM.test(name)) values.push(value);
-    return values.filter((value) => value.length >= MIN_SECRET_CHARS).sort((a, b) => b.length - a.length);
+    return [...new Set(values.flatMap((value) => [value, JSON.stringify(value).slice(1, -1)]))]
+        .filter(Boolean).sort((a, b) => b.length - a.length);
+}
+
+/** Replaces a secret everywhere. A very short one only as a whole word, or it would eat the message. */
+function hideSecret(text, secret) {
+    if (secret.length >= MIN_SECRET_CHARS) return text.split(secret).join(HIDDEN);
+    const literal = secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return text.replace(new RegExp(`(?<![A-Za-z0-9])${literal}(?![A-Za-z0-9])`, 'g'), HIDDEN);
 }
 
 /** A short, redacted piece of an error body, or undefined when there is nothing to show. */
 function errorSnippet(text, request) {
     let out = String(text || '');
-    for (const secret of sentSecrets(request)) out = out.split(secret).join(HIDDEN);
+    for (const secret of sentSecrets(request)) out = hideSecret(out, secret);
     for (const pattern of KEY_PATTERNS) out = out.replace(pattern, HIDDEN);
     out = out.replace(NAMED_SECRET, `$1${HIDDEN}`).trim();
     return out ? out.slice(0, MAX_SNIPPET_CHARS) : undefined;

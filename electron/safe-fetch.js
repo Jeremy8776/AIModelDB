@@ -17,10 +17,9 @@
  */
 const dns = require('dns');
 const net = require('net');
+const { isSecretHeader } = require('./header-rules');
 const { isPrivateAddress, normaliseHost } = require('./net-guard');
 
-// Every header that can carry a secret. Keep in step with ALLOWED_HEADERS in security.js.
-const CREDENTIAL_HEADERS = ['authorization', 'x-api-key', 'x-goog-api-key', 'cookie'];
 const DEFAULT_TIMEOUT_MS = 45000;
 
 async function assertResolution(hostname, lookup, isBlockedAddress) {
@@ -35,7 +34,7 @@ async function assertResolution(hostname, lookup, isBlockedAddress) {
 function stripCredentials(headers) {
     const out = {};
     for (const [key, value] of Object.entries(headers || {})) {
-        if (!CREDENTIAL_HEADERS.includes(key.toLowerCase())) out[key] = value;
+        if (!isSecretHeader(key)) out[key] = value;
     }
     return out;
 }

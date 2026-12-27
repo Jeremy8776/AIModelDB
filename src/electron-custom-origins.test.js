@@ -46,6 +46,35 @@ describe('approvableOrigin', () => {
 
 describe('proxy validation with approved origins', () => {
     const rule = approvedOnly(LM_STUDIO, 'https://llm.example.com');
+    const sent = (url, headers) => validateProxyRequest({ url, headers }, rule).headers;
+
+    it('sends extra headers to an approved origin only', () => {
+        const headers = { Authorization: 'Bearer x', 'X-Custom-Auth': ' secret ', Organization: 'my-org' };
+        expect(sent(`${LM_STUDIO}/v1/models`, headers)).toEqual({ Authorization: 'Bearer x', 'X-Custom-Auth': 'secret', Organization: 'my-org' });
+        for (const url of ['https://api.openai.com/v1/models', 'http://localhost:11434/api/tags']) {
+            expect(sent(url, headers), url).toEqual({ Authorization: 'Bearer x' });
+        }
+    });
+
+    it('never sends headers that control the connection or the identity of the request', () => {
+        const blocked = [
+            'Host', 'Content-Length', 'Connection', 'Transfer-Encoding', 'Upgrade', 'TE', 'Trailer', 'Keep-Alive', 'Expect',
+            'Cookie', 'Origin', 'Referer', 'Proxy-Authorization', 'proxy-x', 'Sec-Fetch-Site', 'SEC-X', 'X-HTTP-Method-Override',
+        ];
+        const headers = Object.fromEntries(blocked.map((name) => [name, 'x']));
+        for (const url of [LM_STUDIO, 'https://api.openai.com/', 'http://localhost:11434/']) expect(sent(url, headers), url).toEqual({});
+    });
+
+    it('leaves out bad names, bad values and headers over the limit', () => {
+        const bad = {
+            '': 'x', 'X Space': 'x', 'X:Colon': 'x', 'X-Line\r\nHost': 'x', ['X'.repeat(101)]: 'x',
+            'X-Break': 'a\r\nHost: evil', 'X-Newline': 'a\nb', 'X-Null': 'a\0b', 'X-Wide': 'a\u2026', 'X-Long': 'a'.repeat(8193),
+            'X-Number': 1, 'X-List': ['a'], 'X-None': null, Authorization: 'Bearer a\nb',
+        };
+        expect(sent(LM_STUDIO, { ...bad, 'X-Good': 'yes' })).toEqual({ 'X-Good': 'yes' });
+        const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`X-${i}`, 'x']));
+        expect(Object.keys(sent(LM_STUDIO, { ...many, Authorization: 'Bearer x' }))).toHaveLength(21);
+    });
 
     it('allows only the exact approved origin', () => {
         expect(validateProxyRequest({ url: `${LM_STUDIO}/v1/models` }, rule)).toMatchObject({ url: `${LM_STUDIO}/v1/models`, scope: 'custom' });

@@ -12,6 +12,7 @@ import { useSettings } from '../../../context/SettingsContext';
 import type { ProviderCfg } from '../../../types';
 import { ThemedSelect } from '../../ThemedSelect';
 import { isServerAddress } from './addresses';
+import { MAX_HEADERS, parseHeaders, refusedHeaders } from './customHeaders';
 import { providerKeyFor, type ProviderPreset } from './providerPresets';
 import type { CustomOrigins } from './useCustomOrigins';
 import { BG_CARD as bgCard, BG_INPUT as bgInput } from './styles';
@@ -22,18 +23,6 @@ interface CustomProviderFormProps {
   customOrigins: CustomOrigins;
   preset?: ProviderPreset;
   onAdded: (key: string) => void;
-}
-
-/** The headers typed as JSON, or null when they are not an object of strings. */
-export function parseHeaders(json: string): Record<string, string> | null {
-  if (!json.trim()) return {};
-  try {
-    const parsed: unknown = JSON.parse(json);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-    return Object.values(parsed).every(value => typeof value === 'string') ? parsed as Record<string, string> : null;
-  } catch {
-    return null;
-  }
 }
 
 export function CustomProviderForm({ customOrigins, preset, onAdded }: CustomProviderFormProps) {
@@ -50,6 +39,8 @@ export function CustomProviderForm({ customOrigins, preset, onAdded }: CustomPro
   useEffect(() => {
     if (preset) formRef.current?.scrollIntoView?.({ block: 'center' });
   }, [preset]);
+
+  const refused = refusedHeaders(parseHeaders(headers) ?? {});
 
   const addProvider = async () => {
     const key = providerKeyFor(name);
@@ -69,6 +60,7 @@ export function CustomProviderForm({ customOrigins, preset, onAdded }: CustomPro
       setError(t('settings.apiConfig.custom.jsonError'));
       return;
     }
+    if (refused.length > 0) return; // the field says which ones and why
 
     await saveSettings({
       apiConfig: {
@@ -148,8 +140,23 @@ export function CustomProviderForm({ customOrigins, preset, onAdded }: CustomPro
             value={headers}
             onChange={(e) => setHeaders(e.target.value)}
             placeholder={t('settings.apiConfig.fields.headersPlaceholder')}
+            aria-invalid={refused.length > 0}
+            aria-describedby={`${id}-headers-hint ${id}-headers-refused`}
             className={`w-full rounded-lg border ${bgInput} px-3 py-2 text-sm font-mono h-16`}
           />
+          <p id={`${id}-headers-hint`} className="mt-1 text-xs text-text-subtle">
+            {t('settings.apiConfig.fields.headersHint', { defaultValue: 'The desktop app sends these only to an address you approve. They are not sent to the built-in providers or to Ollama on this computer.' })}
+          </p>
+          <div id={`${id}-headers-refused`} role="status">
+            {refused.length > 0 && (
+              <p className="mt-1 text-xs text-red-500">
+                {t('settings.apiConfig.custom.headersRefused', {
+                  defaultValue: 'Remove or correct these headers, because the app does not send them: {{names}}. Headers that control the connection, such as Host or Cookie, are not allowed. A value must be one line of plain text. The limit is {{max}} headers.',
+                  names: refused.join(', '), max: MAX_HEADERS,
+                })}
+              </p>
+            )}
+          </div>
         </div>
       </div>
       {error && <p role="alert" className="mb-3 text-red-500 text-xs">{error}</p>}

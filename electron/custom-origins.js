@@ -63,7 +63,7 @@ function createCustomOrigins({ app, dialog, getMainWindow }) {
             noLink: true,
             title: 'Allow this address?',
             message: `Allow AI Model DB to connect to ${origin}?`,
-            detail: 'AI requests for this provider, including its API key and the model data being checked, will be sent there. '
+            detail: 'AI requests for this provider, including its API key, any custom headers and the model data being checked, will be sent there. '
                 + 'Only allow an address you set up or trust.'
                 + (plain ? '\n\nThis address uses http, so the traffic is not encrypted.' : ''),
         });

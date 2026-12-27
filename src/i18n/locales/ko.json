@@ -371,6 +371,7 @@
                 "providerNamePlaceholder": "예: LocalAI, Ollama",
                 "protocol": "프로토콜 / API 형식",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "데스크톱 앱은 사용자가 허용한 주소로만 이 헤더를 보냅니다. 기본 제공 제공자나 이 컴퓨터의 Ollama에는 보내지 않습니다.",
                 "showKey": "API 키 표시",
                 "removeKey": "키 제거",
                 "keyNotSaved": "확인에 실패하여 키가 아직 저장되지 않았습니다.",
@@ -382,7 +383,8 @@
                 "description": "제공자가 목록에 없습니까? 호환되는 다른 API 또는 자체 로컬/프라이빗 서버(Ollama, LocalAI 등)에 연결하세요.",
                 "addProvider": "사용자 정의 제공자 추가",
                 "existsError": "제공자가 이미 존재합니다!",
-                "jsonError": "헤더의 JSON 형식이 잘못되었습니다. 구문을 확인하세요."
+                "jsonError": "헤더의 JSON 형식이 잘못되었습니다. 구문을 확인하세요.",
+                "headersRefused": "앱이 보내지 않는 헤더이므로 삭제하거나 수정하세요: {{names}}. Host나 Cookie처럼 연결을 제어하는 헤더는 사용할 수 없습니다. 값은 한 줄의 일반 텍스트여야 합니다. 헤더는 최대 {{max}}개입니다."
             },
             "errors": {
                 "fetchFailed": "가져오기 실패",

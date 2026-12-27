@@ -375,6 +375,7 @@
                 "providerNamePlaceholder": "ej. LocalAI, Ollama",
                 "protocol": "Protocolo / Formato API",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "La aplicación de escritorio solo los envía a una dirección que usted apruebe. No se envían a los proveedores integrados ni a Ollama en este equipo.",
                 "showKey": "Mostrar la clave de API",
                 "removeKey": "Quitar la clave",
                 "keyNotSaved": "La comprobación falló, así que la clave aún no se ha guardado.",
@@ -386,7 +387,8 @@
                 "description": "¿No ves tu proveedor en la lista? Conéctate a cualquier otra API compatible o a tu propio servidor local/privado (ej. Ollama, LocalAI).",
                 "addProvider": "Añadir Proveedor Personalizado",
                 "existsError": "¡El proveedor ya existe!",
-                "jsonError": "Formato JSON inválido para Encabezados. Por favor verifica la sintaxis."
+                "jsonError": "Formato JSON inválido para Encabezados. Por favor verifica la sintaxis.",
+                "headersRefused": "Elimine o corrija estos encabezados, porque la aplicación no los envía: {{names}}. No se permiten encabezados que controlan la conexión, como Host o Cookie. Un valor debe ser una sola línea de texto sin formato. El límite es de {{max}} encabezados."
             },
             "errors": {
                 "fetchFailed": "Fallo al obtener",

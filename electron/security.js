@@ -7,6 +7,7 @@
  * both for proxy-request only: local Ollama on its default port, and origins the
  * user approved in a native dialog (custom-origins.js).
  */
+const { cleanHeaders } = require('./header-rules');
 const { isPrivateHost, isNeverApprovableHost, normaliseHost } = require('./net-guard');
 
 const ALLOWED_PROXY_HOSTS = new Set([
@@ -29,16 +30,6 @@ const OLLAMA_LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const OLLAMA_PORT = '11434';
 
 const ALLOWED_METHODS = new Set(['GET', 'POST']);
-const ALLOWED_HEADERS = new Set([
-    'accept',
-    'anthropic-version',
-    'authorization',
-    'content-type',
-    'user-agent',
-    'x-api-key',
-    'x-github-api-version',
-    'x-goog-api-key',
-]);
 
 function parseHttpsUrl(rawUrl) {
     const parsed = new URL(String(rawUrl || ''));
@@ -107,7 +98,8 @@ function isFixedProxyUrl(rawUrl) {
 /**
  * Throws unless the request may be sent. `isApproved(origin)` looks up the user's approved
  * list; without it only the fixed rules apply. The returned `scope` says which rule matched
- * ('fixed', 'ollama' or 'custom'); redirectValidator needs it.
+ * ('fixed', 'ollama' or 'custom'); redirectValidator needs it. Headers outside the known list
+ * are kept for 'custom' only (header-rules.js).
  */
 function validateProxyRequest({ url, method = 'GET', headers = {}, body = null }, { isApproved = () => false } = {}) {
     let scope = null;
@@ -128,11 +120,7 @@ function validateProxyRequest({ url, method = 'GET', headers = {}, body = null }
     const normalizedMethod = String(method || 'GET').toUpperCase();
     if (!ALLOWED_METHODS.has(normalizedMethod)) throw new Error('HTTP method is not allowed');
 
-    const safeHeaders = {};
-    for (const [key, value] of Object.entries(headers || {})) {
-        if (ALLOWED_HEADERS.has(key.toLowerCase())) safeHeaders[key] = value;
-    }
-
+    const safeHeaders = cleanHeaders(headers, { allowExtra: scope === 'custom' });
     return { url: parsed.toString(), method: normalizedMethod, headers: safeHeaders, body, scope };
 }
 

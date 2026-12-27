@@ -371,6 +371,7 @@
                 "providerNamePlaceholder": "例: LocalAI, Ollama",
                 "protocol": "プロトコル / API形式",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "デスクトップアプリは、許可したアドレスにのみこれらを送信します。組み込みのプロバイダーやこのコンピューター上の Ollama には送信しません。",
                 "showKey": "API キーを表示",
                 "removeKey": "キーを削除",
                 "keyNotSaved": "確認に失敗したため、キーはまだ保存されていません。",
@@ -382,7 +383,8 @@
                 "description": "プロバイダーがリストにありませんか？ 互換性のある他のAPIや独自のローカル/プライベートサーバー（Ollama、LocalAIなど）に接続します。",
                 "addProvider": "カスタムプロバイダーを追加",
                 "existsError": "プロバイダーは既に存在します！",
-                "jsonError": "ヘッダーのJSON形式が無効です。構文を確認してください。"
+                "jsonError": "ヘッダーのJSON形式が無効です。構文を確認してください。",
+                "headersRefused": "次のヘッダーは送信されないため、削除または修正してください: {{names}}。Host や Cookie など、接続を制御するヘッダーは使用できません。値は 1 行のプレーンテキストにしてください。ヘッダーは最大 {{max}} 個です。"
             },
             "errors": {
                 "fetchFailed": "取得に失敗しました",

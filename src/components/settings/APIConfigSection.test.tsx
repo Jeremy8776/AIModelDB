@@ -147,6 +147,23 @@ describe('providers', () => {
     expect(keyField()).toHaveFocus();
   });
 
+  it('names the custom headers it would not send, and saves only when they are gone', async () => {
+    const live = await mount({});
+    const field = screen.getByLabelText(/settings.apiConfig.fields.customHeaders/);
+    type(screen.getByLabelText('settings.apiConfig.fields.providerName'), 'Mine');
+    type(screen.getByLabelText('settings.apiConfig.fields.baseUrl', { selector: 'input[placeholder="https://api.example.com/v1"]' }), LM_STUDIO);
+    type(field, '{"Cookie": "a=b", "X-Team": "blue"}');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(/only to an address you approve.*does not send them/);
+    await click(screen.getByText('settings.apiConfig.custom.addProvider'));
+    expect(live.current.apiConfig.mine).toBeUndefined();
+
+    type(field, '{"X-Team": "blue"}');
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    await click(screen.getByText('settings.apiConfig.custom.addProvider'));
+    expect(live.current.apiConfig.mine.headers).toEqual({ 'X-Team': 'blue' });
+  });
+
   it('says that a saved model is retired and which one is used', async () => {
     const live = await mount({ openai: { enabled: true, apiKey: 'k', model: 'gpt-3.5-turbo' } });
     const card = screen.getByText('OpenAI').closest<HTMLElement>('.rounded-xl')!;

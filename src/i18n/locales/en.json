@@ -373,6 +373,7 @@
                 "providerNamePlaceholder": "e.g. LocalAI, Ollama",
                 "protocol": "Protocol / API Format",
                 "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "The desktop app sends these only to an address you approve. They are not sent to the built-in providers or to Ollama on this computer.",
                 "showKey": "Show the API key",
                 "removeKey": "Remove key",
                 "keyNotSaved": "The check failed, so the key is not saved yet.",
@@ -384,7 +385,8 @@
                 "description": "Don't see your provider listed? Connect to any other compatible API or your own local/private server (e.g. Ollama, LocalAI).",
                 "addProvider": "Add Custom Provider",
                 "existsError": "Provider already exists!",
-                "jsonError": "Invalid JSON format for Headers. Please check syntax."
+                "jsonError": "Invalid JSON format for Headers. Please check syntax.",
+                "headersRefused": "Remove or correct these headers, because the app does not send them: {{names}}. Headers that control the connection, such as Host or Cookie, are not allowed. A value must be one line of plain text. The limit is {{max}} headers."
             },
             "errors": {
                 "fetchFailed": "Fetch failed",
