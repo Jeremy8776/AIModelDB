@@ -50,6 +50,7 @@ All notable changes to this project will be documented in this file.
 - Different models from Anthropic, Cohere and Mistral were merged into one row, and so were different MCP servers from one repository.
 - Failed sources looked like a success. The sync summary now names each source that failed or returned only part of its list, and why.
 - Importing the app's own JSON export changed licences, hosting and domains. Excel files, pasted CSV and accents from a URL import are read correctly.
+- Imported licences with a name such as "Limited use" or "Tencent License" got the wrong licence type.
 - Google and Cohere requests went to the wrong address, and new Claude models refused the request.
 - AI discovery could add records with no name or source.
 - Very low prices were shown far too high. Download counts grew with each sync or did not change. "Unreleased" stayed after a release. Tab counts did not match the rows.
