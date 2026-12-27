@@ -171,7 +171,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 												<div className="flex items-center gap-3 mb-3">
 													<DomainIcon d={model.domain} className="size-5 flex-shrink-0" />
 													<h3 className={`text-lg font-medium ${textMain} truncate`} title={model.name}>
-														{model.name || t('common.unnamed') + " Model"}
+														{model.name || t('table.unknownModel', { defaultValue: 'Unknown Model' })}
 													</h3>
 													<span className={`px-2 py-1 rounded-full text-xs font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-400`}>
 														{model.source}
@@ -231,7 +231,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 											</div>
 
 											{/* Actions */}
-											<div className="flex gap-2 ml-4 flex-shrink-0">
+											<div className="flex gap-2 ms-4 flex-shrink-0">
 												<button
 													onClick={() => {
 														addConsoleLog(`FlaggedModelsModal: Approved model ${model.name}`);
@@ -310,7 +310,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 								<label className={`block text-sm font-medium ${textSubtle} mb-2`}>{t('table.domain')}</label>
 								<input
 									className={`w-full rounded-xl ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500`}
-									placeholder="Model domain"
+									placeholder={t('flagged.domainPlaceholder', { defaultValue: 'Model domain' })}
 									value={editData.domain ?? editingModel.domain ?? ""}
 									onChange={e => handleEditChange("domain", e.target.value)}
 								/>

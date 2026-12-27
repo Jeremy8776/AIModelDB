@@ -160,7 +160,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
                                 { syntax: '"exact phrase"', desc: t('shortcutsModal.operators.exactPhrase') },
                             ].map((item, idx) => (
                                 <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded" style={{ backgroundColor: 'var(--bgCard)' }}>
-                                    <code className={`px-1.5 py-0.5 rounded text-xs font-mono ${bgKey}`} style={{ color: 'var(--accent)' }}>
+                                    <code dir="ltr" className={`px-1.5 py-0.5 rounded text-xs font-mono ${bgKey}`} style={{ color: 'var(--accent)' }}>
                                         {item.syntax}
                                     </code>
                                     <span className={textMuted}>{item.desc}</span>
@@ -168,7 +168,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
                             ))}
                         </div>
                         <p className={`text-xs ${textMuted} mt-3 italic`}>
-                            Example: <code className="px-1 rounded" style={{ backgroundColor: 'var(--bgCard)' }}>{'domain:ImageGen license:MIT downloads:>500 stable'}</code>
+                            {t('shortcutsModal.example', { defaultValue: 'Example:' })} <code dir="ltr" className="px-1 rounded" style={{ backgroundColor: 'var(--bgCard)' }}>{'domain:ImageGen license:MIT downloads:>500 stable'}</code>
                         </p>
                     </div>
                 </div>

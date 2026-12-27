@@ -114,7 +114,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
 
         <div className="flex h-[calc(90vh-80px)]">
           {/* Sidebar */}
-          <div className="settings-modal-sidebar w-64 border-r border-border p-4 overflow-y-auto">
+          <div className="settings-modal-sidebar w-64 border-e border-border p-4 overflow-y-auto">
             <nav className="space-y-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -131,7 +131,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
                     <Icon size={16} className={isActive ? 'text-accent' : 'text-text-subtle'} />
                     {tab.label}
                     {tab.hasNotification && (
-                      <span className="absolute right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                      <span className="absolute end-2 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
                     )}
                   </button>
                 );

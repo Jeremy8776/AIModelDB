@@ -28,14 +28,14 @@ export function ImageContextMenu({ contextMenu, isFlagged, onCopy, onSave, onTog
     >
       <button
         onClick={() => onCopy(contextMenu.imageUrl)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
         <Copy className="size-4 opacity-70" />
         <span>{isVideo ? t('detailPanel.imageMenu.copyVideoUrl') : t('detailPanel.imageMenu.copyImage')}</span>
       </button>
       <button
         onClick={() => onSave(contextMenu.imageUrl)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
         <Download className="size-4 opacity-70" />
         <span>{isVideo ? t('detailPanel.imageMenu.saveVideo') : t('detailPanel.imageMenu.saveImage')}</span>
@@ -47,7 +47,7 @@ export function ImageContextMenu({ contextMenu, isFlagged, onCopy, onSave, onTog
             onClick={() => {
               onToggleNSFW(contextMenu.imageUrl);
             }}
-            className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800 ${isFlagged ? 'text-red-500' : ''
+            className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-zinc-100 dark:hover:bg-zinc-800 ${isFlagged ? 'text-red-500' : ''
               }`}
           >
             <EyeOff className="size-4 opacity-70" />

@@ -127,7 +127,7 @@ function ExportDialog({
                 {/* Content */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left Column: Scope & Format */}
-                    <div className={`w-1/2 p-6 overflow-y-auto border-r border-zinc-200 dark:border-zinc-800 space-y-6`}>
+                    <div className={`w-1/2 p-6 overflow-y-auto border-e border-zinc-200 dark:border-zinc-800 space-y-6`}>
                         {/* Scope Selection */}
                         <section>
                             <h3 className={`text-sm font-medium mb-3 ${textPrimary}`}>1. {t('export.scope')}</h3>
@@ -160,7 +160,7 @@ function ExportDialog({
                                         onClick={() => setFormat(fmt.id)}
                                         disabled={scope === 'database' && fmt.id !== 'json'}
                                         aria-pressed={format === fmt.id}
-                                        className={`disabled:opacity-40 disabled:cursor-not-allowed flex items-start gap-3 p-3 rounded-xl border text-left transition-all ${format === fmt.id
+                                        className={`disabled:opacity-40 disabled:cursor-not-allowed flex items-start gap-3 p-3 rounded-xl border text-start transition-all ${format === fmt.id
                                             ? `border-violet-500 ${itemActive}`
                                             : `border-transparent border-zinc-200 dark:border-zinc-800 ${itemHover}`
                                             }`}

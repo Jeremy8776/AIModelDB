@@ -50,7 +50,7 @@ export function SourcesStep({ sources, category, setCategory }: SourcesStepProps
                 <div
                     id={`source-panel-${category}`}
                     role="tabpanel"
-                    className={`rounded-b-xl rounded-tr-xl border p-4 ${bgCard}`}
+                    className={`rounded-b-xl rounded-se-xl border p-4 ${bgCard}`}
                 >
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <div className="min-w-0">
@@ -82,7 +82,7 @@ export function SourcesStep({ sources, category, setCategory }: SourcesStepProps
                                     aria-checked={isSelected}
                                     disabled={!source.isSelectable}
                                     onClick={() => sources.setSources(category, [source], !isSelected)}
-                                    className={`p-4 rounded-lg border-2 text-left transition-all duration-200 ${!source.isSelectable
+                                    className={`p-4 rounded-lg border-2 text-start transition-all duration-200 ${!source.isSelectable
                                         ? 'border-border bg-bg-input/30 opacity-60 cursor-not-allowed'
                                         : isSelected ? 'border-accent bg-accent/10' : 'border-border hover:border-accent bg-bg-input/50'}`}
                                 >

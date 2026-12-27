@@ -42,8 +42,7 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
         page={page}
         totalPages={totalPages}
         onPageChange={setPage}
-        totalItems={models.length}
-        itemLabel={t('entityTabs.models', { defaultValue: 'models' }).toLowerCase()}
+        itemCount={t('toolbar.modelTotal', { defaultValue: '{{total}} models', total: models.length.toLocaleString() })}
         onExport={handleGlobalExport}
         onDeleteDatabase={handleGlobalDeleteDatabase}
         onValidateModels={validateModels}
@@ -58,7 +57,7 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
       <Toolbar
         isSyncing={mcp.isSyncing}
         syncProgress={mcp.syncProgress
-          ? { current: mcp.syncProgress.page, total: 0, source: mcp.syncProgress.source, statusMessage: `${mcp.syncProgress.fetched.toLocaleString()} fetched` }
+          ? { current: mcp.syncProgress.page, total: 0, source: mcp.syncProgress.source, statusMessage: t('toolbar.fetched', { defaultValue: '{{total}} fetched', total: mcp.syncProgress.fetched.toLocaleString() }) }
           : null}
         lastSync={mcp.meta.lastSync}
         pageSize={mcpPageSize}
@@ -69,8 +68,7 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
         page={mcpPage}
         totalPages={mcpTotalPages}
         onPageChange={setMcpPage}
-        totalItems={mcp.servers.length}
-        itemLabel="servers"
+        itemCount={t('toolbar.serverTotal', { defaultValue: '{{total}} servers', total: mcp.servers.length.toLocaleString() })}
         onExport={handleGlobalExport}
         onDeleteDatabase={handleGlobalDeleteDatabase}
         onValidateModels={validateModels}
@@ -84,7 +82,7 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
     <Toolbar
       isSyncing={skills.isSyncing}
       syncProgress={skills.syncProgress
-        ? { current: skills.syncProgress.page, total: 0, source: skills.syncProgress.source, statusMessage: `${skills.syncProgress.fetched.toLocaleString()} fetched` }
+        ? { current: skills.syncProgress.page, total: 0, source: skills.syncProgress.source, statusMessage: t('toolbar.fetched', { defaultValue: '{{total}} fetched', total: skills.syncProgress.fetched.toLocaleString() }) }
         : null}
       lastSync={skills.meta.lastSync}
       pageSize={skillPageSize}
@@ -95,8 +93,7 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
       page={skillPage}
       totalPages={skillTotalPages}
       onPageChange={setSkillPage}
-      totalItems={skills.skills.length}
-      itemLabel="skills"
+      itemCount={t('toolbar.skillTotal', { defaultValue: '{{total}} skills', total: skills.skills.length.toLocaleString() })}
       onExport={handleGlobalExport}
       onDeleteDatabase={handleGlobalDeleteDatabase}
       onValidateModels={validateModels}

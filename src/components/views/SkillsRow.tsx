@@ -1,7 +1,9 @@
 import React, { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Skill } from '../../types';
 import { ENTITY_GRID } from '../table/entityGrid';
 import { formatReleaseDateValue } from '../../utils/format';
+import { skillOriginLabel, skillTypeLabel } from './skillLabels';
 
 interface SkillsRowProps {
     skill: Skill;
@@ -23,6 +25,7 @@ export const SkillsRow = memo(function SkillsRow({
     isActive,
     isFocused,
 }: SkillsRowProps) {
+    const { t } = useTranslation();
     const rowBg = isActive
         ? 'border-accent/50 bg-accent/10 shadow-[0_0_15px_rgba(var(--accent-rgb,139,92,246),0.1)]'
         : 'border-border bg-bg-card';
@@ -31,7 +34,7 @@ export const SkillsRow = memo(function SkillsRow({
     const textSecondary = 'text-text-secondary';
     const subtleText = 'text-text-subtle';
 
-    const originLabel = skill.origin.replace(/-/g, ' ');
+    const originLabel = skillOriginLabel(t, skill);
 
     return (
         <div
@@ -40,11 +43,11 @@ export const SkillsRow = memo(function SkillsRow({
                 if (target.closest('button') || target.closest('input')) return;
                 onOpen(skill, e.currentTarget);
             }}
-            className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-left transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
+            className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-start transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
         >
             <div aria-hidden="true" />
 
-            <div className="flex min-w-0 items-center gap-2 overflow-hidden text-left">
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
                 <div className="flex min-w-0 flex-col">
                     <span className={`truncate text-sm ${textMain}`} title={skill.name}>{skill.name}</span>
                     <span className={`truncate text-xs ${subtleText}`} title={skill.id}>{skill.id}</span>
@@ -56,14 +59,14 @@ export const SkillsRow = memo(function SkillsRow({
             </div>
 
             <div className={`text-sm ${textSecondary}`}>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono capitalize">{skill.type}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono">{skillTypeLabel(t, skill)}</span>
             </div>
 
             <div className={`truncate text-sm ${textSecondary} capitalize`} title={skill.family || ''}>
                 {skill.family || '—'}
             </div>
 
-            <div className={`truncate text-sm ${textSecondary} capitalize`} title={originLabel}>
+            <div className={`truncate text-sm ${textSecondary}`} title={originLabel}>
                 {originLabel}
             </div>
         </div>

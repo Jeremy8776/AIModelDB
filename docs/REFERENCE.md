@@ -1,7 +1,7 @@
 # AI Model DB - Technical Reference
 
-> **Version**: 0.4.3  
-> **Last Updated**: January 17, 2026  
+> **Version**: 0.10.0 and the unreleased changes after it  
+> **Last Updated**: 27/12/2026  
 > **License**: MIT
 
 A comprehensive desktop application for tracking, managing, and validating AI models across multiple providers.
@@ -65,7 +65,7 @@ AI Model DB follows a **layered architecture** with clear separation of concerns
 │  │  (format, currency, NSFW, merge, filter, etc.)            │ │
 │  └───────────────────────────────────────────────────────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
-│                      localStorage / IPC                         │
+│                IndexedDB / localStorage / IPC                   │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -75,18 +75,18 @@ AI Model DB follows a **layered architecture** with clear separation of concerns
 
 | Category | Technology | Version | Purpose |
 |----------|------------|---------|---------|
-| **Desktop Framework** | Electron | ^28.1.0 | Cross-platform desktop app |
-| **UI Framework** | React | ^18.2.0 | Component-based UI |
+| **Desktop Framework** | Electron | ^44.12.2 | Cross-platform desktop app |
+| **UI Framework** | React | ^19.3.1 | Component-based UI |
 | **Language** | TypeScript | ^5.4.0 | Type safety |
-| **Build Tool** | Vite | ^7.2.2 | Fast development & bundling |
+| **Build Tool** | Vite | ^8.3.4 | Fast development & bundling |
 | **Styling** | TailwindCSS | ^3.4.1 | Utility-first CSS |
 | **State Management** | React Context | - | Global state |
-| **Internationalization** | i18next | ^25.7.3 | Multi-language support |
-| **Schema Validation** | Zod | ^4.3.5 | Runtime type validation |
-| **Installer** | electron-builder | ^24.9.1 | Cross-platform packaging |
+| **Internationalization** | i18next | ^26.4.6 | Multi-language support |
+| **Schema Validation** | Zod | ^4.6.7 | Runtime type validation |
+| **Installer** | electron-builder | 26.6.0 | Cross-platform packaging |
 | **Auto-Update** | electron-updater | ^6.6.2 | In-app updates |
-| **Unit Testing** | Vitest | ^4.0.16 | Fast test runner |
-| **E2E Testing** | Playwright | ^1.57.0 | Browser automation |
+| **Unit Testing** | Vitest | ^4.1.0 | Fast test runner |
+| **E2E Testing** | Playwright | ^1.64.1 | Browser automation |
 
 ---
 
@@ -97,6 +97,12 @@ ai-model-db/
 ├── electron/                    # Electron main process
 │   ├── main.js                  # Main process entry
 │   ├── preload.js               # Preload scripts (IPC bridge)
+│   ├── ipc-proxy.js             # Proxied requests, cancel, image and import fetches
+│   ├── security.js              # Allowed hosts and addresses
+│   ├── custom-origins.js        # AI addresses the user approved
+│   ├── updates.js               # Update checks; update-verify.js checks the signature
+│   ├── json-store.js            # Safe reads and writes of small JSON files
+│   ├── mcp/                     # Local MCP server (Agent Access)
 │   ├── splash.html              # Loading splash screen
 │   └── entitlements.mac.plist   # macOS entitlements
 ├── src/
@@ -108,19 +114,25 @@ ai-model-db/
 │   │   ├── layout/              # Layout components (MainLayout, etc.)
 │   │   ├── table/               # Table components
 │   │   ├── detail/              # Detail panel components
-│   │   ├── settings/            # Settings tabs
+│   │   ├── settings/            # Settings tabs (api-config/, data-sources/, display/)
+│   │   ├── onboarding/          # Setup wizard steps
+│   │   ├── views/               # MCP servers and Skills tabs
 │   │   ├── toasts/              # Toast notifications
 │   │   └── *.tsx                # Modal and shared components
+│   ├── constants/               # Domains, AI providers and their models
 │   ├── context/                 # React Context providers
 │   ├── hooks/                   # Custom React hooks
 │   ├── services/                # Business logic services
 │   │   ├── api/                 # API integration layer
-│   │   │   ├── fetchers/        # Data source fetchers
+│   │   │   ├── fetchers/        # Fetchers: image-platforms/, mcp/, providers/, registries/, skills/
+│   │   │   ├── filtering/       # Completeness and NSFW checks
 │   │   │   ├── providers/       # LLM provider adapters
-│   │   │   ├── enrichment/      # Data enrichment
-│   │   │   └── translation/     # Translation services
+│   │   │   ├── translation/     # Translation services
+│   │   │   └── utils/           # Shared licence, domain, date and HTTP helpers
+│   │   ├── mcp/                 # Agent tools that run in the app
+│   │   ├── sources/             # The list of data sources
 │   │   ├── sync/                # Sync orchestration
-│   │   └── storage/             # Local storage
+│   │   └── storage/             # IndexedDB storage
 │   ├── types/                   # TypeScript type definitions
 │   ├── utils/                   # Utility functions
 │   ├── i18n/                    # Internationalization
@@ -220,7 +232,7 @@ type LicenseInfo = {
   name: string;                          // License name
   url?: string | null;                   // License URL
   type: "OSI" | "Copyleft" | "Non-Commercial" | "Custom" | "Proprietary";
-  commercial_use: boolean;               // Commercial use allowed
+  commercial_use: boolean;               // Read it through commercialUseOf(): an unknown licence gives null
   attribution_required: boolean;         // Attribution required
   share_alike: boolean;                  // Share-alike required
   copyleft: boolean;                     // Copyleft license
@@ -232,18 +244,39 @@ type LicenseInfo = {
 
 ### Data Sources
 
-AI Model DB aggregates data from multiple sources:
+AI Model DB has three lists: Models, MCP servers and Skills. Every source is described once in
+`src/services/sources/entitySources.ts`. `status: 'available'` makes it run, and `'planned'`
+only shows it in Settings.
 
-| Source | ID | Description | Data Type |
-|--------|-----|-------------|-----------|
-| **Hugging Face** | `huggingface` | Open-source model hub | Models, downloads, images |
-| **Artificial Analysis** | `artificialanalysis` | LLM benchmarks & pricing | Benchmarks, pricing |
-| **CivitasBay** | `civitasbay` | Image generation models | LoRAs, checkpoints, images |
-| **OpenModelDB** | `openmodeldb` | Upscaler models | Upscalers, downloads |
-| **Ollama Library** | `ollama` | Local LLM models | Models, parameters |
-| **GitHub** | `github` | GitHub ML repositories | Repositories, stars |
+**Models**
 
-Each source has a corresponding **Fetcher** implementing the `Fetcher` interface:
+| Source | ID | Notes |
+|--------|-----|-------|
+| **Hugging Face** | `huggingface` | The most downloaded models, up to 10,000 |
+| **OpenRouter** | `openrouter` | Prices, context and modalities |
+| **Artificial Analysis** | `artificialanalysis` | Benchmarks and prices, V2 API. Needs a free API key; a sync skips it without one |
+| **Civitai** | `civitai` | Public REST API, no key. Not available in some countries, and the sync reports that |
+| **CivitasBay** | `civitasbay` | Image generation models |
+| **OpenModelDB** | `openmodeldb` | Upscaler models |
+| **Ollama Library** | `ollamaLibrary` | Local LLMs, with context size and parameters |
+| **GitHub Topics** | `github` | GitHub ML repositories. A token raises the limits |
+| **ONNX Model Zoo, NVIDIA NIM** | `onnx-model-zoo`, `nvidia-ngc` | No key |
+| **Provider catalogues** | `openai`, `anthropic`, `google-gemini`, `mistral`, `cohere`, `groq` and others | Most use the key from Settings > API Config |
+
+**MCP servers**
+
+| Source | ID | Notes |
+|--------|-----|-------|
+| **Official MCP Registry** | `mcp-registry` | Latest version of each server, capped at 10,000. The registry is larger, so the list is partial and the sync says so |
+| **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI reads the next part of its list at each sync |
+| **Smithery** | `smithery` | The 1,000 most used servers |
+| **Glama** | `glama` | Needs a free API key |
+| **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key |
+
+**Skills**: Claude Plugins Marketplace, Anthropic Skills, Cowork Plugins, GitHub Topics, Awesome
+CursorRules, Cline Rules, System Prompt Repos and Goose Extensions.
+
+Each model source has a **Fetcher** implementing the `Fetcher` interface:
 
 ```typescript
 interface Fetcher {
@@ -261,18 +294,20 @@ interface Fetcher {
 
 ### API Providers
 
-LLM providers for validation and enrichment:
+LLM providers for validation, AI discovery and the AI safety check. No provider is on by default.
+The built-in providers, their models, prices and limits are in `src/constants/apiProviders.ts`.
 
 | Provider | ID | Protocol | Features |
 |----------|-----|----------|----------|
-| **OpenAI** | `openai` | OpenAI | GPT-4, web search |
+| **OpenAI** | `openai` | OpenAI | GPT models |
 | **Anthropic** | `anthropic` | Anthropic | Claude models |
 | **Google** | `google` | Google | Gemini models |
 | **DeepSeek** | `deepseek` | OpenAI | DeepSeek models |
 | **Perplexity** | `perplexity` | OpenAI | Web search |
 | **OpenRouter** | `openrouter` | OpenAI | Multi-provider |
 | **Cohere** | `cohere` | Cohere | Command models |
-| **Ollama** | `ollama` | Ollama | Local models |
+| **Ollama** | `ollama` | Ollama | Local models, no key |
+| **Custom** | made from its name | Chosen by the user | Any compatible server |
 
 ```typescript
 type ProviderCfg = {
@@ -286,6 +321,9 @@ type ProviderCfg = {
   headers?: Record<string, string>;  // Custom headers
 };
 ```
+
+The desktop app connects only to known hosts. For any other address it shows a system prompt first
+(`electron/custom-origins.js`). Settings > API Config lists the approved addresses.
 
 ---
 
@@ -301,13 +339,14 @@ The sync service orchestrates data fetching from all enabled sources:
 ┌─────────────────────────────────────────────────────────────┐
 │                    SyncOrchestrator                         │
 ├─────────────────────────────────────────────────────────────┤
-│  1. Initialize FetcherRegistry                              │
-│  2. Register all fetchers (HF, OpenModelDB, Ollama, etc.)  │
-│  3. Execute enabled fetchers in parallel                    │
-│  4. Run SafetyService (NSFW filtering)                     │
-│  5. Run DiscoveryService (LLM-based discovery)             │
-│  6. Run TranslationService (CJK translation)               │
-│  7. Return combined results                                 │
+│  1. Build the list of enabled sources (modelSources.ts)     │
+│  2. Fetch them in parallel. Each result passes the source   │
+│     gate (deleted models, NSFW keywords) before it is stored│
+│  3. Merge the same model from several sources               │
+│  4. DiscoveryService (AI, off by default)                   │
+│  5. SafetyService (AI, off by default, asks first)          │
+│  6. TranslationService (CJK translation)                    │
+│  7. Return the result with the errors of each source        │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -342,6 +381,8 @@ interface SyncOptions {
 interface SyncResult {
   complete: Model[];       // Successfully fetched models
   flagged: Model[];        // Models flagged by safety checks
+  sourceErrors?: SourceError[]; // Sources that failed, or returned only part of their list
+  cancelled?: boolean;     // The user cancelled; `complete` holds what had arrived
 }
 
 interface SyncProgress {
@@ -357,43 +398,25 @@ interface SyncProgress {
 
 ### Validation Service
 
-**Location**: `src/services/validationService.ts`
+**Location**: `src/services/validation*.ts`, `src/hooks/useModelValidation.ts`
 
-Uses LLM providers to validate and enrich model metadata:
+Uses an LLM provider to fill blank metadata:
 
-**Key Functions**:
-
-```typescript
-// Validate all incomplete models
-validateAllModels(
-  models: Model[],
-  options: ValidationOptions,
-  callbacks?: ValidationCallbacks
-): Promise<ValidationResult>
-
-// Batch validation for large databases
-validateInBatches(
-  models: Model[],
-  options: BatchOptions,
-  callbacks?: ValidationCallbacks
-): Promise<ValidationResult>
-
-// Single request for small databases
-validateSingleRequest(
-  models: Model[],
-  options: SingleOptions,
-  callbacks?: ValidationCallbacks
-): Promise<ValidationResult>
-```
+| File | Purpose |
+|------|---------|
+| `validationTargets.ts` | Picks the records with missing fields |
+| `validationPlan.ts` | Splits them into batches that fit the reply limit, and estimates the cost |
+| `validation.ts` | Builds the prompt and parses the reply |
+| `validationRun.ts` | Runs the batches, with cancel and a summary |
+| `validationApply.ts` | Applies an answer to the current record |
 
 **Validation Flow**:
 
-1. Filter models with incomplete metadata
-2. Find enabled LLM provider with valid API key
-3. Generate validation prompt with model data
-4. Send to LLM (batch or single request)
-5. Parse response and merge with original data
-6. Return updated models
+1. The user picks filters and a limit, and starts the run. It never starts on its own
+2. A snapshot is saved to History. If that fails, the app asks before it goes on
+3. Each batch goes to the first usable provider. Ollama needs no key
+4. Answers fill blank fields only. Existing values and hand edits stay
+5. The summary shows how many records changed and how many got no usable answer
 
 ---
 
@@ -401,14 +424,15 @@ validateSingleRequest(
 
 **Location**: `src/services/storage/`
 
-Handles localStorage persistence with the following keys:
+Records are in IndexedDB. Small values, such as settings, are in localStorage.
 
-| Key | Purpose |
-|-----|---------|
-| `aiModelDB_models` | Model database |
-| `aiModelDB_settings` | User settings |
-| `aiModelDB_syncHistory` | Sync history (last 5 snapshots) |
-| `aiModelDB_theme` | Theme configuration |
+| Database | Contents |
+|----------|----------|
+| `aiModelDB` | Models |
+| `aiModelDBEntities` | MCP servers and skills |
+| `aiModelDBHistory` | Up to 5 snapshots of the models list |
+
+See [localStorage Keys](#localstorage-keys) for the rest.
 
 ---
 
@@ -433,27 +457,30 @@ interface Settings {
     unit: 'minutes' | 'hours' | 'days';
   };
   systemPrompt: string;                 // Custom system prompt
+  incrementalSync: boolean;             // Only fetch what changed since the last sync
+  aiSafetyCheck?: boolean;              // AI check of new models after a sync. Off by default
+  aiDiscoveryEnabled?: boolean;         // AI discovery during a sync. Off by default
+  preferredModelProvider: string | null;
   
   // Display Preferences
   currency: CurrencyCode;               // Display currency
   language: LanguageCode;               // UI language
-  defaultSort: { column: string; direction: 'asc' | 'desc' };
-  pageSize: number;                     // Items per page
-  autoExpandSections: boolean;          // Expand details sections
+  defaultPageSize: number | null;       // Rows per page at start. 0 or null: show all
+  showConsoleButton: boolean;
+  showImportToast: boolean;
   
   // Data Sources
-  dataSources: Record<string, boolean>; // Enabled sources
+  dataSources: Record<string, boolean>; // Enabled model sources
+  mcpSources: Record<string, boolean>;
+  skillSources: Record<string, boolean>;
+  ignoredModels: string[];              // Deleted models a sync must not add again
+  ignoredMcpServers?: string[];
+  ignoredSkills?: string[];
   
   // NSFW Filtering
   enableNSFWFiltering: boolean;         // Master toggle
-  nsfwFilteringStrict: boolean;         // Strict mode
   logNSFWAttempts: boolean;             // Logging
   customNSFWKeywords: string[];         // Custom keywords
-  
-  // Import/Export
-  importAutoMerge: boolean;             // Auto-merge imports
-  exportFormat: 'json' | 'csv' | 'xlsx';
-  backupBeforeSync: boolean;            // Pre-sync backup
 }
 ```
 
@@ -474,9 +501,9 @@ Manages theming with CSS variable injection:
 
 Manages auto-update functionality:
 
-- Check for updates on launch
+- Check for updates on launch. A failed check in the background stays quiet
 - Download progress tracking
-- One-click install
+- Install after the signature check (Windows and Linux). On macOS it links to the download page
 
 ### ModalContext
 
@@ -492,7 +519,11 @@ Centralized modal state management.
 |------|---------|
 | `useDashboardController` | Main dashboard state orchestration |
 | `useSyncOperations` | Sync execution and progress |
-| `useModelPersistence` | localStorage model CRUD |
+| `useModelPersistence` | Load and save models (IndexedDB) |
+| `useMCPServers`, `useSkills` | The MCP servers and Skills lists |
+| `useGlobalSync` | Sync All, and cancel |
+| `useBackup` | Snapshot before a sync or validation, or ask |
+| `useDialog` | Focus, Escape and names for dialogs |
 | `useModelValidation` | Validation UI state |
 | `useModelFiltering` | Filter logic |
 | `useModelSelection` | Multi-select state |
@@ -528,9 +559,9 @@ Centralized modal state management.
 | `ImportModal` | Import data files |
 | `ExportModal` | Export with filters |
 | `AddModelModal` | Add model manually |
-| `ValidationModal` | Validation progress |
+| `SimpleValidationModal` | Set up and run a validation |
 | `ValidationResultsModal` | Validation results |
-| `ComparisonView` | Side-by-side comparison |
+| `ModelComparison` | Side-by-side comparison |
 | `KeyboardShortcutsModal` | Keyboard shortcuts help |
 | `FlaggedModelsModal` | View flagged models |
 
@@ -538,9 +569,10 @@ Centralized modal state management.
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
+| `ModelTable` | `table/` | Virtualised models table |
 | `ModelRow` | `ModelRow.tsx` | Table row |
 | `TableHeader` | `table/` | Sortable header |
-| `SkeletonRows` | `table/` | Loading placeholder |
+| `entityGrid.ts` | `table/` | The column layout all tables share |
 
 ### Detail Components
 
@@ -548,7 +580,7 @@ Centralized modal state management.
 |-----------|----------|---------|
 | `DetailPanel` | `DetailPanel.tsx` | Model details sidebar |
 | `GalleryImage` | `detail/` | Image gallery |
-| `MetadataSection` | `detail/` | Collapsible metadata |
+| `MetaSection`, `LicenseSection`, `PricingSection` | `detail/` | Parts of the panel |
 
 ---
 
@@ -582,6 +614,11 @@ function MyComponent() {
 }
 ```
 
+- Code outside React hooks (class components, crash screens, formatters) uses `safeText` from `src/i18n/safeText.ts`.
+- A text with `count` has the plural forms of its language (`_one`, `_few`, `_other` and so on).
+- `src/i18n/locales.test.ts` fails when a key, a placeholder or a plural form is missing in any file.
+- Arabic runs right to left. Use logical classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`).
+
 ---
 
 ## Theming System
@@ -607,7 +644,7 @@ Theming uses CSS custom properties (variables):
 1. User uploads `.css` file
 2. CSS is validated and sanitized
 3. Custom properties are injected into `:root`
-4. Theme persists in localStorage
+4. The style is saved as a preset in localStorage
 
 ---
 
@@ -630,26 +667,27 @@ Exposes safe APIs to renderer:
 
 ```javascript
 window.electronAPI = {
-  // Window controls
-  getVersion: () => ipcRenderer.invoke('get-version'),
-  minimize: () => ipcRenderer.send('minimize'),
-  maximize: () => ipcRenderer.send('maximize'),
-  close: () => ipcRenderer.send('close'),
-  
-  // Proxied requests
-  proxyRequest: (config) => ipcRenderer.invoke('proxy-request', config),
-  fetchImage: (url) => ipcRenderer.invoke('fetch-image', url),
-  
-  // Translation
-  translate: (text, to) => ipcRenderer.invoke('translate', text, to),
-  
-  // Updates
-  onUpdateAvailable: (callback) => /* ... */,
-  onDownloadProgress: (callback) => /* ... */,
-  onUpdateDownloaded: (callback) => /* ... */,
-  installUpdate: () => ipcRenderer.send('install-update'),
+  // App and window
+  getAppVersion, getPlatform, openExternal, minimize, maximize, close,
+
+  // Requests that go through the main process
+  proxyRequest, proxyCancel, proxyImage, proxyImportUrl, translateText,
+
+  // AI addresses the user approved
+  listCustomOrigins, approveCustomOrigin, removeCustomOrigin,
+
+  // Key storage
+  encryptString, decryptString,
+
+  // Updates. onUpdateStatus returns an unsubscribe function
+  checkForUpdates, downloadUpdate, installUpdate, onUpdateStatus,
+
+  // Local MCP server (Agent Access)
+  mcp: { getStatus, setEnabled, connectAgent /* and others */ },
 };
 ```
+
+See `electron/preload.js` for the exact list.
 
 ### Splash Screen (`electron/splash.html`)
 
@@ -673,9 +711,9 @@ Loading screen shown while app initializes:
 | `nsfw.ts` | NSFW content detection |
 | `nsfw-keywords.ts` | NSFW keyword database |
 | `typeGuards.ts` | Runtime type checking |
-| `validation.ts` | Model validation helpers |
-| `importNormalization.ts` | Import data normalization |
-| `debounce.ts` | Debounce/throttle utilities |
+| `importParse.ts`, `importNormalization.ts`, `importNative.ts` | Read import files and the app's own exports |
+| `priceFormat.ts`, `priceUnits.ts` | Read and show prices with their unit |
+| `entityMerge.ts` | Merge MCP servers and skills |
 | `electron.ts` | Electron environment detection |
 | `logger.ts` | Console logging service |
 | `migration.ts` | Data migration utilities |
@@ -687,8 +725,8 @@ Multi-layer NSFW detection:
 1. **Keyword Matching**: 400+ explicit keywords by category
 2. **Regex Patterns**: Complex pattern matching
 3. **Safe Patterns**: Whitelisted general-purpose models
-4. **Source Blocking**: High-risk sources blocked in strict mode
-5. **LLM Analysis**: Optional AI-powered content analysis
+4. **Source rules**: Descriptions from image platforms are checked too
+5. **AI safety check**: Optional, off by default, new models only
 
 ---
 
@@ -774,10 +812,12 @@ npm run electron:build
 **Location**: `.github/workflows/release.yml`
 
 Pipeline:
-1. TypeScript check on PRs
-2. Unit tests on PRs
-3. Multi-platform builds on version tags
-4. Auto-publish to GitHub Releases
+1. Type check, lint and unit tests. Nothing is built if one fails
+2. Builds for Windows, Linux and macOS on version tags
+3. Signs and attests the installers, then publishes one GitHub release
+
+`.github/workflows/ci.yml` runs type check, lint, unit tests, dependency audit, build and end-to-end
+tests on every pull request. See `docs/RELEASING.md`.
 
 ### Artifacts
 
@@ -786,6 +826,8 @@ Pipeline:
 | Windows | NSIS Installer | `AI-Model-DB-Setup.exe` |
 | macOS | DMG | `AI-Model-DB.dmg` |
 | Linux | AppImage | `AI-Model-DB.AppImage` |
+
+No `.deb` package is built.
 
 ---
 
@@ -818,7 +860,7 @@ Pipeline:
 
 ### ESLint Configuration
 
-**Location**: `eslint.config.js`
+**Location**: `eslint.config.mjs`
 
 ESLint v9 flat config with:
 - TypeScript parser
@@ -833,24 +875,31 @@ ESLint v9 flat config with:
 
 | Shortcut | Action |
 |----------|--------|
-| `j` / `↓` | Next model |
-| `k` / `↑` | Previous model |
+| `J` / `↓` | Next row |
+| `K` / `↑` | Previous row |
 | `Enter` | Open details |
-| `Escape` | Close details/modal |
-| `x` / `Space` | Toggle selection |
-| `Ctrl+A` | Select all |
-| `Ctrl+F` | Focus search |
+| `Escape` | Close the top dialog, then the detail panel. In a field: leave the field |
+| `X` / `Space` | Toggle selection |
+| `/` / `Ctrl+F` | Focus search |
+| `R` | Sync |
+| `Ctrl+,` | Open settings |
 | `?` | Show shortcuts |
+
+Shortcuts do nothing while you type in a field or a dialog is open (`src/hooks/shortcutGuard.ts`).
 
 ### localStorage Keys
 
 | Key | Description |
 |-----|-------------|
-| `aiModelDB_models` | Model database |
 | `aiModelDB_settings` | User settings |
-| `aiModelDB_syncHistory` | Sync snapshots |
-| `aiModelDB_theme` | Theme config |
-| `aiModelDB_wizardComplete` | Onboarding flag |
+| `aiModelDB_apiConfig` | AI provider settings. The desktop app encrypts the keys |
+| `aiModelDB_theme`, `aiModelDB_customColors`, `aiModelDB_customCss`, `aiModelDB_savedPresets`, `aiModelDB_activePresetId` | Theme and presets |
+| `aiModelDB_language` | UI language |
+| `aiModelDB_activeEntity` | The open tab |
+| `aiModelDB_lastSync`, `aiModelDB_syncCursors`, `aiModelDB_pypiLastName` | Where each source stopped |
+| `aiModelDB_agentReview`, `aiModelDB_agentValidations` | Agent changes that wait for review |
+
+Older versions kept models, MCP servers and skills here as well. They move to IndexedDB at the first start.
 
 ### API Endpoints
 
@@ -866,4 +915,4 @@ ESLint v9 flat config with:
 
 ---
 
-*This reference document was generated for AI Model DB v0.4.3*
+*This reference describes AI Model DB 0.10.0 and the unreleased changes after it.*

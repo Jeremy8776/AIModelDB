@@ -35,7 +35,7 @@ This document explains the architectural decisions and patterns in AI Model DB.
                     ┌─────────────────┴─────────────────┐
                     ▼                                   ▼
             ┌──────────────┐                   ┌──────────────┐
-            │ localStorage │                   │ External APIs│
+            │ Local storage│                   │ External APIs│
             │              │                   │              │
             │ • Models     │                   │ • HuggingFace│
             │ • Settings   │                   │ • Civitai    │
@@ -132,13 +132,14 @@ User clicks "Sync"
         ▼
 ┌───────────────────────────────────────────────────────────────┐
 │                      SyncOrchestrator                          │
-│  1. Initialize FetcherRegistry                                │
-│  2. Filter to enabled fetchers                                │
-│  3. Execute fetchers in parallel (Promise.all)                │
-│  4. Run SafetyService (NSFW filtering)                        │
-│  5. Run DiscoveryService (optional LLM discovery)             │
-│  6. Run TranslationService (CJK name translation)             │
-│  7. Return combined { complete: Model[], flagged: Model[] }   │
+│  1. Build the enabled fetchers (modelSources.ts)              │
+│  2. Run them in parallel (Promise.all)                        │
+│  3. Source gate: drop deleted models, hold back NSFW ones     │
+│  4. Merge the same model from several sources                 │
+│  5. DiscoveryService (AI, off by default)                     │
+│  6. SafetyService (AI, off by default, asks first)            │
+│  7. TranslationService (CJK name translation)                 │
+│  8. Return complete, flagged, sourceErrors, cancelled         │
 └───────────────────────────────────────────────────────────────┘
         │
         ▼
@@ -146,7 +147,7 @@ User clicks "Sync"
 │                    useModelPersistence Hook                    │
 │  • Merges new models with existing (smart merge)              │
 │  • Preserves user flags (favorites, NSFW flags)               │
-│  • Saves to localStorage                                      │
+│  • Saves the changed records to IndexedDB                     │
 │  • Updates React state                                        │
 └───────────────────────────────────────────────────────────────┘
         │
@@ -162,26 +163,24 @@ User clicks "Validate"
         ▼
 ┌───────────────────────────────────────────────────────────────┐
 │                   useModelValidation Hook                      │
-│  • Collects incomplete models                                 │
-│  • Shows validation modal                                     │
-│  • Calls validateAllModels()                                  │
+│  • Takes a snapshot first (useBackup)                         │
+│  • Calls runValidation() with the chosen records              │
+│  • Can cancel; the changes made so far are kept               │
 └───────────────────────────────────────────────────────────────┘
         │
         ▼
 ┌───────────────────────────────────────────────────────────────┐
-│                    ValidationService                           │
-│  1. Find enabled LLM provider with valid API key              │
-│  2. Estimate token count                                      │
-│  3. Choose batch or single-request strategy                   │
-│  4. Generate validation prompt                                │
-│  5. Call LLM provider                                         │
-│  6. Parse response (CSV or JSON)                              │
-│  7. Merge validated data with originals                       │
-│  8. Return updated models                                     │
+│                 services/validation*.ts                        │
+│  1. Pick the records with missing fields (Targets)            │
+│  2. Choose the provider (provider-selection.ts)               │
+│  3. Split into batches that fit the reply limit (Plan)        │
+│  4. Build the prompt and call the provider (Run)              │
+│  5. Parse the reply                                           │
+│  6. Fill blank fields only, on the current record (Apply)     │
 └───────────────────────────────────────────────────────────────┘
         │
         ▼
-    Models updated in state + localStorage
+    Models updated in state + IndexedDB
 ```
 
 ---
@@ -272,9 +271,8 @@ Data sources are registered as pluggable fetchers:
 ┌─────────────────────────────────────────────────────────────┐
 │                     FetcherRegistry                          │
 ├─────────────────────────────────────────────────────────────┤
-│  register(fetcher)      Add a fetcher                       │
-│  getAll()               Get all registered fetchers         │
-│  getEnabled(options)    Get enabled fetchers based on opts  │
+│  createModelSources() in sync/modelSources.ts fills one per │
+│  sync. There is no shared instance.                         │
 └─────────────────────────────────────────────────────────────┘
         │
         │ Contains
@@ -289,8 +287,8 @@ Data sources are registered as pluggable fetchers:
 
 1. Create fetcher in `src/services/api/fetchers/`
 2. Implement the `Fetcher` interface
-3. Register in `SyncOrchestrator.ts`
-4. Add UI toggle in settings
+3. Register it in `src/services/sync/modelSources.ts`
+4. Set `status: 'available'` in `src/services/sources/entitySources.ts`. The switch in Settings comes from that list
 
 ### API Provider Abstraction
 
@@ -321,30 +319,16 @@ callProviderText(key, config, prompt)
 
 ## Persistence Strategy
 
-### localStorage Schema
+Records are in IndexedDB, and small values are in localStorage.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                       localStorage                           │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  aiModelDB_models     ──► Model[]                          │
-│                           Full model database               │
-│                                                             │
-│  aiModelDB_settings   ──► Settings                         │
-│                           User preferences, API keys        │
-│                                                             │
-│  aiModelDB_theme      ──► ThemeConfig                      │
-│                           Theme selection + custom CSS      │
-│                                                             │
-│  aiModelDB_syncHistory ──► SyncSnapshot[]                  │
-│                            Last 5 sync states for rollback  │
-│                                                             │
-│  aiModelDB_wizardComplete ──► boolean                      │
-│                               Onboarding completed flag     │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+| Where | What |
+|-------|------|
+| IndexedDB `aiModelDB` | Models |
+| IndexedDB `aiModelDBEntities` | MCP servers and skills |
+| IndexedDB `aiModelDBHistory` | Up to 5 snapshots of the models list |
+| localStorage `aiModelDB_settings`, `aiModelDB_apiConfig` | Preferences and AI providers |
+| localStorage `aiModelDB_theme` and related keys | Theme, colours and presets |
+| Files in the app's data folder | Agent Access settings and approved AI addresses |
 
 ### Merge Strategy
 
@@ -378,22 +362,14 @@ Existing Data                   New Data
 
 ### API Key Storage
 
-API keys are stored in localStorage (browser sandboxed storage):
+API keys are stored in localStorage. The desktop app encrypts them with the operating system's key
+store (`src/utils/secretStorage.ts`, Electron `safeStorage`). The web version has no key store, and
+Settings > Security shows a warning when keys are not encrypted. See `SECURITY.md`.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Threat Model                                               │
-├─────────────────────────────────────────────────────────────┤
-│  ✓ Protected from: Other apps, other websites              │
-│  ✓ Protected from: Network interception (stored locally)   │
-│  ✗ NOT protected from: Local machine access                │
-│  ✗ NOT protected from: Malicious extensions                │
-├─────────────────────────────────────────────────────────────┤
-│  Mitigation: This is a desktop app, so the user controls   │
-│  the machine. Same security model as any desktop app       │
-│  storing credentials.                                       │
-└─────────────────────────────────────────────────────────────┘
-```
+### Network Access
+
+The desktop app connects to a fixed list of hosts (`electron/security.js`). An AI address outside the
+list needs the user's approval in a system prompt (`electron/custom-origins.js`).
 
 ### CORS Bypass
 
@@ -418,8 +394,8 @@ NSFW content is filtered through multiple layers:
 1. **Keyword matching** - 400+ explicit terms
 2. **Pattern matching** - Regex for variations
 3. **Safe patterns** - Whitelist for general-purpose models
-4. **Source blocking** - High-risk sources blocked in strict mode
-5. **LLM analysis** - Optional AI content review
+4. **Source rules** - Descriptions from image platforms are checked too
+5. **AI safety check** - Optional, off by default, new models only
 
 ---
 
@@ -461,22 +437,13 @@ const results = await Promise.all(
 
 ### Rate Limiting
 
-External API calls are rate-limited (50 req/min default):
+AI calls go through one rate limiter (`src/services/rateLimiter.ts`): at most 100 requests a minute, with a
+short pause between them.
 
-```typescript
-// RateLimiter class enforces limits
-const limiter = new RateLimiter({ requestsPerMinute: 50 });
-await limiter.acquire(); // Blocks if over limit
-await fetch(url);
-```
+### Long Work
 
-### Web Workers
-
-Heavy operations run in Web Workers to prevent UI freezing:
-
-- Model merging (large datasets)
-- Import file processing
-- NSFW scanning
+No Web Workers are used. Merging uses hash lookups, saves write only the records that changed, and the
+NSFW scan runs in short slices so the window stays responsive.
 
 ---
 
@@ -494,13 +461,13 @@ Heavy operations run in Web Workers to prevent UI freezing:
      fetch: async (opts, callbacks) => { ... }
    };
    ```
-3. **Register** in `SyncOrchestrator.ts`
-4. **Add toggle** in `DataSourcesSection.tsx`
-5. **Add setting** in `SettingsContext.tsx`
+3. **Register** in `src/services/sync/modelSources.ts`
+4. **List it** in `src/services/sources/entitySources.ts` with `status: 'available'`. The switch and its default come from that list
+5. **Allow the host** in `electron/security.js` and in `connect-src` in `index.html`
 
 ### Adding a New LLM Provider
 
-1. **Add provider config** in `src/services/api/config.ts`
+1. **Add the provider** (models, prices, limits) in `src/constants/apiProviders.ts` and `src/services/api/config.ts`
 2. **Create handler** if new protocol in `src/services/api/providers/`
 3. **Add to UI** in `APIConfigSection.tsx`
 
@@ -508,7 +475,7 @@ Heavy operations run in Web Workers to prevent UI freezing:
 
 1. **Create theme file** in `src/data/themes/`
 2. **Define CSS variables**
-3. **Register** in `ThemeContext.tsx`
+3. **Register** in `src/data/themePresets.ts`
 
 ---
 

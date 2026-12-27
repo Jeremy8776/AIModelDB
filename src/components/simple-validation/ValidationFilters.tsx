@@ -59,7 +59,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
               )}
             </div>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 text-zinc-500"><Search className="size-3.5" /></span>
+              <span className="absolute start-3 top-2.5 text-zinc-500"><Search className="size-3.5" /></span>
 
               {filter.provider === 'all' ? (
                 <div className="relative">
@@ -69,7 +69,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
                     value={search}
                     aria-label={t('table.provider')}
                     onChange={e => setSearch(e.target.value)}
-                    className={`w-full ${bgInput} rounded-lg py-2 pl-9 pr-3 text-xs`}
+                    className={`w-full ${bgInput} rounded-lg py-2 ps-9 pe-3 text-xs`}
                   />
                   {search && availableProviders.length > 0 && (
                     <div className="absolute z-10 w-full mt-1 max-h-40 overflow-auto rounded-lg border border-border bg-card shadow-lg">
@@ -77,7 +77,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
                         <button
                           key={p}
                           onClick={() => { pickProvider(p); }}
-                          className="w-full text-left px-3 py-2 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                          className="w-full text-start px-3 py-2 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                         >
                           {p}
                         </button>
@@ -88,7 +88,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
               ) : (
                 <button type="button"
                   onClick={() => pickProvider('all')}
-                  className={`w-full ${bgInput} rounded-lg py-2 pl-9 pr-3 text-xs flex items-center justify-between cursor-pointer hover:opacity-80`}
+                  className={`w-full ${bgInput} rounded-lg py-2 ps-9 pe-3 text-xs flex items-center justify-between cursor-pointer hover:opacity-80`}
                 >
                   <span className="font-medium text-violet-500">{filter.provider}</span>
                   <X className="size-3 opacity-50" />

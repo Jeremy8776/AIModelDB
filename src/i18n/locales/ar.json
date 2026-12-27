@@ -1,7 +1,5 @@
 {
     "app": {
-        "name": "AI Model DB Pro",
-        "tagline": "التطبيق المكتبي النهائي لتتبع وإدارة والتحقق من نماذج الذكاء الاصطناعي",
         "loadingTitle": "جاري تحميل قاعدة بيانات النماذج",
         "loadingDesc": "يرجى الانتظار بينما يتم تحميل النماذج...",
         "offlineMode": "⚠️ وضع عدم الاتصال - ميزات الشبكة معطلة",
@@ -20,17 +18,9 @@
         "close": "إغلاق",
         "delete": "حذف",
         "edit": "تعديل",
-        "add": "إضافة",
-        "search": "بحث",
-        "filter": "تصفية",
-        "export": "تصدير",
         "import": "استيراد",
-        "sync": "مزامنة",
-        "settings": "الإعدادات",
         "loading": "جاري التحميل...",
         "error": "خطأ",
-        "success": "نجاح",
-        "warning": "تحذير",
         "confirm": "تأكيد",
         "yes": "نعم",
         "no": "لا",
@@ -42,41 +32,31 @@
         "select": "اختيار",
         "clear": "مسح",
         "reset": "إعادة تعيين",
-        "apply": "تطبيق",
         "back": "رجوع",
         "next": "التالي",
-        "finish": "إنهاء",
         "download": "تحميل",
-        "upload": "رفع",
         "copy": "نسخ",
-        "paste": "لصق",
         "undo": "تراجع",
-        "redo": "إعادة",
-        "approve": "Approve",
-        "deny": "Deny",
-        "reject": "Reject",
-        "update": "Update",
-        "remove": "Remove",
-        "status": "Status",
-        "unknown": "Unknown",
-        "local": "Local",
-        "varies": "Varies",
-        "unnamed": "Unnamed",
-        "saveAndApprove": "Save & Approve",
+        "approve": "موافقة",
+        "deny": "رفض",
+        "remove": "إزالة",
+        "unknown": "غير معروف",
+        "local": "محلي",
+        "saveAndApprove": "حفظ وموافقة",
         "runCheck": "تشغيل الفحص",
-        "runLlmCheck": "تشغيل فحص NSFW بالذكاء الاصطناعي؟",
-        "runLlmCheckMessage": "تم العثور على {{modelCount}} نماذج للفحص. سيستغرق هذا حوالي {{time}}. هل تريد التخطي لمزامنة أسرع؟",
-        "favorite": "Favorite",
-        "favorited": "Favorited",
-        "flag": "Flag",
-        "flagged": "Flagged",
-        "unflag": "Unflag",
-        "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites",
+        "favorite": "إضافة إلى المفضلة",
+        "favorited": "في المفضلة",
+        "flag": "تعليم",
+        "flagged": "معلَّم",
+        "unflag": "إزالة العلامة",
+        "addToFavorites": "إضافة إلى المفضلة",
+        "removeFromFavorites": "إزالة من المفضلة",
         "allowed": "مسموح",
         "notAllowed": "غير مسموح",
         "other": "أخرى",
-        "dismiss": "تجاهل"
+        "dismiss": "تجاهل",
+        "copied": "تم النسخ",
+        "copyToClipboard": "نسخ إلى الحافظة"
     },
     "header": {
         "searchPlaceholder": "البحث عن النماذج...",
@@ -86,11 +66,11 @@
         "openSettings": "الإعدادات",
         "searchPlaceholderAll": "ابحث في النماذج وخوادم MCP والمهارات…",
         "searchPlaceholderMcp": "ابحث في خوادم MCP والنماذج والمهارات…",
-        "searchPlaceholderSkills": "ابحث في المهارات والنماذج وخوادم MCP…"
+        "searchPlaceholderSkills": "ابحث في المهارات والنماذج وخوادم MCP…",
+        "cancelSync": "إلغاء المزامنة",
+        "cancelSyncHint": "إيقاف المزامنة. تبقى النماذج التي أُضيفت بالفعل."
     },
     "toolbar": {
-        "showing": "عرض",
-        "of": "من",
         "models": "نماذج",
         "pageSize": "حجم الصفحة",
         "export": "تصدير",
@@ -99,7 +79,12 @@
         "idle": "خامل",
         "neverSynced": "لم تتم المزامنة بعد",
         "synced": "تمت المزامنة",
-        "syncing": "جارٍ المزامنة"
+        "syncing": "جارٍ المزامنة",
+        "fetched": "تم جلب {{total}}",
+        "justNow": "الآن",
+        "modelTotal": "النماذج: {{total}}",
+        "serverTotal": "الخوادم: {{total}}",
+        "skillTotal": "المهارات: {{total}}"
     },
     "filters": {
         "title": "الفلاتر",
@@ -113,8 +98,10 @@
         "includeTags": "تضمين العلامات",
         "excludeTags": "استبعاد العلامات",
         "favoritesOnly": "المفضلة فقط",
-        "hideNSFW": "إخفاء المُعلَّم",
-        "clearFilters": "مسح جميع الفلاتر"
+        "hideNSFW": "إخفاء محتوى NSFW",
+        "clearFilters": "مسح جميع الفلاتر",
+        "excludeTagsPlaceholder": "مثال: deprecated, beta",
+        "includeTagsPlaceholder": "مثال: transformers, diffusion"
     },
     "table": {
         "name": "الاسم",
@@ -123,11 +110,13 @@
         "license": "الترخيص",
         "downloads": "التحميلات",
         "releaseDate": "تاريخ الإصدار",
-        "updatedAt": "تم التحديث",
-        "actions": "الإجراءات",
-        "search": "Search",
-        "noResults": "لم يتم العثور على نماذج",
-        "noResultsHint": "حاول تعديل الفلاتر أو المزامنة لإضافة نماذج"
+        "search": "بحث",
+        "loadingMore": "جارٍ تحميل المزيد... ({{shown}} من {{total}})",
+        "minVram": "الحد الأدنى لذاكرة VRAM (من الوسوم)",
+        "scrollToTop": "الانتقال إلى الأعلى",
+        "selectRow": "تحديد {{name}}",
+        "unknownModel": "نموذج غير معروف",
+        "unreleased": "لم يصدر بعد"
     },
     "domains": {
         "All": "الكل",
@@ -151,14 +140,13 @@
     "licenses": {
         "Proprietary": "ملكية خاصة",
         "OSI": "معتمد من OSI",
-        "Copyleft": "حقوق النسخ",
+        "Copyleft": "الحقوق المتروكة",
         "Non-Commercial": "غير تجاري",
         "Custom": "مخصص"
     },
     "settings": {
         "title": "الإعدادات",
         "tabs": {
-            "general": "عام",
             "dataSources": "مصادر البيانات",
             "history": "السجل والتراجع",
             "apiConfig": "تكوين API",
@@ -169,13 +157,10 @@
             "agentAccess": "وصول الوكلاء"
         },
         "general": {
-            "title": "الإعدادات العامة",
             "language": "اللغة",
             "languageHint": "اختر لغتك المفضلة",
-            "currency": "العملة",
-            "currencyHint": "عملة العرض لمعلومات السعر",
-            "autoRefresh": "تحديث تلقائي",
-            "autoRefreshHint": "مزامنة النماذج تلقائياً على فترات منتظمة"
+            "refreshTranslationsHint": "مسح الترجمات المحفوظة وإعادة تحميل التطبيق",
+            "refreshTranslations": "تحديث"
         },
         "history": {
             "title": "سجل المزامنة والتراجع",
@@ -194,17 +179,17 @@
             "restoreFailed": "فشلت استعادة اللقطة: {{id}}",
             "clearedAll": "تم مسح جميع لقطات السجل",
             "confirmRestore": "هل أنت متأكد من رغبتك في استعادة لقطة {{date}}؟ سيؤدي هذا إلى استبدال البيانات الحالية.",
-            "warning": "ستؤدي استعادة لقطة إلى استبدال قاعدة البيانات الحالية بالكامل ببيانات اللقطة. يتم تخزين اللقطات في التخزين المحلي للمتصفح وقد يتم مسحها إذا قمت بمسح بيانات المتصفح."
+            "warning": "ستؤدي استعادة لقطة إلى استبدال قاعدة البيانات الحالية بالكامل ببيانات اللقطة. يتم تخزين اللقطات في التخزين المحلي للمتصفح وقد يتم مسحها إذا قمت بمسح بيانات المتصفح.",
+            "beforeSync": "نسخة احتياطية قبل المزامنة (النماذج: {{total}})",
+            "beforeAgent": "قبل تعديلات الوكيل (MCP)",
+            "createFailed": "لم تُحفظ اللقطة. قد يكون القرص ممتلئًا. احذف لقطات قديمة أو وفّر بعض المساحة، ثم حاول مرة أخرى.",
+            "restoreFailedTitle": "تعذرت استعادة اللقطة",
+            "restoreFailedMessage": "لم تتغير بياناتك الحالية.",
+            "deleteSnapshot": "حذف اللقطة"
         },
         "dataSources": {
             "title": "مصادر البيانات",
             "description": "تفعيل أو تعطيل مصادر البيانات لمزامنة النماذج",
-            "huggingface": "Hugging Face",
-            "civitai": "Civitai",
-            "openmodeldb": "OpenModelDB",
-            "artificialanalysis": "Artificial Analysis",
-            "civitasbay": "CivitasBay",
-            "ollama": "مكتبة Ollama",
             "syncModels": "مزامنة النماذج",
             "syncModelsDesc": "جلب أحدث النماذج من المصادر المفعلة",
             "incremental": "مزامنة تزايدية",
@@ -213,21 +198,24 @@
             "syncing": "جاري المزامنة...",
             "done": "تم",
             "availableSources": "المصادر المتاحة",
-            "syncSettings": "إعدادات المزامنة",
-            "descriptions": {
-                "huggingface": "نماذج طوير مفتوحة المصدر شائعة",
-                "github": "مستودعات ومشاريع الذكاء الاصطناعي",
-                "artificialanalysis": "معايير أداء النماذج",
-                "civitai": "نماذج الذكاء الاصطناعي المجتمعية",
-                "openmodeldb": "قاعدة بيانات النماذج المفتوحة",
-                "civitasbay": "سوق نماذج الذكاء الاصطناعي",
-                "ollamaLibrary": "أفضل نماذج مكتبة Ollama"
-            },
             "mcpSources": "مصادر خوادم MCP",
             "selectAll": "تحديد الكل",
             "selectNone": "إلغاء تحديد الكل",
             "skillSources": "مصادر المهارات",
-            "soon": "قريباً"
+            "soon": "قريباً",
+            "dedupe": "التكرارات: {{rule}}",
+            "countReady": "الجاهز: {{total}}",
+            "countPlanned": "المخطط له: {{total}}",
+            "countTotal": "الإجمالي: {{total}}",
+            "needsKeyHint": "تتخطى المزامنة هذا المصدر إلى أن تضيف مفتاح API الخاص به.",
+            "needsKey": "يحتاج إلى مفتاح",
+            "civitaiNote": "لا حاجة إلى مفتاح. لا يتوفر Civitai في بعض البلدان، وتفشل مزامنته هناك.",
+            "addKeyFor": "أضف مفتاح {{name}} في تكوين API",
+            "addKey": "أضفه في تكوين API",
+            "keyRequired": "مفتاح API (مطلوب)",
+            "tokenOptional": "الرمز (اختياري)",
+            "saved": "تم الحفظ",
+            "categoryLabel": "فئة المصدر"
         },
         "security": {
             "title": "الأمان وتصفية المحتوى",
@@ -258,11 +246,7 @@
             "preferredProvider": "مزود التحقق المفضل",
             "preferredProviderDesc": "اختر مزود الذكاء الاصطناعي الذي يجب استخدامه لمهام التحقق والإثراء.",
             "optionsTitle": "خيارات التحقق",
-            "batchProcessing": "المعالجة المجمعة",
-            "batchSize": "حجم دفعة التحقق",
-            "batchSizeDesc": "عدد النماذج التي يتم التحقق منها في كل دفعة (1-200)",
             "statusTitle": "حالة التحقق",
-            "statusDesc": "خدمات التحقق مهيأة وجاهزة للاستخدام. سيتم التحقق من النماذج تلقائياً عند الاستيراد أو عند تشغيل عمليات التحقق اليدوية.",
             "autoDetect": "الكشف التلقائي (أول متاح)",
             "options": {
                 "showCostValidation": "عرض التحقق من التكلفة",
@@ -271,7 +255,9 @@
                 "autoMergeDuplicatesDesc": "دمج النماذج المكررة تلقائياً عند الاستيراد",
                 "showImportToast": "عرض إشعارات الاستيراد",
                 "showImportToastDesc": "عرض إشعارات منبثقة لعمليات الاستيراد"
-            }
+            },
+            "statusReady": "يوجد مزود جاهز. لا يعمل التحقق إلا عندما تبدؤه.",
+            "statusNotReady": "لا يوجد مزود جاهز. شغّل مزودًا وأضف مفتاحه في تبويب تكوين API."
         },
         "display": {
             "title": "إعدادات العرض",
@@ -308,27 +294,33 @@
             "interfaceOptions": "خيارات الواجهة",
             "showConsoleButton": "عرض زر وحدة التحكم",
             "showConsoleButtonDesc": "عرض زر وحدة التحكم للتصحيح",
-            "autoExpandSections": "توسيع الأقسام تلقائياً",
-            "autoExpandSectionsDesc": "توسيع الأقسام القابلة للطي تلقائياً",
             "pagination": "ترقيم الصفحات",
             "defaultPageSize": "حجم الصفحة الافتراضي",
-            "theme": "المظهر",
-            "themeAuto": "تلقائي",
-            "themeLight": "فاتح",
-            "themeDark": "داكن",
-            "compactMode": "الوضع المضغوط"
+            "colorCode": "{{name}}: رمز اللون",
+            "upload": {
+                "unreadable": "تعذرت قراءة هذا الملف، أو أنه فارغ.",
+                "defaultName": "نمطي",
+                "notSaved": "النمط قيد الاستخدام، لكن تعذر حفظه على القرص. سيختفي عند إغلاق التطبيق.",
+                "fixedColors": "حُفظ النمط وهو قيد الاستخدام. لا يستخدم الألوان الواردة أعلاه، لذا قد لا تغيّره منتقيات الألوان. يوضح القالب طريقة استخدامها.",
+                "done": "حُفظ النمط وهو قيد الاستخدام. يمكنك تغيير ألوانه أعلاه."
+            },
+            "renamePreset": "إعادة تسمية الإعداد المسبق",
+            "deletePreset": "حذف الإعداد المسبق",
+            "pageSizeHint": "لقائمة النماذج، عند كل بدء للتطبيق. في القائمة نفسها أداة لتغييره مؤقتًا.",
+            "perPage": "{{size}} لكل صفحة",
+            "showAll": "عرض الكل"
         },
         "apiConfig": {
             "title": "تكوين API",
             "subtitle": "تكوين مفاتيح LLM API للتحقق والإثراء المدعوم بالذكاء الاصطناعي.",
             "alpha": "ألفا",
             "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+                "title": "الاكتشاف عبر الذكاء الاصطناعي السحابي",
+                "costDescription": "تسأل كل مزامنة مزود الذكاء الاصطناعي لديك عن نماذج جديدة. قد يفرض المزود رسومًا على ذلك."
             },
             "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+                "title": "اكتشاف النماذج المحلية",
+                "description": "اكتشاف النماذج المثبتة على جهازك واستيرادها تلقائيًا (عبر Ollama)."
             },
             "preferredProvider": {
                 "title": "مزود النماذج المفضل",
@@ -338,7 +330,9 @@
                 "custom": "مخصص",
                 "runLocally": "تشغيل محلياً",
                 "delete": "حذف",
-                "enable": "تفعيل {{name}}"
+                "deleteTitle": "حذف {{name}}؟",
+                "deleteMessage": "يُزال عنوانه ومفتاح API واختيار النموذج من هذا الجهاز.",
+                "keyOnlyHint": "يكفي المفتاح لمصدر البيانات. شغّل المزود فقط إذا أردت استخدامه أيضًا لفحوصات الذكاء الاصطناعي."
             },
             "ollama": {
                 "serviceStatus": "حالة الخدمة",
@@ -356,7 +350,7 @@
                 "noModels": "الخدمة تعمل ولكن لم يتم العثور على نماذج!",
                 "noModelsHint": "تحتاج إلى نموذج للترجمة/التحقق.",
                 "copyCommandHint": "انسخ الأمر أعلاه، وقم بتشغيله في Terminal/Powershell، وانتظر التحميل، ثم قم بالتحديث هنا.",
-                "connected": "متصل بالمثيل المحلي، {{count}} نماذج متاحة."
+                "connected": "متصل بالمثيل المحلي. النماذج المتاحة: {{count}}."
             },
             "fields": {
                 "apiKey": "مفتاح API",
@@ -369,14 +363,24 @@
                 "selectModel": "اختر النموذج",
                 "noModelsFetched": "لم يتم جلب أي نماذج",
                 "fetchModelsTooltip": "جلب النماذج المتاحة من API (يتحقق أيضاً ويحفظ مفتاح API)",
-                "fetchedModels": "تم جلب {{count}} نماذج",
+                "fetchedModels_zero": "لم يُجلب أي نموذج",
+                "fetchedModels_one": "تم جلب نموذج واحد",
+                "fetchedModels_two": "تم جلب نموذجين",
+                "fetchedModels_few": "تم جلب {{count}} نماذج",
+                "fetchedModels_many": "تم جلب {{count}} نموذجًا",
+                "fetchedModels_other": "تم جلب {{count}} نموذج",
                 "baseUrl": "رابط الأساس (Base URL)",
                 "customHeaders": "رؤوس مخصصة",
                 "optionalJson": "(JSON اختياري)",
                 "providerName": "اسم المزود",
                 "providerNamePlaceholder": "مثال: LocalAI, Ollama",
                 "protocol": "البروتوكول / تنسيق API",
-                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}"
+                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "showKey": "إظهار مفتاح API",
+                "removeKey": "إزالة المفتاح",
+                "keyNotSaved": "فشل التحقق، لذا لم يُحفظ المفتاح بعد.",
+                "saveUnchecked": "حفظ دون تحقق",
+                "modelRetired": "أوقف {{provider}} نموذجك المحفوظ \"{{model}}\". يستخدم التطبيق {{replacement}} بدلًا منه. اختر نموذجًا لتأكيد ذلك أو تغييره."
             },
             "custom": {
                 "title": "إضافة مزود غير مدرج أو مخصص",
@@ -389,24 +393,41 @@
                 "fetchFailed": "فشل الجلب",
                 "noModelsFound": "لم يتم العثور على نماذج في الاستجابة",
                 "genericFetchError": "خطأ أثناء جلب النماذج",
-                "apiKeyRequired": "مفتاح API مطلوب"
+                "apiKeyRequired": "مفتاح API مطلوب",
+                "addressInvalid": "أدخل عنوانًا كاملًا يبدأ بـ https:// أو http://"
+            },
+            "approval": {
+                "failed": "تعذرت الموافقة على العنوان: {{reason}}",
+                "blocked": "لم تتم الموافقة على هذا العنوان، لذا لا يتصل به التطبيق.",
+                "askAgain": "اسأل مرة أخرى",
+                "listTitle": "العناوين الموافق عليها",
+                "listDescription": "قد يرسل التطبيق طلبات الذكاء الاصطناعي، مع مفتاح API، إلى هذه الخوادم. أزل أحدها لحظره مرة أخرى.",
+                "remove": "إزالة {{address}}"
+            },
+            "protocols": {
+                "openai": "متوافق مع OpenAI (معظم الخوادم)",
+                "anthropic": "متوافق مع Anthropic",
+                "ollama": "Ollama",
+                "google": "Google Gemini"
+            },
+            "safetyCheck": {
+                "title": "فحص الأمان بالذكاء الاصطناعي",
+                "description": "بعد المزامنة، يرسل النماذج الجديدة إلى مزود الذكاء الاصطناعي لديك للعثور على محتوى للبالغين لم يلتقطه عامل تصفية الكلمات المفتاحية. قد يفرض المزود رسومًا على ذلك. يسألك التطبيق قبل كل فحص.",
+                "needsFilter": "لا يعمل هذا الفحص الآن، لأن تصفية المحتوى متوقفة في تبويب الأمان."
             }
         },
         "system": {
-            "title": "النظام",
-            "version": "الإصدار",
-            "checkForUpdates": "التحقق من التحديثات",
-            "resetDatabase": "إعادة تعيين قاعدة البيانات",
-            "resetDatabaseWarning": "سيؤدي هذا إلى مسح جميع البيانات المحلية ولا يمكن التراجع عنه",
             "diagnostics": {
                 "title": "النظام والتشخيص",
                 "description": "فحوصات صحة النظام، ومعلومات التطبيق وأدوات الصيانة.",
                 "systemHealth": "صحة النظام",
                 "runDiagnostics": "تشغيل التشخيص",
-                "checkConnectivity": "التحقق من الاتصال بجميع مصادر البيانات ومزودي API.",
                 "checking": "جاري التحقق...",
                 "ok": "موافق",
-                "error": "خطأ"
+                "error": "خطأ",
+                "localStorage": "التخزين المحلي",
+                "network": "الشبكة",
+                "apiConfig": "تكوين API"
             },
             "appInfo": {
                 "title": "معلومات التطبيق",
@@ -429,10 +450,7 @@
             "maintenance": {
                 "title": "الصيانة",
                 "deleteDb": "حذف قاعدة البيانات",
-                "deleteDbDesc": "مسح جميع البيانات المحلية بما في ذلك النماذج، الإعدادات وذاكرة التخزين المؤقت. سيؤدي هذا إلى إعادة تعيين التطبيق إلى حالته الأولية.",
-                "deleteDbConfirmTitle": "حذف قاعدة البيانات",
-                "deleteDbConfirmMessage": "هل تريد مسح جميع البيانات المحلية وذاكرة التخزين المؤقت وقاعدة بيانات الفهرسة لهذا التطبيق؟ لا يمكن التراجع عن هذا الإجراء.",
-                "deleteDbConfirmButton": "حذف جميع البيانات"
+                "deleteDbDesc": "حذف جميع النماذج وخوادم MCP والمهارات، مع سجل المزامنة وذاكرات التخزين المؤقت. تبقى الإعدادات ومفاتيح API."
             },
             "updates": {
                 "title": "التحديثات",
@@ -447,8 +465,12 @@
                 "readyDesc": "تم تحميل الإصدار {{version}}. أعد تشغيل التطبيق لتطبيق التحديث.",
                 "restart": "إعادة التشغيل وتثبيت",
                 "latest": "أنت تستخدم أحدث إصدار!",
-                "error": "خطأ في التحديث: {{message}}",
-                "simulate": "محاكاة"
+                "simulate": "محاكاة",
+                "openRelease": "فتح صفحة التحميل",
+                "tamperedTitle": "تم حظر التحديث",
+                "tamperedDesc": "لم يجتز هذا التحديث الفحص الأمني، لذا حُذف ولم يُثبَّت شيء. لا تثبّت هذا الإصدار يدويًا.",
+                "failedTitle": "فشل التحديث",
+                "unverifiedDesc": "تعذر التحقق من التحديث لأن توقيعه لم يُحمَّل. لم يُثبَّت شيء. تحقق من اتصالك وحاول مرة أخرى."
             }
         },
         "agentAccess": {
@@ -558,29 +580,18 @@
                 "open": "فتح المراجعة",
                 "modalHint": "تنتظر تعديلات الوكلاء هنا حتى توافق عليها. في حالة العلامة، اختر إبقاء السجل أو حذفه."
             }
-        }
+        },
+        "saveFailed": "تعذر حفظ هذا على القرص. سيعمل إلى أن تغلق التطبيق."
     },
     "sync": {
-        "syncing": "جاري المزامنة...",
-        "syncComplete": "اكتملت المزامنة",
-        "syncFailed": "فشلت المزامنة",
-        "foundModels": "تم العثور على {{count}} نماذج",
-        "addedModels": "Added {{count}} new models",
-        "updatedModels": "Updated {{count}} models",
-        "flaggedModels": "Flagged {{count}} models",
-        "noChanges": "لم يتم اكتشاف أي تغييرات"
+        "aiSafetyCheckMessage": "ستُرسل النماذج الجديدة ({{modelCount}}) إلى مزود الذكاء الاصطناعي لديك، وعدد الطلبات {{requestCount}}. قد يفرض المزود رسومًا. دون هذا الفحص تظل مصفاة بالكلمات المفتاحية.",
+        "aiSafetyCheckTitle": "فحص النماذج الجديدة بالذكاء الاصطناعي؟"
     },
     "validation": {
-        "title": "التحقق",
-        "validating": "جارٍ التحقق من النماذج...",
-        "complete": "اكتمل التحقق",
-        "failed": "Validation failed",
-        "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}",
         "noProvidersTitle": "لا يوجد مزوّدو LLM مفعّلون متاحون للتحقق.",
-        "noProvidersDesc": "يرجى إعداد مفاتيح API في إعدادات المزامنة.",
-        "noModelsSelected": "لم يتم تحديد نماذج للتحقق.",
-        "noSourcesSelected": "لم يتم تحديد مصادر للتحقق."
+        "alreadyRunning": "هناك عملية تحقق قيد التشغيل بالفعل.",
+        "cancelled": "توقف التحقق. لم يتغير شيء.",
+        "snapshotDescription": "قبل التحقق بالذكاء الاصطناعي"
     },
     "flagged": {
         "title": "نماذج مُعلَّمة للموافقة",
@@ -589,24 +600,23 @@
         "rejectAll": "رفض الكل",
         "noFlagged": "لا توجد نماذج مُعلَّمة للمراجعة",
         "allProcessed": "تمت معالجة جميع النماذج بنجاح",
-        "approveSuccess": "تمت الموافقة على {{count}} نماذج",
-        "rejectSuccess": "تم رفض {{count}} نماذج",
         "editModelDetails": "تعديل تفاصيل النموذج",
         "approveTooltip": "الموافقة على النموذج",
         "rejectTooltip": "رفض النموذج",
-        "editTooltip": "تعديل تفاصيل النموذج"
+        "editTooltip": "تعديل تفاصيل النموذج",
+        "domainPlaceholder": "مجال النموذج"
     },
     "simpleValidation": {
         "fullSync": "مزامنة كاملة وسدّ الفجوات",
         "fullSyncHint": "يعيد جلب كل مصدر مفعّل بالكامل متجاهلاً المزامنة التزايدية. يدمج النموذج نفسه عبر المصادر ويملأ الحقول الفارغة. لا حاجة إلى مزوّد ذكاء اصطناعي.",
         "title": "التحقق من بيانات النموذج",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
+        "description": "إثراء البيانات الوصفية والتحقق منها باستخدام {{provider}} • {{model}}",
+        "filtersScope": "عوامل التصفية والنطاق",
         "execution": "التنفيذ",
         "estimatedCost": "التكلفة التقديرية",
         "livePricing": "التسعير المباشر",
         "filterCandidates": "تصفية المرشحين",
-        "missing": "Missing",
+        "missing": "حقول ناقصة",
         "missingFields": {
             "parameters": "المعلمات",
             "license": "الترخيص",
@@ -616,83 +626,56 @@
         "validationScope": "نطاق التحقق",
         "allMatches": "جميع المطابقات",
         "limitCount": "تحديد العدد",
-        "limitApplied": "Limit applied to validation candidates",
+        "limitApplied": "الحد المطبق على النماذج المرشحة للتحقق",
         "prioritizeBy": "تحديد الأولوية حسب",
         "ordering": {
-            "incomplete": "Most Incomplete First",
-            "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "incomplete": "الأقل اكتمالًا أولًا",
+            "recent": "الأحدث أولًا",
+            "oldest": "الأقدم أولًا"
         },
-        "manualConfig": "تكوين يدوي",
         "defaultSettings": "الإعدادات الافتراضية",
         "advanced": "متقدم",
         "autoOptimization": "التحسين التلقائي نشط",
-        "validateModels": "Validate {{count}} Models",
+        "validateModels": "التحقق من النماذج ({{count}})",
         "running": "جاري التنفيذ...",
         "eta": "الوقت المتبقي",
         "tokens": "الرموز (Tokens)",
-        "modelsVia": "Estimating for {{count}} models via {{provider}}",
-        "free": "Free",
-        "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
-        "successMessage": "Successfully sent {{count}} models for validation",
-        "failedMessage": "Validation request failed",
-        "batchSize": "Batch Size",
-        "pauseMs": "Pause (ms)",
-        "manualDelay": "Manual delay between batches",
-        "enabled": "Enabled",
-        "matchingFilters": "{{count}} matches"
+        "modelsVia": "تقدير عبر {{provider}}، عدد النماذج: {{count}}",
+        "free": "مجاني",
+        "cancel": "إلغاء",
+        "configureProvider": "يرجى إعداد مزود",
+        "failedMessage": "فشل طلب التحقق",
+        "batchSize": "حجم الدفعة",
+        "pauseMs": "توقف مؤقت (مللي ثانية)",
+        "manualDelay": "تأخير يدوي بين الدفعات",
+        "enabled": "مفعّل",
+        "matchingFilters": "المطابق: {{count}}",
+        "modelReplaced": "لم يعد النموذج المحفوظ \"{{old}}\" متوفرًا، لذا سيُستخدم \"{{model}}\". يمكنك اختيار نموذج آخر من الإعدادات، تكوين API.",
+        "priceUnknown": "السعر غير معروف",
+        "resultCancelled": "توقف مبكرًا. تبقى التغييرات التي أُجريت حتى الآن.",
+        "resultErrors": "سجلات لم تحصل على إجابة صالحة: {{failed}}. {{reason}}",
+        "resultFilled": "السجلات التي مُلئت حقولها الفارغة: {{updated}} من {{total}}."
     },
     "validationResults": {
         "title": "نتائج التحقق",
-        "simulated": "عرض محاكاة",
         "modelsUpdated": "نماذج تم تحديثها",
         "errors": "الأخطاء",
         "fieldsEnhanced": "ملخص تحسين الحقول",
         "changeLog": "سجل التغييرات التفصيلي",
         "noUpdates": "لا توجد تحديثات تفصيلية مسجلة لهذه الجلسة.",
-        "processedModels": "تمت معالجة {{count}} نماذج",
+        "processedModels_zero": "لم تتم معالجة أي نموذج",
+        "processedModels_one": "تمت معالجة نموذج واحد",
+        "processedModels_two": "تمت معالجة نموذجين",
+        "processedModels_few": "تمت معالجة {{count}} نماذج",
+        "processedModels_many": "تمت معالجة {{count}} نموذجًا",
+        "processedModels_other": "تمت معالجة {{count}} نموذج",
         "webSearchUsed": "تم استخدام بحث الويب",
         "oldValue": "القيمة القديمة",
         "newValue": "القيمة الجديدة",
         "field": "الحقل",
         "model": "النموذج",
-        "noSpecificFields": "لا توجد تغييرات محددة في الحقول"
-    },
-    "validationModal": {
-        "title": "التحقق من النموذج",
-        "noProviders": "لا يوجد مزودون API تم تكوينهم.",
-        "configureProviders": "يرجى تكوين مزود API واحد على الأقل في إعدادات المزامنة قبل استخدام التحقق.",
-        "mode": "وضع التحقق",
-        "individual": "التحقق الفردي",
-        "individualDesc": "التحقق من النماذج المختارة واحداً تلو الآخر باستخدام مصادر متنوعة",
-        "database": "التحقق الكامل من قاعدة البيانات (AI)",
-        "databaseDesc": "رفع قاعدة البيانات بالكامل إلى GPT للتحقق الشامل من الحقائق وإكمال البيانات",
-        "selectSources": "تحديد مصادر التحقق",
-        "selectModels": "تحديد النماذج للتحقق",
-        "deselectAll": "إلغاء تحديد الكل",
-        "selectAll": "تحديد الكل",
-        "incompleteWarning": "{{count}} نماذج لديها معلومات غير مكتملة",
-        "selectIncomplete": "Select only incomplete models",
-        "modelsSelected": "{{count}} of {{total}} models selected",
-        "startIndividual": "Start Individual Validation",
-        "startDatabase": "Validate Database with AI",
-        "validatingDatabase": "Validating Database...",
-        "alerts": {
-            "unavailableTitle": "Validation Unavailable",
-            "unavailableMessage": "Database validation is not available.",
-            "providerRequiredTitle": "API Provider Required",
-            "providerRequiredMessage": "Please configure at least one API provider in the Sync settings before validating.",
-            "sourceRequiredTitle": "Validation Source Required",
-            "sourceRequiredMessage": "Please select at least one validation source.",
-            "modelsRequiredTitle": "Models Required",
-            "modelsRequiredMessage": "Please select at least one model to validate.",
-            "completeTitle": "Validation Complete",
-            "completeMessage": "Database validation completed successfully! {{count}} models were validated and updated.",
-            "failedTitle": "Validation Failed",
-            "failedMessage": "Database validation failed: {{error}}",
-            "errorTitle": "Validation Error"
-        }
+        "noSpecificFields": "لا توجد تغييرات محددة في الحقول",
+        "itemTotal": "العناصر: {{total}}"
     },
     "shortcutsModal": {
         "title": "اختصارات لوحة المفاتيح",
@@ -720,13 +703,12 @@
         "navOpen": "فتح تفاصيل النموذج المحدد",
         "navClose": "إغلاق النافذة/اللوحة",
         "selToggle": "تبديل تحديد النموذج",
-        "selAll": "تحديد جميع النماذج المرئية",
         "actFocus": "التركيز على شريط البحث",
         "actRefresh": "تحديث/مزامنة النماذج",
-        "actExport": "تصدير المحدد/الكل",
-        "actDelete": "حذف النماذج المحددة",
         "genHelp": "عرض هذه المساعدة",
-        "genSettings": "فتح الإعدادات"
+        "genSettings": "فتح الإعدادات",
+        "example": "مثال:",
+        "or": "أو"
     },
     "addModel": {
         "title": "إضافة نموذج جديد",
@@ -756,57 +738,71 @@
         "downloads": "التحميلات",
         "tags": "العلامات (مفصولة بفواصل)",
         "tagsPlaceholder": "مثال: transformer, optimized, 8-bit",
-        "addModelButton": "إضافة النموذج"
+        "addModelButton": "إضافة النموذج",
+        "hosting": "الاستضافة والتوفر"
     },
     "export": {
         "title": "تصدير النماذج",
-        "format": "Format",
-        "scope": "Scope",
-        "entireDatabase": "Entire Database",
-        "customFilter": "Custom Filter",
+        "format": "التنسيق",
+        "scope": "النطاق",
+        "entireDatabase": "قاعدة البيانات كاملة",
+        "customFilter": "تصفية مخصصة",
         "exportButton": "تصدير",
-        "customFilterDesc": "تصدير النماذج المطابقة لبحثك وعوامل التصفية الحالية فقط"
+        "customFilterDesc": "تصدير النماذج المطابقة لبحثك وعوامل التصفية الحالية فقط",
+        "allModels": "كل النماذج",
+        "alsoApplied": "يُطبّق أيضًا من القائمة: {{filters}}",
+        "entireDatabaseDesc": "النماذج وخوادم MCP والمهارات في ملف JSON واحد يمكن للاستيراد استعادته",
+        "formats": {
+            "csv": "متوافق مع Excel",
+            "json": "بنية البيانات الكاملة",
+            "md": "بتنسيق جدول",
+            "tsv": "مفصول بعلامات جدولة",
+            "xml": "ترميز منظم",
+            "yaml": "بيانات سهلة القراءة"
+        }
     },
     "import": {
         "title": "استيراد النماذج",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
-        "dropzone": "Drag and drop your file here, or click to browse",
-        "supportedFormats": "Supported formats: JSON, CSV, TSV, XLSX",
+        "description": "استيراد النماذج من مصادر متعددة. يدعم تنسيقات CSV وTSV وJSON وXLSX.",
+        "dropzone": "اسحب ملفك وأفلته هنا، أو انقر للتصفح",
+        "supportedFormats": "التنسيقات المدعومة: JSON وCSV وTSV وXLSX",
         "importButton": "استيراد",
         "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
+            "file": "رفع ملف",
+            "url": "من عنوان URL",
+            "paste": "لصق"
         },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
+        "browse": "تصفح الملفات",
+        "process": "معالجة الملف",
+        "enterUrl": "أدخل عنوان URL",
+        "pasteData": "الصق البيانات",
+        "pastePlaceholder": "الصق بيانات JSON أو CSV هنا...",
+        "fetch": "جلب من عنوان URL",
+        "preview": "معاينة (العناصر الموجودة: {{count}})",
+        "errors": {
+            "badJson": "ملف JSON هذا غير صالح: {{error}}",
+            "binary": "نوع الملف هذا غير مدعوم. استخدم JSON أو CSV أو TSV أو XLSX.",
+            "empty": "لا توجد بيانات للاستيراد.",
+            "noNames": "عدد الصفوف الموجودة: {{total}}، لكن تعذرت قراءتها كلها. يحتاج كل صف إلى اسم، مثلًا في عمود باسم \"name\" أو \"Model Name\".",
+            "tooLarge": "هذا أكبر من حد الاستيراد البالغ {{limit}}.",
+            "tooMany": "يحتوي هذا على سجلات أكثر من الحد ({{limit}}). قسّمه واستورده على أجزاء.",
+            "unreadable": "تعذرت قراءة الملف",
+            "unrecognised": "لا يحتوي ملف JSON هذا على قائمة نماذج أو خوادم MCP أو مهارات.",
+            "webPage": "هذه صفحة ويب وليست ملف بيانات. استخدم رابط الملف الخام."
+        },
+        "listDescription": "تحدد البيانات القائمة التي ينضم إليها كل سجل. الصفوف التي لا يتضح نوعها تنضم إلى هذه القائمة: {{list}}.",
+        "more": "...و{{more}} غيرها",
+        "skipped": "صفوف استُبعدت لأنها بلا اسم أو غير صالحة: {{skipped}}"
     },
     "modelDetail": {
-        "description": "Description",
-        "license": "License",
-        "hosting": "Hosting",
-        "weightsAvailable": "Weights Available",
-        "apiAvailable": "API Available",
-        "onPremiseFriendly": "On-Premise Friendly",
-        "parameters": "Parameters",
-        "contextWindow": "Context Window",
-        "pricing": "Pricing",
-        "tags": "Tags",
-        "source": "Source",
-        "lastUpdated": "Last Updated",
-        "releaseDate": "Release Date",
-        "viewOnSource": "View on {{source}}",
-        "editModel": "Edit Model",
-        "deleteModel": "Delete Model",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
+        "weightsAvailable": "الأوزان متاحة",
+        "apiAvailable": "API متاح",
+        "onPremiseFriendly": "يناسب التشغيل المحلي",
+        "parameters": "المعلمات",
+        "contextWindow": "نافذة السياق",
+        "pricing": "التسعير",
+        "lastUpdated": "آخر تحديث",
+        "releaseDate": "تاريخ الإصدار"
     },
     "onboarding": {
         "welcome": "مرحباً بك في Model Database",
@@ -831,14 +827,17 @@
         "ollamaDown": "غير مكتشف",
         "ollamaChecking": "جاري التحقق...",
         "ollamaReady": "جاهز للاستخدام!",
-        "ollamaFoundModels": "تم العثور على {{count}} نماذج محلية.",
-        "apiKeysTitle": "مفاتيح API (اختياري)",
-        "apiKeysDesc": "تعمل هذه المصادر بدون مفاتيح، لكن رموز API يمكن أن تزيد من حدود الاستخدام.",
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status",
+        "ollamaFoundModels_zero": "لم يُعثر على نماذج محلية.",
+        "ollamaFoundModels_one": "تم العثور على نموذج محلي واحد.",
+        "ollamaFoundModels_two": "تم العثور على نموذجين محليين.",
+        "ollamaFoundModels_few": "تم العثور على {{count}} نماذج محلية.",
+        "ollamaFoundModels_many": "تم العثور على {{count}} نموذجًا محليًا.",
+        "ollamaFoundModels_other": "تم العثور على {{count}} نموذج محلي.",
+        "completionTitle": "كل شيء جاهز!",
+        "completionDesc": "تم إعداد مصادر البيانات. انقر على \"بدء المزامنة\" لجلب النماذج من المصادر المختارة.",
+        "startSyncing": "بدء المزامنة",
+        "selectedSources": "المصادر المختارة",
+        "localAIStatus": "حالة الذكاء الاصطناعي المحلي",
         "sourceDescs": {
             "huggingface": "نماذج مفتوحة المصدر شائعة",
             "github": "مستودعات ومشاريع الذكاء الاصطناعي",
@@ -852,21 +851,19 @@
             "title": "التحقق بالذكاء الاصطناعي",
             "alpha": "ألفا",
             "desc": "أضف مفتاح API لنموذج لغوي كبير لتفعيل التحقق المدعوم بالذكاء الاصطناعي. هذا اختياري وتجريبي.",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine.",
-            "enableDiscovery": "تفعيل اكتشاف النماذج بواسطة LLM",
-            "enableDiscoveryDesc": "استخدم الذكاء الاصطناعي لاكتشاف وتصنيف النماذج تلقائياً من مصادر غير منظمة. مطلوب مفتاح API أدناه.",
+            "apiTitle": "الاكتشاف عبر الذكاء الاصطناعي السحابي",
+            "localTitle": "الاكتشاف المحلي",
+            "localDesc": "العثور على النماذج المثبتة على جهازك.",
             "skip": "يمكنك تخطي هذه الخطوة وإضافة مفاتيح API لاحقاً في الإعدادات."
         },
         "apiKeys": {
             "noneNeeded": "لا تتطلب أي من مصادرك المختارة مفاتيح API. انقر فوق التالي للمتابعة.",
             "githubHint": "اختياري - يزيد الحد من 60 إلى 5000 طلب/ساعة.",
-            "aaHint": "اختياري - يفعل بيانات المعايير.",
             "getToken": "الحصول على الرمز",
             "getFreeKey": "الحصول على مفتاح مجاني",
-            "allReady": "جميع المصادر المختارة جاهزة!"
+            "allReady": "جميع المصادر المختارة جاهزة!",
+            "aaRequired": "مطلوب. دون مفتاح، تتخطى المزامنة هذا المصدر.",
+            "intro": "يعمل GitHub دون رمز، لكن الرمز يرفع حدوده. يحتاج Artificial Analysis إلى مفتاح مجاني."
         },
         "status": {
             "readyToSync": "جاهز للمزامنة",
@@ -879,14 +876,14 @@
         "ollamaNotInstalled": "Ollama غير مشغّل أو غير مثبّت.",
         "ollamaRunAndCheck": "شغّله وتحقق مرة أخرى",
         "ollamaNoModels": "الخدمة تعمل، لكن لم يُعثر على أي نماذج.",
-        "ollamaPullHint": "شغّل هذا الأمر في الطرفية للحصول على النموذج الموصى به."
+        "ollamaPullHint": "شغّل هذا الأمر في الطرفية للحصول على النموذج الموصى به.",
+        "leaveMessage": "لم تُحفظ اختياراتك هنا بعد. يمكنك ضبط كل ذلك لاحقًا من الإعدادات.",
+        "leaveTitle": "هل تريد مغادرة الإعداد؟"
     },
     "detailPanel": {
         "loadingDetails": "جاري تحميل التفاصيل...",
         "viewOnCivitAI": "عرض على CivitAI",
         "deleteTitle": "حذف النموذج",
-        "deleteMessage": "هل أنت متأكد من رغبتك في حذف \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
-        "licenseIP": "الترخيص والملكية الفكرية",
         "license": "الترخيص",
         "type": "النوع",
         "commercial": "تجاري",
@@ -895,18 +892,14 @@
         "attribution": "الإسناد",
         "required": "مطلوب",
         "notRequired": "غير مطلوب",
-        "copyleft": "حقوق النسخ",
+        "copyleft": "الحقوق المتروكة",
         "indemnity": "التعويض",
         "author": "المؤلف",
         "pricing": {
             "title": "التسعير",
             "apiUsage": "استخدام API",
             "subscription": "📅 خطط الاشتراك",
-            "other": "💰 تكاليف أخرى",
-            "per1k": "لكل 1K طلب",
-            "per1kBlended": "لكل 1K طلب (مختلط)",
-            "apiPricing": "تسعير API",
-            "monthly": "شهرياً"
+            "other": "💰 تكاليف أخرى"
         },
         "meta": {
             "title": "البيانات الوصفية",
@@ -924,10 +917,9 @@
         "api": "API متاح",
         "onPrem": "صديق للتشغيل المحلي",
         "usageRestrictions": "قيود الاستخدام",
-        "gallery": "Gallery",
+        "gallery": "معرض الصور",
         "tags": "وسوم النموذج",
         "links": {
-            "modelPage": "صفحة النموذج",
             "sources": "المصادر والروابط الخارجية"
         },
         "licenseTipDefault": "راجع شروط الترخيص للحقوق التجارية والإسناد والقيود.",
@@ -935,14 +927,14 @@
             "MIT": "ترخيص متساهل معتمد من OSI. الاستخدام التجاري مسموح، الإسناد مطلوب.",
             "Apache-2.0": "ترخيص متساهل معتمد من OSI. يتضمن منح براءة اختراع. الاستخدام التجاري مسموح.",
             "BSD": "عائلة تراخيص متساهلة معتمدة من OSI؛ تختلف التفاصيل. الاستخدام التجاري مسموح.",
-            "GPL": "ترخيص حقوق النسخ. يجب ترخيص المشتقات بموجب GPL؛ الاستخدام التجاري مسموح بشروط.",
+            "GPL": "ترخيص الحقوق المتروكة. يجب ترخيص المشتقات بموجب GPL؛ الاستخدام التجاري مسموح بشروط.",
             "AGPL": "حقوق نسخ قوية لخدمات الشبكة. يجب أن تكون المشتقات AGPL.",
             "LGPL": "حقوق نسخ ضعيفة. الربط مسموح بشروط معينة.",
             "CC-BY-NC": "مشاع إبداعي غير تجاري. الاستخدام التجاري غير مسموح بدون إذن.",
             "CC0": "إهداء للملكية العامة. مجاني لأي استخدام بدون إسناد.",
             "OpenRAIL": "ترخيص الذكاء الاصطناعي المسؤول. قد تطبق قيود الاستخدام؛ تحقق من المتغير.",
             "Proprietary": "ترخيص خاص بالمزود. تحقق من الشروط للاستخدام التجاري وإعادة التوزيع.",
-            "Unknown": "License information not available. Review the model page for details."
+            "Unknown": "معلومات الترخيص غير متوفرة. راجع صفحة النموذج لمعرفة التفاصيل."
         },
         "licenseNotes": "ملاحظات الترخيص",
         "licenseUrl": "نص الترخيص",
@@ -956,7 +948,14 @@
             "saveVideo": "حفظ الفيديو",
             "flagNSFW": "تعليم كمحتوى NSFW",
             "unflagNSFW": "إزالة علامة NSFW"
-        }
+        },
+        "apiHint": "متاح عبر API",
+        "deleteMessageUndo": "هل تريد حذف \"{{name}}\"؟ يمكنك التراجع خلال بضع ثوانٍ. بعد ذلك لن تضيفه المزامنة مجددًا.",
+        "deletedNamed": "تم حذف \"{{name}}\"",
+        "downloadTotal": "التحميلات: {{total}}",
+        "onPremHint": "يمكن تشغيله محليًا أو على خوادمك",
+        "previewAlt": "معاينة {{index}}",
+        "weightsHint": "يمكن تحميل أوزان النموذج"
     },
     "modelEditor": {
         "title": "تعديل النموذج: {{name}}",
@@ -984,11 +983,11 @@
         "commercialUse": "الاستخدام التجاري مسموح",
         "attribution": "الإسناد مطلوب",
         "shareAlike": "المشاركة بالمثل مطلوبة",
-        "copyleft": "حقوق النسخ",
+        "copyleft": "الحقوق المتروكة",
         "licenseTypes": {
             "OSI": "مفتوح المصدر (OSI)",
             "Proprietary": "ملكية خاصة",
-            "Copyleft": "حقوق النسخ",
+            "Copyleft": "الحقوق المتروكة",
             "NonCommercial": "غير تجاري",
             "Custom": "مخصص"
         },
@@ -1000,94 +999,82 @@
         "saveChanges": "حفظ التغييرات"
     },
     "errors": {
-        "networkError": "خطأ في الشبكة.",
-        "apiError": "API error: {{message}}",
         "unknownError": "حدث خطأ غير معروف",
-        "modelNotFound": "Model not found",
-        "invalidFormat": "Invalid format",
-        "importFailed": "Import failed: {{reason}}",
-        "exportFailed": "Export failed: {{reason}}",
-        "syncFailed": "Sync failed: {{reason}}",
-        "emptyUrl": "Please enter a URL",
-        "parseFile": "Failed to parse file: {{error}}",
-        "fetchError": "Failed to fetch or parse URL: {{error}}",
-        "emptyPaste": "Please paste some content",
-        "parsePaste": "Failed to parse pasted content: {{error}}",
-        "noDataToImport": "No valid data to import"
+        "parseFile": "تعذر تحليل الملف: {{error}}",
+        "fetchError": "تعذر جلب عنوان URL أو تحليله: {{error}}",
+        "parsePaste": "تعذر تحليل المحتوى الملصق: {{error}}",
+        "clearDataButton": "مسح بيانات التطبيق وإعادة التشغيل",
+        "clearDataConfirm": "سيؤدي هذا إلى حذف إعداداتك ومفاتيح API المحفوظة والنسخة الاحتياطية من نماذجك من هذا الجهاز. لا يمكن التراجع عن ذلك. تبقى قاعدة البيانات الرئيسية التي تضم نماذجك وخوادم MCP والمهارات.",
+        "clearDataConfirmButton": "حذف وإعادة التشغيل",
+        "boundaryTitle": "حدث خطأ ما",
+        "crashMessage": "واجه AI Model DB خطأ غير متوقع. لا تقلق، بياناتك آمنة على الأرجح.",
+        "dialogFailedMessage": "حدث خطأ داخل هذه النافذة. بياناتك المحفوظة لم تتغير. أغلقها وحاول مرة أخرى.",
+        "dialogFailedTitle": "تعذر عرض هذه النافذة",
+        "reloadApp": "إعادة تحميل التطبيق",
+        "resetHint": "إذا استمر الخطأ، يمكنك إعادة تعيين بيانات التطبيق:",
+        "showDetails": "عرض تفاصيل الخطأ",
+        "tryAgain": "حاول مرة أخرى"
     },
     "confirmations": {
-        "deleteModel": "Are you sure you want to delete this model?",
-        "deleteSelected": "هل أنت متأكد من رغبتك في حذف {{count}} من النماذج المحددة؟",
-        "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
+        "deleteSelected": "هل أنت متأكد من رغبتك في حذف النماذج المحددة ({{count}})؟",
         "deleteDatabaseTitle": "حذف جميع بيانات قاعدة البيانات المحلية؟",
         "deleteDatabaseMessage": "سيؤدي هذا إلى إزالة النماذج وخوادم MCP والمهارات وبيانات المزامنة الوصفية وذاكرات التخزين المؤقت وسجلات قاعدة البيانات المحلية. سيتم الاحتفاظ بالإعدادات ومفاتيح API.",
-        "deleteDatabaseConfirm": "حذف جميع البيانات"
+        "deleteDatabaseConfirm": "حذف جميع البيانات",
+        "deleteAllSelected": "حذف الكل ({{total}})",
+        "deleteSelectedHidden": "عوامل التصفية تخفي بعضها، وعددها: {{hidden}}. سيتم حذفها أيضًا.",
+        "deleteVisibleOnly": "حذف المعروض فقط ({{visible}})"
     },
     "updates": {
         "checking": "جاري التحقق من التحديثات...",
-        "available": "Update available: v{{version}}",
-        "downloading": "Downloading update...",
-        "downloaded": "Update downloaded. Restart to install.",
-        "upToDate": "أنت محدث!",
-        "error": "Update check failed"
+        "downloading": "جارٍ تحميل التحديث...",
+        "availableTitle": "يتوفر تحديث!",
+        "percentComplete": "اكتمل {{percent}}%",
+        "pleaseWait": "يرجى الانتظار",
+        "readyTitle": "التحديث جاهز!",
+        "readyToDownload": "الإصدار {{version}} جاهز للتحميل",
+        "restartHint": "أعد التشغيل لإكمال التثبيت",
+        "restartNow": "إعادة التشغيل الآن"
     },
     "console": {
         "title": "وحدة التحكم",
         "clear": "مسح",
-        "copy": "Copy All"
-    },
-    "shortcuts": {
-        "title": "اختصارات لوحة المفاتيح",
-        "search": "Focus Search",
-        "sync": "Sync Models",
-        "settings": "Open Settings",
-        "escape": "Close Modal / Deselect"
+        "body": "المحتوى",
+        "details": "التفاصيل",
+        "empty": "لا توجد سجلات بعد.",
+        "headers": "الترويسات",
+        "request": "الطلب",
+        "response": "الاستجابة"
     },
     "comparison": {
         "title": "مقارنة النماذج",
-        "comparing_count": "Comparing {{count}} models",
+        "comparing_count": "مقارنة النماذج: {{count}}",
         "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
+            "overview": "نظرة عامة",
+            "capabilities": "القدرات",
+            "technical": "المواصفات التقنية",
+            "pricing": "التسعير والتكاليف"
         },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
+        "downloads": "التحميلات",
+        "license": "الترخيص",
+        "capability": "القدرة",
         "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "weights": "أوزان النموذج",
+            "api": "الوصول عبر API",
+            "on_prem": "يناسب التشغيل المحلي"
         },
-        "specification": "Specification",
+        "specification": "المواصفة",
         "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
+            "parameters": "المعلمات",
+            "context": "نافذة السياق",
+            "domain": "المجال"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
+        "estimated_cost": "التكلفة التقديرية",
+        "currency": "العملة",
+        "license_type": "نوع الترخيص",
         "free": "مجاني",
-        "tokens": "رموز",
-        "best": "الأفضل",
         "done": "تم",
         "attributes": {
-            "provider": "المزود",
-            "domain": "المجال",
-            "source": "المصدر",
-            "releaseDate": "تاريخ الإصدار",
-            "downloads": "التحميلات",
-            "parameters": "المعلمات",
-            "contextWindow": "نافذة السياق",
-            "apiAvailable": "API متاح",
-            "openWeights": "أوزان مفتوحة",
-            "license": "الترخيص",
-            "commercialUse": "الاستخدام التجاري",
-            "attributionRequired": "الإسناد مطلوب",
-            "pricing": "التسعير (دخل/خرج لكل 1M)"
+            "attributionRequired": "الإسناد مطلوب"
         }
     },
     "entityTabs": {
@@ -1096,7 +1083,9 @@
         "models": "النماذج",
         "modelsDesc": "نماذج ذكاء اصطناعي من مزوّدين كثيرين",
         "skills": "المهارات",
-        "skillsDesc": "مهارات Claude والإضافات وقدرات الوكلاء"
+        "skillsDesc": "مهارات Claude والإضافات وقدرات الوكلاء",
+        "label": "نوع السجل",
+        "matches": "المطابق: {{count}}"
     },
     "mcp": {
         "empty": {
@@ -1124,7 +1113,18 @@
         "timestamps": "الطوابع الزمنية",
         "updated": "تاريخ التحديث",
         "verification": "المنشأ",
-        "website": "الموقع"
+        "website": "الموقع",
+        "default": "الافتراضي",
+        "defaultArgs": "الوسائط الافتراضية",
+        "defaultTransport": "وسيلة النقل الافتراضية لهذه الحزمة",
+        "deleteTitle": "حذف خادم MCP",
+        "endpoint": "نقطة نهاية {{type}}",
+        "envVars": "متغيرات البيئة",
+        "found": "موجود",
+        "notFound": "غير موجود",
+        "optional": "اختياري",
+        "required": "مطلوب",
+        "secret": "سري"
     },
     "mcpFilters": {
         "directoryVerified": "مدرج في دليل",
@@ -1178,7 +1178,9 @@
         "triggers": "يُفعَّل عند",
         "triggersHelp": "عبارات نموذجية تُفعّل هذه المهارة في المحادثة.",
         "type": "النوع",
-        "viewLicense": "عرض الشروط"
+        "viewLicense": "عرض الشروط",
+        "deleteTitle": "حذف المهارة",
+        "metadataOnly": "البيانات الوصفية فقط"
     },
     "skillsFilters": {
         "family": "الفئة",
@@ -1201,6 +1203,147 @@
         "importFileDesc": "حمّل النماذج من ملفات JSON أو CSV أو Excel",
         "shortcutHint": "اضغط <kbd>?</kbd> لعرض اختصارات لوحة المفاتيح",
         "syncAll": "مزامنة الكل",
-        "importCustom": "استيراد بيانات مخصصة"
+        "importCustom": "استيراد بيانات مخصصة",
+        "noMatch": "لا توجد نماذج تطابق عوامل التصفية الحالية.",
+        "noModelsDesc": "استخدم \"مزامنة الكل\" لتحديث كل المصادر المفعّلة، أو استورد بياناتك إذا أردت إدارة هذا القسم يدويًا.",
+        "noModelsTitle": "لا توجد نماذج في قاعدة البيانات المحلية"
+    },
+    "backup": {
+        "continueWithout": "المتابعة دون نسخة احتياطية",
+        "failedMessage": "إذا تابعت، فلن تتمكن من الرجوع إلى قاعدة البيانات بحالتها الحالية. قد يكون القرص ممتلئًا. هل تريد المتابعة دون نسخة احتياطية؟",
+        "failedTitle": "تعذر حفظ نسخة احتياطية"
+    },
+    "flagReason": {
+        "confirm": "تعليم النموذج",
+        "keywordHint": "اختياري: أدخل كلمة مفتاحية لإضافتها إلى عامل تصفية NSFW",
+        "message": "أنت تعلّم \"{{name}}\" يدويًا على أنه غير لائق.",
+        "placeholder": "اتركه فارغًا إذا لم يوجد نص مميز...",
+        "title": "تعليم النموذج كمحتوى NSFW"
+    },
+    "mcpRow": {
+        "directoryHint": "مدرج لدى أحد أدلة MCP. ليس تدقيقاً أمنياً.",
+        "dockerHint": "إشارة إلى توقيع صورة Docker. ليست تدقيقاً أمنياً.",
+        "dockerSigned": "موقّع من Docker",
+        "envVars": "متغيرات البيئة: {{names}}",
+        "headers": "الترويسات: {{names}}",
+        "keysRequired": "المفاتيح مطلوبة",
+        "localHint": "تثبيت محلي عبر {{runtime}}",
+        "noChecks": "لا فحوصات",
+        "noSetup": "دون إعداد",
+        "optionalConfig": "إعداد اختياري",
+        "optionalName": "{{name}} (اختياري)",
+        "publisherVerified": "ناشر موثّق",
+        "remote": "بعيد",
+        "remoteHint": "نقطة نهاية بعيدة عبر {{protocol}}",
+        "unknownHint": "لا توجد معلومات مسجلة عن التثبيت أو نقطة النهاية"
+    },
+    "pricing": {
+        "apiAccess": "الوصول عبر API",
+        "blendedShort": "{{price}}/1M مدمج",
+        "checkPrice": "يبدو هذا السعر غير معتاد. تحقق منه لدى المصدر.",
+        "convertedFrom": "(محوّل من {{currency}})",
+        "inputOnly": "{{price}} للإدخال",
+        "inputOutput": "{{input}} للإدخال / {{output}} للإخراج",
+        "inputShort": "{{price}}/1M إدخال",
+        "none": "لا تتوفر معلومات عن السعر",
+        "optionCount": "(خيارات التسعير: {{total}})",
+        "outputOnly": "{{price}} للإخراج",
+        "outputShort": "{{price}}/1M إخراج",
+        "perMillionTokens": "لكل مليون رمز",
+        "perMonth": "شهريًا",
+        "perMonthShort": "{{price}}/شهر",
+        "perUnit": "لكل {{unit}}",
+        "perYear": "سنويًا",
+        "perYearShort": "{{price}}/سنة",
+        "subscriptionPlan": "اشتراك",
+        "tokensShort": "{{price}}/1M رمز",
+        "variable": "سعر متغير"
+    },
+    "providerErrors": {
+        "no-key": "لا يوجد مفتاح API محفوظ لـ {{provider}}. أضف مفتاحًا من الإعدادات، تكوين API.",
+        "no-model": "لم يُختر نموذج لـ {{provider}}. اختر نموذجًا من الإعدادات، تكوين API.",
+        "no-base-url": "لا يوجد عنوان URL أساسي محفوظ لـ {{provider}}. أضفه من الإعدادات، تكوين API.",
+        "model-missing": "لا يوفر {{provider}} النموذج \"{{model}}\". اختر نموذجًا آخر من الإعدادات، تكوين API.",
+        "blocked-host": "لم تتم الموافقة على عنوان {{provider}} بعد. وافق عليه من الإعدادات، تكوين API.",
+        "auth": "لم يقبل {{provider}} مفتاح API. تحقق منه في الإعدادات، تكوين API.",
+        "forbidden": "لا يملك مفتاح API هذا صلاحية استخدام نموذج {{provider}} المختار.",
+        "payment": "نفد رصيد حساب {{provider}}. راجع صفحة الفوترة الخاصة به.",
+        "rate-limit": "يحدّ {{provider}} من عدد الطلبات. انتظر قليلًا ثم حاول مرة أخرى.",
+        "timeout": "لم يستجب {{provider}} في الوقت المحدد.",
+        "network": "تعذر الوصول إلى {{provider}}.",
+        "server": "حدثت مشكلة لدى {{provider}}. حاول مرة أخرى لاحقًا.",
+        "refused": "رفض {{provider}} الإجابة.",
+        "truncated": "انقطعت إجابة {{provider}} قبل اكتمالها.",
+        "bad-reply": "أرسل {{provider}} إجابة تعذرت قراءتها.",
+        "http": "رفض {{provider}} الطلب."
+    },
+    "searchHints": {
+        "badge": "تلميح",
+        "domain": "المجال",
+        "domainDesc": "تصفية النماذج حسب المجال",
+        "license": "الترخيص",
+        "licenseDesc": "التصفية حسب الترخيص",
+        "provider": "المزود",
+        "providerDesc": "تصفية النماذج حسب المزود",
+        "source": "المصدر",
+        "sourceDesc": "التصفية حسب مصدر البيانات",
+        "tag": "الوسم",
+        "tagDesc": "التصفية حسب الوسم"
+    },
+    "selectionBar": {
+        "clear": "إلغاء التحديد",
+        "compare": "مقارنة ({{total}})",
+        "delete": "حذف المحدد",
+        "export": "تصدير المحدد",
+        "selected": "المحدد: {{total}}"
+    },
+    "skillOrigins": {
+        "agentskillsSpec": "مواصفة AgentSkills",
+        "anthropicOfficial": "رسمي من Anthropic",
+        "communityCurated": "منتقى من المجتمع",
+        "coworkOfficial": "رسمي من Cowork",
+        "openSubmission": "مساهمة مفتوحة",
+        "thirdParty": "طرف ثالث"
+    },
+    "skillTypes": {
+        "app": "تطبيق",
+        "plugin": "إضافة",
+        "prompt": "موجّه",
+        "recipe": "وصفة",
+        "rule": "قاعدة",
+        "skill": "مهارة"
+    },
+    "syncErrors": {
+        "denied": "تم رفض الوصول. تحقق من مفتاح API أو الرمز في {{place}}.",
+        "noConnection": "تعذر الاتصال. تحقق من اتصالك بالإنترنت.",
+        "rateLimited": "تم بلوغ حد الطلبات. انتظر بضع دقائق، أو أضف رمزًا في {{place}} لرفع الحد.",
+        "unavailable": "تواجه الخدمة مشكلات حاليًا ({{status}}). حاول مرة أخرى لاحقًا."
+    },
+    "titleBar": {
+        "maximize": "تكبير",
+        "minimize": "تصغير"
+    },
+    "toast": {
+        "added": "إضافات جديدة",
+        "blocked": "محظور/NSFW",
+        "details": "التفاصيل",
+        "duplicates": "تكرارات مدمجة",
+        "importComplete": "اكتمل الاستيراد",
+        "localOnly": "محلي فقط",
+        "modelsFound": "النماذج الموجودة",
+        "rowsFound": "الصفوف الموجودة",
+        "syncComplete": "اكتملت مزامنة المصادر",
+        "syncIncomplete": "انتهت المزامنة مع أخطاء. المصادر الفاشلة: {{failed}}",
+        "updated": "بيانات محدّثة",
+        "validationComplete": "اكتمل التحقق: {{completed}}",
+        "validationFailed": "فشل: {{failed}}",
+        "validationUpdated": "تم تحديث: {{updated}}",
+        "webSearchUsed": "باستخدام بحث الويب",
+        "deletedModels_zero": "لم يُحذف أي نموذج",
+        "deletedModels_one": "تم حذف نموذج واحد",
+        "deletedModels_two": "تم حذف نموذجين",
+        "deletedModels_few": "تم حذف {{count}} نماذج",
+        "deletedModels_many": "تم حذف {{count}} نموذجًا",
+        "deletedModels_other": "تم حذف {{count}} نموذج"
     }
 }

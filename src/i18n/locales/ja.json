@@ -1,7 +1,5 @@
 {
     "app": {
-        "name": "AI Model DB Pro",
-        "tagline": "AIモデルの追跡、管理、検証のための究極のデスクトップアプリ",
         "loadingTitle": "モデルデータベースを読み込み中",
         "loadingDesc": "モデルを読み込んでいます...お待ちください",
         "offlineMode": "⚠️ オフラインモード - ネットワーク機能は無効です",
@@ -20,17 +18,9 @@
         "close": "閉じる",
         "delete": "削除",
         "edit": "編集",
-        "add": "追加",
-        "search": "検索",
-        "filter": "フィルター",
-        "export": "エクスポート",
         "import": "インポート",
-        "sync": "同期",
-        "settings": "設定",
         "loading": "読み込み中...",
         "error": "エラー",
-        "success": "成功",
-        "warning": "警告",
         "confirm": "確認",
         "yes": "はい",
         "no": "いいえ",
@@ -42,41 +32,31 @@
         "select": "選択",
         "clear": "クリア",
         "reset": "リセット",
-        "apply": "適用",
         "back": "戻る",
         "next": "次へ",
-        "finish": "完了",
         "download": "ダウンロード",
-        "upload": "アップロード",
         "copy": "コピー",
-        "paste": "貼り付け",
         "undo": "元に戻す",
-        "redo": "やり直し",
-        "approve": "Approve",
-        "deny": "Deny",
-        "reject": "Reject",
-        "update": "Update",
-        "remove": "Remove",
-        "status": "Status",
-        "unknown": "Unknown",
-        "local": "Local",
-        "varies": "Varies",
-        "unnamed": "Unnamed",
-        "saveAndApprove": "Save & Approve",
+        "approve": "承認",
+        "deny": "拒否",
+        "remove": "削除",
+        "unknown": "不明",
+        "local": "ローカル",
+        "saveAndApprove": "保存して承認",
         "runCheck": "チェックを実行",
-        "runLlmCheck": "LLM NSFWチェックを実行しますか？",
-        "runLlmCheckMessage": "{{modelCount}}個のモデルをスキャンします。約{{time}}かかります。高速化のためにスキップしますか？",
-        "favorite": "Favorite",
-        "favorited": "Favorited",
-        "flag": "Flag",
-        "flagged": "Flagged",
-        "unflag": "Unflag",
-        "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites",
+        "favorite": "お気に入り",
+        "favorited": "お気に入り済み",
+        "flag": "フラグを付ける",
+        "flagged": "フラグ付き",
+        "unflag": "フラグを外す",
+        "addToFavorites": "お気に入りに追加",
+        "removeFromFavorites": "お気に入りから削除",
         "allowed": "許可",
         "notAllowed": "不許可",
         "other": "その他",
-        "dismiss": "閉じる"
+        "dismiss": "閉じる",
+        "copied": "コピーしました",
+        "copyToClipboard": "クリップボードにコピー"
     },
     "header": {
         "searchPlaceholder": "モデルを検索...",
@@ -86,11 +66,11 @@
         "openSettings": "設定",
         "searchPlaceholderAll": "モデル、MCP サーバー、スキルを検索…",
         "searchPlaceholderMcp": "MCP サーバー、モデル、スキルを検索…",
-        "searchPlaceholderSkills": "スキル、モデル、MCP サーバーを検索…"
+        "searchPlaceholderSkills": "スキル、モデル、MCP サーバーを検索…",
+        "cancelSync": "同期をキャンセル",
+        "cancelSyncHint": "同期を停止します。追加済みのモデルは残ります。"
     },
     "toolbar": {
-        "showing": "表示中",
-        "of": "/",
         "models": "モデル",
         "pageSize": "ページサイズ",
         "export": "エクスポート",
@@ -99,7 +79,12 @@
         "idle": "待機中",
         "neverSynced": "未同期",
         "synced": "同期済み",
-        "syncing": "同期中"
+        "syncing": "同期中",
+        "fetched": "{{total}} 件取得",
+        "justNow": "たった今",
+        "modelTotal": "モデル {{total}} 件",
+        "serverTotal": "サーバー {{total}} 件",
+        "skillTotal": "スキル {{total}} 件"
     },
     "filters": {
         "title": "フィルター",
@@ -113,8 +98,10 @@
         "includeTags": "タグを含む",
         "excludeTags": "タグを除外",
         "favoritesOnly": "お気に入りのみ",
-        "hideNSFW": "フラグ付きを非表示",
-        "clearFilters": "すべてのフィルターをクリア"
+        "hideNSFW": "NSFW を非表示",
+        "clearFilters": "すべてのフィルターをクリア",
+        "excludeTagsPlaceholder": "例: deprecated, beta",
+        "includeTagsPlaceholder": "例: transformers, diffusion"
     },
     "table": {
         "name": "名前",
@@ -123,11 +110,13 @@
         "license": "ライセンス",
         "downloads": "ダウンロード数",
         "releaseDate": "リリース日",
-        "updatedAt": "更新日",
-        "actions": "アクション",
-        "search": "Search",
-        "noResults": "モデルが見つかりません",
-        "noResultsHint": "フィルターを調整するか、同期してモデルを追加してください"
+        "search": "検索",
+        "loadingMore": "さらに読み込み中... ({{shown}} / {{total}})",
+        "minVram": "必要な最小 VRAM (タグより)",
+        "scrollToTop": "トップに戻る",
+        "selectRow": "{{name}} を選択",
+        "unknownModel": "不明なモデル",
+        "unreleased": "未リリース"
     },
     "domains": {
         "All": "すべて",
@@ -158,7 +147,6 @@
     "settings": {
         "title": "設定",
         "tabs": {
-            "general": "一般",
             "dataSources": "データソース",
             "history": "履歴とロールバック",
             "apiConfig": "API設定",
@@ -169,13 +157,10 @@
             "agentAccess": "エージェントアクセス"
         },
         "general": {
-            "title": "一般設定",
             "language": "言語",
             "languageHint": "アプリインターフェースの優先言語を選択",
-            "currency": "通貨",
-            "currencyHint": "価格情報の表示通貨",
-            "autoRefresh": "自動更新",
-            "autoRefreshHint": "定期的にモデルを自動同期"
+            "refreshTranslationsHint": "保存された翻訳を消去してアプリを再読み込みします",
+            "refreshTranslations": "更新"
         },
         "history": {
             "title": "同期履歴とロールバック",
@@ -194,17 +179,17 @@
             "restoreFailed": "スナップショットの復元に失敗しました: {{id}}",
             "clearedAll": "すべての履歴スナップショットをクリアしました",
             "confirmRestore": "{{date}}のスナップショットを復元してもよろしいですか？現在のデータは上書きされます。",
-            "warning": "スナップショットを復元すると、現在のデータベース全体がスナップショットデータに置き換わります。スナップショットはブラウザのローカルストレージに保存されており、ブラウザデータをクリアすると削除される場合があります。"
+            "warning": "スナップショットを復元すると、現在のデータベース全体がスナップショットデータに置き換わります。スナップショットはブラウザのローカルストレージに保存されており、ブラウザデータをクリアすると削除される場合があります。",
+            "beforeSync": "同期前のバックアップ (モデル {{total}} 件)",
+            "beforeAgent": "エージェントによる編集の前 (MCP)",
+            "createFailed": "スナップショットは保存されていません。ディスクがいっぱいの可能性があります。古いスナップショットを削除するか空き容量を増やしてから、もう一度お試しください。",
+            "restoreFailedTitle": "スナップショットを復元できませんでした",
+            "restoreFailedMessage": "現在のデータは変わっていません。",
+            "deleteSnapshot": "スナップショットを削除"
         },
         "dataSources": {
             "title": "データソース",
             "description": "モデル同期のデータソースを有効または無効にする",
-            "huggingface": "Hugging Face",
-            "civitai": "Civitai",
-            "openmodeldb": "OpenModelDB",
-            "artificialanalysis": "Artificial Analysis",
-            "civitasbay": "CivitasBay",
-            "ollama": "Ollamaライブラリ",
             "syncModels": "モデルを同期",
             "syncModelsDesc": "有効なソースから最新のモデルを取得",
             "incremental": "増分同期",
@@ -213,21 +198,24 @@
             "syncing": "同期中...",
             "done": "完了",
             "availableSources": "利用可能なソース",
-            "syncSettings": "同期設定",
-            "descriptions": {
-                "huggingface": "人気のあるオープンソースモデル",
-                "github": "AIリポジトリとプロジェクト",
-                "artificialanalysis": "モデルパフォーマンスベンチマーク",
-                "civitai": "コミュニティAIモデル",
-                "openmodeldb": "オープンモデルデータベース",
-                "civitasbay": "AIモデルマーケットプレイス",
-                "ollamaLibrary": "Ollamaライブラリのトップモデル"
-            },
             "mcpSources": "MCP サーバーのソース",
             "selectAll": "すべて選択",
             "selectNone": "選択を解除",
             "skillSources": "スキルのソース",
-            "soon": "近日公開"
+            "soon": "近日公開",
+            "dedupe": "重複: {{rule}}",
+            "countReady": "利用可能 {{total}} 件",
+            "countPlanned": "予定 {{total}} 件",
+            "countTotal": "合計 {{total}} 件",
+            "needsKeyHint": "API キーを追加するまで、同期でこのソースはスキップされます。",
+            "needsKey": "キーが必要",
+            "civitaiNote": "キーは不要です。Civitai は一部の国では利用できず、その場合は同期に失敗します。",
+            "addKeyFor": "「API設定」で {{name}} のキーを追加",
+            "addKey": "「API設定」で追加",
+            "keyRequired": "API キー (必須)",
+            "tokenOptional": "トークン (任意)",
+            "saved": "保存しました",
+            "categoryLabel": "ソースのカテゴリ"
         },
         "security": {
             "title": "セキュリティとコンテンツフィルタリング",
@@ -258,11 +246,7 @@
             "preferredProvider": "優先検証プロバイダー",
             "preferredProviderDesc": "検証および強化タスクに使用するAIプロバイダーを選択します。",
             "optionsTitle": "検証オプション",
-            "batchProcessing": "バッチ処理",
-            "batchSize": "検証バッチサイズ",
-            "batchSizeDesc": "各バッチで検証するモデルの数 (1-200)",
             "statusTitle": "検証ステータス",
-            "statusDesc": "検証サービスが構成され、使用準備が整いました。モデルはインポート時または手動検証プロセスの実行時に自動的に検証されます。",
             "autoDetect": "自動検出 (最初に利用可能なもの)",
             "options": {
                 "showCostValidation": "コスト検証を表示",
@@ -271,7 +255,9 @@
                 "autoMergeDuplicatesDesc": "インポート中に重複モデルを自動的にマージ",
                 "showImportToast": "インポート通知を表示",
                 "showImportToastDesc": "インポート操作のトースト通知を表示"
-            }
+            },
+            "statusReady": "プロバイダーの準備ができています。検証は、開始したときだけ実行されます。",
+            "statusNotReady": "使用できるプロバイダーがありません。「API設定」タブでプロバイダーをオンにし、キーを追加してください。"
         },
         "display": {
             "title": "表示設定",
@@ -308,27 +294,33 @@
             "interfaceOptions": "インターフェースオプション",
             "showConsoleButton": "コンソールボタンを表示",
             "showConsoleButtonDesc": "デバッグ用のコンソールボタンを表示",
-            "autoExpandSections": "セクションを自動展開",
-            "autoExpandSectionsDesc": "折りたたみ可能なセクションを自動的に展開",
             "pagination": "ページネーション",
             "defaultPageSize": "デフォルトのページサイズ",
-            "theme": "テーマ",
-            "themeAuto": "自動",
-            "themeLight": "ライト",
-            "themeDark": "ダーク",
-            "compactMode": "コンパクトモード"
+            "colorCode": "{{name}}: カラーコード",
+            "upload": {
+                "unreadable": "このファイルは読み取れないか、空です。",
+                "defaultName": "マイスタイル",
+                "notSaved": "スタイルは適用されていますが、ディスクに保存できませんでした。アプリを閉じると失われます。",
+                "fixedColors": "スタイルを保存して適用しました。上の色を使っていないため、カラーピッカーでは変わらない場合があります。使い方はテンプレートで確認できます。",
+                "done": "スタイルを保存して適用しました。色は上で変更できます。"
+            },
+            "renamePreset": "プリセットの名前を変更",
+            "deletePreset": "プリセットを削除",
+            "pageSizeHint": "モデル一覧で、アプリの起動時に使われる値です。一覧の画面でも一時的に変更できます。",
+            "perPage": "1 ページ {{size}} 件",
+            "showAll": "すべて表示"
         },
         "apiConfig": {
             "title": "API構成",
             "subtitle": "AIによる検証と強化のためにLLM APIキーを構成します。",
             "alpha": "アルファ",
             "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+                "title": "AI クラウド検出",
+                "costDescription": "同期のたびに、新しいモデルを AI プロバイダーに問い合わせます。プロバイダーから料金を請求される場合があります。"
             },
             "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+                "title": "ローカルモデルの検出",
+                "description": "このマシンにインストールされたモデルを自動で検出し、インポートします (Ollama 経由)。"
             },
             "preferredProvider": {
                 "title": "優先モデルプロバイダー",
@@ -338,7 +330,9 @@
                 "custom": "カスタム",
                 "runLocally": "ローカルで実行",
                 "delete": "削除",
-                "enable": "{{name}}を有効化"
+                "deleteTitle": "{{name}} を削除しますか？",
+                "deleteMessage": "アドレス、API キー、モデルの選択がこのデバイスから削除されます。",
+                "keyOnlyHint": "データソースにはキーだけで十分です。AI による確認にも使う場合だけ、プロバイダーをオンにしてください。"
             },
             "ollama": {
                 "serviceStatus": "サービスステータス",
@@ -347,8 +341,8 @@
                 "down": "検出されません",
                 "checkAgain": "再確認",
                 "debug": {
-                    "simMissing": "Sim Missing",
-                    "simEmpty": "Sim Empty"
+                    "simMissing": "未検出を再現",
+                    "simEmpty": "空を再現"
                 },
                 "notRunning": "Ollamaが実行されていないようです。",
                 "downloadInstaller": "インストーラーをダウンロード",
@@ -376,7 +370,12 @@
                 "providerName": "プロバイダー名",
                 "providerNamePlaceholder": "例: LocalAI, Ollama",
                 "protocol": "プロトコル / API形式",
-                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}"
+                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "showKey": "API キーを表示",
+                "removeKey": "キーを削除",
+                "keyNotSaved": "確認に失敗したため、キーはまだ保存されていません。",
+                "saveUnchecked": "確認せずに保存",
+                "modelRetired": "{{provider}} は、保存済みのモデル「{{model}}」の提供を終了しました。代わりに {{replacement}} を使用します。モデルを選択して、確定または変更してください。"
             },
             "custom": {
                 "title": "未掲載またはカスタムプロバイダーを追加",
@@ -389,24 +388,41 @@
                 "fetchFailed": "取得に失敗しました",
                 "noModelsFound": "レスポンスにモデルが見つかりません",
                 "genericFetchError": "モデルの取得中にエラーが発生しました",
-                "apiKeyRequired": "APIキーが必要です"
+                "apiKeyRequired": "APIキーが必要です",
+                "addressInvalid": "https:// または http:// で始まる完全なアドレスを入力してください"
+            },
+            "approval": {
+                "failed": "アドレスを承認できませんでした: {{reason}}",
+                "blocked": "このアドレスは承認されていないため、アプリは接続しません。",
+                "askAgain": "もう一度確認する",
+                "listTitle": "承認済みのアドレス",
+                "listDescription": "アプリはこれらのサーバーに、API キーを付けて AI リクエストを送信できます。削除すると、再びブロックされます。",
+                "remove": "{{address}} を削除"
+            },
+            "protocols": {
+                "openai": "OpenAI 互換 (ほとんどのサーバー)",
+                "anthropic": "Anthropic 互換",
+                "ollama": "Ollama",
+                "google": "Google Gemini"
+            },
+            "safetyCheck": {
+                "title": "AI セーフティチェック",
+                "description": "同期後に新しいモデルを AI プロバイダーに送信し、キーワードフィルターで見つからなかった成人向けコンテンツを探します。プロバイダーから料金を請求される場合があります。チェックの前に毎回確認します。",
+                "needsFilter": "「セキュリティ」タブでコンテンツフィルターがオフになっているため、現在このチェックは実行されません。"
             }
         },
         "system": {
-            "title": "システム",
-            "version": "バージョン",
-            "checkForUpdates": "更新を確認",
-            "resetDatabase": "データベースをリセット",
-            "resetDatabaseWarning": "これによりすべてのローカルデータが削除され、元に戻すことはできません",
             "diagnostics": {
                 "title": "システムと診断",
                 "description": "システムヘルスチェック、アプリケーション情報、およびメンテナンスツール。",
                 "systemHealth": "システムヘルス",
                 "runDiagnostics": "診断を実行",
-                "checkConnectivity": "すべてのデータソースとAPIプロバイダーへの接続を確認します。",
                 "checking": "確認中...",
                 "ok": "正常",
-                "error": "エラー"
+                "error": "エラー",
+                "localStorage": "ローカルストレージ",
+                "network": "ネットワーク",
+                "apiConfig": "API設定"
             },
             "appInfo": {
                 "title": "アプリケーション情報",
@@ -429,10 +445,7 @@
             "maintenance": {
                 "title": "メンテナンス",
                 "deleteDb": "DBを削除",
-                "deleteDbDesc": "モデル、設定、キャッシュを含むすべてのローカルデータをクリアします。これにより、アプリケーションは初期状態にリセットされます。",
-                "deleteDbConfirmTitle": "データベースを削除",
-                "deleteDbConfirmMessage": "このアプリのすべてのローカルデータ、キャッシュ、IndexedDBを消去しますか？この操作は取り消せません。",
-                "deleteDbConfirmButton": "すべてのデータを削除"
+                "deleteDbDesc": "すべてのモデル、MCP サーバー、スキルを、同期履歴とキャッシュとともに削除します。設定と API キーは残ります。"
             },
             "updates": {
                 "title": "更新",
@@ -447,8 +460,12 @@
                 "readyDesc": "バージョン {{version}} がダウンロードされました。更新を適用するにはアプリケーションを再起動してください。",
                 "restart": "再起動してインストール",
                 "latest": "最新バージョンです！",
-                "error": "更新エラー: {{message}}",
-                "simulate": "シミュレート"
+                "simulate": "シミュレート",
+                "openRelease": "ダウンロードページを開く",
+                "tamperedTitle": "更新をブロックしました",
+                "tamperedDesc": "この更新はセキュリティチェックに合格しなかったため、削除されました。何もインストールされていません。このバージョンを手動でインストールしないでください。",
+                "failedTitle": "更新に失敗しました",
+                "unverifiedDesc": "署名をダウンロードできなかったため、更新を検証できませんでした。何もインストールされていません。接続を確認して、もう一度お試しください。"
             }
         },
         "agentAccess": {
@@ -528,7 +545,8 @@
                 "compact": "簡潔な行",
                 "full": "詳しい行 (説明、タグ、最終確認日を含む)",
                 "fields": "検索結果に含めるモデル項目",
-                "hint": "構造化された結果を読むクライアントには、常に文書化された完全な形が届きます。この設定はテキストと各行の内容を変えます。"
+                "hint": "構造化された結果を読むクライアントには、常に文書化された完全な形が届きます。この設定はテキストと各行の内容を変えます。",
+                "lastField": "少なくとも 1 つのフィールドは選択されたままになります。ID と名前は常に送信されます。"
             },
             "review": {
                 "title": "確認リスト ({{count}})",
@@ -552,30 +570,23 @@
                 },
                 "open": "確認を開く",
                 "modalHint": "エージェントの編集は承認するまでここで待機します。フラグの場合は、レコードを残すか削除するかを選びます。"
-            }
-        }
+            },
+            "tokenLocked": "アクセストークンはシステムのキーチェーン内でロックされています。キーチェーンのロックを解除してアプリを再起動するか、新しいトークンを作成してください。",
+            "tokenUnencrypted": "このシステムにはキーチェーンがないため、トークンは暗号化されずに保存されます。",
+            "portInvalid": "1024 から 65535 までの整数を使用してください。",
+            "snippetHidden": "ここではトークンを非表示にしています。コピーすると全文がコピーされます。"
+        },
+        "saveFailed": "ディスクに保存できませんでした。アプリを閉じるまでは有効です。"
     },
     "sync": {
-        "syncing": "同期中...",
-        "syncComplete": "同期完了",
-        "syncFailed": "同期失敗",
-        "foundModels": "{{count}}個のモデルが見つかりました",
-        "addedModels": "{{count}}個の新しいモデルを追加",
-        "updatedModels": "{{count}}個のモデルを更新",
-        "flaggedModels": "{{count}}個のモデルにフラグを立てました",
-        "noChanges": "変更は検出されませんでした"
+        "aiSafetyCheckMessage": "新しいモデル {{modelCount}} 件を {{requestCount}} 回のリクエストで AI プロバイダーに送信します。プロバイダーから料金を請求される場合があります。このチェックを行わなくても、キーワードによるフィルターは適用されます。",
+        "aiSafetyCheckTitle": "新しいモデルを AI でチェックしますか？"
     },
     "validation": {
-        "title": "検証",
-        "validating": "モデルを検証中...",
-        "complete": "検証完了",
-        "failed": "検証失敗",
-        "progress": "{{current}} / {{total}} を検証中",
-        "estimatedTime": "推定時間: {{time}}",
         "noProvidersTitle": "検証に使用できる有効な LLM プロバイダーがありません。",
-        "noProvidersDesc": "同期設定で API キーを設定してください。",
-        "noModelsSelected": "検証するモデルが選択されていません。",
-        "noSourcesSelected": "検証ソースが選択されていません。"
+        "alreadyRunning": "検証はすでに実行中です。",
+        "cancelled": "検証を停止しました。変更はありません。",
+        "snapshotDescription": "AI 検証の前"
     },
     "flagged": {
         "title": "承認待ちのフラグ付きモデル",
@@ -584,24 +595,23 @@
         "rejectAll": "すべて拒否",
         "noFlagged": "確認するフラグ付きモデルはありません",
         "allProcessed": "すべてのモデルが正常に処理されました",
-        "approveSuccess": "{{count}}個のモデルを承認しました",
-        "rejectSuccess": "{{count}}個のモデルを拒否しました",
         "editModelDetails": "モデルの詳細を編集",
         "approveTooltip": "モデルを承認",
         "rejectTooltip": "モデルを拒否",
-        "editTooltip": "モデルの詳細を編集"
+        "editTooltip": "モデルの詳細を編集",
+        "domainPlaceholder": "モデルのドメイン"
     },
     "simpleValidation": {
         "fullSync": "完全同期して不足を補完",
         "fullSyncHint": "有効なすべてのソースを、増分同期を無視して完全に再取得します。複数のソースにある同じモデルを統合し、空欄を埋めます。AI プロバイダーは不要です。",
         "title": "モデルデータを検証",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
+        "description": "{{provider}} • {{model}} でメタデータを補完して検証します",
+        "filtersScope": "フィルターと範囲",
         "execution": "実行",
         "estimatedCost": "推定コスト",
         "livePricing": "ライブ価格",
         "filterCandidates": "候補をフィルタリング",
-        "missing": "Missing",
+        "missing": "不足",
         "missingFields": {
             "parameters": "パラメータ",
             "license": "ライセンス",
@@ -611,36 +621,38 @@
         "validationScope": "検証範囲",
         "allMatches": "すべての一致",
         "limitCount": "数を制限",
-        "limitApplied": "Limit applied to validation candidates",
+        "limitApplied": "検証対象に適用する上限",
         "prioritizeBy": "優先順位",
         "ordering": {
-            "incomplete": "Most Incomplete First",
-            "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "incomplete": "不足の多い順",
+            "recent": "新しい順",
+            "oldest": "古い順"
         },
-        "manualConfig": "手動設定",
         "defaultSettings": "デフォルト設定",
         "advanced": "詳細",
         "autoOptimization": "自動最適化が有効",
-        "validateModels": "Validate {{count}} Models",
+        "validateModels": "{{count}} 件のモデルを検証",
         "running": "実行中...",
         "eta": "残り時間",
         "tokens": "トークン",
-        "modelsVia": "Estimating for {{count}} models via {{provider}}",
-        "free": "Free",
-        "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
-        "successMessage": "Successfully sent {{count}} models for validation",
-        "failedMessage": "Validation request failed",
-        "batchSize": "Batch Size",
-        "pauseMs": "Pause (ms)",
-        "manualDelay": "Manual delay between batches",
-        "enabled": "Enabled",
-        "matchingFilters": "{{count}} matches"
+        "modelsVia": "{{provider}} で {{count}} 件のモデルを処理する場合の見積もり",
+        "free": "無料",
+        "cancel": "キャンセル",
+        "configureProvider": "プロバイダーを設定してください",
+        "failedMessage": "検証リクエストに失敗しました",
+        "batchSize": "バッチサイズ",
+        "pauseMs": "待機時間 (ミリ秒)",
+        "manualDelay": "バッチ間の待機時間を手動で設定",
+        "enabled": "有効",
+        "matchingFilters": "{{count}} 件一致",
+        "modelReplaced": "保存済みのモデル「{{old}}」は提供が終了したため、「{{model}}」を使用します。別のモデルは「設定」の「API設定」で選択できます。",
+        "priceUnknown": "価格不明",
+        "resultCancelled": "途中で停止しました。それまでの変更は残ります。",
+        "resultErrors": "有効な回答を得られなかったレコード: {{failed}} 件。{{reason}}",
+        "resultFilled": "{{total}} 件中 {{updated}} 件のレコードで空欄を埋めました。"
     },
     "validationResults": {
         "title": "検証結果",
-        "simulated": "シミュレーションビュー",
         "modelsUpdated": "更新されたモデル",
         "errors": "エラー",
         "fieldsEnhanced": "フィールド強化サマリー",
@@ -652,42 +664,8 @@
         "newValue": "新しい値",
         "field": "フィールド",
         "model": "モデル",
-        "noSpecificFields": "特定のフィールド変更なし"
-    },
-    "validationModal": {
-        "title": "モデル検証",
-        "noProviders": "APIプロバイダーが構成されていません。",
-        "configureProviders": "検証を使用する前に、同期設定で少なくとも1つのAPIプロバイダーを構成してください。",
-        "mode": "検証モード",
-        "individual": "個別モデル検証",
-        "individualDesc": "さまざまなソースを使用して、選択したモデルを1つずつ検証します",
-        "database": "AIによる完全なデータベース検証",
-        "databaseDesc": "データベース全体をGPTにアップロードして、包括的な事実確認とデータ補完を行います",
-        "selectSources": "検証ソースを選択",
-        "selectModels": "検証するモデルを選択",
-        "deselectAll": "すべて選択解除",
-        "selectAll": "すべて選択",
-        "incompleteWarning": "{{count}}個のモデルに不完全な情報があります",
-        "selectIncomplete": "Select only incomplete models",
-        "modelsSelected": "{{count}} of {{total}} models selected",
-        "startIndividual": "Start Individual Validation",
-        "startDatabase": "Validate Database with AI",
-        "validatingDatabase": "Validating Database...",
-        "alerts": {
-            "unavailableTitle": "Validation Unavailable",
-            "unavailableMessage": "Database validation is not available.",
-            "providerRequiredTitle": "API Provider Required",
-            "providerRequiredMessage": "Please configure at least one API provider in the Sync settings before validating.",
-            "sourceRequiredTitle": "Validation Source Required",
-            "sourceRequiredMessage": "Please select at least one validation source.",
-            "modelsRequiredTitle": "Models Required",
-            "modelsRequiredMessage": "Please select at least one model to validate.",
-            "completeTitle": "Validation Complete",
-            "completeMessage": "Database validation completed successfully! {{count}} models were validated and updated.",
-            "failedTitle": "Validation Failed",
-            "failedMessage": "Database validation failed: {{error}}",
-            "errorTitle": "Validation Error"
-        }
+        "noSpecificFields": "特定のフィールド変更なし",
+        "itemTotal": "{{total}} 件"
     },
     "shortcutsModal": {
         "title": "キーボードショートカット",
@@ -715,13 +693,12 @@
         "navOpen": "選択したモデルの詳細を開く",
         "navClose": "モーダル/パネルを閉じる",
         "selToggle": "モデルの選択を切り替え",
-        "selAll": "表示されているすべてのモデルを選択",
         "actFocus": "検索バーにフォーカス",
         "actRefresh": "モデルを更新/同期",
-        "actExport": "選択/すべてエクスポート",
-        "actDelete": "選択したモデルを削除",
         "genHelp": "このヘルプを表示",
-        "genSettings": "設定を開く"
+        "genSettings": "設定を開く",
+        "example": "例:",
+        "or": "または"
     },
     "addModel": {
         "title": "新しいモデルを追加",
@@ -751,7 +728,8 @@
         "downloads": "ダウンロード数",
         "tags": "タグ（カンマ区切り）",
         "tagsPlaceholder": "例: transformer, optimized, 8-bit",
-        "addModelButton": "モデルを追加"
+        "addModelButton": "モデルを追加",
+        "hosting": "ホスティングと提供状況"
     },
     "export": {
         "title": "モデルをエクスポート",
@@ -760,48 +738,61 @@
         "entireDatabase": "データベース全体",
         "customFilter": "カスタムフィルター",
         "exportButton": "エクスポート",
-        "customFilterDesc": "現在の検索とフィルターに一致するモデルのみをエクスポート"
+        "customFilterDesc": "現在の検索とフィルターに一致するモデルのみをエクスポート",
+        "allModels": "すべてのモデル",
+        "alsoApplied": "リストから適用される条件: {{filters}}",
+        "entireDatabaseDesc": "モデル、MCP サーバー、スキルを 1 つの JSON ファイルにまとめます。インポートで復元できます",
+        "formats": {
+            "csv": "Excel 対応",
+            "json": "完全なデータ構造",
+            "md": "表形式",
+            "tsv": "タブ区切り",
+            "xml": "構造化マークアップ",
+            "yaml": "読みやすいデータ"
+        }
     },
     "import": {
         "title": "モデルをインポート",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
+        "description": "さまざまなソースからモデルをインポートします。CSV、TSV、JSON、XLSX 形式に対応しています。",
         "dropzone": "ファイルをここにドロップするか、クリックして参照",
         "supportedFormats": "サポートされているフォーマット: JSON、CSV",
         "importButton": "インポート",
         "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
+            "file": "ファイル",
+            "url": "URL から",
+            "paste": "貼り付け"
         },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
+        "browse": "ファイルを選択",
+        "process": "ファイルを処理",
+        "enterUrl": "URL を入力",
+        "pasteData": "データを貼り付け",
+        "pastePlaceholder": "JSON または CSV データをここに貼り付け...",
+        "fetch": "URL から取得",
+        "preview": "プレビュー ({{count}} 件)",
+        "errors": {
+            "badJson": "この JSON は無効です: {{error}}",
+            "binary": "このファイル形式には対応していません。JSON、CSV、TSV、XLSX を使用してください。",
+            "empty": "インポートするデータがありません。",
+            "noNames": "{{total}} 行見つかりましたが、読み取れる行がありませんでした。各行に名前が必要です。たとえば「name」または「Model Name」という列に入れてください。",
+            "tooLarge": "インポートの上限 {{limit}} を超えています。",
+            "tooMany": "{{limit}} 件を超えるレコードが含まれています。分割してインポートしてください。",
+            "unreadable": "ファイルを読み取れませんでした",
+            "unrecognised": "この JSON には、モデル、MCP サーバー、スキルのリストがありません。",
+            "webPage": "これは Web ページで、データファイルではありません。元ファイルへの直接リンクを使用してください。"
+        },
+        "listDescription": "各レコードの追加先リストはデータから決まります。判別できない行は次のリストに追加されます: {{list}}。",
+        "more": "...ほか {{more}} 件",
+        "skipped": "名前がない、または無効なため除外した行: {{skipped}}"
     },
     "modelDetail": {
-        "description": "説明",
-        "license": "ライセンス",
-        "hosting": "ホスティング",
         "weightsAvailable": "重みが利用可能",
         "apiAvailable": "APIが利用可能",
         "onPremiseFriendly": "オンプレミス対応",
         "parameters": "パラメータ",
         "contextWindow": "コンテキストウィンドウ",
         "pricing": "価格",
-        "tags": "タグ",
-        "source": "ソース",
         "lastUpdated": "最終更新",
-        "releaseDate": "リリース日",
-        "viewOnSource": "{{source}}で表示",
-        "editModel": "モデルを編集",
-        "deleteModel": "モデルを削除",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
+        "releaseDate": "リリース日"
     },
     "onboarding": {
         "welcome": "Model Databaseへようこそ",
@@ -827,13 +818,11 @@
         "ollamaChecking": "確認中...",
         "ollamaReady": "準備完了！",
         "ollamaFoundModels": "{{count}}個のローカルモデルが見つかりました。",
-        "apiKeysTitle": "APIキー（オプション）",
-        "apiKeysDesc": "キーなしでも動作しますが、APIトークンを使用するとレート制限が緩和されます。",
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status",
+        "completionTitle": "準備が完了しました",
+        "completionDesc": "データソースの設定が完了しました。「同期を開始」をクリックすると、選択したソースからモデルを取得します。",
+        "startSyncing": "同期を開始",
+        "selectedSources": "選択したソース",
+        "localAIStatus": "ローカル AI の状態",
         "sourceDescs": {
             "huggingface": "人気のあるオープンソースモデル",
             "github": "AIリポジトリとプロジェクト",
@@ -847,21 +836,19 @@
             "title": "AI検証",
             "alpha": "アルファ",
             "desc": "LLM APIキーを追加して、AI駆動の検証を有効にします。これはオプションで実験的な機能です。",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine.",
-            "enableDiscovery": "LLMによるモデル発見を有効化",
-            "enableDiscoveryDesc": "AIを使用して、非構造化ソースからモデルを自動的に発見・分類します。以下にAPIキーが必要です。",
+            "apiTitle": "AI クラウド検出",
+            "localTitle": "ローカル検出",
+            "localDesc": "このマシンにインストールされたモデルを見つけます。",
             "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。"
         },
         "apiKeys": {
             "noneNeeded": "選択したソースにはAPIキーは不要です。「次へ」をクリックして続行してください。",
             "githubHint": "オプション - レート制限を60から5000リクエスト/時に増加します。",
-            "aaHint": "オプション - ベンチマークデータを有効にします。",
             "getToken": "トークンを取得",
             "getFreeKey": "無料キーを取得",
-            "allReady": "選択したすべてのソースが使用可能です！"
+            "allReady": "選択したすべてのソースが使用可能です！",
+            "aaRequired": "必須です。キーがないと、同期でこのソースはスキップされます。",
+            "intro": "GitHub はトークンなしでも使えますが、トークンがあると上限が上がります。Artificial Analysis には無料のキーが必要です。"
         },
         "status": {
             "readyToSync": "同期準備完了",
@@ -874,14 +861,14 @@
         "ollamaNotInstalled": "Ollamaが実行されていないか、インストールされていません。",
         "ollamaRunAndCheck": "起動して再確認",
         "ollamaNoModels": "サービスは実行中ですが、モデルが見つかりません。",
-        "ollamaPullHint": "ターミナルでこのコマンドを実行すると、推奨モデルを取得できます。"
+        "ollamaPullHint": "ターミナルでこのコマンドを実行すると、推奨モデルを取得できます。",
+        "leaveMessage": "ここでの選択はまだ保存されていません。すべて後から「設定」で変更できます。",
+        "leaveTitle": "セットアップを終了しますか？"
     },
     "detailPanel": {
         "loadingDetails": "詳細を読み込み中...",
         "viewOnCivitAI": "CivitAIで表示",
         "deleteTitle": "モデルを削除",
-        "deleteMessage": "「{{name}}」を削除してもよろしいですか？この操作は取り消せません。",
-        "licenseIP": "ライセンスと知的財産",
         "license": "ライセンス",
         "type": "タイプ",
         "commercial": "商用利用",
@@ -897,11 +884,7 @@
             "title": "価格",
             "apiUsage": "API使用量",
             "subscription": "📅 サブスクリプションプラン",
-            "other": "💰 その他のコスト",
-            "per1k": "/ 1Kリクエスト",
-            "per1kBlended": "/ 1Kリクエスト（混合）",
-            "apiPricing": "API価格",
-            "monthly": "月額"
+            "other": "💰 その他のコスト"
         },
         "meta": {
             "title": "メタデータ",
@@ -919,10 +902,9 @@
         "api": "API利用可能",
         "onPrem": "オンプレミス対応",
         "usageRestrictions": "使用制限",
-        "gallery": "Gallery",
+        "gallery": "ギャラリー",
         "tags": "モデルタグ",
         "links": {
-            "modelPage": "モデルページ",
             "sources": "ソースと外部リンク"
         },
         "licenseTipDefault": "商用利用権、帰属表示、および制限については、ライセンス条項を確認してください。",
@@ -937,7 +919,7 @@
             "CC0": "パブリックドメインへの提供。帰属表示なしであらゆる用途に無料で使用できます。",
             "OpenRAIL": "責任あるAIライセンス。使用制限が適用される場合があります。バリアントを確認してください。",
             "Proprietary": "ベンダー固有のライセンス。商用利用および再配布については条項を確認してください。",
-            "Unknown": "License information not available. Review the model page for details."
+            "Unknown": "ライセンス情報がありません。詳細はモデルのページで確認してください。"
         },
         "licenseNotes": "ライセンスの注記",
         "licenseUrl": "ライセンス本文",
@@ -951,7 +933,14 @@
             "saveVideo": "動画を保存",
             "flagNSFW": "NSFWとしてフラグ",
             "unflagNSFW": "NSFWフラグを解除"
-        }
+        },
+        "apiHint": "API 経由で利用できます",
+        "deleteMessageUndo": "「{{name}}」を削除しますか？数秒間は元に戻せます。その後は、同期しても再び追加されません。",
+        "deletedNamed": "「{{name}}」を削除しました",
+        "downloadTotal": "ダウンロード {{total}}",
+        "onPremHint": "ローカルまたはオンプレミスで実行できます",
+        "previewAlt": "プレビュー {{index}}",
+        "weightsHint": "モデルのウェイトをダウンロードできます"
     },
     "modelEditor": {
         "title": "モデルを編集: {{name}}",
@@ -995,94 +984,82 @@
         "saveChanges": "変更を保存"
     },
     "errors": {
-        "networkError": "ネットワークエラー。接続を確認してください。",
-        "apiError": "APIエラー: {{message}}",
         "unknownError": "不明なエラーが発生しました",
-        "modelNotFound": "モデルが見つかりません",
-        "invalidFormat": "無効なフォーマット",
-        "importFailed": "インポート失敗: {{reason}}",
-        "exportFailed": "エクスポート失敗: {{reason}}",
-        "syncFailed": "同期失敗: {{reason}}",
-        "emptyUrl": "Please enter a URL",
-        "parseFile": "Failed to parse file: {{error}}",
-        "fetchError": "Failed to fetch or parse URL: {{error}}",
-        "emptyPaste": "Please paste some content",
-        "parsePaste": "Failed to parse pasted content: {{error}}",
-        "noDataToImport": "No valid data to import"
+        "parseFile": "ファイルを解析できませんでした: {{error}}",
+        "fetchError": "URL を取得または解析できませんでした: {{error}}",
+        "parsePaste": "貼り付けた内容を解析できませんでした: {{error}}",
+        "clearDataButton": "アプリのデータを消去して再起動",
+        "clearDataConfirm": "設定、保存した API キー、モデルのバックアップコピーをこのコンピューターから削除します。元に戻すことはできません。モデル、MCP サーバー、スキルが入ったメインのデータベースは残ります。",
+        "clearDataConfirmButton": "削除して再起動",
+        "boundaryTitle": "問題が発生しました",
+        "crashMessage": "AI Model DB で予期しないエラーが発生しました。データはおそらく無事ですので、ご安心ください。",
+        "dialogFailedMessage": "ウィンドウ内で問題が発生しました。保存済みのデータは変わっていません。閉じてからもう一度お試しください。",
+        "dialogFailedTitle": "このウィンドウを表示できませんでした",
+        "reloadApp": "アプリを再読み込み",
+        "resetHint": "エラーが続く場合は、アプリのデータをリセットできます：",
+        "showDetails": "エラーの詳細を表示",
+        "tryAgain": "もう一度試す"
     },
     "confirmations": {
-        "deleteModel": "このモデルを削除してもよろしいですか？",
         "deleteSelected": "{{count}}個の選択したモデルを削除してもよろしいですか？",
-        "resetDatabase": "データベースをリセットしてもよろしいですか？元に戻すことはできません。",
-        "unsavedChanges": "保存されていない変更があります。離れてもよろしいですか？",
         "deleteDatabaseTitle": "ローカルデータベースのデータをすべて削除しますか？",
         "deleteDatabaseMessage": "モデル、MCPサーバー、スキル、同期メタデータ、キャッシュ、ローカルデータベースのレコードが削除されます。設定とAPIキーは保持されます。",
-        "deleteDatabaseConfirm": "すべてのデータを削除"
+        "deleteDatabaseConfirm": "すべてのデータを削除",
+        "deleteAllSelected": "{{total}} 件すべて削除",
+        "deleteSelectedHidden": "このうち {{hidden}} 件はフィルターで非表示になっています。これらも削除されます。",
+        "deleteVisibleOnly": "表示中の {{visible}} 件だけ削除"
     },
     "updates": {
         "checking": "更新を確認中...",
-        "available": "更新が利用可能: v{{version}}",
         "downloading": "更新をダウンロード中...",
-        "downloaded": "更新がダウンロードされました。再起動してインストールしてください。",
-        "upToDate": "最新バージョンです！",
-        "error": "更新の確認に失敗しました"
+        "availableTitle": "更新があります",
+        "percentComplete": "{{percent}}% 完了",
+        "pleaseWait": "お待ちください",
+        "readyTitle": "更新の準備ができました",
+        "readyToDownload": "バージョン {{version}} をダウンロードできます",
+        "restartHint": "再起動するとインストールが完了します",
+        "restartNow": "今すぐ再起動"
     },
     "console": {
         "title": "コンソール",
         "clear": "クリア",
-        "copy": "すべてコピー"
-    },
-    "shortcuts": {
-        "title": "キーボードショートカット",
-        "search": "検索にフォーカス",
-        "sync": "モデルを同期",
-        "settings": "設定を開く",
-        "escape": "モーダルを閉じる / 選択解除"
+        "body": "本文",
+        "details": "詳細",
+        "empty": "ログはまだありません。",
+        "headers": "ヘッダー",
+        "request": "リクエスト",
+        "response": "レスポンス"
     },
     "comparison": {
         "title": "モデル比較",
-        "comparing_count": "Comparing {{count}} models",
+        "comparing_count": "{{count}} 件のモデルを比較中",
         "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
+            "overview": "概要",
+            "capabilities": "機能",
+            "technical": "技術仕様",
+            "pricing": "料金とコスト"
         },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
+        "downloads": "ダウンロード数",
+        "license": "ライセンス",
+        "capability": "機能",
         "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "weights": "モデルのウェイト",
+            "api": "API アクセス",
+            "on_prem": "オンプレミス対応"
         },
-        "specification": "Specification",
+        "specification": "仕様",
         "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
+            "parameters": "パラメータ",
+            "context": "コンテキストウィンドウ",
+            "domain": "ドメイン"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
+        "estimated_cost": "推定コスト",
+        "currency": "通貨",
+        "license_type": "ライセンスの種類",
         "free": "無料",
-        "tokens": "トークン",
-        "best": "ベスト",
         "done": "完了",
         "attributes": {
-            "provider": "プロバイダー",
-            "domain": "ドメイン",
-            "source": "ソース",
-            "releaseDate": "リリース日",
-            "downloads": "ダウンロード数",
-            "parameters": "パラメータ",
-            "contextWindow": "コンテキストウィンドウ",
-            "apiAvailable": "API利用可能",
-            "openWeights": "オープンウェイト",
-            "license": "ライセンス",
-            "commercialUse": "商用利用",
-            "attributionRequired": "帰属表示必須",
-            "pricing": "価格 (入力/出力 1Mあたり)"
+            "attributionRequired": "帰属表示必須"
         }
     },
     "entityTabs": {
@@ -1091,7 +1068,9 @@
         "models": "モデル",
         "modelsDesc": "多数のプロバイダーの AI モデル",
         "skills": "スキル",
-        "skillsDesc": "Claude のスキル、プラグイン、エージェント機能"
+        "skillsDesc": "Claude のスキル、プラグイン、エージェント機能",
+        "label": "レコードの種類",
+        "matches": "{{count}} 件一致"
     },
     "mcp": {
         "empty": {
@@ -1119,7 +1098,18 @@
         "timestamps": "タイムスタンプ",
         "updated": "更新日",
         "verification": "来歴",
-        "website": "ウェブサイト"
+        "website": "ウェブサイト",
+        "default": "デフォルト",
+        "defaultArgs": "デフォルトの引数",
+        "defaultTransport": "このパッケージのデフォルトのトランスポート",
+        "deleteTitle": "MCP サーバーを削除",
+        "endpoint": "{{type}} エンドポイント",
+        "envVars": "環境変数",
+        "found": "あり",
+        "notFound": "なし",
+        "optional": "任意",
+        "required": "必須",
+        "secret": "機密"
     },
     "mcpFilters": {
         "directoryVerified": "ディレクトリ掲載",
@@ -1173,7 +1163,9 @@
         "triggers": "起動条件",
         "triggersHelp": "会話でこのスキルを起動するフレーズの例。",
         "type": "種類",
-        "viewLicense": "条項を表示"
+        "viewLicense": "条項を表示",
+        "deleteTitle": "スキルを削除",
+        "metadataOnly": "メタデータのみ"
     },
     "skillsFilters": {
         "family": "カテゴリ",
@@ -1196,6 +1188,142 @@
         "importFileDesc": "JSON、CSV、Excelファイルからモデルを読み込む",
         "shortcutHint": "<kbd>?</kbd> を押すとキーボードショートカットを表示",
         "syncAll": "すべて同期",
-        "importCustom": "カスタムデータをインポート"
+        "importCustom": "カスタムデータをインポート",
+        "noMatch": "現在のフィルターに一致するモデルはありません。",
+        "noModelsDesc": "「すべて同期」で有効なソースをすべて更新できます。このセクションを手動で管理する場合は、独自のデータをインポートしてください。",
+        "noModelsTitle": "ローカルデータベースにモデルがありません"
+    },
+    "backup": {
+        "continueWithout": "バックアップなしで続行",
+        "failedMessage": "続行すると、データベースを現在の状態に戻せなくなります。ディスクがいっぱいの可能性があります。バックアップなしで続行しますか？",
+        "failedTitle": "バックアップを保存できませんでした"
+    },
+    "flagReason": {
+        "confirm": "モデルにフラグを付ける",
+        "keywordHint": "任意: NSFW フィルターに追加するキーワードを入力してください",
+        "message": "「{{name}}」を不適切として手動でフラグ付けします。",
+        "placeholder": "目印になるテキストがない場合は空欄のまま...",
+        "title": "モデルを NSFW としてフラグ付け"
+    },
+    "mcpRow": {
+        "directoryHint": "MCP ディレクトリに掲載されています。セキュリティ監査ではありません。",
+        "dockerHint": "Docker イメージの署名を示すシグナルです。セキュリティ監査ではありません。",
+        "dockerSigned": "Docker 署名済み",
+        "envVars": "環境変数: {{names}}",
+        "headers": "ヘッダー: {{names}}",
+        "keysRequired": "キーが必要",
+        "localHint": "{{runtime}} でローカルにインストール",
+        "noChecks": "確認なし",
+        "noSetup": "設定不要",
+        "optionalConfig": "任意の設定",
+        "optionalName": "{{name}} (任意)",
+        "publisherVerified": "発行者を確認済み",
+        "remote": "リモート",
+        "remoteHint": "{{protocol}} によるリモートエンドポイント",
+        "unknownHint": "インストールやエンドポイントの情報がありません"
+    },
+    "pricing": {
+        "apiAccess": "API アクセス",
+        "blendedShort": "{{price}}/1M 混合",
+        "checkPrice": "この価格は通常と異なるようです。提供元で確認してください。",
+        "convertedFrom": "({{currency}} から換算)",
+        "inputOnly": "入力 {{price}}",
+        "inputOutput": "入力 {{input}} / 出力 {{output}}",
+        "inputShort": "{{price}}/1M 入力",
+        "none": "価格情報はありません",
+        "optionCount": "(価格オプション {{total}} 件)",
+        "outputOnly": "出力 {{price}}",
+        "outputShort": "{{price}}/1M 出力",
+        "perMillionTokens": "100 万トークンあたり",
+        "perMonth": "月額",
+        "perMonthShort": "{{price}}/月",
+        "perUnit": "{{unit}} あたり",
+        "perYear": "年額",
+        "perYearShort": "{{price}}/年",
+        "subscriptionPlan": "サブスクリプション",
+        "tokensShort": "{{price}}/1M トークン",
+        "variable": "変動価格"
+    },
+    "providerErrors": {
+        "no-key": "{{provider}} の API キーが保存されていません。「設定」の「API設定」で追加してください。",
+        "no-model": "{{provider}} のモデルが選択されていません。「設定」の「API設定」で選択してください。",
+        "no-base-url": "{{provider}} のベース URL が保存されていません。「設定」の「API設定」で追加してください。",
+        "model-missing": "{{provider}} はモデル「{{model}}」を提供していません。「設定」の「API設定」で別のモデルを選択してください。",
+        "blocked-host": "{{provider}} のアドレスはまだ承認されていません。「設定」の「API設定」で承認してください。",
+        "auth": "{{provider}} が API キーを受け付けませんでした。「設定」の「API設定」で確認してください。",
+        "forbidden": "この API キーでは、選択した {{provider}} のモデルを使用できません。",
+        "payment": "{{provider}} アカウントの残高がありません。請求ページを確認してください。",
+        "rate-limit": "{{provider}} がリクエストを制限しています。しばらく待ってから、もう一度お試しください。",
+        "timeout": "{{provider}} から時間内に応答がありませんでした。",
+        "network": "{{provider}} に接続できませんでした。",
+        "server": "{{provider}} 側で問題が発生しました。後でもう一度お試しください。",
+        "refused": "{{provider}} は回答を拒否しました。",
+        "truncated": "{{provider}} の回答が途中で切れました。",
+        "bad-reply": "{{provider}} から読み取れない回答が返されました。",
+        "http": "{{provider}} がリクエストを拒否しました。"
+    },
+    "searchHints": {
+        "badge": "ヒント",
+        "domain": "ドメイン",
+        "domainDesc": "ドメインでモデルを絞り込む",
+        "license": "ライセンス",
+        "licenseDesc": "ライセンスで絞り込む",
+        "provider": "プロバイダー",
+        "providerDesc": "プロバイダーでモデルを絞り込む",
+        "source": "ソース",
+        "sourceDesc": "ソースカタログで絞り込む",
+        "tag": "タグ",
+        "tagDesc": "タグで絞り込む"
+    },
+    "selectionBar": {
+        "clear": "選択を解除",
+        "compare": "比較 ({{total}})",
+        "delete": "選択した項目を削除",
+        "export": "選択した項目をエクスポート",
+        "selected": "{{total}} 件を選択中"
+    },
+    "skillOrigins": {
+        "agentskillsSpec": "AgentSkills 仕様",
+        "anthropicOfficial": "Anthropic 公式",
+        "communityCurated": "コミュニティ厳選",
+        "coworkOfficial": "Cowork 公式",
+        "openSubmission": "一般投稿",
+        "thirdParty": "サードパーティ"
+    },
+    "skillTypes": {
+        "app": "アプリ",
+        "plugin": "プラグイン",
+        "prompt": "プロンプト",
+        "recipe": "レシピ",
+        "rule": "ルール",
+        "skill": "スキル"
+    },
+    "syncErrors": {
+        "denied": "アクセスが拒否されました。{{place}} で API キーまたはトークンを確認してください。",
+        "noConnection": "接続できませんでした。インターネット接続を確認してください。",
+        "rateLimited": "リクエスト数の上限に達しました。数分待つか、{{place}} でトークンを追加して上限を上げてください。",
+        "unavailable": "サービスで問題が発生しています ({{status}})。後でもう一度お試しください。"
+    },
+    "titleBar": {
+        "maximize": "最大化",
+        "minimize": "最小化"
+    },
+    "toast": {
+        "added": "新規追加",
+        "blocked": "ブロック/NSFW",
+        "details": "詳細",
+        "duplicates": "重複",
+        "importComplete": "インポートが完了しました",
+        "localOnly": "ローカルのみ",
+        "modelsFound": "見つかったモデル",
+        "rowsFound": "見つかった行",
+        "syncComplete": "ソースの同期が完了しました",
+        "syncIncomplete": "同期はエラーありで終了しました。失敗したソース: {{failed}}",
+        "updated": "更新されたデータ",
+        "validationComplete": "検証が完了しました: {{completed}} 件",
+        "validationFailed": "失敗 {{failed}} 件",
+        "validationUpdated": "更新 {{updated}} 件",
+        "webSearchUsed": "Web 検索を使用",
+        "deletedModels": "{{count}} 件のモデルを削除しました"
     }
 }

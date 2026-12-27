@@ -16,8 +16,7 @@ export { fetchCivitai, isInventedCivitaiModel, fetchCivitasBay } from './image-p
 
 // Registry fetchers
 export * from './registries/openmodeldb';
-export { fetchOllamaLibrary, ollamaLibraryFetcher } from './registries/ollama-library';
-export { fetchModelScopeRecent } from './registries/modelscope';
+export { ollamaLibraryFetcher } from './registries/ollama-library';
 export { onnxModelZooFetcher, mapOnnxManifest } from './registries/onnx-model-zoo';
 
 // Hosted provider model catalogs

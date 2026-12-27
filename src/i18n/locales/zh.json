@@ -1,7 +1,5 @@
 {
     "app": {
-        "name": "AI Model DB Pro",
-        "tagline": "追踪、管理和验证AI模型的终极桌面应用",
         "loadingTitle": "正在加载模型数据库",
         "loadingDesc": "请稍候，我们正在加载您的模型...",
         "offlineMode": "⚠️ 离线模式 - 网络功能已禁用",
@@ -20,17 +18,9 @@
         "close": "关闭",
         "delete": "删除",
         "edit": "编辑",
-        "add": "添加",
-        "search": "搜索",
-        "filter": "筛选",
-        "export": "导出",
         "import": "导入",
-        "sync": "同步",
-        "settings": "设置",
         "loading": "加载中...",
         "error": "错误",
-        "success": "成功",
-        "warning": "警告",
         "confirm": "确认",
         "yes": "是",
         "no": "否",
@@ -42,30 +32,18 @@
         "select": "选择",
         "clear": "清除",
         "reset": "重置",
-        "apply": "应用",
         "back": "返回",
         "next": "下一步",
-        "finish": "完成",
         "download": "下载",
-        "upload": "上传",
         "copy": "复制",
-        "paste": "粘贴",
         "undo": "撤销",
-        "redo": "重做",
         "approve": "批准",
         "deny": "拒绝",
-        "reject": "驳回",
-        "update": "更新",
         "remove": "移除",
-        "status": "状态",
         "unknown": "未知",
         "local": "本地",
-        "varies": "各异",
-        "unnamed": "未命名",
         "saveAndApprove": "保存并批准",
         "runCheck": "运行检查",
-        "runLlmCheck": "运行 LLM NSFW 检查？",
-        "runLlmCheckMessage": "发现 {{modelCount}} 个模型需要扫描。大约需要 {{time}}。跳过以加快同步。",
         "favorite": "收藏",
         "favorited": "已收藏",
         "flag": "标记",
@@ -76,7 +54,9 @@
         "allowed": "允许",
         "notAllowed": "不允许",
         "other": "其他",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "copied": "已复制",
+        "copyToClipboard": "复制到剪贴板"
     },
     "header": {
         "searchPlaceholder": "搜索模型...",
@@ -86,11 +66,11 @@
         "openSettings": "设置",
         "searchPlaceholderAll": "搜索模型、MCP 服务器和技能…",
         "searchPlaceholderMcp": "搜索 MCP 服务器、模型和技能…",
-        "searchPlaceholderSkills": "搜索技能、模型和 MCP 服务器…"
+        "searchPlaceholderSkills": "搜索技能、模型和 MCP 服务器…",
+        "cancelSync": "取消同步",
+        "cancelSyncHint": "停止同步。已添加的模型会保留。"
     },
     "toolbar": {
-        "showing": "显示",
-        "of": "/",
         "models": "个模型",
         "pageSize": "每页数量",
         "export": "导出",
@@ -99,7 +79,12 @@
         "idle": "空闲",
         "neverSynced": "尚未同步",
         "synced": "已同步",
-        "syncing": "正在同步"
+        "syncing": "正在同步",
+        "fetched": "已获取 {{total}} 个",
+        "justNow": "刚刚",
+        "modelTotal": "{{total}} 个模型",
+        "serverTotal": "{{total}} 个服务器",
+        "skillTotal": "{{total}} 项技能"
     },
     "filters": {
         "title": "筛选器",
@@ -114,7 +99,9 @@
         "excludeTags": "排除标签",
         "favoritesOnly": "仅收藏",
         "hideNSFW": "隐藏NSFW",
-        "clearFilters": "清除所有筛选"
+        "clearFilters": "清除所有筛选",
+        "excludeTagsPlaceholder": "例如：deprecated, beta",
+        "includeTagsPlaceholder": "例如：transformers, diffusion"
     },
     "table": {
         "name": "名称",
@@ -123,11 +110,13 @@
         "license": "许可证",
         "downloads": "下载量",
         "releaseDate": "发布日期",
-        "updatedAt": "更新时间",
-        "actions": "操作",
-        "search": "Search",
-        "noResults": "未找到模型",
-        "noResultsHint": "尝试调整筛选条件或同步以添加模型"
+        "search": "搜索",
+        "loadingMore": "正在加载更多...（{{shown}} / {{total}}）",
+        "minVram": "最低显存要求（来自标签）",
+        "scrollToTop": "回到顶部",
+        "selectRow": "选择 {{name}}",
+        "unknownModel": "未知模型",
+        "unreleased": "未发布"
     },
     "domains": {
         "All": "全部",
@@ -158,7 +147,6 @@
     "settings": {
         "title": "设置",
         "tabs": {
-            "general": "通用",
             "dataSources": "数据源",
             "history": "历史记录与回滚",
             "apiConfig": "API配置",
@@ -169,13 +157,10 @@
             "agentAccess": "智能体访问"
         },
         "general": {
-            "title": "通用设置",
             "language": "语言",
             "languageHint": "选择应用界面的首选语言",
-            "currency": "货币",
-            "currencyHint": "定价信息的显示货币",
-            "autoRefresh": "自动刷新",
-            "autoRefreshHint": "定期自动同步模型"
+            "refreshTranslationsHint": "清除已保存的翻译并重新加载应用",
+            "refreshTranslations": "刷新"
         },
         "history": {
             "title": "同步历史与回滚",
@@ -194,17 +179,17 @@
             "restoreFailed": "恢复快照失败：{{id}}",
             "clearedAll": "已清除所有历史快照",
             "confirmRestore": "您确定要恢复 {{date}} 的快照吗？这将覆盖当前数据。",
-            "warning": "恢复快照将用快照数据替换整个当前数据库。快照存储在浏览器的本地存储中，如果清除浏览器数据，可能会被清除。"
+            "warning": "恢复快照将用快照数据替换整个当前数据库。快照存储在浏览器的本地存储中，如果清除浏览器数据，可能会被清除。",
+            "beforeSync": "同步前备份（{{total}} 个模型）",
+            "beforeAgent": "智能体编辑之前（MCP）",
+            "createFailed": "快照未保存。磁盘可能已满。请删除旧快照或释放一些空间，然后重试。",
+            "restoreFailedTitle": "无法恢复快照",
+            "restoreFailedMessage": "您当前的数据没有变化。",
+            "deleteSnapshot": "删除快照"
         },
         "dataSources": {
             "title": "数据源",
             "description": "启用或禁用模型同步的数据源",
-            "huggingface": "Hugging Face",
-            "civitai": "Civitai",
-            "openmodeldb": "OpenModelDB",
-            "artificialanalysis": "Artificial Analysis",
-            "civitasbay": "CivitasBay",
-            "ollama": "Ollama库",
             "syncModels": "同步模型",
             "syncModelsDesc": "从启用的源获取最新模型",
             "incremental": "增量同步",
@@ -213,21 +198,24 @@
             "syncing": "同步中...",
             "done": "完成",
             "availableSources": "可用源",
-            "syncSettings": "同步设置",
-            "descriptions": {
-                "huggingface": "流行的开源模型",
-                "github": "AI 仓库和项目",
-                "artificialanalysis": "模型性能基准测试",
-                "civitai": "社区 AI 模型",
-                "openmodeldb": "开放模型数据库",
-                "civitasbay": "AI 模型市场",
-                "ollamaLibrary": "Ollama 库中的热门模型"
-            },
             "mcpSources": "MCP 服务器来源",
             "selectAll": "全选",
             "selectNone": "全不选",
             "skillSources": "技能来源",
-            "soon": "即将推出"
+            "soon": "即将推出",
+            "dedupe": "重复项：{{rule}}",
+            "countReady": "{{total}} 个可用",
+            "countPlanned": "{{total}} 个计划中",
+            "countTotal": "共 {{total}} 个",
+            "needsKeyHint": "在您添加 API 密钥之前，同步会跳过此来源。",
+            "needsKey": "需要密钥",
+            "civitaiNote": "无需密钥。Civitai 在某些国家/地区不可用，在这些地方同步会失败。",
+            "addKeyFor": "在“API配置”中添加 {{name}} 密钥",
+            "addKey": "在“API配置”中添加",
+            "keyRequired": "API 密钥（必填）",
+            "tokenOptional": "令牌（可选）",
+            "saved": "已保存",
+            "categoryLabel": "来源类别"
         },
         "security": {
             "title": "安全与内容过滤",
@@ -258,11 +246,7 @@
             "preferredProvider": "首选验证提供商",
             "preferredProviderDesc": "选择应用于验证和丰富任务的 AI 提供商。",
             "optionsTitle": "验证选项",
-            "batchProcessing": "批量处理",
-            "batchSize": "验证批量大小",
-            "batchSizeDesc": "每批次验证及其模型的数量 (1-200)",
             "statusTitle": "验证状态",
-            "statusDesc": "验证服务已配置并准备就绪。导入模型或运行手动验证流程时，将自动验证模型。",
             "autoDetect": "自动检测（首个可用）",
             "options": {
                 "showCostValidation": "显示成本验证",
@@ -271,7 +255,9 @@
                 "autoMergeDuplicatesDesc": "导入期间自动合并重复模型",
                 "showImportToast": "显示导入通知",
                 "showImportToastDesc": "显示导入操作的弹出通知"
-            }
+            },
+            "statusReady": "提供商已就绪。只有在您启动时才会运行验证。",
+            "statusNotReady": "没有就绪的提供商。请在“API配置”选项卡中启用一个并添加其密钥。"
         },
         "display": {
             "title": "显示与外观",
@@ -308,27 +294,33 @@
             "interfaceOptions": "界面选项",
             "showConsoleButton": "显示控制台按钮",
             "showConsoleButtonDesc": "显示用于调试的控制台按钮",
-            "autoExpandSections": "自动展开部分",
-            "autoExpandSectionsDesc": "自动展开可折叠部分",
             "pagination": "分页",
             "defaultPageSize": "默认每页数量",
-            "theme": "主题",
-            "themeAuto": "自动",
-            "themeLight": "浅色",
-            "themeDark": "深色",
-            "compactMode": "紧凑模式"
+            "colorCode": "{{name}}：颜色代码",
+            "upload": {
+                "unreadable": "无法读取此文件，或文件为空。",
+                "defaultName": "我的风格",
+                "notSaved": "该风格已启用，但无法保存到磁盘。关闭应用后它会消失。",
+                "fixedColors": "该风格已保存并启用。它不使用上方的颜色，因此颜色选择器可能无法更改它。模板中说明了如何使用这些颜色。",
+                "done": "该风格已保存并启用。您可以在上方更改其颜色。"
+            },
+            "renamePreset": "重命名预设",
+            "deletePreset": "删除预设",
+            "pageSizeHint": "用于模型列表，每次启动应用时生效。列表中也有控件可临时更改。",
+            "perPage": "每页 {{size}} 个",
+            "showAll": "全部显示"
         },
         "apiConfig": {
             "title": "API 配置",
             "subtitle": "配置 LLM API 密钥以进行 AI 驱动的验证和丰富。",
             "alpha": "Alpha",
             "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+                "title": "AI 云端发现",
+                "costDescription": "每次同步都会向您的 AI 提供商查询新模型。提供商可能会收费。"
             },
             "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+                "title": "本地模型发现",
+                "description": "自动检测并导入您电脑上安装的模型（通过 Ollama）。"
             },
             "preferredProvider": {
                 "title": "首选模型提供商",
@@ -338,7 +330,9 @@
                 "custom": "自定义",
                 "runLocally": "本地运行",
                 "delete": "删除",
-                "enable": "启用 {{name}}"
+                "deleteTitle": "要删除 {{name}} 吗？",
+                "deleteMessage": "其地址、API 密钥和所选模型会从此设备中移除。",
+                "keyOnlyHint": "对于数据源，只需密钥即可。仅当您还想将其用于 AI 检查时，才需要启用该提供商。"
             },
             "ollama": {
                 "serviceStatus": "服务状态",
@@ -347,8 +341,8 @@
                 "down": "未检测到",
                 "checkAgain": "再次检查",
                 "debug": {
-                    "simMissing": "Sim Missing",
-                    "simEmpty": "Sim Empty"
+                    "simMissing": "模拟未安装",
+                    "simEmpty": "模拟空列表"
                 },
                 "notRunning": "Ollama 似乎未运行。",
                 "downloadInstaller": "下载安装程序",
@@ -376,7 +370,12 @@
                 "providerName": "提供商名称",
                 "providerNamePlaceholder": "例如 LocalAI, Ollama",
                 "protocol": "协议 / API 格式",
-                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}"
+                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "showKey": "显示 API 密钥",
+                "removeKey": "移除密钥",
+                "keyNotSaved": "检查失败，因此密钥尚未保存。",
+                "saveUnchecked": "不检查直接保存",
+                "modelRetired": "{{provider}} 已停用您保存的模型“{{model}}”。应用改用 {{replacement}}。请选择一个模型以确认或更改。"
             },
             "custom": {
                 "title": "添加未列出或自定义提供商",
@@ -389,24 +388,41 @@
                 "fetchFailed": "获取失败",
                 "noModelsFound": "响应中未找到模型",
                 "genericFetchError": "获取模型时出错",
-                "apiKeyRequired": "需要 API 密钥"
+                "apiKeyRequired": "需要 API 密钥",
+                "addressInvalid": "请输入以 https:// 或 http:// 开头的完整地址"
+            },
+            "approval": {
+                "failed": "无法批准此地址：{{reason}}",
+                "blocked": "此地址未获批准，因此应用不会连接到它。",
+                "askAgain": "再次询问",
+                "listTitle": "已批准的地址",
+                "listDescription": "应用可以将 AI 请求连同 API 密钥发送到这些服务器。移除某个服务器即可重新阻止它。",
+                "remove": "移除 {{address}}"
+            },
+            "protocols": {
+                "openai": "兼容 OpenAI（大多数服务器）",
+                "anthropic": "兼容 Anthropic",
+                "ollama": "Ollama",
+                "google": "Google Gemini"
+            },
+            "safetyCheck": {
+                "title": "AI 安全检查",
+                "description": "同步后，将新模型发送给您的 AI 提供商，以查找关键词过滤器遗漏的成人内容。提供商可能会收费。每次检查前应用都会询问。",
+                "needsFilter": "由于“安全”选项卡中的内容过滤已关闭，此检查目前不会运行。"
             }
         },
         "system": {
-            "title": "系统",
-            "version": "版本",
-            "checkForUpdates": "检查更新",
-            "resetDatabase": "重置数据库",
-            "resetDatabaseWarning": "这将删除所有本地数据且无法撤销",
             "diagnostics": {
                 "title": "系统与诊断",
                 "description": "系统健康检查、应用程序信息和维护工具。",
                 "systemHealth": "系统健康",
                 "runDiagnostics": "运行诊断",
-                "checkConnectivity": "检查所有数据源和 API 提供商的连接性。",
                 "checking": "检查中...",
                 "ok": "正常",
-                "error": "错误"
+                "error": "错误",
+                "localStorage": "本地存储",
+                "network": "网络",
+                "apiConfig": "API配置"
             },
             "appInfo": {
                 "title": "应用程序信息",
@@ -429,10 +445,7 @@
             "maintenance": {
                 "title": "维护",
                 "deleteDb": "删除数据库",
-                "deleteDbDesc": "清除所有本地数据，包括模型、设置和缓存。这会将应用程序重置为初始状态。",
-                "deleteDbConfirmTitle": "删除数据库",
-                "deleteDbConfirmMessage": "擦除此应用程序的所有本地数据、缓存和 IndexedDB？此操作无法撤消。",
-                "deleteDbConfirmButton": "删除所有数据"
+                "deleteDbDesc": "删除所有模型、MCP 服务器和技能，以及同步历史和缓存。设置和 API 密钥会保留。"
             },
             "updates": {
                 "title": "更新",
@@ -447,8 +460,12 @@
                 "readyDesc": "版本 {{version}} 已下载。重启应用程序以应用更新。",
                 "restart": "重启并安装",
                 "latest": "您拥有最新版本！",
-                "error": "更新错误：{{message}}",
-                "simulate": "模拟"
+                "simulate": "模拟",
+                "openRelease": "打开下载页面",
+                "tamperedTitle": "更新已阻止",
+                "tamperedDesc": "此更新未通过安全检查，因此已被删除，未安装任何内容。请勿手动安装此版本。",
+                "failedTitle": "更新失败",
+                "unverifiedDesc": "由于签名未能下载，无法验证此更新。未安装任何内容。请检查网络连接后重试。"
             }
         },
         "agentAccess": {
@@ -528,7 +545,8 @@
                 "compact": "简洁行",
                 "full": "完整行（包含描述、标签和最近核验）",
                 "fields": "搜索结果中的模型字段",
-                "hint": "读取结构化结果的客户端始终获得完整的文档化结构。这些设置只改变文本和每行包含的内容。"
+                "hint": "读取结构化结果的客户端始终获得完整的文档化结构。这些设置只改变文本和每行包含的内容。",
+                "lastField": "至少保留一个勾选的字段。ID 和名称始终会发送。"
             },
             "review": {
                 "title": "审核列表（{{count}}）",
@@ -552,30 +570,23 @@
                 },
                 "open": "打开审核",
                 "modalHint": "代理的编辑会在这里等待你批准。对于标记，请选择保留还是删除该记录。"
-            }
-        }
+            },
+            "tokenLocked": "访问令牌被锁定在系统钥匙串中。请解锁钥匙串并重启应用，或创建新令牌。",
+            "tokenUnencrypted": "此系统没有钥匙串，因此令牌以未加密的方式保存。",
+            "portInvalid": "请使用 1024 到 65535 之间的整数。",
+            "snippetHidden": "此处隐藏了令牌。复制时仍会复制完整文本。"
+        },
+        "saveFailed": "无法保存到磁盘。此设置在关闭应用前有效。"
     },
     "sync": {
-        "syncing": "同步中...",
-        "syncComplete": "同步完成",
-        "syncFailed": "同步失败",
-        "foundModels": "找到 {{count}} 个模型",
-        "addedModels": "新增 {{count}} 个模型",
-        "updatedModels": "更新 {{count}} 个模型",
-        "flaggedModels": "标记 {{count}} 个模型",
-        "noChanges": "未检测到更改"
+        "aiSafetyCheckMessage": "将把 {{modelCount}} 个新模型分 {{requestCount}} 次请求发送给您的 AI 提供商。提供商可能会收费。即使不检查，仍会按关键词过滤。",
+        "aiSafetyCheckTitle": "要用 AI 检查新模型吗？"
     },
     "validation": {
-        "title": "验证",
-        "validating": "正在验证模型...",
-        "complete": "验证完成",
-        "failed": "验证失败",
-        "progress": "正在验证 {{current}} / {{total}}",
-        "estimatedTime": "预计时间：{{time}}",
         "noProvidersTitle": "没有可用于验证的已启用 LLM 提供商。",
-        "noProvidersDesc": "请在同步设置中配置 API 密钥。",
-        "noModelsSelected": "未选择要验证的模型。",
-        "noSourcesSelected": "未选择验证来源。"
+        "alreadyRunning": "已有验证正在运行。",
+        "cancelled": "验证已停止。未作任何更改。",
+        "snapshotDescription": "AI 验证之前"
     },
     "flagged": {
         "title": "待审批的标记模型",
@@ -584,24 +595,23 @@
         "rejectAll": "全部驳回",
         "noFlagged": "没有待审核的标记模型",
         "allProcessed": "所有模型已成功处理",
-        "approveSuccess": "已批准所有 {{count}} 个模型",
-        "rejectSuccess": "已驳回所有 {{count}} 个模型",
         "editModelDetails": "编辑模型详情",
         "approveTooltip": "批准模型",
         "rejectTooltip": "驳回模型",
-        "editTooltip": "编辑模型详情"
+        "editTooltip": "编辑模型详情",
+        "domainPlaceholder": "模型领域"
     },
     "simpleValidation": {
         "fullSync": "完整同步并填补空缺",
         "fullSyncHint": "完整重新拉取每个已启用的来源，忽略增量同步。合并不同来源中的同一模型并填充空白字段。无需 AI 提供商。",
         "title": "验证模型数据",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
+        "description": "使用 {{provider}} • {{model}} 补全并核实元数据",
+        "filtersScope": "筛选与范围",
         "execution": "执行",
         "estimatedCost": "预计成本",
         "livePricing": "实时定价",
         "filterCandidates": "筛选候选",
-        "missing": "Missing",
+        "missing": "缺失",
         "missingFields": {
             "parameters": "参数",
             "license": "许可证",
@@ -611,36 +621,38 @@
         "validationScope": "验证范围",
         "allMatches": "所有匹配项",
         "limitCount": "限制数量",
-        "limitApplied": "Limit applied to validation candidates",
+        "limitApplied": "应用于待验证模型的上限",
         "prioritizeBy": "优先排序",
         "ordering": {
-            "incomplete": "Most Incomplete First",
-            "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "incomplete": "最不完整的优先",
+            "recent": "最新优先",
+            "oldest": "最旧优先"
         },
-        "manualConfig": "手动配置",
         "defaultSettings": "默认设置",
         "advanced": "高级",
         "autoOptimization": "自动优化已激活",
-        "validateModels": "Validate {{count}} Models",
+        "validateModels": "验证 {{count}} 个模型",
         "running": "运行中...",
         "eta": "预计剩余时间",
         "tokens": "词元",
-        "modelsVia": "Estimating for {{count}} models via {{provider}}",
-        "free": "Free",
-        "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
-        "successMessage": "Successfully sent {{count}} models for validation",
-        "failedMessage": "Validation request failed",
-        "batchSize": "Batch Size",
-        "pauseMs": "Pause (ms)",
-        "manualDelay": "Manual delay between batches",
-        "enabled": "Enabled",
-        "matchingFilters": "{{count}} matches"
+        "modelsVia": "通过 {{provider}} 处理 {{count}} 个模型的估算",
+        "free": "免费",
+        "cancel": "取消",
+        "configureProvider": "请配置提供商",
+        "failedMessage": "验证请求失败",
+        "batchSize": "批次大小",
+        "pauseMs": "暂停（毫秒）",
+        "manualDelay": "批次之间的手动延迟",
+        "enabled": "已启用",
+        "matchingFilters": "{{count}} 个匹配",
+        "modelReplaced": "已保存的模型“{{old}}”不再提供，因此将使用“{{model}}”。您可以在“设置”的“API配置”中选择其他模型。",
+        "priceUnknown": "价格未知",
+        "resultCancelled": "已提前停止。目前为止的更改会保留。",
+        "resultErrors": "{{failed}} 条记录未获得可用的回答。{{reason}}",
+        "resultFilled": "已在 {{total}} 条记录中的 {{updated}} 条里填写空白字段。"
     },
     "validationResults": {
         "title": "验证结果",
-        "simulated": "模拟视图",
         "modelsUpdated": "模型已更新",
         "errors": "错误",
         "fieldsEnhanced": "字段增强摘要",
@@ -652,42 +664,8 @@
         "newValue": "新值",
         "field": "字段",
         "model": "模型",
-        "noSpecificFields": "未修改特定字段"
-    },
-    "validationModal": {
-        "title": "模型验证",
-        "noProviders": "未配置 API 提供商。",
-        "configureProviders": "使用验证前，请在同步设置中配置至少一个 API 提供商。",
-        "mode": "验证模式",
-        "individual": "单个模型验证",
-        "individualDesc": "使用多种来源逐个验证选定的模型",
-        "database": "AI 全库验证",
-        "databaseDesc": "将整个数据库上传到 GPT 进行全面的事实核查和数据补全",
-        "selectSources": "选择验证来源",
-        "selectModels": "选择要验证的模型",
-        "deselectAll": "取消全选",
-        "selectAll": "全选",
-        "incompleteWarning": "{{count}} 个模型信息不完整",
-        "selectIncomplete": "仅选择不完整模型",
-        "modelsSelected": "已选择 {{count}} / {{total}} 个模型",
-        "startIndividual": "开始单个验证",
-        "startDatabase": "使用 AI 验证数据库",
-        "validatingDatabase": "正在验证数据库...",
-        "alerts": {
-            "unavailableTitle": "验证不可用",
-            "unavailableMessage": "数据库验证不可用。",
-            "providerRequiredTitle": "需要 API 提供商",
-            "providerRequiredMessage": "请在验证前在同步设置中配置至少一个 API 提供商。",
-            "sourceRequiredTitle": "需要验证来源",
-            "sourceRequiredMessage": "请选择至少一个验证来源。",
-            "modelsRequiredTitle": "需要模型",
-            "modelsRequiredMessage": "请选择至少一个要验证的模型。",
-            "completeTitle": "验证完成",
-            "completeMessage": "数据库验证成功完成！已验证并更新 {{count}} 个模型。",
-            "failedTitle": "验证失败",
-            "failedMessage": "数据库验证失败：{{error}}",
-            "errorTitle": "验证错误"
-        }
+        "noSpecificFields": "未修改特定字段",
+        "itemTotal": "{{total}} 项"
     },
     "shortcutsModal": {
         "title": "键盘快捷键",
@@ -715,13 +693,12 @@
         "navOpen": "打开选中模型详情",
         "navClose": "关闭弹窗/面板",
         "selToggle": "切换模型选择",
-        "selAll": "选择所有可见模型",
         "actFocus": "聚焦搜索栏",
         "actRefresh": "刷新/同步模型",
-        "actExport": "导出选中/全部",
-        "actDelete": "删除选中模型",
         "genHelp": "显示此帮助",
-        "genSettings": "打开设置"
+        "genSettings": "打开设置",
+        "example": "示例：",
+        "or": "或"
     },
     "addModel": {
         "title": "添加新模型",
@@ -751,7 +728,8 @@
         "downloads": "下载量",
         "tags": "标签 (逗号分隔)",
         "tagsPlaceholder": "例如：transformer, optimized, 8-bit",
-        "addModelButton": "添加模型"
+        "addModelButton": "添加模型",
+        "hosting": "托管与可用性"
     },
     "export": {
         "title": "导出模型",
@@ -760,7 +738,18 @@
         "entireDatabase": "整个数据库",
         "customFilter": "自定义筛选",
         "exportButton": "导出",
-        "customFilterDesc": "仅导出符合当前搜索和筛选条件的模型"
+        "customFilterDesc": "仅导出符合当前搜索和筛选条件的模型",
+        "allModels": "所有模型",
+        "alsoApplied": "同时应用列表中的条件：{{filters}}",
+        "entireDatabaseDesc": "将模型、MCP 服务器和技能保存在一个 JSON 文件中，可通过导入恢复",
+        "formats": {
+            "csv": "兼容 Excel",
+            "json": "完整数据结构",
+            "md": "表格格式",
+            "tsv": "制表符分隔",
+            "xml": "结构化标记",
+            "yaml": "易于阅读的数据"
+        }
     },
     "import": {
         "title": "导入模型",
@@ -779,29 +768,31 @@
         "pasteData": "粘贴数据",
         "pastePlaceholder": "将 JSON 或 CSV 数据粘贴到此处...",
         "fetch": "获取",
-        "preview": "预览 (找到 {{count}} 项)"
+        "preview": "预览 (找到 {{count}} 项)",
+        "errors": {
+            "badJson": "此 JSON 无效：{{error}}",
+            "binary": "不支持此文件类型。请使用 JSON、CSV、TSV 或 XLSX。",
+            "empty": "没有可导入的数据。",
+            "noNames": "找到 {{total}} 行，但都无法读取。每行都需要名称，例如放在名为“name”或“Model Name”的列中。",
+            "tooLarge": "这超过了 {{limit}} 的导入上限。",
+            "tooMany": "其中的记录超过 {{limit}} 条。请拆分后分批导入。",
+            "unreadable": "无法读取文件",
+            "unrecognised": "此 JSON 中没有模型、MCP 服务器或技能的列表。",
+            "webPage": "这是网页，不是数据文件。请使用原始文件的链接。"
+        },
+        "listDescription": "每条记录加入哪个列表由数据决定。无法判断类型的行会加入此列表：{{list}}。",
+        "more": "...以及另外 {{more}} 条",
+        "skipped": "因没有名称或无效而跳过的行：{{skipped}}"
     },
     "modelDetail": {
-        "description": "描述",
-        "license": "许可证",
-        "hosting": "托管",
         "weightsAvailable": "权重可用",
         "apiAvailable": "API可用",
         "onPremiseFriendly": "支持本地部署",
         "parameters": "参数",
         "contextWindow": "上下文窗口",
         "pricing": "定价",
-        "tags": "标签",
-        "source": "来源",
         "lastUpdated": "最后更新",
-        "releaseDate": "发布日期",
-        "viewOnSource": "在 {{source}} 上查看",
-        "editModel": "编辑模型",
-        "deleteModel": "删除模型",
-        "licenseAndIP": "许可证与知识产权",
-        "benchmarks": "基准测试",
-        "analytics": "分析",
-        "linksAndDates": "链接与日期"
+        "releaseDate": "发布日期"
     },
     "onboarding": {
         "welcome": "欢迎使用模型数据库",
@@ -827,8 +818,6 @@
         "ollamaChecking": "检查中...",
         "ollamaReady": "准备就绪！",
         "ollamaFoundModels": "找到 {{count}} 个本地模型。",
-        "apiKeysTitle": "API 密钥 (可选)",
-        "apiKeysDesc": "这些数据源无需密钥即可工作，但 API 令牌可以提高速率限制。",
         "completionTitle": "一切就绪！",
         "completionDesc": "您的数据源已配置完毕。点击“开始同步”以从所选来源获取模型。",
         "startSyncing": "开始同步",
@@ -848,20 +837,18 @@
             "alpha": "Alpha",
             "desc": "添加 LLM API 密钥以启用 AI 驱动的验证。这是可选且实验性的。",
             "apiTitle": "AI 云端发现",
-            "apiDesc": "利用 AI 提供商发现新模型。",
             "localTitle": "本地发现",
             "localDesc": "查找安装在您机器上的模型。",
-            "enableDiscovery": "启用 LLM 驱动的模型发现",
-            "enableDiscoveryDesc": "使用 AI 从非结构化来源自动发现和分类模型。需要下方的 API 密钥。",
             "skip": "您可以跳过此步骤，稍后在设置中添加 API 密钥。"
         },
         "apiKeys": {
             "noneNeeded": "您选择的数据源都不需要 API 密钥。点击下一步继续。",
             "githubHint": "可选 - 将速率限制从 60 增加到 5000 次请求/小时。",
-            "aaHint": "可选 - 启用基准数据。",
             "getToken": "获取令牌",
             "getFreeKey": "获取免费密钥",
-            "allReady": "所有选定的来源均已准备就绪！"
+            "allReady": "所有选定的来源均已准备就绪！",
+            "aaRequired": "必填。没有密钥时，同步会跳过此来源。",
+            "intro": "GitHub 无需令牌即可使用，但令牌可以提高其限额。Artificial Analysis 需要免费密钥。"
         },
         "status": {
             "readyToSync": "准备同步",
@@ -874,14 +861,14 @@
         "ollamaNotInstalled": "Ollama 未运行或未安装。",
         "ollamaRunAndCheck": "运行并重新检查",
         "ollamaNoModels": "服务正在运行，但未找到模型。",
-        "ollamaPullHint": "在终端中运行此命令以获取推荐的模型。"
+        "ollamaPullHint": "在终端中运行此命令以获取推荐的模型。",
+        "leaveMessage": "您在此处的选择尚未保存。您可以稍后在“设置”中完成所有设置。",
+        "leaveTitle": "要退出设置向导吗？"
     },
     "detailPanel": {
         "loadingDetails": "加载详细信息...",
         "viewOnCivitAI": "在 CivitAI 上查看",
         "deleteTitle": "删除模型",
-        "deleteMessage": "您确定要删除“{{name}}”吗？此操作无法撤销。",
-        "licenseIP": "许可证和知识产权",
         "license": "许可证",
         "type": "类型",
         "commercial": "商业用途",
@@ -897,11 +884,7 @@
             "title": "定价",
             "apiUsage": "API 使用",
             "subscription": "📅 订阅计划",
-            "other": "💰 其他费用",
-            "per1k": "每 1K 请求",
-            "per1kBlended": "每 1K 请求（混合）",
-            "apiPricing": "API 定价",
-            "monthly": "每月"
+            "other": "💰 其他费用"
         },
         "meta": {
             "title": "元数据",
@@ -919,10 +902,9 @@
         "api": "API 可用",
         "onPrem": "适合本地部署",
         "usageRestrictions": "使用限制",
-        "gallery": "Gallery",
+        "gallery": "图库",
         "tags": "模型标签",
         "links": {
-            "modelPage": "模型页面",
             "sources": "来源与外部链接"
         },
         "licenseTipDefault": "查看许可证条款以了解商业权利、署名和限制。",
@@ -937,7 +919,7 @@
             "CC0": "公共领域贡献。可免费用于任何用途，无需署名。",
             "OpenRAIL": "负责任的 AI 许可证。可能适用使用限制；请查看变体。",
             "Proprietary": "供应商专用许可证。查看商业用途和再分发的条款。",
-            "Unknown": "License information not available. Review the model page for details."
+            "Unknown": "没有许可证信息。详情请查看模型页面。"
         },
         "licenseNotes": "许可说明",
         "licenseUrl": "许可文本",
@@ -951,7 +933,14 @@
             "saveVideo": "保存视频",
             "flagNSFW": "标记为NSFW",
             "unflagNSFW": "取消NSFW标记"
-        }
+        },
+        "apiHint": "可通过 API 使用",
+        "deleteMessageUndo": "要删除“{{name}}”吗？您可以在几秒内撤销。之后同步不会再次添加它。",
+        "deletedNamed": "已删除“{{name}}”",
+        "downloadTotal": "{{total}} 次下载",
+        "onPremHint": "可在本地或自有服务器上运行",
+        "previewAlt": "预览 {{index}}",
+        "weightsHint": "可下载模型权重"
     },
     "modelEditor": {
         "title": "编辑模型：{{name}}",
@@ -995,94 +984,82 @@
         "saveChanges": "保存更改"
     },
     "errors": {
-        "networkError": "网络错误。请检查您的连接。",
-        "apiError": "API错误：{{message}}",
         "unknownError": "发生未知错误",
-        "modelNotFound": "未找到模型",
-        "invalidFormat": "格式无效",
-        "importFailed": "导入失败：{{reason}}",
-        "exportFailed": "导出失败：{{reason}}",
-        "syncFailed": "同步失败：{{reason}}",
-        "emptyUrl": "请输入 URL",
         "parseFile": "解析文件失败：{{error}}",
         "fetchError": "获取或解析 URL 失败：{{error}}",
-        "emptyPaste": "请粘贴一些内容",
         "parsePaste": "解析粘贴内容失败：{{error}}",
-        "noDataToImport": "没有可导入的有效数据"
+        "clearDataButton": "清除应用数据并重启",
+        "clearDataConfirm": "这会从此电脑删除您的设置、已保存的 API 密钥以及模型的备份副本。此操作无法撤销。包含模型、MCP 服务器和技能的主数据库会保留。",
+        "clearDataConfirmButton": "删除并重启",
+        "boundaryTitle": "出现问题",
+        "crashMessage": "AI Model DB 遇到意外错误。请放心，您的数据很可能是安全的。",
+        "dialogFailedMessage": "窗口内出现错误。您保存的数据没有变化。请关闭后重试。",
+        "dialogFailedTitle": "无法显示此窗口",
+        "reloadApp": "重新加载应用",
+        "resetHint": "如果错误持续出现，您可以重置应用数据：",
+        "showDetails": "显示错误详情",
+        "tryAgain": "重试"
     },
     "confirmations": {
-        "deleteModel": "确定要删除此模型吗？",
         "deleteSelected": "确定要删除 {{count}} 个选中的模型吗？",
-        "resetDatabase": "确定要重置数据库吗？此操作无法撤销。",
-        "unsavedChanges": "您有未保存的更改。确定要离开吗？",
         "deleteDatabaseTitle": "删除所有本地数据库数据？",
         "deleteDatabaseMessage": "这将删除模型、MCP 服务器、技能、同步元数据、缓存和本地数据库记录。设置和 API 密钥将保留。",
-        "deleteDatabaseConfirm": "删除所有数据"
+        "deleteDatabaseConfirm": "删除所有数据",
+        "deleteAllSelected": "全部删除（{{total}} 个）",
+        "deleteSelectedHidden": "其中 {{hidden}} 个被筛选条件隐藏。它们也会被删除。",
+        "deleteVisibleOnly": "仅删除显示的 {{visible}} 个"
     },
     "updates": {
         "checking": "正在检查更新...",
-        "available": "有可用更新：v{{version}}",
         "downloading": "正在下载更新...",
-        "downloaded": "更新已下载。重启以安装。",
-        "upToDate": "已是最新版本！",
-        "error": "更新检查失败"
+        "availableTitle": "有可用更新！",
+        "percentComplete": "已完成 {{percent}}%",
+        "pleaseWait": "请稍候",
+        "readyTitle": "更新已就绪！",
+        "readyToDownload": "版本 {{version}} 可供下载",
+        "restartHint": "重启以完成安装",
+        "restartNow": "立即重启"
     },
     "console": {
         "title": "控制台",
         "clear": "清除",
-        "copy": "复制全部"
-    },
-    "shortcuts": {
-        "title": "键盘快捷键",
-        "search": "聚焦搜索",
-        "sync": "同步模型",
-        "settings": "打开设置",
-        "escape": "关闭弹窗 / 取消选择"
+        "body": "正文",
+        "details": "详情",
+        "empty": "暂无日志。",
+        "headers": "标头",
+        "request": "请求",
+        "response": "响应"
     },
     "comparison": {
         "title": "比较模型",
-        "comparing_count": "Comparing {{count}} models",
+        "comparing_count": "正在比较 {{count}} 个模型",
         "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
+            "overview": "概览",
+            "capabilities": "能力",
+            "technical": "技术规格",
+            "pricing": "价格与费用"
         },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
+        "downloads": "下载量",
+        "license": "许可证",
+        "capability": "能力",
         "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "weights": "模型权重",
+            "api": "API 访问",
+            "on_prem": "支持本地部署"
         },
-        "specification": "Specification",
+        "specification": "规格",
         "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
+            "parameters": "参数",
+            "context": "上下文窗口",
+            "domain": "领域"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
+        "estimated_cost": "预估费用",
+        "currency": "货币",
+        "license_type": "许可证类型",
         "free": "免费",
-        "tokens": "词元",
-        "best": "最佳",
         "done": "完成",
         "attributes": {
-            "provider": "提供商",
-            "domain": "领域",
-            "source": "来源",
-            "releaseDate": "发布日期",
-            "downloads": "下载量",
-            "parameters": "参数量",
-            "contextWindow": "上下文窗口",
-            "apiAvailable": "可用 API",
-            "openWeights": "开放权重",
-            "license": "许可证",
-            "commercialUse": "商业用途",
-            "attributionRequired": "需署名",
-            "pricing": "定价 (输入/输出 每百万)"
+            "attributionRequired": "需署名"
         }
     },
     "entityTabs": {
@@ -1091,7 +1068,9 @@
         "models": "模型",
         "modelsDesc": "来自众多提供商的 AI 模型",
         "skills": "技能",
-        "skillsDesc": "Claude 技能、插件和智能体能力"
+        "skillsDesc": "Claude 技能、插件和智能体能力",
+        "label": "记录类型",
+        "matches": "{{count}} 个匹配"
     },
     "mcp": {
         "empty": {
@@ -1119,7 +1098,18 @@
         "timestamps": "时间戳",
         "updated": "更新时间",
         "verification": "来源证明",
-        "website": "网站"
+        "website": "网站",
+        "default": "默认值",
+        "defaultArgs": "默认参数",
+        "defaultTransport": "此软件包的默认传输方式",
+        "deleteTitle": "删除 MCP 服务器",
+        "endpoint": "{{type}} 端点",
+        "envVars": "环境变量",
+        "found": "已找到",
+        "notFound": "未找到",
+        "optional": "可选",
+        "required": "必填",
+        "secret": "机密"
     },
     "mcpFilters": {
         "directoryVerified": "已列入目录",
@@ -1173,7 +1163,9 @@
         "triggers": "触发条件",
         "triggersHelp": "在对话中触发此技能的示例短语。",
         "type": "类型",
-        "viewLicense": "查看条款"
+        "viewLicense": "查看条款",
+        "deleteTitle": "删除技能",
+        "metadataOnly": "仅元数据"
     },
     "skillsFilters": {
         "family": "类别",
@@ -1196,6 +1188,142 @@
         "importFileDesc": "从 JSON、CSV 或 Excel 文件加载模型",
         "shortcutHint": "按 <kbd>?</kbd> 查看键盘快捷键",
         "syncAll": "全部同步",
-        "importCustom": "导入自定义数据"
+        "importCustom": "导入自定义数据",
+        "noMatch": "没有符合当前筛选条件的模型。",
+        "noModelsDesc": "使用“全部同步”刷新所有已启用的来源；如果想手动管理此部分，请导入自定义数据。",
+        "noModelsTitle": "本地数据库中没有模型"
+    },
+    "backup": {
+        "continueWithout": "不备份并继续",
+        "failedMessage": "如果继续，将无法恢复到数据库当前的状态。磁盘可能已满。要在没有备份的情况下继续吗？",
+        "failedTitle": "无法保存备份"
+    },
+    "flagReason": {
+        "confirm": "标记模型",
+        "keywordHint": "可选：输入要添加到 NSFW 过滤器的关键词",
+        "message": "您正在手动将“{{name}}”标记为不当内容。",
+        "placeholder": "如果没有可识别的文本，请留空...",
+        "title": "将模型标记为 NSFW"
+    },
+    "mcpRow": {
+        "directoryHint": "已列入 MCP 目录。不是安全审计。",
+        "dockerHint": "Docker 镜像签名信号。不是安全审计。",
+        "dockerSigned": "Docker 已签名",
+        "envVars": "环境变量：{{names}}",
+        "headers": "标头：{{names}}",
+        "keysRequired": "需要密钥",
+        "localHint": "通过 {{runtime}} 在本地安装",
+        "noChecks": "无检查",
+        "noSetup": "无需设置",
+        "optionalConfig": "可选配置",
+        "optionalName": "{{name}}（可选）",
+        "publisherVerified": "发布者已验证",
+        "remote": "远程",
+        "remoteHint": "通过 {{protocol}} 访问的远程端点",
+        "unknownHint": "没有安装或端点信息"
+    },
+    "pricing": {
+        "apiAccess": "API 访问",
+        "blendedShort": "{{price}}/1M 混合",
+        "checkPrice": "此价格看起来不寻常。请在来源处核实。",
+        "convertedFrom": "（由 {{currency}} 换算）",
+        "inputOnly": "输入 {{price}}",
+        "inputOutput": "输入 {{input}} / 输出 {{output}}",
+        "inputShort": "{{price}}/1M 输入",
+        "none": "没有价格信息",
+        "optionCount": "（{{total}} 个价格选项）",
+        "outputOnly": "输出 {{price}}",
+        "outputShort": "{{price}}/1M 输出",
+        "perMillionTokens": "每 100 万 token",
+        "perMonth": "每月",
+        "perMonthShort": "{{price}}/月",
+        "perUnit": "每 {{unit}}",
+        "perYear": "每年",
+        "perYearShort": "{{price}}/年",
+        "subscriptionPlan": "订阅",
+        "tokensShort": "{{price}}/1M token",
+        "variable": "价格不固定"
+    },
+    "providerErrors": {
+        "no-key": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“API配置”中添加。",
+        "no-model": "尚未为 {{provider}} 选择模型。请在“设置”的“API配置”中选择。",
+        "no-base-url": "尚未保存 {{provider}} 的基础 URL。请在“设置”的“API配置”中添加。",
+        "model-missing": "{{provider}} 不提供模型“{{model}}”。请在“设置”的“API配置”中选择其他模型。",
+        "blocked-host": "{{provider}} 的地址尚未获批准。请在“设置”的“API配置”中批准。",
+        "auth": "{{provider}} 未接受此 API 密钥。请在“设置”的“API配置”中检查。",
+        "forbidden": "此 API 密钥无权使用所选的 {{provider}} 模型。",
+        "payment": "{{provider}} 账户余额不足。请查看其账单页面。",
+        "rate-limit": "{{provider}} 正在限制请求。请稍等片刻后重试。",
+        "timeout": "{{provider}} 未及时响应。",
+        "network": "无法连接到 {{provider}}。",
+        "server": "{{provider}} 端出现问题。请稍后重试。",
+        "refused": "{{provider}} 拒绝回答。",
+        "truncated": "{{provider}} 的回答被截断。",
+        "bad-reply": "{{provider}} 返回了无法读取的回答。",
+        "http": "{{provider}} 拒绝了请求。"
+    },
+    "searchHints": {
+        "badge": "提示",
+        "domain": "领域",
+        "domainDesc": "按领域筛选模型",
+        "license": "许可证",
+        "licenseDesc": "按许可证筛选",
+        "provider": "提供者",
+        "providerDesc": "按提供者筛选模型",
+        "source": "来源",
+        "sourceDesc": "按来源目录筛选",
+        "tag": "标签",
+        "tagDesc": "按标签筛选"
+    },
+    "selectionBar": {
+        "clear": "清除选择",
+        "compare": "比较（{{total}}）",
+        "delete": "删除所选项",
+        "export": "导出所选项",
+        "selected": "已选择 {{total}} 个"
+    },
+    "skillOrigins": {
+        "agentskillsSpec": "AgentSkills 规范",
+        "anthropicOfficial": "Anthropic 官方",
+        "communityCurated": "社区精选",
+        "coworkOfficial": "Cowork 官方",
+        "openSubmission": "公开提交",
+        "thirdParty": "第三方"
+    },
+    "skillTypes": {
+        "app": "应用",
+        "plugin": "插件",
+        "prompt": "提示词",
+        "recipe": "配方",
+        "rule": "规则",
+        "skill": "技能"
+    },
+    "syncErrors": {
+        "denied": "访问被拒绝。请在 {{place}} 中检查 API 密钥或令牌。",
+        "noConnection": "无法连接。请检查您的网络连接。",
+        "rateLimited": "已达到请求上限。请等待几分钟，或在 {{place}} 中添加令牌以提高上限。",
+        "unavailable": "服务目前出现问题（{{status}}）。请稍后重试。"
+    },
+    "titleBar": {
+        "maximize": "最大化",
+        "minimize": "最小化"
+    },
+    "toast": {
+        "added": "新增",
+        "blocked": "已拦截/NSFW",
+        "details": "详情",
+        "duplicates": "重复项",
+        "importComplete": "导入完成",
+        "localOnly": "仅本地",
+        "modelsFound": "找到的模型",
+        "rowsFound": "找到的行",
+        "syncComplete": "来源同步完成",
+        "syncIncomplete": "同步已结束，但有错误。失败的来源：{{failed}}",
+        "updated": "数据已更新",
+        "validationComplete": "验证完成：已验证 {{completed}} 个",
+        "validationFailed": "{{failed}} 个失败",
+        "validationUpdated": "{{updated}} 个已更新",
+        "webSearchUsed": "使用了网络搜索",
+        "deletedModels": "已删除 {{count}} 个模型"
     }
 }

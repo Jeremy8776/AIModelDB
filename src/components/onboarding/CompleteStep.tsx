@@ -26,7 +26,7 @@ export function CompleteStep({ sources, enableOllama, ollamaStatus }: CompleteSt
                 {t('onboarding.completionDesc')}
             </p>
 
-            <div className={`rounded-xl border p-4 ${bgCard} text-left max-w-md mx-auto space-y-4`}>
+            <div className={`rounded-xl border p-4 ${bgCard} text-start max-w-md mx-auto space-y-4`}>
                 {(['models', 'mcp', 'skills'] as const).map(category => {
                     const selected = sources.getSelected(category);
                     if (selected.length === 0) return null;

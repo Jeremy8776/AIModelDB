@@ -356,7 +356,11 @@ select {
   background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 12px center !important;
-  padding-right: 36px !important;
+  padding-inline-end: 36px !important;
+}
+
+[dir='rtl'] select {
+  background-position: left 12px center !important;
 }
 
 [data-theme='light'] select {

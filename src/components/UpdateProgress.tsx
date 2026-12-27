@@ -110,8 +110,8 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                             <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
                         </div>
                         <div className="flex-1">
-                            <p className="font-medium text-sm">Checking for updates...</p>
-                            <p className="text-xs text-zinc-400">Please wait</p>
+                            <p className="font-medium text-sm">{t('updates.checking', { defaultValue: 'Checking for updates...' })}</p>
+                            <p className="text-xs text-zinc-400">{t('updates.pleaseWait', { defaultValue: 'Please wait' })}</p>
                         </div>
                     </div>
                 );
@@ -123,15 +123,15 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                             <Sparkles className="w-5 h-5 text-emerald-400" />
                         </div>
                         <div className="flex-1">
-                            <p className="font-medium text-sm">Update available!</p>
-                            <p className="text-xs text-zinc-400">Version {updateVersion} is ready to download</p>
+                            <p className="font-medium text-sm">{t('updates.availableTitle', { defaultValue: 'Update available!' })}</p>
+                            <p className="text-xs text-zinc-400">{t('updates.readyToDownload', { defaultValue: 'Version {{version}} is ready to download', version: updateVersion })}</p>
                         </div>
                         <button
                             onClick={manualDownload ? () => openExternalUrl(RELEASES_URL) : handleDownload}
                             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors flex items-center gap-1.5"
                         >
                             {manualDownload ? <ExternalLink className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-                            {manualDownload ? t('settings.system.updates.openRelease', { defaultValue: 'Open download page' }) : 'Download'}
+                            {manualDownload ? t('settings.system.updates.openRelease', { defaultValue: 'Open download page' }) : t('common.download', { defaultValue: 'Download' })}
                         </button>
                     </div>
                 );
@@ -144,9 +144,9 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                                 <Download className="w-5 h-5 text-blue-400 animate-pulse" />
                             </div>
                             <div className="flex-1">
-                                <p className="font-medium text-sm">Downloading update...</p>
+                                <p className="font-medium text-sm">{t('updates.downloading', { defaultValue: 'Downloading update...' })}</p>
                                 <p className="text-xs text-zinc-400">
-                                    {Math.round(downloadProgress || 0)}% complete
+                                    {t('updates.percentComplete', { defaultValue: '{{percent}}% complete', percent: Math.round(downloadProgress || 0) })}
                                     {downloadSpeed && ` • ${downloadSpeed}`}
                                 </p>
                             </div>
@@ -167,15 +167,15 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                             <CheckCircle className="w-5 h-5 text-emerald-400" />
                         </div>
                         <div className="flex-1">
-                            <p className="font-medium text-sm">Update ready!</p>
-                            <p className="text-xs text-zinc-400">Restart to complete the installation</p>
+                            <p className="font-medium text-sm">{t('updates.readyTitle', { defaultValue: 'Update ready!' })}</p>
+                            <p className="text-xs text-zinc-400">{t('updates.restartHint', { defaultValue: 'Restart to complete the installation' })}</p>
                         </div>
                         <button
                             onClick={handleInstall}
                             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors flex items-center gap-1.5"
                         >
                             <RefreshCw className="w-3.5 h-3.5" />
-                            Restart Now
+                            {t('updates.restartNow', { defaultValue: 'Restart Now' })}
                         </button>
                     </div>
                 );
@@ -185,7 +185,7 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                 const Icon = tampered ? ShieldAlert : AlertCircle;
                 return (
                     <div className="flex flex-col gap-3" role="alert">
-                        <div className="flex items-start gap-3 pr-6">
+                        <div className="flex items-start gap-3 pe-6">
                             <div className="p-2 rounded-full bg-red-500/20">
                                 <Icon className="w-5 h-5 text-red-400" />
                             </div>
@@ -213,12 +213,12 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
     };
 
     return (
-        <div className="fixed bottom-20 right-4 z-50 animate-in slide-in-from-right-5 fade-in duration-300">
+        <div className="fixed bottom-20 end-4 z-50 animate-in slide-in-from-right-5 fade-in duration-300">
             <div className="relative bg-zinc-900/95 backdrop-blur-xl border border-zinc-700 rounded-2xl shadow-2xl p-4 min-w-[320px] max-w-[400px]">
                 {/* Close button */}
                 <button aria-label={t('common.close')}
                     onClick={onDismiss}
-                    className="absolute top-2 right-2 p-1 rounded-full hover:bg-zinc-700/50 transition-colors text-zinc-400 hover:text-zinc-200"
+                    className="absolute top-2 end-2 p-1 rounded-full hover:bg-zinc-700/50 transition-colors text-zinc-400 hover:text-zinc-200"
                 >
                     <X className="w-4 h-4" />
                 </button>

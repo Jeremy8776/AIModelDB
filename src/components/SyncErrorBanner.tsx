@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { MCP_SOURCES, SKILL_SOURCES } from '../services/sources/entitySources';
 import type { SourceError } from '../services/syncService';
@@ -23,38 +24,43 @@ export function splitSyncErrors(message: string): string[] {
 }
 
 /** One recorded error to one readable sentence. Exported for tests. */
-export function describeSyncError(entry: string): string {
+export function describeSyncError(t: TFunction, entry: string): string {
     const match = entry.match(/^([a-z0-9-]+):\s*(.*)$/i);
     const key = match?.[1];
     const detail = match ? match[2] : entry;
     const label = (key && SOURCE_LABELS.get(key)) || key;
-    return describe(label, detail, 'Settings > Data Sources');
+    return describe(t, label, detail, 'dataSources');
 }
 
 /** One failed source of a Models sync to one readable sentence. Exported for tests. */
-export function describeSourceError({ source, message }: SourceError): string {
+export function describeSourceError(t: TFunction, { source, message }: SourceError): string {
     // A full sentence was already written for people (see services/api/utils/source-http.ts).
     if (/[.?!]$/.test(message)) return `${source}: ${message}`;
     // Model providers keep their key under API Config, the other sources under Data Sources.
-    return describe(source, message, 'Settings');
+    return describe(t, source, message);
 }
 
-function describe(label: string | undefined, detail: string, keyLocation: string): string {
+function describe(t: TFunction, label: string | undefined, detail: string, tab?: 'dataSources'): string {
     const prefix = label ? `${label}: ` : '';
+    const place = [
+        t('settings.title', { defaultValue: 'Settings' }),
+        tab && t('settings.tabs.dataSources', { defaultValue: 'Data Sources' }),
+    ].filter(Boolean).join(' > ');
 
     // Already written for people (e.g. the Glama key message).
     if (/Settings > /.test(detail)) return `${prefix}${detail}`;
     if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(detail)) {
-        return `${prefix}access was denied. Check the API key or token in ${keyLocation}.`;
+        return prefix + t('syncErrors.denied', { defaultValue: 'access was denied. Check the API key or token in {{place}}.', place });
     }
     if (/\b429\b|rate.?limit|too many requests/i.test(detail)) {
-        return `${prefix}rate limited. Wait a few minutes, or add a token in ${keyLocation} for a higher limit.`;
+        return prefix + t('syncErrors.rateLimited', { defaultValue: 'rate limited. Wait a few minutes, or add a token in {{place}} for a higher limit.', place });
     }
-    if (/\b5\d\d\b/.test(detail)) {
-        return `${prefix}the service is having problems right now (${detail.match(/\b5\d\d\b/)![0]}). Try again later.`;
+    const status = detail.match(/\b5\d\d\b/)?.[0];
+    if (status) {
+        return prefix + t('syncErrors.unavailable', { defaultValue: 'the service is having problems right now ({{status}}). Try again later.', status });
     }
     if (/failed to fetch|fetch failed|network|econn|enotfound|timed? ?out|abort/i.test(detail)) {
-        return `${prefix}could not connect. Check your internet connection.`;
+        return prefix + t('syncErrors.noConnection', { defaultValue: 'could not connect. Check your internet connection.' });
     }
     return `${prefix}${detail}`;
 }
@@ -71,7 +77,7 @@ interface SyncErrorBannerProps {
 
 export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetry, isSyncing }: SyncErrorBannerProps) {
     const { t } = useTranslation();
-    const entries = [...splitSyncErrors(text).map(describeSyncError), ...errors.map(describeSourceError)];
+    const entries = [...splitSyncErrors(text).map(entry => describeSyncError(t, entry)), ...errors.map(error => describeSourceError(t, error))];
     const message = entries.join('\n');
     const [dismissedMessage, setDismissedMessage] = useState<string | null>(null);
 

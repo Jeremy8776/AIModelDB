@@ -179,7 +179,7 @@ export function ThemePresetsCard({ activePreset }: { activePreset: ThemePreset }
               }`}>
               {feedback.type === 'warning' ? <AlertTriangle size={16} className="shrink-0 mt-0.5" /> : <Check size={16} className="shrink-0 mt-0.5" />}
               <span>{feedback.message}</span>
-              <button type="button" onClick={() => setFeedback(null)} aria-label={t('common.dismiss')} className="ml-auto opacity-60 hover:opacity-100">
+              <button type="button" onClick={() => setFeedback(null)} aria-label={t('common.dismiss')} className="ms-auto opacity-60 hover:opacity-100">
                 <X size={14} />
               </button>
             </div>

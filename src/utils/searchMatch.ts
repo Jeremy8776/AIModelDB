@@ -2,16 +2,6 @@ import { Model, MCPServer, Skill } from '../types';
 import { compileModelQuery } from './modelQuery';
 
 /**
- * Lightweight text match. Returns true on empty query so callers can use
- * the same function for "is this in scope" checks regardless of whether
- * the user has typed anything yet.
- */
-export function matchesText(haystack: string, query: string): boolean {
-    if (!query) return true;
-    return haystack.toLowerCase().includes(query.toLowerCase());
-}
-
-/**
  * Per-entity match predicates. The in-tab filters use these same functions
  * (models: `compileModelQuery`), so the cross-tab count never diverges from
  * what the user sees once they switch.

@@ -87,8 +87,8 @@ export function ProviderConfigCard({ provider, models, ollama, customOrigins, fo
           <div>
             <h4 className={`font-medium text-lg transition-colors ${enabled ? 'text-text' : 'text-text-secondary'}`}>
               {provider.name}
-              {isCustom && <span className="ml-2 text-xs bg-bg-input text-text-secondary px-2 py-0.5 rounded">{t('settings.apiConfig.provider.custom')}</span>}
-              {provider.isLocal && <span className="ml-2 text-xs bg-green-900/40 text-green-400 border border-green-800 px-2 py-0.5 rounded font-mono">{t('settings.apiConfig.provider.runLocally')}</span>}
+              {isCustom && <span className="ms-2 text-xs bg-bg-input text-text-secondary px-2 py-0.5 rounded">{t('settings.apiConfig.provider.custom')}</span>}
+              {provider.isLocal && <span className="ms-2 text-xs bg-green-900/40 text-green-400 border border-green-800 px-2 py-0.5 rounded font-mono">{t('settings.apiConfig.provider.runLocally')}</span>}
             </h4>
             {isCustom && <div className="text-xs text-text-subtle uppercase tracking-wider font-bold mt-0.5">{protocol}</div>}
           </div>

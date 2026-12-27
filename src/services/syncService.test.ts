@@ -8,14 +8,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock the external API modules to avoid real network calls
 vi.mock('./api', () => ({
-    fetchHuggingFaceRecent: vi.fn().mockResolvedValue([]),
     fetchCivitai: vi.fn().mockResolvedValue([]),
     fetchCivitasBay: vi.fn().mockResolvedValue([]),
-    fetchOpenModelDB: vi.fn().mockResolvedValue([]),
-    fetchOllamaLibrary: vi.fn().mockResolvedValue([]),
     fetchArtificialAnalysisIndex: vi.fn().mockResolvedValue([]),
     fetchPopularGenerativeRepos: vi.fn().mockResolvedValue([]),
-    fetchModelScopeRecent: vi.fn().mockResolvedValue([]),
     translateChineseModels: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     applyCorporateFilteringAsync: vi.fn().mockImplementation((m) => Promise.resolve({ safe: m, flagged: [] })),
     applyCorporateFiltering: vi.fn().mockImplementation((m) => ({ safeModels: m, flaggedModels: [] })),

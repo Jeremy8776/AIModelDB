@@ -361,11 +361,6 @@ function cleanStoredSkill(skill: Skill): Skill {
     };
 }
 
-/** Merge two untrusted lists: both sides are schema-validated. */
-export function mergeSkillLists(existing: Skill[], incoming: Skill[]): Skill[] {
-    return mergeCleanSkills(validateSkills(existing).map(cleanStoredSkill), validateSkills(incoming));
-}
-
 /** Merge fetched skills into state that already went through this module (see appendMCPServers). */
 export function appendSkills(trustedExisting: Skill[], incoming: Skill[]): Skill[] {
     return mergeCleanSkills([...trustedExisting], validateSkills(incoming));

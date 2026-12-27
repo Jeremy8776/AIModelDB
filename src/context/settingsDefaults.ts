@@ -47,7 +47,6 @@ export interface Settings {
   language: LanguageCode;
   // Corporate safety settings
   enableNSFWFiltering: boolean;
-  nsfwFilteringStrict: boolean;
   logNSFWAttempts: boolean; // Log NSFW attempts for compliance
   customNSFWKeywords: string[]; // User-defined NSFW keywords
   // Ignored models (prevent re-sync after deletion)
@@ -91,7 +90,6 @@ export const defaultSettings: Settings = {
   language: 'en',
   // Corporate safety settings
   enableNSFWFiltering: true, // Enabled by default for corporate use
-  nsfwFilteringStrict: true, // Strict filtering for corporate environment
   logNSFWAttempts: true, // Log NSFW attempts for compliance
   customNSFWKeywords: [],
   ignoredModels: [],

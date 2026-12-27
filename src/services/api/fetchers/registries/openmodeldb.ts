@@ -93,8 +93,3 @@ export const openModelDBFetcher: Fetcher = {
         return toSyncResult(models, parts.finish(models.length));
     }
 };
-
-/** Backward compatibility export */
-export function fetchOpenModelDB(): Promise<SyncResult> {
-    return openModelDBFetcher.fetch({ dataSources: { openmodeldb: true } });
-}

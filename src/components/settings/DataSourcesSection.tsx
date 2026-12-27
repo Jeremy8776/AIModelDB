@@ -137,7 +137,7 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
         <div
           id={`source-panel-${category}`}
           role="tabpanel"
-          className={`rounded-b-xl rounded-tr-xl border p-4 ${CARD}`}
+          className={`rounded-b-xl rounded-se-xl border p-4 ${CARD}`}
         >
           <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">

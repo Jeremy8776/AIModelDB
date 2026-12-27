@@ -1,5 +1,5 @@
-import React, { useContext } from "react";
-import ThemeContext from "../context/ThemeContext";
+import React from "react";
+import { useTranslation } from "react-i18next";
 
 export interface TerminalConsoleProps {
   logs: string[];
@@ -106,7 +106,7 @@ function tryPrettyJson(text?: string): string | undefined {
 }
 
 export const TerminalConsole: React.FC<TerminalConsoleProps> = ({ logs, onClose, onClear }) => {
-  const { theme } = useContext(ThemeContext);
+  const { t } = useTranslation();
   const parsed = React.useMemo(() => logs.map(parseLogLine), [logs]);
   // Group by id
   const groups = React.useMemo(() => {
@@ -146,20 +146,20 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({ logs, onClose,
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 w-[720px] max-h-[75vh] bg-bg-card text-text border border-border rounded-xl shadow-2xl flex flex-col">
+    <div className="fixed bottom-4 start-4 z-40 w-[720px] max-h-[75vh] bg-bg-card text-text border border-border rounded-xl shadow-2xl flex flex-col">
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-bg-card rounded-t-xl">
         <span className="font-bold text-accent flex items-center gap-2">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><text x="3" y="17" fontSize="16" fontFamily="monospace" fill="currentColor">&gt;_</text></svg>
-          Console
+          {t('console.title')}
         </span>
         <div className="flex items-center gap-2">
-          <button className="text-xs px-2 py-1 bg-bg-input rounded hover:bg-bg-elevated" onClick={onClear}>Clear</button>
-          <button className="text-xs px-2 py-1 bg-bg-input rounded hover:bg-accent hover:text-white" onClick={onClose}>Close</button>
+          <button className="text-xs px-2 py-1 bg-bg-input rounded hover:bg-bg-elevated" onClick={onClear}>{t('console.clear')}</button>
+          <button className="text-xs px-2 py-1 bg-bg-input rounded hover:bg-accent hover:text-white" onClick={onClose}>{t('common.close')}</button>
         </div>
       </div>
-      <div ref={containerRef} className="flex-1 overflow-y-auto p-3 font-mono text-[11px]">
+      <div ref={containerRef} dir="ltr" className="flex-1 overflow-y-auto p-3 font-mono text-[11px]">
         {logs.length === 0 ? (
-          <div className="text-text-subtle">No logs yet.</div>
+          <div className="text-text-subtle">{t('console.empty', { defaultValue: 'No logs yet.' })}</div>
         ) : (
           <div className="space-y-2">
             {groups.map(({ id, items }) => {
@@ -178,32 +178,32 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({ logs, onClose,
                       {req?.method && <span className="px-1.5 py-0.5 rounded bg-bg-input text-text-secondary text-[10px]">{req.method}</span>}
                       <span className="truncate text-xs">{req?.url || res?.url || err?.url}</span>
                       {res?.status !== undefined && (
-                        <span className={`ml-auto text-xs ${statusColor(res.status)}`}>{res.status} {res.statusText}</span>
+                        <span className={`ms-auto text-xs ${statusColor(res.status)}`}>{res.status} {res.statusText}</span>
                       )}
-                      {err && !res && <span className="ml-auto text-xs text-red-500">Error</span>}
+                      {err && !res && <span className="ms-auto text-xs text-red-500">{t('common.error')}</span>}
                     </div>
                     <div className="grid grid-cols-2 gap-0">
-                      <div className="p-2 border-r border-border">
-                        <div className="text-[10px] text-text-subtle mb-1">Request</div>
+                      <div className="p-2 border-e border-border">
+                        <div className="text-[10px] text-text-subtle mb-1">{t('console.request', { defaultValue: 'Request' })}</div>
                         {prettyHeaders && (
                           <details>
-                            <summary className="cursor-pointer text-[10px] text-text-secondary">Headers</summary>
+                            <summary className="cursor-pointer text-[10px] text-text-secondary">{t('console.headers', { defaultValue: 'Headers' })}</summary>
                             <pre className="whitespace-pre-wrap text-[10px] text-text">{prettyHeaders}</pre>
                           </details>
                         )}
                         {req?.body && (
                           <details>
-                            <summary className="cursor-pointer text-[10px] text-text-secondary">Body</summary>
+                            <summary className="cursor-pointer text-[10px] text-text-secondary">{t('console.body', { defaultValue: 'Body' })}</summary>
                             <pre className="whitespace-pre-wrap text-[10px] text-text">{prettyReqBody || req.body}</pre>
                           </details>
                         )}
                         {!req?.body && !prettyHeaders && <div className="text-[10px] text-text-secondary">—</div>}
                       </div>
                       <div className="p-2">
-                        <div className="text-[10px] text-text-subtle mb-1">Response</div>
+                        <div className="text-[10px] text-text-subtle mb-1">{t('console.response', { defaultValue: 'Response' })}</div>
                         {res?.body && (
                           <details>
-                            <summary className="cursor-pointer text-[10px] text-text-secondary">Body</summary>
+                            <summary className="cursor-pointer text-[10px] text-text-secondary">{t('console.body', { defaultValue: 'Body' })}</summary>
                             <pre className="whitespace-pre-wrap text-[10px] text-text">{prettyResBody || (res.body?.slice(0, 4000) || '')}</pre>
                           </details>
                         )}
@@ -228,7 +228,7 @@ export const TerminalConsole: React.FC<TerminalConsoleProps> = ({ logs, onClose,
                   {entry.body && entry.body.includes('\n') && (
                     <div className="p-2">
                       <details>
-                        <summary className="cursor-pointer text-[10px] text-text-secondary">Details</summary>
+                        <summary className="cursor-pointer text-[10px] text-text-secondary">{t('console.details', { defaultValue: 'Details' })}</summary>
                         <pre className="whitespace-pre-wrap text-[10px] text-text">{entry.body}</pre>
                       </details>
                     </div>

@@ -27,7 +27,7 @@ export function ValidationResultsModal({
 
     const formatValue = (val: unknown) => {
         if (val === null || val === undefined) return <span className="opacity-30">-</span>;
-        if (Array.isArray(val)) return `[${val.length} items]`;
+        if (Array.isArray(val)) return `[${t('validationResults.itemTotal', { defaultValue: '{{total}} items', total: val.length })}]`;
         if (typeof val === 'object') return '{...}';
         return String(val);
     };
@@ -105,7 +105,7 @@ export function ValidationResultsModal({
                         </h3>
                         <div className="rounded-lg border border-border overflow-hidden">
                             <div className="max-h-[300px] overflow-y-auto">
-                                <table className="w-full text-left text-xs">
+                                <table className="w-full text-start text-xs">
                                     <thead className="sticky top-0 bg-zinc-100 dark:bg-zinc-800/80 backdrop-blur z-10 border-b border-border shadow-sm">
                                         <tr>
                                             <th className="p-3 font-semibold w-[200px]">{t('validationResults.model')}</th>

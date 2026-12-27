@@ -205,7 +205,7 @@ export function SimpleValidationModal({
               onClick={() => { onFullSync(); onClose(); }}
               disabled={isValidating || isBusy}
               title={t('simpleValidation.fullSyncHint', { defaultValue: 'Re-pull every enabled source in full, ignoring incremental sync. Merges the same model across sources and fills blank fields. No AI provider needed.' })}
-              className="mr-auto px-4 py-2 rounded-xl border text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="me-auto px-4 py-2 rounded-xl border text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {t('simpleValidation.fullSync', { defaultValue: 'Full sync and fill gaps' })}
             </button>

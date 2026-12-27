@@ -3,6 +3,7 @@
  * first sync and an empty state when there is nothing to list; MCP and Skills
  * handle those states inside their own views.
  */
+import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SectionEmptyState } from '../SectionEmptyState';
 import { SyncErrorBanner } from '../SyncErrorBanner';
@@ -27,6 +28,7 @@ interface EntityContentProps {
 
 export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, handleSync }: EntityContentProps) {
   const { theme, modalState } = controller;
+  const { t } = useTranslation();
 
   if (activeEntity === 'models') {
     const {
@@ -51,15 +53,15 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           </div>
         ) : models.length === 0 ? (
           <SectionEmptyState
-            title="No models in the local database"
-            description="Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually."
+            title={t('emptyState.noModelsTitle', { defaultValue: 'No models in the local database' })}
+            description={t('emptyState.noModelsDesc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' })}
             onSyncAll={handleSync}
             onImportCustom={() => modalState.setShowImport(true)}
           />
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center min-h-[30vh] p-8 text-center">
             <p className="text-sm text-text-secondary">
-              No models match the current filters.
+              {t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
             </p>
           </div>
         ) : (

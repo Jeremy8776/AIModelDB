@@ -1,5 +1,6 @@
 import React, { useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useTranslation } from 'react-i18next';
 import { ArrowUp } from 'lucide-react';
 import { Skill } from '../../types';
 import { SkillsRow } from './SkillsRow';
@@ -93,6 +94,7 @@ export function SkillsTable({
     const borderColor = 'border-border';
     const bgColor = 'bg-bg';
 
+    const { t } = useTranslation();
     const [showBackToTop, setShowBackToTop] = useState(false);
     useEffect(() => {
         const handleScroll = () => {
@@ -171,7 +173,8 @@ export function SkillsTable({
                         <button
                             onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}
                             className={`pointer-events-auto p-3 rounded-full shadow-lg transition-all duration-300 transform border border-white/20 bg-accent text-white hover:opacity-90 ${showBackToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
-                            title="Scroll to top"
+                            title={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
+                            aria-label={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
                         >
                             <ArrowUp size={20} />
                         </button>

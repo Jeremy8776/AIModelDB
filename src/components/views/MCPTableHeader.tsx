@@ -71,7 +71,7 @@ export function MCPTableHeader({
             {renderSortButton(
                 'setup',
                 t('mcpTable.setup', { defaultValue: 'Setup' }),
-                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs — API keys, env vars, or headers. None means nothing extra needed.' })
+                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.' })
             )}
             {renderSortButton('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }))}
         </div>

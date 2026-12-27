@@ -33,7 +33,7 @@ function PriceRow({ entry, fallbackName, highlighted }: PriceRowProps) {
         <div className="truncate font-medium">{entry.model || fallbackName}</div>
         {details && <div className={`truncate text-xs ${textSubtle}`} title={details}>{details}</div>}
       </div>
-      <div className="shrink-0 text-right">
+      <div className="shrink-0 text-end">
         <div>{text?.amounts ?? '—'}</div>
         {text?.unit && <div className={`text-xs ${textSubtle}`}>{text.unit}</div>}
       </div>

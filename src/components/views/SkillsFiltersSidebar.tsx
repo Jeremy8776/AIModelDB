@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ThemedSelect } from '../ThemedSelect';
 import { RoundCheckbox } from '../RoundCheckbox';
 import { SkillType, SkillOrigin } from '../../types';
+import { skillOriginLabels, skillTypeLabels } from './skillLabels';
 
 /**
  * Skills filter sidebar — same card shell/sizing as the Models and MCP
@@ -55,7 +56,7 @@ export function SkillsFiltersSidebar({
                     >
                         <RoundCheckbox checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')} onChange={onFavoritesOnlyChange} />
                         <span className="text-sm font-medium text-text">
-                            {t('filters.favoritesOnly', { defaultValue: 'Favorites only' })}
+                            {t('filters.favoritesOnly')}
                         </span>
                     </div>
                 </div>
@@ -70,12 +71,7 @@ export function SkillsFiltersSidebar({
                         onChange={(v) => onTypeChange(v as SkillTypeFilter)}
                         options={[
                             { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'skill', label: 'Skill' },
-                            { value: 'plugin', label: 'Plugin' },
-                            { value: 'rule', label: 'Rule' },
-                            { value: 'prompt', label: 'Prompt' },
-                            { value: 'recipe', label: 'Recipe' },
-                            { value: 'app', label: 'App' },
+                            ...Object.entries(skillTypeLabels(t)).map(([value, label]) => ({ value, label })),
                         ]}
                     />
                 </div>
@@ -90,12 +86,7 @@ export function SkillsFiltersSidebar({
                         onChange={(v) => onOriginChange(v as SkillOriginFilter)}
                         options={[
                             { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'anthropic-official', label: 'Anthropic official' },
-                            { value: 'cowork-official', label: 'Cowork official' },
-                            { value: 'agentskills-spec', label: 'AgentSkills spec' },
-                            { value: 'community-curated', label: 'Community curated' },
-                            { value: 'open-submission', label: 'Open submission' },
-                            { value: 'third-party', label: 'Third party' },
+                            ...Object.entries(skillOriginLabels(t)).map(([value, label]) => ({ value, label })),
                         ]}
                     />
                 </div>
@@ -119,7 +110,7 @@ export function SkillsFiltersSidebar({
                     onClick={onClearFilters}
                     className={`w-full rounded-xl px-4 py-2 text-sm font-medium transition-colors ${bgInput} hover:bg-bg/10`}
                 >
-                    {t('filters.clearFilters', { defaultValue: 'Clear filters' })}
+                    {t('filters.clearFilters')}
                 </button>
             </div>
         </aside>

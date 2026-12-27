@@ -47,7 +47,7 @@ export function TextField({ label, required, className, onChange, ...input }: Te
 export function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
     return (
         <label className="flex items-center text-xs">
-            <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="mr-2 accent-accent" />
+            <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="me-2 accent-accent" />
             {label}
         </label>
     );

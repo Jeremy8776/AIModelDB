@@ -52,10 +52,10 @@ export const ModelRow = memo(function ModelRow({
       const vramTag = (model.tags || []).find(tag => /vram|gb|gpu/i.test(tag));
       return (
         <span className="inline-flex items-center gap-1">
-          <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">Free</span>
-          <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">Local</span>
+          <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">{t('comparison.free', { defaultValue: 'Free' })}</span>
+          <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">{t('common.local', { defaultValue: 'Local' })}</span>
           {vramTag && (
-            <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title="Minimum VRAM requirement (from tags)">{vramTag}</span>
+            <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title={t('table.minVram', { defaultValue: 'Minimum VRAM requirement (from tags)' })}>{vramTag}</span>
           )}
         </span>
       );
@@ -83,10 +83,10 @@ export const ModelRow = memo(function ModelRow({
         <div className="flex flex-wrap gap-1">
           {isOpenSource && (
             <Fragment>
-              <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">Free</span>
-              <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">Local</span>
+              <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">{t('comparison.free', { defaultValue: 'Free' })}</span>
+              <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">{t('common.local', { defaultValue: 'Local' })}</span>
               {vramTag && (
-                <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title="Minimum VRAM requirement (from tags)">{vramTag}</span>
+                <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title={t('table.minVram', { defaultValue: 'Minimum VRAM requirement (from tags)' })}>{vramTag}</span>
               )}
             </Fragment>
           )}
@@ -137,6 +137,9 @@ export const ModelRow = memo(function ModelRow({
     return summary;
   };
 
+  const name = m.name || t('table.unknownModel', { defaultValue: 'Unknown Model' });
+  const license = m.license?.name || t('common.unknown', { defaultValue: 'Unknown' });
+
   return (
     <div
       onClick={(e) => {
@@ -144,20 +147,20 @@ export const ModelRow = memo(function ModelRow({
         if (target.closest('button') || target.closest('input') || target.closest('[role="checkbox"]')) return;
         onOpen(m, e.currentTarget);
       }}
-      className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-left transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
+      className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-start transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
     >
-      <div className="flex justify-start items-center h-full pl-6">
+      <div className="flex justify-start items-center h-full ps-6">
         <RoundCheckbox
           checked={!!isSelected}
           onChange={(checked) => onSelect && onSelect(m, checked)}
           size="sm"
-          ariaLabel={`Select ${m.name}`}
+          ariaLabel={t('table.selectRow', { defaultValue: 'Select {{name}}', name: m.name })}
         />
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 overflow-hidden text-left">
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
         <div className="flex min-w-0 flex-col">
-          <span className={`truncate text-sm ${textMain}`} title={m.name || 'Unknown Model'}>{(m.name || 'Unknown Model').replace(/^[^/]+\//, '')}</span>
+          <span className={`truncate text-sm ${textMain}`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
             <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads)}
           </span>
@@ -173,7 +176,7 @@ export const ModelRow = memo(function ModelRow({
       <div className={`min-w-0 overflow-hidden text-sm ${textSecondary}`} title={getCostSummary(m)}>
         {getCostDisplay(m)}
       </div>
-      <div className={`truncate text-sm ${textSecondary}`} title={m.license?.name || 'Unknown'}>{m.license?.name || 'Unknown'}</div>
+      <div className={`truncate text-sm ${textSecondary}`} title={license}>{license}</div>
     </div>
   );
 });
@@ -181,7 +184,7 @@ export const ModelRow = memo(function ModelRow({
 export function SkeletonRow() {
   return (
     <div className={`${ENTITY_GRID} w-full rounded-xl border border-border bg-bg-card px-3 py-3`}>
-      <div className="h-4 rounded w-4 ml-6 bg-bg-input animate-pulse" />
+      <div className="h-4 rounded w-4 ms-6 bg-bg-input animate-pulse" />
       <div className="h-4 rounded bg-bg-input animate-pulse" />
       <div className="h-4 rounded bg-bg-input animate-pulse" />
       <div className="h-4 rounded bg-bg-input animate-pulse" />

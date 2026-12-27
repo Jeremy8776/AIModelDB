@@ -83,7 +83,7 @@ export function TableHeader({
         <div className={`${ENTITY_GRID} px-5 py-2 text-xs ${textSubtle} border-b`}>
             {/* Checkbox Column — left-anchored (pl-6) so it sits at a stable x under
                 the leftmost entity tab, instead of drifting with the fluid column width. */}
-            <div className="flex justify-start pl-6">
+            <div className="flex justify-start ps-6">
                 <RoundCheckbox
                     checked={!!isAllSelected}
                     onChange={(checked) => onSelectAll && onSelectAll(checked)}

@@ -25,6 +25,7 @@
  * - Does nothing outside Electron (no window.electronAPI.mcp).
  */
 import { useEffect, useRef } from 'react';
+import { safeText } from '../i18n/safeText';
 import { Model, MCPServer, Skill } from '../types';
 import { AgentData, AgentToolResult, runAgentTool } from '../services/mcp/agentTools';
 import { readOutputOptions } from '../services/mcp/agentRows';
@@ -73,7 +74,7 @@ export function useMcpAgentBridge(options: Options) {
         async function snapshotModels(current: Model[]) {
             const taken = snapshotId.current;
             if (taken && (await getSnapshots()).some(meta => meta.id === taken)) return;
-            const meta = buildMeta(current, 'Before agent edits (MCP)');
+            const meta = buildMeta(current, safeText('settings.history.beforeAgent', 'Before agent edits (MCP)'));
             await saveSnapshot(meta, current);
             snapshotId.current = meta.id;
         }

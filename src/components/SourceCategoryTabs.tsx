@@ -28,7 +28,7 @@ export function SourceCategoryTabs({ activeCategory, onChange }: SourceCategoryT
     ];
 
     return (
-        <div className="flex items-end gap-1 -mb-px relative z-30 overflow-x-auto" role="tablist" aria-label="Source category">
+        <div className="flex items-end gap-1 -mb-px relative z-30 overflow-x-auto" role="tablist" aria-label={t('settings.dataSources.categoryLabel', { defaultValue: 'Source category' })}>
             {tabs.map(tab => {
                 const isActive = activeCategory === tab.id;
                 const summary = getSourceCategorySummary(tab.id);
@@ -39,7 +39,11 @@ export function SourceCategoryTabs({ activeCategory, onChange }: SourceCategoryT
                         role="tab"
                         aria-selected={isActive}
                         aria-controls={`source-panel-${tab.id}`}
-                        title={`${tab.description} - ${summary.available} ready, ${summary.planned} planned`}
+                        title={[
+                            tab.description,
+                            t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available }),
+                            t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned }),
+                        ].join(' · ')}
                         onClick={() => onChange(tab.id)}
                         className={`
                             relative px-5 pt-2 pb-2.5 text-sm font-medium

@@ -69,8 +69,3 @@ export const ollamaLibraryFetcher: Fetcher = {
         return toSyncResult(models, warnings);
     }
 };
-
-/** Backward compatibility export */
-export function fetchOllamaLibrary(): Promise<SyncResult> {
-    return ollamaLibraryFetcher.fetch({ dataSources: { ollamaLibrary: true } });
-}

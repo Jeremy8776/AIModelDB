@@ -8,6 +8,7 @@
  */
 
 import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Model } from '../../types';
 import { SortKey } from '../../hooks/useUIState';
@@ -59,6 +60,7 @@ export function ModelTable({
     onToggleNSFWFlag,
     activeModelId
 }: ModelTableProps) {
+    const { t } = useTranslation();
     // Styling based on theme
     const bgCard = 'border-border bg-bg-card';
 
@@ -227,7 +229,8 @@ export function ModelTable({
                         <button
                             onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}
                             className={`pointer-events-auto p-3 rounded-full shadow-lg transition-all duration-300 transform border border-white/20 bg-accent text-white hover:opacity-90 ${showBackToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
-                            title="Scroll to top"
+                            title={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
+                            aria-label={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
                         >
                             <ArrowUp size={20} />
                         </button>

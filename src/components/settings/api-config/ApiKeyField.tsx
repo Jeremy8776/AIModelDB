@@ -35,7 +35,7 @@ export function ApiKeyField({ provider, storedKey, optional, models, autoFocus }
     <div>
       <label htmlFor={id} className="block text-sm font-medium mb-2">
         {t('settings.apiConfig.fields.apiKey')}
-        {optional && <span className="text-text-subtle font-normal ml-2">{t('settings.apiConfig.fields.optionalForOllama')}</span>}
+        {optional && <span className="text-text-subtle font-normal ms-2">{t('settings.apiConfig.fields.optionalForOllama')}</span>}
       </label>
       <div className="flex gap-2">
         <div className="relative flex-1">
@@ -48,14 +48,14 @@ export function ApiKeyField({ provider, storedKey, optional, models, autoFocus }
             onChange={e => models.editKey(provider.key, e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') void models.saveKey(provider.key); }}
             placeholder={t('settings.apiConfig.fields.enterApiKey', { name: provider.name })}
-            className={`w-full rounded-lg border ${BG_INPUT} px-3 py-2 pr-10 text-sm ${draft !== undefined ? 'border-accent ring-1 ring-accent' : ''}`}
+            className={`w-full rounded-lg border ${BG_INPUT} px-3 py-2 pe-10 text-sm ${draft !== undefined ? 'border-accent ring-1 ring-accent' : ''}`}
           />
           <button
             type="button"
             onClick={() => setShowKey(shown => !shown)}
             aria-pressed={showKey}
             aria-label={t('settings.apiConfig.fields.showKey', { defaultValue: 'Show the API key' })}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-text-subtle hover:text-text transition-colors p-1"
+            className="absolute end-2 top-1/2 -translate-y-1/2 text-text-subtle hover:text-text transition-colors p-1"
           >
             {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>

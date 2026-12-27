@@ -25,7 +25,7 @@ export function SourceCard({ category, source, isEnabled, onToggle, onOpenApiCon
 
   return (
     <div
-      className={`p-4 rounded-lg border-2 text-left transition-all duration-200 ${!source.isSelectable
+      className={`p-4 rounded-lg border-2 text-start transition-all duration-200 ${!source.isSelectable
         ? 'border-border bg-bg-input/30 opacity-60'
         : isEnabled
           ? 'border-accent bg-accent/10'
@@ -38,7 +38,7 @@ export function SourceCard({ category, source, isEnabled, onToggle, onOpenApiCon
         aria-checked={isEnabled}
         disabled={!source.isSelectable}
         onClick={onToggle}
-        className={`w-full text-left group ${!source.isSelectable ? 'cursor-not-allowed' : ''}`}
+        className={`w-full text-start group ${!source.isSelectable ? 'cursor-not-allowed' : ''}`}
       >
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
@@ -59,7 +59,7 @@ export function SourceCard({ category, source, isEnabled, onToggle, onOpenApiCon
               )}
             </div>
           </div>
-          <div className={`ml-3 w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-all ${isEnabled
+          <div className={`ms-3 w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-all ${isEnabled
             ? 'bg-accent border-accent text-white'
             : 'border-border-input group-hover:border-accent'
             }`}>

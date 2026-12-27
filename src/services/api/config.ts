@@ -31,7 +31,7 @@ export const DEFAULT_API_DIR: ApiDir = {
     openrouter: builtIn('openrouter'),
     cohere: builtIn('cohere'),
     google: builtIn('google'),
-    artificialanalysis: { enabled: false, apiKey: "", endpoints: ["https://artificialanalysis.ai/api/models", "https://artificialanalysis.ai/api/providers"] },
+    artificialanalysis: { enabled: false, apiKey: "" },
     ollama: { ...builtIn('ollama'), protocol: 'ollama' as const }
 };
 

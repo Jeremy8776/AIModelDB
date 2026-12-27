@@ -87,6 +87,8 @@ describe('buildSearchSuggestions', () => {
 
         expect(suggestions).toContainEqual(expect.objectContaining({
             kind: 'hint',
+            operator: 'provider',
+            label: 'Meta',
             value: 'provider:Meta',
         }));
     });

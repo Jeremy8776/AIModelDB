@@ -63,10 +63,10 @@ src/
 
 ### Intentionally Disabled Integrations
 
-The following data sources are intentionally stubbed out — please do not re-enable them without product sign-off:
+The following data sources are intentionally left out. Please do not re-enable them without product sign-off:
 
-- **ModelScope** ([`src/services/api/fetchers/registries/modelscope.ts`](src/services/api/fetchers/registries/modelscope.ts)) — disabled per product scope. The fetcher is a stub returning `[]` so the build doesn't break.
-- **RunComfy** ([`src/context/SettingsContext.tsx`](src/context/SettingsContext.tsx) — `runcomfy: false` in default `dataSources`) — explicitly disabled per request.
+- **ModelScope** (`modelscope` in [`src/services/sources/entitySources.ts`](src/services/sources/entitySources.ts)): disabled per product scope. It is listed as planned and has no fetcher.
+- **RunComfy** (`runcomfy` in the same file): explicitly disabled per request. It is listed as planned and has no fetcher.
 
 If you have a reason to revive either, open an issue first so the rationale is recorded.
 

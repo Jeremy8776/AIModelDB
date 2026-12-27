@@ -1,3 +1,4 @@
+import { safeText } from '../i18n/safeText';
 import { Model } from '../types';
 import { CurrencyCode, formatCurrency } from './currency';
 import { dateValue } from './compare';
@@ -68,7 +69,7 @@ export const groupPricingByType = <T extends PriceLike>(pricing: T[] | null | un
 /** Text for the release-date cell. The date decides; a stale tag cannot hide a model that is out. */
 export const formatReleaseDate = (model: Model, now = new Date()) => {
     const released = dateValue(model.release_date);
-    if (released !== null && released > now.getTime()) return "Unreleased";
+    if (released !== null && released > now.getTime()) return safeText('table.unreleased', 'Unreleased');
 
     // Delegate to the shared formatter so every entity table renders dates
     // identically.

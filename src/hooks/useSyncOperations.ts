@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { safeText } from '../i18n/safeText';
 import { Model, ApiDir } from '../types';
 import { syncAllSources, syncWithLiveOptions } from '../services/syncService';
 import type { SyncCallbacks as ServiceCallbacks, SyncOptions, SyncProgress, SyncResult } from '../services/syncService';
@@ -117,7 +118,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             setSyncSummary(null);
 
             // Save a snapshot before sync (for rollback)
-            const goOn = await backUp(models, `Pre-sync backup (${models.length} models)`, session.signal);
+            const goOn = await backUp(models, safeText('settings.history.beforeSync', 'Pre-sync backup ({{total}} models)', { total: models.length }), session.signal);
             if (!goOn || session.signal.aborted) {
                 addConsoleLog('Sync stopped before it started. Nothing was changed.');
                 end();

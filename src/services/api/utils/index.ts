@@ -28,10 +28,7 @@ export {
 export { inferParametersFromNameTags } from './parameter-utils';
 
 // GitHub utilities
-export {
-    parseGitHubRepo,
-    mapSpdxToType
-} from './github-utils';
+export { mapSpdxToType } from './github-utils';
 
 // HTTP utilities
 export { safeFetch } from './http-utils';

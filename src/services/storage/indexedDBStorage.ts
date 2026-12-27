@@ -224,27 +224,6 @@ export async function loadModels(): Promise<Model[]> {
 }
 
 /**
- * Add or update a single model
- */
-export async function upsertModel(model: Model): Promise<void> {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([MODELS_STORE], 'readwrite');
-        const store = transaction.objectStore(MODELS_STORE);
-        const request = store.put(model);
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-
-        request.onsuccess = () => {
-            resolve();
-        };
-    });
-}
-
-/**
  * Delete a model by ID
  */
 export async function deleteModel(id: string): Promise<void> {
@@ -352,27 +331,6 @@ export async function loadMetadata(key: string): Promise<string | null> {
         request.onsuccess = () => {
             const result = request.result as StorageMetadata | undefined;
             resolve(result?.value ?? null);
-        };
-    });
-}
-
-/**
- * Clear all metadata
- */
-export async function clearMetadata(): Promise<void> {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([METADATA_STORE], 'readwrite');
-        const store = transaction.objectStore(METADATA_STORE);
-        const request = store.clear();
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-
-        request.onsuccess = () => {
-            resolve();
         };
     });
 }

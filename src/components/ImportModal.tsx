@@ -8,6 +8,7 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { safeText } from '../i18n/safeText';
 import { AlertTriangle, Clipboard, Download, FileText, Globe, Upload, X } from "lucide-react";
 import { MCPServer, Model, Skill } from "../types";
 import { useTheme } from "../context/ThemeContext";
@@ -37,7 +38,7 @@ function readFileBytes(file: File): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as ArrayBuffer);
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read the file'));
+    reader.onerror = () => reject(reader.error ?? new Error(safeText('import.errors.unreadable', 'Could not read the file')));
     reader.readAsArrayBuffer(file);
   });
 }

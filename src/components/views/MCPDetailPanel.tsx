@@ -122,7 +122,7 @@ export function MCPDetailPanel({
                             {server.remotes?.map((r, i) => r.url && (
                                 <CommandBlock
                                     key={`remote-${i}`}
-                                    label={`${r.type.toUpperCase()} endpoint`}
+                                    label={t('mcpDetail.endpoint', { defaultValue: '{{type}} endpoint', type: r.type.toUpperCase() })}
                                     command={r.url}
                                 />
                             ))}
@@ -185,8 +185,8 @@ export function MCPDetailPanel({
                                             {r.headers.map((h, j) => (
                                                 <div key={j} className="text-[10px] text-text-secondary">
                                                     <span className="font-mono">{h.name}</span>
-                                                    {h.isRequired && <span className="ml-1 text-amber-600">*required</span>}
-                                                    {h.isSecret && <span className="ml-1 text-red-600">secret</span>}
+                                                    {h.isRequired && <span className="ms-1 text-amber-600">*{t('mcpDetail.required', { defaultValue: 'required' })}</span>}
+                                                    {h.isSecret && <span className="ms-1 text-red-600">{t('mcpDetail.secret', { defaultValue: 'secret' })}</span>}
                                                 </div>
                                             ))}
                                         </div>
@@ -212,7 +212,7 @@ export function MCPDetailPanel({
                             value={!!server.imageVerified}
                         />
                         <VerificationRow
-                            label={t('mcpFilters.directoryVerified', { defaultValue: 'Directory listing' })}
+                            label={t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' })}
                             value={!!server.directoryVerified}
                         />
                     </div>
@@ -287,6 +287,7 @@ function CapabilityChip({ cap }: { cap: string }) {
 }
 
 function CommandBlock({ label, command }: { label: string; command: string }) {
+    const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         try {
@@ -303,22 +304,23 @@ function CommandBlock({ label, command }: { label: string; command: string }) {
                 <span className="truncate" title={label}>{label}</span>
                 <button
                     onClick={copy}
-                    className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-bg-input shrink-0"
-                    title="Copy to clipboard"
+                    className="ms-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-bg-input shrink-0"
+                    title={t('common.copyToClipboard', { defaultValue: 'Copy to clipboard' })}
                 >
                     {copied ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? t('common.copied', { defaultValue: 'Copied' }) : t('common.copy', { defaultValue: 'Copy' })}
                 </button>
             </div>
             <div className="flex items-start gap-1.5 px-2.5 py-2 font-mono text-xs">
                 <Terminal size={12} className="mt-0.5 text-text-secondary shrink-0" />
-                <span className="break-all text-text">{command}</span>
+                <span dir="ltr" className="break-all text-text">{command}</span>
             </div>
         </div>
     );
 }
 
 function PackageCard({ pkg }: { pkg: MCPPackage }) {
+    const { t } = useTranslation();
     const envVars = pkg.environmentVariables || [];
     const args = (pkg.runtimeArguments || []).map(describeRuntimeArg).filter(Boolean);
     const transportLabel = pkg.transport?.type;
@@ -328,7 +330,7 @@ function PackageCard({ pkg }: { pkg: MCPPackage }) {
                 <span className="text-xs font-semibold text-accent uppercase">{pkg.registryType}</span>
                 <div className="flex items-center gap-1">
                     {transportLabel && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input text-text-secondary" title="Default transport for this package">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input text-text-secondary" title={t('mcpDetail.defaultTransport', { defaultValue: 'Default transport for this package' })}>
                             {transportLabel}
                         </span>
                     )}
@@ -346,8 +348,8 @@ function PackageCard({ pkg }: { pkg: MCPPackage }) {
 
             {args.length > 0 && (
                 <div className="mt-2">
-                    <div className="text-[10px] uppercase tracking-wide text-text-secondary mb-1">Default args</div>
-                    <div className="rounded bg-bg-input px-2 py-1 font-mono text-[11px] break-all">
+                    <div className="text-[10px] uppercase tracking-wide text-text-secondary mb-1">{t('mcpDetail.defaultArgs', { defaultValue: 'Default args' })}</div>
+                    <div dir="ltr" className="rounded bg-bg-input px-2 py-1 font-mono text-[11px] break-all">
                         {args.join(' ')}
                     </div>
                 </div>
@@ -355,20 +357,20 @@ function PackageCard({ pkg }: { pkg: MCPPackage }) {
 
             {envVars.length > 0 && (
                 <div className="mt-2">
-                    <div className="text-[10px] uppercase tracking-wide text-text-secondary mb-1">Environment variables</div>
+                    <div className="text-[10px] uppercase tracking-wide text-text-secondary mb-1">{t('mcpDetail.envVars', { defaultValue: 'Environment variables' })}</div>
                     <div className="space-y-1">
                         {envVars.map((v, i) => (
                             <div key={i} className="rounded bg-bg-input px-2 py-1 text-[11px]">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="font-mono font-medium text-text">{v.name}</span>
                                     {v.isRequired && (
-                                        <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">required</span>
+                                        <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">{t('mcpDetail.required', { defaultValue: 'required' })}</span>
                                     )}
                                     {v.isSecret && (
-                                        <span className="text-[9px] px-1 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300 font-medium">secret</span>
+                                        <span className="text-[9px] px-1 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300 font-medium">{t('mcpDetail.secret', { defaultValue: 'secret' })}</span>
                                     )}
                                     {!v.isRequired && !v.isSecret && (
-                                        <span className="text-[9px] px-1 py-0.5 rounded bg-bg text-text-secondary font-medium">optional</span>
+                                        <span className="text-[9px] px-1 py-0.5 rounded bg-bg text-text-secondary font-medium">{t('mcpDetail.optional', { defaultValue: 'optional' })}</span>
                                     )}
                                 </div>
                                 {v.description && (
@@ -376,7 +378,7 @@ function PackageCard({ pkg }: { pkg: MCPPackage }) {
                                 )}
                                 {v.default != null && v.default !== '' && (
                                     <div className="text-text-secondary mt-0.5">
-                                        Default: <span className="font-mono">{v.default}</span>
+                                        {t('mcpDetail.default', { defaultValue: 'Default' })}: <span className="font-mono">{v.default}</span>
                                     </div>
                                 )}
                             </div>
@@ -401,7 +403,7 @@ function LinkRow({ icon, label, url }: { icon: React.ReactNode; label: string; u
     return (
         <button
             onClick={() => openExternalUrl(url)}
-            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg border border-border bg-bg hover:bg-bg-input text-left text-sm"
+            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg border border-border bg-bg hover:bg-bg-input text-start text-sm"
         >
             <span className="text-text-secondary">{icon}</span>
             <span className="flex-1 min-w-0">
@@ -414,11 +416,12 @@ function LinkRow({ icon, label, url }: { icon: React.ReactNode; label: string; u
 }
 
 function VerificationRow({ label, value }: { label: string; value: boolean }) {
+    const { t } = useTranslation();
     return (
         <div className="flex items-center justify-between">
             <span className="text-text-secondary">{label}</span>
             <span className={value ? 'text-emerald-600 font-medium' : 'text-text-secondary'}>
-                {value ? 'Found' : 'Not found'}
+                {value ? t('mcpDetail.found', { defaultValue: 'Found' }) : t('mcpDetail.notFound', { defaultValue: 'Not found' })}
             </span>
         </div>
     );

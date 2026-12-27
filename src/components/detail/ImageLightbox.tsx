@@ -66,6 +66,8 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
 
   return createPortal(
     <div
+      // Always left to right: the arrow keys, the arrow buttons and the strip then agree.
+      dir="ltr"
       {...dialogProps} className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/45 backdrop-blur-md animate-in fade-in duration-200"
       onClick={() => setIndex(null)}
     >
@@ -126,7 +128,7 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
               <img
                 key={index}
                 src={currentSrc}
-                alt={`Full preview ${index + 1}`}
+                alt={t('detailPanel.previewAlt', { defaultValue: 'Preview {{index}}', index: index + 1 })}
                 className="max-h-full max-w-full rounded-lg shadow-2xl object-contain animate-in zoom-in-95 duration-200 select-none"
                 onContextMenu={(e) => onImageContextMenu(e, currentSrc)}
               />
@@ -178,7 +180,7 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
               if (isVideo) {
                 return <video src={img} className="w-full h-full object-cover" muted />;
               }
-              return <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover" />;
+              return <img src={img} alt={t('detailPanel.previewAlt', { defaultValue: 'Preview {{index}}', index: idx + 1 })} className="w-full h-full object-cover" />;
             })()}
           </button>
         ))}

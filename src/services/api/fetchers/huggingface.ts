@@ -100,8 +100,3 @@ export const huggingFaceFetcher: Fetcher = {
     isEnabled: (options: SyncOptions) => options.dataSources?.huggingface === true,
     fetch: (_options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> => fetchHuggingFaceModels(MODEL_CAP, callbacks),
 };
-
-/** Backward compatibility export */
-export function fetchHuggingFaceRecent(limit = MODEL_CAP): Promise<SyncResult> {
-    return fetchHuggingFaceModels(limit);
-}

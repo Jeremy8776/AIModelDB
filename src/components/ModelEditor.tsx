@@ -196,7 +196,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                   >
                     <option value="" disabled>{t('modelEditor.placeholders.selectDomain')}</option>
                     {domains.map(domain => (
-                      <option key={domain} value={domain}>{domain}</option>
+                      <option key={domain} value={domain}>{t(`domains.${domain}`, { defaultValue: domain })}</option>
                     ))}
                   </select>
                 </div>
@@ -279,7 +279,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                       name="license.commercial_use"
                       checked={editedModel.license?.commercial_use || false}
                       onChange={handleCheckboxChange}
-                      className="mr-2 accent-accent"
+                      className="me-2 accent-accent"
                     />
                     <label htmlFor="commercial_use" className="text-sm">{t('modelEditor.commercialUse')}</label>
                   </div>
@@ -291,7 +291,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                       name="license.attribution_required"
                       checked={editedModel.license?.attribution_required || false}
                       onChange={handleCheckboxChange}
-                      className="mr-2 accent-accent"
+                      className="me-2 accent-accent"
                     />
                     <label htmlFor="attribution_required" className="text-sm">{t('modelEditor.attribution')}</label>
                   </div>
@@ -303,7 +303,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                       name="license.share_alike"
                       checked={editedModel.license?.share_alike || false}
                       onChange={handleCheckboxChange}
-                      className="mr-2 accent-accent"
+                      className="me-2 accent-accent"
                     />
                     <label htmlFor="share_alike" className="text-sm">{t('modelEditor.shareAlike')}</label>
                   </div>
@@ -315,7 +315,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                       name="license.copyleft"
                       checked={editedModel.license?.copyleft || false}
                       onChange={handleCheckboxChange}
-                      className="mr-2 accent-accent"
+                      className="me-2 accent-accent"
                     />
                     <label htmlFor="copyleft" className="text-sm">{t('modelEditor.copyleft')}</label>
                   </div>
@@ -386,7 +386,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end space-x-3">
+            <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}

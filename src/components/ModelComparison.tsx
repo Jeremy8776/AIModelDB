@@ -100,7 +100,7 @@ export function ModelComparison({
                             <div className="flex justify-between items-center px-4">
                                 <span className="text-text-secondary uppercase tracking-widest text-[10px] font-bold">{t('comparison.license')}</span>
                                 <span className="px-3 py-1 rounded-lg bg-secondary text-secondary-foreground text-[11px] font-black uppercase tracking-tight">
-                                    {model.license?.name || 'Unknown'}
+                                    {model.license?.name || t('common.unknown', { defaultValue: 'Unknown' })}
                                 </span>
                             </div>
                         </div>
@@ -112,7 +112,7 @@ export function ModelComparison({
 
     const renderCapabilities = () => (
         <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-start border-collapse">
                 <thead>
                     <tr className="bg-secondary/30">
                         <th className="p-6 border-b border-border font-bold text-sm uppercase tracking-wider text-text-secondary text-center">
@@ -174,7 +174,7 @@ export function ModelComparison({
 
     const renderTechnical = () => (
         <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-start border-collapse">
                 <thead>
                     <tr className="bg-secondary/30">
                         <th className="p-6 border-b border-border font-bold text-sm uppercase tracking-wider text-text-secondary w-1/4 text-center">
@@ -235,7 +235,7 @@ export function ModelComparison({
                             key={model.id}
                             className="p-8 rounded-2xl border border-border bg-card relative overflow-hidden group"
                         >
-                            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                            <div className="absolute top-0 end-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                 <AiOutlineDollar size={100} />
                             </div>
 
@@ -308,7 +308,7 @@ export function ModelComparison({
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto pe-4 custom-scrollbar">
                     <div className="p-2">
                         {activeTab === 'overview' && renderOverview()}
                         {activeTab === 'capabilities' && renderCapabilities()}

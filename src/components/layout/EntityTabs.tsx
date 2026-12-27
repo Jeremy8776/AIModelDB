@@ -55,7 +55,7 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
         <div
             className="flex items-end gap-1 -mb-px relative z-30"
             role="tablist"
-            aria-label="Entity type"
+            aria-label={t('entityTabs.label', { defaultValue: 'Entity type' })}
         >
             {tabs.map(tab => {
                 const isActive = activeEntity === tab.id;
@@ -70,7 +70,7 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
                         aria-controls={`entity-panel-${tab.id}`}
                         title={
                             hasActiveQuery && count !== undefined
-                                ? `${tab.description} — ${count} match${count === 1 ? '' : 'es'}`
+                                ? `${tab.description} · ${t('entityTabs.matches', { defaultValue: '{{count}} matches', defaultValue_one: '{{count}} match', count })}`
                                 : tab.description
                         }
                         onClick={() => setActiveEntity(tab.id)}

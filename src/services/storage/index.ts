@@ -10,13 +10,11 @@ export {
     saveModels,
     applyModelChanges,
     loadModels,
-    upsertModel,
     deleteModel,
     clearModels,
     getModelCount,
     saveMetadata,
     loadMetadata,
-    clearMetadata,
     migrateFromLocalStorage,
     deleteDatabase
 } from './indexedDBStorage';

@@ -1,4 +1,5 @@
 import i18next from "i18next";
+import { safeText } from "../i18n/safeText";
 import { commercialUseOf } from "../services/api/utils/license-utils";
 import { Domain, LicenseInfo, Model, RiskScore, SELECTABLE_DOMAINS } from "../types";
 
@@ -42,7 +43,7 @@ export const fmtDateTime = (iso?: string | null) => {
  * Release-date cell shared by all entity tables (Models, MCP servers, Skills).
  * Same format as `fmtDate`, but "Unknown" for a missing or invalid date.
  */
-export const formatReleaseDateValue = (value?: string | null): string => formatDay(value) ?? "Unknown";
+export const formatReleaseDateValue = (value?: string | null): string => formatDay(value) ?? safeText('common.unknown', 'Unknown');
 
 /** Short count ("1.2k"). Pass null for an unknown count, never 0: unknown shows a dash. */
 export const kfmt = (n?: number | null) =>
@@ -221,31 +222,6 @@ export function mapDomain(v?: unknown, sheetName?: string): Domain {
   return 'Other';
 }
 
-export function normalizeRows(rows: any[], sheetName?: string) {
-  return rows.map(r => {
-    const o: any = { ...r };
-    if (!o.name) o.name = pick(r, ["Model Name", "name", "Model"]);
-    if (!o.provider) o.provider = pick(r, ["Company/Developer", "Company", "Developer", "Author", "Provider", "Org"]);
-    if (!o.domain) o.domain = pick(r, ["Model Type", "Type", "Domain"]);
-    const sheet = (r.__sheetName || sheetName || '') as string;
-    o.domain = o.domain || mapDomain(o.domain, sheet);
-    if (!o.url) o.url = pick(r, ["Repository/URL", "URL", "Homepage", "Website", "Link"]);
-    if (!o.repo) o.repo = pick(r, ["Repository", "Repo", "GitHub", "Git"]);
-    if (!o.license_name) o.license_name = pick(r, ["License", "License Name"]);
-    if (o.commercial == null) {
-      const cu = String(pick(r, ["Commercial Use", "Commercial"]) || '').toLowerCase();
-      if (cu) o.commercial = cu.includes('yes') || cu.includes('allowed');
-    }
-    if (!o.release_date) o.release_date = pick(r, ["Release Date", "Released", "Date"]);
-    if (!o.parameters) o.parameters = pick(r, ["Parameters", "Params", "Size"]);
-    if (!o.tags) {
-      const kf = pick(r, ["Key Features", "Features", "Notes"]);
-      if (kf != null) o.tags = String(kf).split(/[,;]|\s·\s/).map((x: any) => String(x).trim()).filter(Boolean);
-    }
-    return o;
-  });
-}
-
 // JSON parsing
 export function safeJsonFromText(s: string) {
   try {
@@ -280,28 +256,6 @@ export function riskScore(m: Model): RiskScore {
     { level: "Amber", reason: "Proprietary/custom terms — review T&Cs" } :
     { level: "Red", reason: "No commercial rights" };
   return { level: "Green", reason: L.attribution_required ? "Commercial OK + attribution" : "Commercial OK" };
-}
-
-export function riskExplainer(m: Model): string[] {
-  const L = m.license, out: string[] = [];
-  const r = riskScore(m);
-  out.push(`Risk level: ${r.level} — ${r.reason}`);
-
-  if (!L) return out;
-
-  if (L.type === "OSI") {
-    if (L.attribution_required) out.push("Attribution required where practical.");
-    out.push("No copyleft — private deployments unaffected.");
-  }
-
-  if (L.copyleft) out.push("Copyleft: modify+distribute ⇒ share source (AGPL covers network use).");
-  if (L.type === "Custom") out.push("Custom terms: check vendor restrictions (biometric/competitive/etc).");
-  if (L.type === "Proprietary") out.push("Proprietary/API terms: review indemnity & training provenance.");
-  if (m.indemnity && m.indemnity !== "None") out.push(`Indemnity: ${m.indemnity} — vendor IP shield may apply.`);
-  if (m.usage_restrictions?.length) out.push(`Usage restrictions: ${m.usage_restrictions.join(", ")}.`);
-  if (L.url) out.push("License → " + L.url);
-
-  return out;
 }
 
 export function cleanModelDescription(desc?: string | null): string {

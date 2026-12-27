@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Props for the LazyLoadSentinel component
@@ -34,12 +35,13 @@ export function LazyLoadSentinel({
     totalCount,
     theme
 }: LazyLoadSentinelProps) {
+    const { t } = useTranslation();
     const textSubtle = theme === 'dark' ? 'text-zinc-400' : 'text-gray-800';
 
     return (
         <div ref={sentinelRef} className="py-4 text-center">
             <div className={`text-sm ${textSubtle}`}>
-                Loading more... ({displayCount} of {totalCount})
+                {t('table.loadingMore', { defaultValue: 'Loading more... ({{shown}} of {{total}})', shown: displayCount, total: totalCount })}
             </div>
         </div>
     );

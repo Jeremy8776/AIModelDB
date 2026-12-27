@@ -210,9 +210,6 @@ const SubmitInput = z.object({
 
 export type SubmitValidation = z.infer<typeof SubmitInput>;
 
-/** The enrich tool that applies corrections for each kind. */
-export const ENRICH_TOOL: Record<RecordKind, string> = { model: 'enrich_model', mcp_server: 'enrich_mcp_server', skill: 'enrich_skill' };
-
 export function parseSubmitValidation(args: unknown): SubmitValidation {
     return parseArgs(SubmitInput, args);
 }

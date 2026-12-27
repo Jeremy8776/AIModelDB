@@ -35,8 +35,7 @@ export {
 
 // Core platform fetchers
 export {
-    fetchHuggingFaceRecent,
-    huggingFaceFetcher, // Export the new fetcher object
+    huggingFaceFetcher,
     fetchPopularGenerativeRepos,
     fetchArtificialAnalysisIndex
 } from './fetchers';
@@ -50,11 +49,8 @@ export {
 
 // Registry fetchers
 export {
-    fetchModelScopeRecent,
-    fetchOpenModelDB,
-    openModelDBFetcher, // Export wrapper
-    fetchOllamaLibrary,
-    ollamaLibraryFetcher // Export wrapper
+    openModelDBFetcher,
+    ollamaLibraryFetcher
 } from './fetchers';
 
 // Hosted provider model catalogs
@@ -107,7 +103,6 @@ export {
     determineDomain,
     determineDomainFromTopics,
     inferParametersFromNameTags,
-    parseGitHubRepo,
     mapSpdxToType,
     safeFetch
 } from './utils';
@@ -122,13 +117,9 @@ export {
     PricingSchema,
     DomainSchema,
     HuggingFaceModelSchema,
-    HuggingFaceResponseSchema,
     OllamaModelSchema,
     OllamaResponseSchema,
-    OpenAIModelSchema,
-    OpenAIModelsResponseSchema,
     safeParse,
-    parseOrThrow,
     validateModels,
     coerceToModel,
     type ValidatedModel

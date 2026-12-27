@@ -32,7 +32,7 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
                 <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-2 text-amber-500">
                         <AlertCircle className="size-5" />
-                        <h3 className={`text-lg font-semibold ${textMain}`}>Flagging Model as NSFW</h3>
+                        <h3 className={`text-lg font-semibold ${textMain}`}>{t('flagReason.title', { defaultValue: 'Flagging Model as NSFW' })}</h3>
                     </div>
                     <button aria-label={t('common.close')} onClick={onClose} className="text-zinc-500 hover:text-zinc-300">
                         <X className="size-5" />
@@ -40,17 +40,17 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
                 </div>
 
                 <p className={`mb-4 text-sm ${textSub}`}>
-                    You are manually flagging <span className={`font-medium ${textMain}`}>"{modelName}"</span> as inappropriate.
+                    {t('flagReason.message', { defaultValue: 'You are manually flagging "{{name}}" as inappropriate.', name: modelName })}
                 </p>
                 <p className={`mb-2 text-sm ${textSub}`}>
-                    Optional: Enter a keyword to add to the NSFW filter
+                    {t('flagReason.keywordHint', { defaultValue: 'Optional: Enter a keyword to add to the NSFW filter' })}
                 </p>
 
                 <input
                     type="text"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="Leave empty if no text identifier..."
+                    placeholder={t('flagReason.placeholder', { defaultValue: 'Leave empty if no text identifier...' })}
                     className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 mb-6 ${bgInput} ${textMain}`}
                 />
 
@@ -59,7 +59,7 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
                         onClick={onClose}
                         className={`rounded-lg px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors ${textSub}`}
                     >
-                        Cancel
+                        {t('common.cancel', { defaultValue: 'Cancel' })}
                     </button>
                     <button
                         onClick={() => {
@@ -68,7 +68,7 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
                         }}
                         className="rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors"
                     >
-                        Flag Model
+                        {t('flagReason.confirm', { defaultValue: 'Flag Model' })}
                     </button>
                 </div>
             </div>

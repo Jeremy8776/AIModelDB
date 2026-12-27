@@ -80,14 +80,14 @@ export function useModelSelection({
         // Show Undo Toast
         const count = modelsToDelete.length;
         setUndoToast({
-            message: `Deleted ${count} model${count !== 1 ? 's' : ''}`,
+            message: t('toast.deletedModels', { defaultValue: 'Deleted {{count}} models', defaultValue_one: 'Deleted {{count}} model', count }),
             onUndo: () => {
                 restore(modelsToDelete);
                 setModels(prev => insertById(prev, modelsToDelete, mergeRecords));
             },
             duration: 5000
         });
-    }, [setModels, setUndoToast, ignore, restore]);
+    }, [setModels, setUndoToast, ignore, restore, t]);
 
     /**
      * Bulk delete selected models, after the user confirms in the themed dialog.

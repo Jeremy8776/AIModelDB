@@ -60,13 +60,13 @@ User Action
 Custom Hook (useDashboardController, useSyncOperations)
     │
     ▼
-Service Layer (syncService, validationService)
+Service Layer (syncService, validationRun)
     │
     ▼
 API/Fetchers ─────► External APIs
     │
     ▼
-localStorage ◄───── Persistence
+IndexedDB ◄───── Persistence
     │
     ▼
 React State ─────► UI Update
@@ -78,10 +78,11 @@ React State ─────► UI Update
 
 ### localStorage Keys
 All keys use `aiModelDB_` prefix:
-- `aiModelDB_models` - Model database
 - `aiModelDB_settings` - User settings
+- `aiModelDB_apiConfig` - AI providers
 - `aiModelDB_theme` - Theme config
-- `aiModelDB_syncHistory` - Sync snapshots
+
+Models, MCP servers, skills and history snapshots are in IndexedDB (`src/services/storage/`).
 
 ### Electron Context
 ```typescript
@@ -125,5 +126,5 @@ Enabled by default (`enableNSFWFiltering: true`). Always respect this setting.
 
 1. `npm test` - All tests pass
 2. `npm run lint` - No lint errors
-3. `npm run build` - TypeScript compiles
+3. `npx tsc --noEmit` - No type errors
 4. Update `CHANGELOG.md` if user-facing changes

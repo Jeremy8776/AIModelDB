@@ -49,7 +49,7 @@ export function MainLayout({
                 </div>
 
                 {/* Main Content Area */}
-                <div className={`flex-1 min-w-0 transition-all duration-500 ease-out pl-0 relative ${detailPanel ? 'lg:w-3/5' : 'w-full'}`}>
+                <div className={`flex-1 min-w-0 transition-all duration-500 ease-out ps-0 relative ${detailPanel ? 'lg:w-3/5' : 'w-full'}`}>
                     {content}
                     {toolbar}
                 </div>

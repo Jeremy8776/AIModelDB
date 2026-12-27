@@ -113,14 +113,6 @@ export const HuggingFaceModelSchema = z.object({
     pipeline_tag: z.string().optional(),
 });
 
-export const HuggingFaceResponseSchema = z.union([
-    z.array(HuggingFaceModelSchema),
-    z.object({
-        models: z.array(HuggingFaceModelSchema).optional(),
-        results: z.array(HuggingFaceModelSchema).optional(),
-    }),
-]);
-
 /**
  * Ollama API response schema
  */
@@ -142,50 +134,6 @@ export const OllamaResponseSchema = z.object({
     models: z.array(OllamaModelSchema),
 });
 
-/**
- * OpenAI API models response schema
- */
-export const OpenAIModelSchema = z.object({
-    id: z.string(),
-    object: z.literal('model').optional(),
-    created: z.number().optional(),
-    owned_by: z.string().optional(),
-});
-
-export const OpenAIModelsResponseSchema = z.object({
-    data: z.array(OpenAIModelSchema),
-    object: z.literal('list').optional(),
-});
-
-/**
- * Anthropic API models response schema
- */
-export const AnthropicModelSchema = z.object({
-    id: z.string(),
-    display_name: z.string().optional(),
-    created_at: z.string().optional(),
-});
-
-export const AnthropicModelsResponseSchema = z.object({
-    data: z.array(AnthropicModelSchema),
-});
-
-/**
- * Google Gemini API models response schema
- */
-export const GeminiModelSchema = z.object({
-    name: z.string(),
-    displayName: z.string().optional(),
-    description: z.string().optional(),
-    inputTokenLimit: z.number().optional(),
-    outputTokenLimit: z.number().optional(),
-    supportedGenerationMethods: z.array(z.string()).optional(),
-});
-
-export const GeminiModelsResponseSchema = z.object({
-    models: z.array(GeminiModelSchema),
-});
-
 // ============================================================================
 // Validation Helpers
 // ============================================================================
@@ -204,25 +152,6 @@ export function safeParse<T>(
     }
     console.warn('[Validation] Schema validation failed:', result.error.issues);
     return defaultValue;
-}
-
-/**
- * Parse with logging but throw on failure
- */
-export function parseOrThrow<T>(
-    schema: z.ZodType<T>,
-    data: unknown,
-    context?: string
-): T {
-    const result = schema.safeParse(data);
-    if (result.success) {
-        return result.data;
-    }
-    const message = context
-        ? `[Validation] ${context}: ${result.error.message}`
-        : `[Validation] Schema validation failed: ${result.error.message}`;
-    console.error(message, result.error.issues);
-    throw new Error(message);
 }
 
 /**

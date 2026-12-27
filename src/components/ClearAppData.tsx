@@ -25,13 +25,13 @@ export function ClearAppData() {
   if (!asking) {
     return (
       <button type="button" onClick={() => setAsking(true)} className="text-xs text-red-400 hover:text-red-300 underline">
-        Clear app data and restart
+        {t('errors.clearDataButton', { defaultValue: 'Clear app data and restart' })}
       </button>
     );
   }
 
   return (
-    <div role="alertdialog" aria-labelledby="clear-app-data" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-left">
+    <div role="alertdialog" aria-labelledby="clear-app-data" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-start">
       <p id="clear-app-data" className="text-sm text-gray-200">
         {t('errors.clearDataConfirm', {
           defaultValue: 'This deletes your settings, your saved API keys and the backup copy of your models from this computer. It cannot be undone. The main database with your models, MCP servers and skills stays.',

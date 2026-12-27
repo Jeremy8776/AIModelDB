@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeT as t } from '../test/fakeTranslation';
 import { MCPServer } from '../types';
 import { describeRuntimeArg, getInstallCommand, getRuntimeLabel, getSetupRequirement, getSetupTooltip } from './mcpDisplay';
 
@@ -125,10 +126,10 @@ describe('getSetupTooltip', () => {
                 ],
             }],
         });
-        expect(getSetupTooltip(s)).toBe('Env vars: API_KEY, DEBUG (optional)');
+        expect(getSetupTooltip(t, s)).toBe('Env vars: API_KEY, DEBUG (optional)');
     });
 
     it('returns an empty string when there is nothing to set up', () => {
-        expect(getSetupTooltip(server())).toBe('');
+        expect(getSetupTooltip(t, server())).toBe('');
     });
 });

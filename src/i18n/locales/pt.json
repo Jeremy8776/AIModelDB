@@ -1,7 +1,5 @@
 {
     "app": {
-        "name": "AI Model DB Pro",
-        "tagline": "O aplicativo de desktop definitivo para rastrear, gerenciar e validar modelos de IA",
         "loadingTitle": "Carregando Banco de Dados de Modelos",
         "loadingDesc": "Por favor aguarde enquanto carregamos seus modelos...",
         "offlineMode": "⚠️ MODO OFFLINE - Recursos de rede desativados",
@@ -20,17 +18,9 @@
         "close": "Fechar",
         "delete": "Excluir",
         "edit": "Editar",
-        "add": "Adicionar",
-        "search": "Pesquisar",
-        "filter": "Filtrar",
-        "export": "Exportar",
         "import": "Importar",
-        "sync": "Sincronizar",
-        "settings": "Configurações",
         "loading": "Carregando...",
         "error": "Erro",
-        "success": "Sucesso",
-        "warning": "Aviso",
         "confirm": "Confirmar",
         "yes": "Sim",
         "no": "Não",
@@ -42,41 +32,31 @@
         "select": "Selecionar",
         "clear": "Limpar",
         "reset": "Redefinir",
-        "apply": "Aplicar",
         "back": "Voltar",
         "next": "Próximo",
-        "finish": "Finalizar",
         "download": "Baixar",
-        "upload": "Enviar",
         "copy": "Copiar",
-        "paste": "Colar",
         "undo": "Desfazer",
-        "redo": "Refazer",
-        "approve": "Approve",
-        "deny": "Deny",
-        "reject": "Reject",
-        "update": "Update",
-        "remove": "Remove",
-        "status": "Status",
-        "unknown": "Unknown",
+        "approve": "Aprovar",
+        "deny": "Negar",
+        "remove": "Remover",
+        "unknown": "Desconhecido",
         "local": "Local",
-        "varies": "Varies",
-        "unnamed": "Unnamed",
-        "saveAndApprove": "Save & Approve",
+        "saveAndApprove": "Salvar e aprovar",
         "runCheck": "Executar Verificação",
-        "runLlmCheck": "Executar verificação NSFW com IA?",
-        "runLlmCheckMessage": "Encontrados {{modelCount}} modelos para escanear. Isso levará aproximadamente {{time}}. Pular para sincronização mais rápida?",
-        "favorite": "Favorite",
-        "favorited": "Favorited",
-        "flag": "Flag",
-        "flagged": "Flagged",
-        "unflag": "Unflag",
-        "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites",
+        "favorite": "Favorito",
+        "favorited": "Nos favoritos",
+        "flag": "Sinalizar",
+        "flagged": "Sinalizado",
+        "unflag": "Remover sinalização",
+        "addToFavorites": "Adicionar aos favoritos",
+        "removeFromFavorites": "Remover dos favoritos",
         "allowed": "Permitido",
         "notAllowed": "Não permitido",
         "other": "Outro",
-        "dismiss": "Dispensar"
+        "dismiss": "Dispensar",
+        "copied": "Copiado",
+        "copyToClipboard": "Copiar para a área de transferência"
     },
     "header": {
         "searchPlaceholder": "Pesquisar modelos...",
@@ -86,11 +66,11 @@
         "openSettings": "Configurações",
         "searchPlaceholderAll": "Pesquisar modelos, servidores MCP e skills…",
         "searchPlaceholderMcp": "Pesquisar servidores MCP, modelos e skills…",
-        "searchPlaceholderSkills": "Pesquisar skills, modelos e servidores MCP…"
+        "searchPlaceholderSkills": "Pesquisar skills, modelos e servidores MCP…",
+        "cancelSync": "Cancelar sincronização",
+        "cancelSyncHint": "Interrompe a sincronização. Os modelos já adicionados são mantidos."
     },
     "toolbar": {
-        "showing": "Mostrando",
-        "of": "de",
         "models": "modelos",
         "pageSize": "Tamanho da Página",
         "export": "Exportar",
@@ -99,7 +79,12 @@
         "idle": "Inativo",
         "neverSynced": "Ainda não sincronizado",
         "synced": "Sincronizado",
-        "syncing": "A sincronizar"
+        "syncing": "A sincronizar",
+        "fetched": "{{total}} obtidos",
+        "justNow": "agora mesmo",
+        "modelTotal": "{{total}} modelos",
+        "serverTotal": "{{total}} servidores",
+        "skillTotal": "{{total}} skills"
     },
     "filters": {
         "title": "Filtros",
@@ -113,8 +98,10 @@
         "includeTags": "Incluir Tags",
         "excludeTags": "Excluir Tags",
         "favoritesOnly": "Apenas Favoritos",
-        "hideNSFW": "Ocultar Sinalizados",
-        "clearFilters": "Limpar Todos os Filtros"
+        "hideNSFW": "Ocultar NSFW",
+        "clearFilters": "Limpar Todos os Filtros",
+        "excludeTagsPlaceholder": "ex.: deprecated, beta",
+        "includeTagsPlaceholder": "ex.: transformers, diffusion"
     },
     "table": {
         "name": "Nome",
@@ -123,11 +110,13 @@
         "license": "Licença",
         "downloads": "Downloads",
         "releaseDate": "Data de Lançamento",
-        "updatedAt": "Atualizado",
-        "actions": "Ações",
-        "search": "Search",
-        "noResults": "Nenhum modelo encontrado",
-        "noResultsHint": "Ajuste os filtros ou sincronize para adicionar modelos"
+        "search": "Buscar",
+        "loadingMore": "Carregando mais... ({{shown}} de {{total}})",
+        "minVram": "VRAM mínima necessária (conforme as tags)",
+        "scrollToTop": "Voltar ao topo",
+        "selectRow": "Selecionar {{name}}",
+        "unknownModel": "Modelo desconhecido",
+        "unreleased": "Não lançado"
     },
     "domains": {
         "All": "Todos",
@@ -158,7 +147,6 @@
     "settings": {
         "title": "Configurações",
         "tabs": {
-            "general": "Geral",
             "dataSources": "Fontes de Dados",
             "history": "Histórico e Reversão",
             "apiConfig": "Configuração de API",
@@ -169,13 +157,10 @@
             "agentAccess": "Acesso de agentes"
         },
         "general": {
-            "title": "Configurações Gerais",
             "language": "Idioma",
             "languageHint": "Selecione seu idioma preferido",
-            "currency": "Moeda",
-            "currencyHint": "Moeda de exibição para informações de preços",
-            "autoRefresh": "Atualização Automática",
-            "autoRefreshHint": "Sincronizar modelos automaticamente em intervalos regulares"
+            "refreshTranslationsHint": "Limpar as traduções salvas e recarregar o aplicativo",
+            "refreshTranslations": "Atualizar"
         },
         "history": {
             "title": "Histórico de Sincronização e Reversão",
@@ -194,17 +179,17 @@
             "restoreFailed": "Falha ao restaurar instantâneo: {{id}}",
             "clearedAll": "Todos os instantâneos de histórico foram limpos",
             "confirmRestore": "Tem certeza de que deseja restaurar o instantâneo de {{date}}? Isso substituirá os dados atuais.",
-            "warning": "Restaurar um instantâneo substituirá todo o seu banco de dados atual pelos dados do instantâneo. Os instantâneos são armazenados no armazenamento local do seu navegador e podem ser limpos se você limpar os dados do navegador."
+            "warning": "Restaurar um instantâneo substituirá todo o seu banco de dados atual pelos dados do instantâneo. Os instantâneos são armazenados no armazenamento local do seu navegador e podem ser limpos se você limpar os dados do navegador.",
+            "beforeSync": "Backup antes da sincronização ({{total}} modelos)",
+            "beforeAgent": "Antes das alterações do agente (MCP)",
+            "createFailed": "O instantâneo não foi salvo. O disco pode estar cheio. Exclua instantâneos antigos ou libere espaço e tente de novo.",
+            "restoreFailedTitle": "Não foi possível restaurar o instantâneo",
+            "restoreFailedMessage": "Seus dados atuais não mudaram.",
+            "deleteSnapshot": "Excluir instantâneo"
         },
         "dataSources": {
             "title": "Fontes de Dados",
             "description": "Habilitar ou desabilitar fontes de dados para sincronização de modelos",
-            "huggingface": "Hugging Face",
-            "civitai": "Civitai",
-            "openmodeldb": "OpenModelDB",
-            "artificialanalysis": "Artificial Analysis",
-            "civitasbay": "CivitasBay",
-            "ollama": "Biblioteca Ollama",
             "syncModels": "Sincronizar Modelos",
             "syncModelsDesc": "Buscar modelos mais recentes de fontes ativadas",
             "incremental": "Sincronização incremental",
@@ -213,21 +198,24 @@
             "syncing": "Sincronizando...",
             "done": "Pronto",
             "availableSources": "Fontes Disponíveis",
-            "syncSettings": "Configurações de Sincronização",
-            "descriptions": {
-                "huggingface": "Modelos populares de código aberto",
-                "github": "Repositórios e projetos de IA",
-                "artificialanalysis": "Benchmarks de desempenho de modelos",
-                "civitai": "Modelos de IA da comunidade",
-                "openmodeldb": "Banco de dados de modelos aberto",
-                "civitasbay": "Marketplace de modelos de IA",
-                "ollamaLibrary": "Principais modelos da biblioteca Ollama"
-            },
             "mcpSources": "Fontes de servidores MCP",
             "selectAll": "Selecionar tudo",
             "selectNone": "Não selecionar nada",
             "skillSources": "Fontes de skills",
-            "soon": "Em breve"
+            "soon": "Em breve",
+            "dedupe": "Duplicados: {{rule}}",
+            "countReady": "Prontas: {{total}}",
+            "countPlanned": "Planejadas: {{total}}",
+            "countTotal": "Total: {{total}}",
+            "needsKeyHint": "A sincronização ignora esta fonte até você adicionar a chave de API.",
+            "needsKey": "Precisa de chave",
+            "civitaiNote": "Não precisa de chave. O Civitai não está disponível em alguns países, e lá a sincronização falha.",
+            "addKeyFor": "Adicionar a chave de {{name}} em Configuração de API",
+            "addKey": "Adicionar em Configuração de API",
+            "keyRequired": "Chave de API (obrigatória)",
+            "tokenOptional": "Token (opcional)",
+            "saved": "Salvo",
+            "categoryLabel": "Categoria da fonte"
         },
         "security": {
             "title": "Segurança e Filtragem de Conteúdo",
@@ -258,11 +246,7 @@
             "preferredProvider": "Provedor de Validação Preferido",
             "preferredProviderDesc": "Selecione qual provedor de IA deve ser usado para tarefas de validação e enriquecimento.",
             "optionsTitle": "Opções de Validação",
-            "batchProcessing": "Processamento em Lote",
-            "batchSize": "Tamanho do Lote de Validação",
-            "batchSizeDesc": "Número de modelos a validar em cada lote (1-200)",
             "statusTitle": "Status de Validação",
-            "statusDesc": "Os serviços de validação estão configurados e prontos para uso. Os modelos serão validados automaticamente ao importar ou ao executar processos de validação manual.",
             "autoDetect": "Detecção Automática (Primeiro Disponível)",
             "options": {
                 "showCostValidation": "Mostrar Validação de Custo",
@@ -271,7 +255,9 @@
                 "autoMergeDuplicatesDesc": "Mesclar automaticamente modelos duplicados durante a importação",
                 "showImportToast": "Mostrar Notificações de Importação",
                 "showImportToastDesc": "Exibir notificações para operações de importação"
-            }
+            },
+            "statusReady": "Há um provedor pronto. A validação só é executada quando você a inicia.",
+            "statusNotReady": "Nenhum provedor está pronto. Ative um e adicione a chave dele na aba Configuração de API."
         },
         "display": {
             "title": "Configurações de Exibição",
@@ -308,27 +294,33 @@
             "interfaceOptions": "Opções de Interface",
             "showConsoleButton": "Mostrar Botão do Console",
             "showConsoleButtonDesc": "Exibir o botão do console para depuração",
-            "autoExpandSections": "Expandir Seções Automaticamente",
-            "autoExpandSectionsDesc": "Expandir automaticamente seções recolhíveis",
             "pagination": "Paginação",
             "defaultPageSize": "Tamanho Padrão da Página",
-            "theme": "Tema",
-            "themeAuto": "Automático",
-            "themeLight": "Claro",
-            "themeDark": "Escuro",
-            "compactMode": "Modo Compacto"
+            "colorCode": "{{name}}: código de cor",
+            "upload": {
+                "unreadable": "Não foi possível ler este arquivo ou ele está vazio.",
+                "defaultName": "Meu estilo",
+                "notSaved": "O estilo está em uso, mas não foi possível salvá-lo no disco. Ele some quando você fechar o aplicativo.",
+                "fixedColors": "O estilo foi salvo e está em uso. Ele não usa as cores acima, então os seletores de cor podem não alterá-lo. O modelo de arquivo mostra como usá-las.",
+                "done": "O estilo foi salvo e está em uso. Você pode mudar as cores dele acima."
+            },
+            "renamePreset": "Renomear a predefinição",
+            "deletePreset": "Excluir a predefinição",
+            "pageSizeHint": "Para a lista de modelos, sempre que o aplicativo inicia. A própria lista tem um controle para mudar isso temporariamente.",
+            "perPage": "{{size}} por página",
+            "showAll": "Mostrar tudo"
         },
         "apiConfig": {
             "title": "Configuração da API",
             "subtitle": "Configure chaves de API LLM para validação e enriquecimento impulsionados por IA.",
             "alpha": "Alpha",
             "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+                "title": "Descoberta com IA na nuvem",
+                "costDescription": "Cada sincronização pergunta ao seu provedor de IA sobre modelos novos. Seu provedor pode cobrar por isso."
             },
             "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+                "title": "Detecção de modelos locais",
+                "description": "Detecta e importa automaticamente os modelos instalados no seu computador (via Ollama)."
             },
             "preferredProvider": {
                 "title": "Provedor de Modelos Preferido",
@@ -338,7 +330,9 @@
                 "custom": "Personalizado",
                 "runLocally": "Executar Localmente",
                 "delete": "Excluir",
-                "enable": "Habilitar {{name}}"
+                "deleteTitle": "Excluir {{name}}?",
+                "deleteMessage": "O endereço, a chave de API e o modelo escolhido são removidos deste dispositivo.",
+                "keyOnlyHint": "Para a fonte de dados, a chave é suficiente. Ative o provedor somente se também quiser usá-lo nas verificações com IA."
             },
             "ollama": {
                 "serviceStatus": "Status do Serviço",
@@ -356,7 +350,9 @@
                 "noModels": "Serviço está em execução, mas nenhum modelo foi encontrado!",
                 "noModelsHint": "Você precisa de um modelo para tradução/validação.",
                 "copyCommandHint": "Copie o comando acima, execute no seu Terminal/Powershell, aguarde o download e atualize aqui.",
-                "connected": "Conectado à instância local com {{count}} modelos disponíveis."
+                "connected_one": "Conectado à instância local com {{count}} modelo disponível.",
+                "connected_many": "Conectado à instância local com {{count}} modelos disponíveis.",
+                "connected_other": "Conectado à instância local com {{count}} modelos disponíveis."
             },
             "fields": {
                 "apiKey": "Chave de API",
@@ -369,14 +365,21 @@
                 "selectModel": "Selecionar modelo",
                 "noModelsFetched": "Nenhum modelo obtido",
                 "fetchModelsTooltip": "Obter modelos disponíveis da API (também valida e salva a Chave de API)",
-                "fetchedModels": "{{count}} modelos obtidos",
+                "fetchedModels_one": "{{count}} modelo obtido",
+                "fetchedModels_many": "{{count}} modelos obtidos",
+                "fetchedModels_other": "{{count}} modelos obtidos",
                 "baseUrl": "URL Base",
                 "customHeaders": "Cabeçalhos Personalizados",
                 "optionalJson": "(JSON Opcional)",
                 "providerName": "Nome do Provedor",
                 "providerNamePlaceholder": "ex. LocalAI, Ollama",
                 "protocol": "Protocolo / Formato API",
-                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}"
+                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "showKey": "Mostrar a chave de API",
+                "removeKey": "Remover a chave",
+                "keyNotSaved": "A verificação falhou, então a chave ainda não foi salva.",
+                "saveUnchecked": "Salvar sem verificar",
+                "modelRetired": "{{provider}} descontinuou seu modelo salvo \"{{model}}\". O aplicativo usa {{replacement}} no lugar dele. Escolha um modelo para confirmar ou mudar isso."
             },
             "custom": {
                 "title": "Adicionar Provedor Não Listado ou Personalizado",
@@ -389,24 +392,41 @@
                 "fetchFailed": "Falha ao buscar",
                 "noModelsFound": "Nenhum modelo encontrado na resposta",
                 "genericFetchError": "Erro ao buscar modelos",
-                "apiKeyRequired": "Chave de API necessária"
+                "apiKeyRequired": "Chave de API necessária",
+                "addressInvalid": "Digite um endereço completo que comece com https:// ou http://"
+            },
+            "approval": {
+                "failed": "Não foi possível aprovar o endereço: {{reason}}",
+                "blocked": "Este endereço não foi aprovado, então o aplicativo não se conecta a ele.",
+                "askAgain": "Perguntar de novo",
+                "listTitle": "Endereços aprovados",
+                "listDescription": "O aplicativo pode enviar requisições de IA, com a chave de API, a estes servidores. Remova um para bloqueá-lo de novo.",
+                "remove": "Remover {{address}}"
+            },
+            "protocols": {
+                "openai": "Compatível com OpenAI (a maioria dos servidores)",
+                "anthropic": "Compatível com Anthropic",
+                "ollama": "Ollama",
+                "google": "Google Gemini"
+            },
+            "safetyCheck": {
+                "title": "Verificação de segurança com IA",
+                "description": "Depois de uma sincronização, envia os modelos novos ao seu provedor de IA para encontrar conteúdo adulto que o filtro de palavras-chave não detectou. Seu provedor pode cobrar por isso. O aplicativo pergunta antes de cada verificação.",
+                "needsFilter": "Esta verificação não é executada agora porque a filtragem de conteúdo está desativada na aba Segurança."
             }
         },
         "system": {
-            "title": "Sistema",
-            "version": "Versão",
-            "checkForUpdates": "Verificar Atualizações",
-            "resetDatabase": "Redefinir Banco de Dados",
-            "resetDatabaseWarning": "Isso excluirá todos os dados locais e não pode ser desfeito",
             "diagnostics": {
                 "title": "Sistema e Diagnósticos",
                 "description": "Verificações de integridade do sistema, informações do aplicativo e ferramentas de manutenção.",
                 "systemHealth": "Integridade do Sistema",
                 "runDiagnostics": "Executar Diagnósticos",
-                "checkConnectivity": "Verificar conectividade com todas as fontes de dados e provedores de API.",
                 "checking": "Verificando...",
                 "ok": "OK",
-                "error": "Erro"
+                "error": "Erro",
+                "localStorage": "Armazenamento local",
+                "network": "Rede",
+                "apiConfig": "Configuração de API"
             },
             "appInfo": {
                 "title": "Informações do Aplicativo",
@@ -429,10 +449,7 @@
             "maintenance": {
                 "title": "Manutenção",
                 "deleteDb": "Excluir BD",
-                "deleteDbDesc": "Limpar todos os dados locais, incluindo modelos, configurações e cache. Isso redefinirá o aplicativo para seu estado inicial.",
-                "deleteDbConfirmTitle": "Excluir Banco de Dados",
-                "deleteDbConfirmMessage": "Limpar todos os dados locais, caches e IndexedDB deste aplicativo? Isso NÃO pode ser desfeito.",
-                "deleteDbConfirmButton": "Excluir Todos os Dados"
+                "deleteDbDesc": "Exclui todos os modelos, servidores MCP e skills, com o histórico de sincronização e os caches. As configurações e as chaves de API são mantidas."
             },
             "updates": {
                 "title": "Atualizações",
@@ -447,8 +464,12 @@
                 "readyDesc": "A versão {{version}} foi baixada. Reinicie o aplicativo para aplicar a atualização.",
                 "restart": "Reiniciar e Instalar",
                 "latest": "Você tem a versão mais recente!",
-                "error": "Erro de atualização: {{message}}",
-                "simulate": "Simular"
+                "simulate": "Simular",
+                "openRelease": "Abrir a página de download",
+                "tamperedTitle": "Atualização bloqueada",
+                "tamperedDesc": "Esta atualização não passou na verificação de segurança, então foi excluída e nada foi instalado. Não instale esta versão manualmente.",
+                "failedTitle": "Falha na atualização",
+                "unverifiedDesc": "Não foi possível verificar a atualização porque a assinatura não foi baixada. Nada foi instalado. Verifique sua conexão e tente de novo."
             }
         },
         "agentAccess": {
@@ -528,7 +549,8 @@
                 "compact": "Linhas compactas",
                 "full": "Linhas completas (com descrição, etiquetas e última validação)",
                 "fields": "Campos de modelo nos resultados",
-                "hint": "Os clientes que leem resultados estruturados recebem sempre a forma completa documentada. Estas definições mudam o texto e quanto cada linha contém."
+                "hint": "Os clientes que leem resultados estruturados recebem sempre a forma completa documentada. Estas definições mudam o texto e quanto cada linha contém.",
+                "lastField": "Pelo menos um campo fica marcado. O id e o nome são sempre enviados."
             },
             "review": {
                 "title": "Lista de revisão ({{count}})",
@@ -552,30 +574,23 @@
                 },
                 "open": "Abrir revisão",
                 "modalHint": "As alterações de agentes esperam aqui até as aprovar. Numa marcação, escolha manter ou remover o registo."
-            }
-        }
+            },
+            "tokenLocked": "O token de acesso está bloqueado no chaveiro do sistema. Desbloqueie o chaveiro e reinicie o aplicativo ou crie um token novo.",
+            "tokenUnencrypted": "Este sistema não tem chaveiro, então o token é salvo sem criptografia.",
+            "portInvalid": "Use um número inteiro de 1024 a 65535.",
+            "snippetHidden": "O token fica oculto aqui. Copiar ainda copia o texto completo."
+        },
+        "saveFailed": "Não foi possível salvar no disco. Funciona até você fechar o aplicativo."
     },
     "sync": {
-        "syncing": "Sincronizando...",
-        "syncComplete": "Sincronização Concluída",
-        "syncFailed": "Sincronização Falhou",
-        "foundModels": "{{count}} modelos encontrados",
-        "addedModels": "Added {{count}} new models",
-        "updatedModels": "Updated {{count}} models",
-        "flaggedModels": "Flagged {{count}} models",
-        "noChanges": "Nenhuma alteração detectada"
+        "aiSafetyCheckMessage": "{{modelCount}} modelos novos seriam enviados ao seu provedor de IA em {{requestCount}} requisições. Seu provedor pode cobrar por isso. Sem a verificação, eles ainda são filtrados por palavra-chave.",
+        "aiSafetyCheckTitle": "Verificar os modelos novos com IA?"
     },
     "validation": {
-        "title": "Validação",
-        "validating": "Validando modelos...",
-        "complete": "Validação concluída",
-        "failed": "Validation failed",
-        "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}",
         "noProvidersTitle": "Nenhum provedor de LLM ativado está disponível para validação.",
-        "noProvidersDesc": "Configure as chaves de API nas configurações de sincronização.",
-        "noModelsSelected": "Nenhum modelo selecionado para validação.",
-        "noSourcesSelected": "Nenhuma fonte de validação selecionada."
+        "alreadyRunning": "Já há uma validação em andamento.",
+        "cancelled": "Validação interrompida. Nada foi alterado.",
+        "snapshotDescription": "Antes da validação com IA"
     },
     "flagged": {
         "title": "Modelos Sinalizados para Aprovação",
@@ -584,24 +599,23 @@
         "rejectAll": "Rejeitar Todos",
         "noFlagged": "Nenhum modelo sinalizado para revisar",
         "allProcessed": "Todos os modelos foram processados com sucesso",
-        "approveSuccess": "Aprovados {{count}} modelos",
-        "rejectSuccess": "Rejeitados {{count}} modelos",
         "editModelDetails": "Editar Detalhes do Modelo",
         "approveTooltip": "Aprovar modelo",
         "rejectTooltip": "Rejeitar modelo",
-        "editTooltip": "Editar detalhes do modelo"
+        "editTooltip": "Editar detalhes do modelo",
+        "domainPlaceholder": "Domínio do modelo"
     },
     "simpleValidation": {
         "fullSync": "Sincronização completa e preencher lacunas",
         "fullSyncHint": "Volta a obter por completo cada fonte ativada, ignorando a sincronização incremental. Junta o mesmo modelo entre fontes e preenche os campos vazios. Não precisa de fornecedor de IA.",
         "title": "Validar Dados do Modelo",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
+        "description": "Complete e verifique os metadados com {{provider}} • {{model}}",
+        "filtersScope": "Filtros e escopo",
         "execution": "Execução",
         "estimatedCost": "Custo Estimado",
         "livePricing": "Preços em Tempo Real",
         "filterCandidates": "Filtrar Candidatos",
-        "missing": "Missing",
+        "missing": "Faltando",
         "missingFields": {
             "parameters": "Parâmetros",
             "license": "Licença",
@@ -611,83 +625,59 @@
         "validationScope": "Escopo de Validação",
         "allMatches": "Todas as Correspondências",
         "limitCount": "Limitar Contagem",
-        "limitApplied": "Limit applied to validation candidates",
+        "limitApplied": "Limite aplicado aos candidatos à validação",
         "prioritizeBy": "Priorizar Por",
         "ordering": {
-            "incomplete": "Most Incomplete First",
-            "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "incomplete": "Mais incompletos primeiro",
+            "recent": "Mais recentes primeiro",
+            "oldest": "Mais antigos primeiro"
         },
-        "manualConfig": "Configuração Manual",
         "defaultSettings": "Configurações Padrão",
         "advanced": "Avançado",
         "autoOptimization": "Otimização Auto Ativa",
-        "validateModels": "Validate {{count}} Models",
+        "validateModels_one": "Validar {{count}} modelo",
+        "validateModels_many": "Validar {{count}} modelos",
+        "validateModels_other": "Validar {{count}} modelos",
         "running": "Executando...",
-        "eta": "ETA",
+        "eta": "Tempo est.",
         "tokens": "Tokens",
-        "modelsVia": "Estimating for {{count}} models via {{provider}}",
-        "free": "Free",
-        "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
-        "successMessage": "Successfully sent {{count}} models for validation",
-        "failedMessage": "Validation request failed",
-        "batchSize": "Batch Size",
-        "pauseMs": "Pause (ms)",
-        "manualDelay": "Manual delay between batches",
-        "enabled": "Enabled",
-        "matchingFilters": "{{count}} matches"
+        "modelsVia_one": "Estimativa para {{count}} modelo via {{provider}}",
+        "modelsVia_many": "Estimativa para {{count}} modelos via {{provider}}",
+        "modelsVia_other": "Estimativa para {{count}} modelos via {{provider}}",
+        "free": "Grátis",
+        "cancel": "Cancelar",
+        "configureProvider": "Configure um provedor",
+        "failedMessage": "A solicitação de validação falhou",
+        "batchSize": "Tamanho do lote",
+        "pauseMs": "Pausa (ms)",
+        "manualDelay": "Intervalo manual entre lotes",
+        "enabled": "Ativado",
+        "matchingFilters_one": "{{count}} correspondência",
+        "matchingFilters_many": "{{count}} correspondências",
+        "matchingFilters_other": "{{count}} correspondências",
+        "modelReplaced": "O modelo salvo \"{{old}}\" não é mais oferecido, então \"{{model}}\" será usado. Você pode escolher outro em Configurações, Configuração de API.",
+        "priceUnknown": "Preço desconhecido",
+        "resultCancelled": "Interrompido antes do fim. As alterações feitas até agora são mantidas.",
+        "resultErrors": "Registros sem resposta aproveitável: {{failed}}. {{reason}}",
+        "resultFilled": "Campos vazios preenchidos em {{updated}} de {{total}} registros."
     },
     "validationResults": {
         "title": "Resultados da Validação",
-        "simulated": "Visão Simulada",
         "modelsUpdated": "Modelos Atualizados",
         "errors": "Erros",
         "fieldsEnhanced": "Resumo de Melhorias de Campo",
         "changeLog": "Registro Detalhado de Alterações",
         "noUpdates": "Nenhuma atualização detalhada registrada para esta sessão.",
-        "processedModels": "Processados {{count}} modelos",
+        "processedModels_one": "{{count}} modelo processado",
+        "processedModels_many": "{{count}} modelos processados",
+        "processedModels_other": "{{count}} modelos processados",
         "webSearchUsed": "Pesquisa na Web Usada",
         "oldValue": "Valor Antigo",
         "newValue": "Novo Valor",
         "field": "Campo",
         "model": "Modelo",
-        "noSpecificFields": "Nenhuma alteração específica de campo"
-    },
-    "validationModal": {
-        "title": "Validação de Modelo",
-        "noProviders": "Sem provedores de API configurados.",
-        "configureProviders": "Configure pelo menos um provedor de API nas configurações de Sincronização antes de usar a validação.",
-        "mode": "Modo de Validação",
-        "individual": "Validação Individual",
-        "individualDesc": "Validar modelos selecionados um por um usando várias fontes",
-        "database": "Validação Completa do Banco de Dados (IA)",
-        "databaseDesc": "Enviar banco de dados inteiro para o GPT para verificação abrangente de fatos e conclusão de dados",
-        "selectSources": "Selecionar Fontes de Validação",
-        "selectModels": "Selecionar Modelos para Validar",
-        "deselectAll": "Desmarcar Todos",
-        "selectAll": "Selecionar Todos",
-        "incompleteWarning": "{{count}} modelos têm informações incompletas",
-        "selectIncomplete": "Select only incomplete models",
-        "modelsSelected": "{{count}} of {{total}} models selected",
-        "startIndividual": "Start Individual Validation",
-        "startDatabase": "Validate Database with AI",
-        "validatingDatabase": "Validating Database...",
-        "alerts": {
-            "unavailableTitle": "Validation Unavailable",
-            "unavailableMessage": "Database validation is not available.",
-            "providerRequiredTitle": "API Provider Required",
-            "providerRequiredMessage": "Please configure at least one API provider in the Sync settings before validating.",
-            "sourceRequiredTitle": "Validation Source Required",
-            "sourceRequiredMessage": "Please select at least one validation source.",
-            "modelsRequiredTitle": "Models Required",
-            "modelsRequiredMessage": "Please select at least one model to validate.",
-            "completeTitle": "Validation Complete",
-            "completeMessage": "Database validation completed successfully! {{count}} models were validated and updated.",
-            "failedTitle": "Validation Failed",
-            "failedMessage": "Database validation failed: {{error}}",
-            "errorTitle": "Validation Error"
-        }
+        "noSpecificFields": "Nenhuma alteração específica de campo",
+        "itemTotal": "{{total}} itens"
     },
     "shortcutsModal": {
         "title": "Atalhos de Teclado",
@@ -715,13 +705,12 @@
         "navOpen": "Abrir detalhes do modelo selecionado",
         "navClose": "Fechar modal/painel",
         "selToggle": "Alternar seleção de modelo",
-        "selAll": "Selecionar todos os modelos visíveis",
         "actFocus": "Focar barra de pesquisa",
         "actRefresh": "Atualizar/Sincronizar modelos",
-        "actExport": "Exportar selecionados/todos",
-        "actDelete": "Excluir modelos selecionados",
         "genHelp": "Mostrar esta ajuda",
-        "genSettings": "Abrir configurações"
+        "genSettings": "Abrir configurações",
+        "example": "Exemplo:",
+        "or": "ou"
     },
     "addModel": {
         "title": "Adicionar Novo Modelo",
@@ -751,57 +740,73 @@
         "downloads": "Downloads",
         "tags": "Tags (separadas por vírgula)",
         "tagsPlaceholder": "p.ex., transformer, otimizado, 8-bit",
-        "addModelButton": "Adicionar Modelo"
+        "addModelButton": "Adicionar Modelo",
+        "hosting": "Hospedagem e disponibilidade"
     },
     "export": {
         "title": "Exportar Modelos",
-        "format": "Format",
-        "scope": "Scope",
-        "entireDatabase": "Entire Database",
-        "customFilter": "Custom Filter",
+        "format": "Formato",
+        "scope": "Escopo",
+        "entireDatabase": "Banco de dados inteiro",
+        "customFilter": "Filtro personalizado",
         "exportButton": "Exportar",
-        "customFilterDesc": "Exportar apenas os modelos que correspondem à pesquisa e aos filtros atuais"
+        "customFilterDesc": "Exportar apenas os modelos que correspondem à pesquisa e aos filtros atuais",
+        "allModels": "Todos os modelos",
+        "alsoApplied": "Também aplicado a partir da lista: {{filters}}",
+        "entireDatabaseDesc": "Modelos, servidores MCP e skills em um único arquivo JSON que a importação pode restaurar",
+        "formats": {
+            "csv": "Compatível com Excel",
+            "json": "Estrutura de dados completa",
+            "md": "Formato de tabela",
+            "tsv": "Separado por tabulações",
+            "xml": "Marcação estruturada",
+            "yaml": "Dados fáceis de ler"
+        }
     },
     "import": {
         "title": "Importar Modelos",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
-        "dropzone": "Drag and drop your file here, or click to browse",
-        "supportedFormats": "Supported formats: JSON, CSV, TSV, XLSX",
+        "description": "Importe modelos de várias fontes. Aceita os formatos CSV, TSV, JSON e XLSX.",
+        "dropzone": "Arraste e solte seu arquivo aqui ou clique para procurar",
+        "supportedFormats": "Formatos aceitos: JSON, CSV, TSV, XLSX",
         "importButton": "Importar",
         "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
+            "file": "Enviar arquivo",
+            "url": "De uma URL",
+            "paste": "Colar"
         },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
+        "browse": "Procurar arquivos",
+        "process": "Processar arquivo",
+        "enterUrl": "Digite a URL",
+        "pasteData": "Colar dados",
+        "pastePlaceholder": "Cole aqui os dados JSON ou CSV...",
+        "fetch": "Obter da URL",
+        "preview_one": "Prévia ({{count}} item encontrado)",
+        "preview_many": "Prévia ({{count}} itens encontrados)",
+        "preview_other": "Prévia ({{count}} itens encontrados)",
+        "errors": {
+            "badJson": "Este JSON não é válido: {{error}}",
+            "binary": "Este tipo de arquivo não é compatível. Use JSON, CSV, TSV ou XLSX.",
+            "empty": "Não há dados para importar.",
+            "noNames": "{{total}} linhas encontradas, mas nenhuma pôde ser lida. Cada linha precisa de um nome, por exemplo em uma coluna chamada \"name\" ou \"Model Name\".",
+            "tooLarge": "Isso é maior que o limite de importação de {{limit}}.",
+            "tooMany": "Isso contém mais de {{limit}} registros. Divida e importe em partes.",
+            "unreadable": "Não foi possível ler o arquivo",
+            "unrecognised": "Este JSON não tem nenhuma lista de modelos, servidores MCP ou skills.",
+            "webPage": "Isto é uma página da web, não um arquivo de dados. Use o link do arquivo bruto."
+        },
+        "listDescription": "Os dados decidem em qual lista cada registro entra. Linhas ambíguas entram nesta: {{list}}.",
+        "more": "...e mais {{more}}",
+        "skipped": "Linhas ignoradas por não terem nome ou não serem válidas: {{skipped}}"
     },
     "modelDetail": {
-        "description": "Description",
-        "license": "License",
-        "hosting": "Hosting",
-        "weightsAvailable": "Weights Available",
-        "apiAvailable": "API Available",
-        "onPremiseFriendly": "On-Premise Friendly",
-        "parameters": "Parameters",
-        "contextWindow": "Context Window",
-        "pricing": "Pricing",
-        "tags": "Tags",
-        "source": "Source",
-        "lastUpdated": "Last Updated",
-        "releaseDate": "Release Date",
-        "viewOnSource": "View on {{source}}",
-        "editModel": "Edit Model",
-        "deleteModel": "Delete Model",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
+        "weightsAvailable": "Pesos disponíveis",
+        "apiAvailable": "API disponível",
+        "onPremiseFriendly": "Adequado para on-premise",
+        "parameters": "Parâmetros",
+        "contextWindow": "Janela de Contexto",
+        "pricing": "Preços",
+        "lastUpdated": "Última atualização",
+        "releaseDate": "Data de lançamento"
     },
     "onboarding": {
         "welcome": "Bem-vindo ao Model Database",
@@ -826,14 +831,14 @@
         "ollamaDown": "Não Detectado",
         "ollamaChecking": "Verificando...",
         "ollamaReady": "Pronto para usar!",
-        "ollamaFoundModels": "{{count}} modelos locais encontrados.",
-        "apiKeysTitle": "Chaves de API (Opcional)",
-        "apiKeysDesc": "Essas fontes funcionam sem chaves, mas tokens de API podem aumentar os limites de taxa.",
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status",
+        "ollamaFoundModels_one": "{{count}} modelo local encontrado.",
+        "ollamaFoundModels_many": "{{count}} modelos locais encontrados.",
+        "ollamaFoundModels_other": "{{count}} modelos locais encontrados.",
+        "completionTitle": "Tudo pronto!",
+        "completionDesc": "Suas fontes de dados estão configuradas. Clique em \"Iniciar sincronização\" para obter modelos das fontes escolhidas.",
+        "startSyncing": "Iniciar sincronização",
+        "selectedSources": "Fontes selecionadas",
+        "localAIStatus": "Status da IA local",
         "sourceDescs": {
             "huggingface": "Modelos de código aberto populares",
             "github": "Repositórios e projetos de IA",
@@ -847,21 +852,19 @@
             "title": "Validação de IA",
             "alpha": "Alpha",
             "desc": "Adicione uma chave de API LLM para ativar a validação impulsionada por IA. Isso é opcional e experimental.",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine.",
-            "enableDiscovery": "Ativar Descoberta de Modelos por LLM",
-            "enableDiscoveryDesc": "Use IA para descobrir e classificar automaticamente modelos de fontes não estruturadas. Uma chave de API é necessária abaixo.",
+            "apiTitle": "Descoberta com IA na nuvem",
+            "localTitle": "Detecção local",
+            "localDesc": "Encontre os modelos instalados no seu computador.",
             "skip": "Você pode pular esta etapa e adicionar chaves de API mais tarde nas Configurações."
         },
         "apiKeys": {
             "noneNeeded": "Nenhuma das fontes selecionadas requer chaves de API. Clique em Próximo para continuar.",
             "githubHint": "Opcional - aumenta o limite de 60 para 5000 solicitações/hora.",
-            "aaHint": "Opcional - ativa dados de benchmark.",
             "getToken": "Obter token",
             "getFreeKey": "Obter chave gratuita",
-            "allReady": "Todas as fontes selecionadas estão prontas!"
+            "allReady": "Todas as fontes selecionadas estão prontas!",
+            "aaRequired": "Obrigatória. Sem uma chave, a sincronização ignora esta fonte.",
+            "intro": "O GitHub funciona sem token, mas um token aumenta os limites. O Artificial Analysis precisa de uma chave gratuita."
         },
         "status": {
             "readyToSync": "Pronto para Sincronizar",
@@ -874,14 +877,14 @@
         "ollamaNotInstalled": "O Ollama não está em execução ou não está instalado.",
         "ollamaRunAndCheck": "Executar e verificar novamente",
         "ollamaNoModels": "O serviço está em execução, mas nenhum modelo foi encontrado.",
-        "ollamaPullHint": "Execute isto no seu terminal para obter o modelo recomendado."
+        "ollamaPullHint": "Execute isto no seu terminal para obter o modelo recomendado.",
+        "leaveMessage": "Suas escolhas aqui ainda não foram salvas. Você pode definir tudo isso depois em Configurações.",
+        "leaveTitle": "Sair da configuração inicial?"
     },
     "detailPanel": {
         "loadingDetails": "Carregando detalhes...",
         "viewOnCivitAI": "Ver no CivitAI",
         "deleteTitle": "Excluir Modelo",
-        "deleteMessage": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita.",
-        "licenseIP": "Licença e PI",
         "license": "Licença",
         "type": "Tipo",
         "commercial": "Comercial",
@@ -897,11 +900,7 @@
             "title": "Preços",
             "apiUsage": "Uso da API",
             "subscription": "📅 Planos de Assinatura",
-            "other": "💰 Outros Custos",
-            "per1k": "por 1K solicitações",
-            "per1kBlended": "por 1K solicitações (misto)",
-            "apiPricing": "Preços da API",
-            "monthly": "Mensal"
+            "other": "💰 Outros Custos"
         },
         "meta": {
             "title": "Meta",
@@ -919,10 +918,9 @@
         "api": "API disponível",
         "onPrem": "Amigável para On-Premise",
         "usageRestrictions": "Restrições de uso",
-        "gallery": "Gallery",
+        "gallery": "Galeria",
         "tags": "Tags do Modelo",
         "links": {
-            "modelPage": "Página do Modelo",
             "sources": "Fontes e links externos"
         },
         "licenseTipDefault": "Revise os termos da licença para direitos comerciais, atribuição e restrições.",
@@ -937,7 +935,7 @@
             "CC0": "Dedicação ao domínio público. Gratuito para qualquer uso sem atribuição.",
             "OpenRAIL": "Licença de IA Responsável. Restrições de uso podem ser aplicadas; verifique a variante.",
             "Proprietary": "Licença específica do fornecedor. Verifique os termos para uso comercial e redistribuição.",
-            "Unknown": "License information not available. Review the model page for details."
+            "Unknown": "Informações de licença não disponíveis. Consulte a página do modelo para mais detalhes."
         },
         "licenseNotes": "Notas de licença",
         "licenseUrl": "Texto da licença",
@@ -951,7 +949,14 @@
             "saveVideo": "Salvar vídeo",
             "flagNSFW": "Sinalizar como NSFW",
             "unflagNSFW": "Remover sinalização NSFW"
-        }
+        },
+        "apiHint": "Disponível via API",
+        "deleteMessageUndo": "Excluir \"{{name}}\"? Você pode desfazer por alguns segundos. Depois disso, uma sincronização não o adicionará de novo.",
+        "deletedNamed": "\"{{name}}\" excluído",
+        "downloadTotal": "{{total}} downloads",
+        "onPremHint": "Pode ser executado localmente ou on-premise",
+        "previewAlt": "Prévia {{index}}",
+        "weightsHint": "Os pesos do modelo podem ser baixados"
     },
     "modelEditor": {
         "title": "Editar Modelo: {{name}}",
@@ -995,94 +1000,84 @@
         "saveChanges": "Salvar Alterações"
     },
     "errors": {
-        "networkError": "Erro de rede.",
-        "apiError": "API error: {{message}}",
         "unknownError": "Ocorreu um erro desconhecido",
-        "modelNotFound": "Model not found",
-        "invalidFormat": "Invalid format",
-        "importFailed": "Import failed: {{reason}}",
-        "exportFailed": "Export failed: {{reason}}",
-        "syncFailed": "Sync failed: {{reason}}",
-        "emptyUrl": "Please enter a URL",
-        "parseFile": "Failed to parse file: {{error}}",
-        "fetchError": "Failed to fetch or parse URL: {{error}}",
-        "emptyPaste": "Please paste some content",
-        "parsePaste": "Failed to parse pasted content: {{error}}",
-        "noDataToImport": "No valid data to import"
+        "parseFile": "Não foi possível processar o arquivo: {{error}}",
+        "fetchError": "Não foi possível obter ou processar a URL: {{error}}",
+        "parsePaste": "Não foi possível processar o conteúdo colado: {{error}}",
+        "clearDataButton": "Limpar os dados do aplicativo e reiniciar",
+        "clearDataConfirm": "Isso exclui deste computador suas configurações, suas chaves de API salvas e a cópia de backup dos seus modelos. Não é possível desfazer. O banco de dados principal, com seus modelos, servidores MCP e skills, é mantido.",
+        "clearDataConfirmButton": "Excluir e reiniciar",
+        "boundaryTitle": "Algo deu errado",
+        "crashMessage": "O AI Model DB encontrou um erro inesperado. Não se preocupe, seus dados provavelmente estão seguros.",
+        "dialogFailedMessage": "Ocorreu um erro nela. Seus dados salvos não mudaram. Feche-a e tente de novo.",
+        "dialogFailedTitle": "Não foi possível exibir esta janela",
+        "reloadApp": "Recarregar o aplicativo",
+        "resetHint": "Se o erro continuar, você pode redefinir os dados do aplicativo:",
+        "showDetails": "Mostrar detalhes do erro",
+        "tryAgain": "Tentar novamente"
     },
     "confirmations": {
-        "deleteModel": "Are you sure you want to delete this model?",
-        "deleteSelected": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
-        "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
+        "deleteSelected_one": "Tem certeza de que deseja excluir {{count}} modelo selecionado?",
+        "deleteSelected_many": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
+        "deleteSelected_other": "Tem certeza de que deseja excluir {{count}} modelos selecionados?",
         "deleteDatabaseTitle": "Excluir todos os dados do banco de dados local?",
         "deleteDatabaseMessage": "Isso remove modelos, servidores MCP, skills, metadados de sincronização, caches e registros do banco de dados local. As configurações e as chaves de API são preservadas.",
-        "deleteDatabaseConfirm": "Excluir todos os dados"
+        "deleteDatabaseConfirm": "Excluir todos os dados",
+        "deleteAllSelected": "Excluir todos os {{total}}",
+        "deleteSelectedHidden": "Seus filtros ocultam {{hidden}} deles. Eles também seriam excluídos.",
+        "deleteVisibleOnly": "Excluir apenas os {{visible}} exibidos"
     },
     "updates": {
         "checking": "Verificando atualizações...",
-        "available": "Update available: v{{version}}",
-        "downloading": "Downloading update...",
-        "downloaded": "Update downloaded. Restart to install.",
-        "upToDate": "Você está atualizado!",
-        "error": "Update check failed"
+        "downloading": "Baixando atualização...",
+        "availableTitle": "Atualização disponível!",
+        "percentComplete": "{{percent}}% concluído",
+        "pleaseWait": "Aguarde",
+        "readyTitle": "Atualização pronta!",
+        "readyToDownload": "A versão {{version}} está pronta para baixar",
+        "restartHint": "Reinicie para concluir a instalação",
+        "restartNow": "Reiniciar agora"
     },
     "console": {
         "title": "Console",
         "clear": "Limpar",
-        "copy": "Copy All"
-    },
-    "shortcuts": {
-        "title": "Atalhos de Teclado",
-        "search": "Focus Search",
-        "sync": "Sync Models",
-        "settings": "Open Settings",
-        "escape": "Close Modal / Deselect"
+        "body": "Corpo",
+        "details": "Detalhes",
+        "empty": "Ainda não há registros.",
+        "headers": "Cabeçalhos",
+        "request": "Requisição",
+        "response": "Resposta"
     },
     "comparison": {
         "title": "Comparar Modelos",
-        "comparing_count": "Comparing {{count}} models",
+        "comparing_count": "Comparando {{count}} modelos",
         "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
+            "overview": "Visão geral",
+            "capabilities": "Recursos",
+            "technical": "Especificações técnicas",
+            "pricing": "Preços e custos"
         },
         "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
+        "license": "Licença",
+        "capability": "Recurso",
         "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "weights": "Pesos do modelo",
+            "api": "Acesso à API",
+            "on_prem": "Adequado para on-premise"
         },
-        "specification": "Specification",
+        "specification": "Especificação",
         "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
+            "parameters": "Parâmetros",
+            "context": "Janela de Contexto",
+            "domain": "Domínio"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
+        "estimated_cost": "Custo estimado",
+        "currency": "Moeda",
+        "license_type": "Tipo de licença",
         "free": "Grátis",
-        "tokens": "tokens",
-        "best": "Melhor",
         "done": "Concluído",
         "attributes": {
-            "provider": "Provedor",
-            "domain": "Domínio",
-            "source": "Fonte",
-            "releaseDate": "Data de Lançamento",
-            "downloads": "Downloads",
-            "parameters": "Parâmetros",
-            "contextWindow": "Janela de Contexto",
-            "apiAvailable": "API Disponível",
-            "openWeights": "Pesos Abertos",
-            "license": "Licença",
-            "commercialUse": "Uso Comercial",
-            "attributionRequired": "Atribuição Obrigatória",
-            "pricing": "Preços (Entrada/Saída por 1M)"
+            "attributionRequired": "Atribuição Obrigatória"
         }
     },
     "entityTabs": {
@@ -1091,7 +1086,11 @@
         "models": "Modelos",
         "modelsDesc": "Modelos de IA de vários fornecedores",
         "skills": "Skills",
-        "skillsDesc": "Skills do Claude, plugins e capacidades de agentes"
+        "skillsDesc": "Skills do Claude, plugins e capacidades de agentes",
+        "label": "Tipo de registro",
+        "matches_one": "{{count}} correspondência",
+        "matches_many": "{{count}} correspondências",
+        "matches_other": "{{count}} correspondências"
     },
     "mcp": {
         "empty": {
@@ -1119,7 +1118,18 @@
         "timestamps": "Datas",
         "updated": "Atualizado",
         "verification": "Proveniência",
-        "website": "Site"
+        "website": "Site",
+        "default": "Padrão",
+        "defaultArgs": "Argumentos padrão",
+        "defaultTransport": "Transporte padrão deste pacote",
+        "deleteTitle": "Excluir servidor MCP",
+        "endpoint": "Endpoint {{type}}",
+        "envVars": "Variáveis de ambiente",
+        "found": "Encontrado",
+        "notFound": "Não encontrado",
+        "optional": "opcional",
+        "required": "obrigatório",
+        "secret": "secreto"
     },
     "mcpFilters": {
         "directoryVerified": "Listado em diretório",
@@ -1173,7 +1183,9 @@
         "triggers": "Ativa quando",
         "triggersHelp": "Frases de exemplo que ativam esta skill numa conversa.",
         "type": "Tipo",
-        "viewLicense": "Ver termos"
+        "viewLicense": "Ver termos",
+        "deleteTitle": "Excluir skill",
+        "metadataOnly": "Somente metadados"
     },
     "skillsFilters": {
         "family": "Categoria",
@@ -1196,6 +1208,144 @@
         "importFileDesc": "Carregue modelos de arquivos JSON, CSV ou Excel",
         "shortcutHint": "Pressione <kbd>?</kbd> para ver os atalhos de teclado",
         "syncAll": "Sincronizar tudo",
-        "importCustom": "Importar dados personalizados"
+        "importCustom": "Importar dados personalizados",
+        "noMatch": "Nenhum modelo corresponde aos filtros atuais.",
+        "noModelsDesc": "Use \"Sincronizar tudo\" para atualizar todas as fontes ativadas ou importe seus próprios dados para gerenciar esta seção manualmente.",
+        "noModelsTitle": "Nenhum modelo no banco de dados local"
+    },
+    "backup": {
+        "continueWithout": "Continuar sem backup",
+        "failedMessage": "Se você continuar, não poderá voltar ao estado atual do banco de dados. O disco pode estar cheio. Continuar sem backup?",
+        "failedTitle": "Não foi possível salvar um backup"
+    },
+    "flagReason": {
+        "confirm": "Sinalizar modelo",
+        "keywordHint": "Opcional: digite uma palavra-chave para adicionar ao filtro NSFW",
+        "message": "Você está sinalizando \"{{name}}\" manualmente como impróprio.",
+        "placeholder": "Deixe em branco se não houver um texto que identifique...",
+        "title": "Sinalizar modelo como NSFW"
+    },
+    "mcpRow": {
+        "directoryHint": "Listado em um diretório MCP. Não é uma auditoria de segurança.",
+        "dockerHint": "Sinal de assinatura da imagem Docker. Não é uma auditoria de segurança.",
+        "dockerSigned": "Assinado pelo Docker",
+        "envVars": "Variáveis de ambiente: {{names}}",
+        "headers": "Cabeçalhos: {{names}}",
+        "keysRequired": "Requer chaves",
+        "localHint": "Instalação local via {{runtime}}",
+        "noChecks": "Sem verificações",
+        "noSetup": "Sem configuração",
+        "optionalConfig": "Configuração opcional",
+        "optionalName": "{{name}} (opcional)",
+        "publisherVerified": "Editor verificado",
+        "remote": "Remoto",
+        "remoteHint": "Endpoint remoto via {{protocol}}",
+        "unknownHint": "Sem informações de instalação ou endpoint"
+    },
+    "pricing": {
+        "apiAccess": "Acesso à API",
+        "blendedShort": "{{price}}/1M combinado",
+        "checkPrice": "Este preço parece incomum. Confira na fonte.",
+        "convertedFrom": "(convertido de {{currency}})",
+        "inputOnly": "{{price}} de entrada",
+        "inputOutput": "{{input}} de entrada / {{output}} de saída",
+        "inputShort": "{{price}}/1M entrada",
+        "none": "Nenhuma informação de preço disponível",
+        "optionCount": "({{total}} opções de preço)",
+        "outputOnly": "{{price}} de saída",
+        "outputShort": "{{price}}/1M saída",
+        "perMillionTokens": "por 1M de tokens",
+        "perMonth": "por mês",
+        "perMonthShort": "{{price}}/mês",
+        "perUnit": "por {{unit}}",
+        "perYear": "por ano",
+        "perYearShort": "{{price}}/ano",
+        "subscriptionPlan": "Assinatura",
+        "tokensShort": "{{price}}/1M tokens",
+        "variable": "Preço variável"
+    },
+    "providerErrors": {
+        "no-key": "Nenhuma chave de API salva para {{provider}}. Adicione uma em Configurações, Configuração de API.",
+        "no-model": "Nenhum modelo escolhido para {{provider}}. Escolha um em Configurações, Configuração de API.",
+        "no-base-url": "Nenhuma URL base salva para {{provider}}. Adicione uma em Configurações, Configuração de API.",
+        "model-missing": "{{provider}} não oferece o modelo \"{{model}}\". Escolha outro em Configurações, Configuração de API.",
+        "blocked-host": "O endereço de {{provider}} ainda não foi aprovado. Aprove-o em Configurações, Configuração de API.",
+        "auth": "{{provider}} não aceitou a chave de API. Verifique-a em Configurações, Configuração de API.",
+        "forbidden": "Esta chave de API não pode usar o modelo escolhido de {{provider}}.",
+        "payment": "A conta de {{provider}} está sem créditos. Verifique a página de cobrança.",
+        "rate-limit": "{{provider}} está limitando as requisições. Espere um pouco e tente de novo.",
+        "timeout": "{{provider}} não respondeu a tempo.",
+        "network": "Não foi possível conectar a {{provider}}.",
+        "server": "{{provider}} teve um problema do lado dele. Tente de novo mais tarde.",
+        "refused": "{{provider}} se recusou a responder.",
+        "truncated": "A resposta de {{provider}} foi cortada.",
+        "bad-reply": "{{provider}} enviou uma resposta que não pôde ser lida.",
+        "http": "{{provider}} recusou a requisição."
+    },
+    "searchHints": {
+        "badge": "Dica",
+        "domain": "Domínio",
+        "domainDesc": "Filtrar modelos por domínio",
+        "license": "Licença",
+        "licenseDesc": "Filtrar por licença",
+        "provider": "Provedor",
+        "providerDesc": "Filtrar modelos por provedor",
+        "source": "Fonte",
+        "sourceDesc": "Filtrar por catálogo de origem",
+        "tag": "Tag",
+        "tagDesc": "Filtrar por tag"
+    },
+    "selectionBar": {
+        "clear": "Limpar seleção",
+        "compare": "Comparar ({{total}})",
+        "delete": "Excluir selecionados",
+        "export": "Exportar selecionados",
+        "selected": "Selecionados: {{total}}"
+    },
+    "skillOrigins": {
+        "agentskillsSpec": "Especificação AgentSkills",
+        "anthropicOfficial": "Oficial da Anthropic",
+        "communityCurated": "Selecionado pela comunidade",
+        "coworkOfficial": "Oficial do Cowork",
+        "openSubmission": "Envio aberto",
+        "thirdParty": "Terceiros"
+    },
+    "skillTypes": {
+        "app": "App",
+        "plugin": "Plugin",
+        "prompt": "Prompt",
+        "recipe": "Receita",
+        "rule": "Regra",
+        "skill": "Skill"
+    },
+    "syncErrors": {
+        "denied": "acesso negado. Verifique a chave de API ou o token em {{place}}.",
+        "noConnection": "não foi possível conectar. Verifique sua conexão com a internet.",
+        "rateLimited": "limite de requisições atingido. Espere alguns minutos ou adicione um token em {{place}} para ter um limite maior.",
+        "unavailable": "o serviço está com problemas no momento ({{status}}). Tente de novo mais tarde."
+    },
+    "titleBar": {
+        "maximize": "Maximizar",
+        "minimize": "Minimizar"
+    },
+    "toast": {
+        "added": "Novos adicionados",
+        "blocked": "Bloqueados/NSFW",
+        "details": "Detalhes",
+        "duplicates": "Duplicados encontrados",
+        "importComplete": "Importação concluída",
+        "localOnly": "somente local",
+        "modelsFound": "Modelos encontrados",
+        "rowsFound": "Linhas encontradas",
+        "syncComplete": "Sincronização das fontes concluída",
+        "syncIncomplete": "A sincronização terminou com erros. Fontes com falha: {{failed}}",
+        "updated": "Dados atualizados",
+        "validationComplete": "Validação concluída: {{completed}} validados",
+        "validationFailed": "{{failed}} com falha",
+        "validationUpdated": "{{updated}} atualizados",
+        "webSearchUsed": "com pesquisa na web",
+        "deletedModels_one": "{{count}} modelo excluído",
+        "deletedModels_many": "{{count}} modelos excluídos",
+        "deletedModels_other": "{{count}} modelos excluídos"
     }
 }

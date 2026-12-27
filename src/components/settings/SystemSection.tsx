@@ -13,10 +13,10 @@ export function SystemSection() {
   const { theme } = useContext(ThemeContext);
   const { settings } = useSettings();
   const [diagRunning, setDiagRunning] = useState(false);
-  const [diagResults, setDiagResults] = useState<Array<{ name: string, ok: boolean, status?: string }>>([]);
+  const [diagResults, setDiagResults] = useState<Array<{ name: string, ok: boolean }>>([]);
 
-  const [appVersion, setAppVersion] = useState<string>('Loading...');
-  const [platform, setPlatform] = useState<string>('Loading...');
+  const [appVersion, setAppVersion] = useState('');
+  const [platform, setPlatform] = useState('');
   const [isElectronApp, setIsElectronApp] = useState(false);
 
   useEffect(() => {
@@ -35,17 +35,13 @@ export function SystemSection() {
 
     // Simulate diagnostics
     const checks = [
-      { name: 'Local Storage', check: () => typeof localStorage !== 'undefined' },
+      { name: t('settings.system.diagnostics.localStorage', { defaultValue: 'Local Storage' }), check: () => typeof localStorage !== 'undefined' },
       { name: 'IndexedDB', check: () => typeof indexedDB !== 'undefined' },
-      { name: 'Network', check: () => navigator.onLine },
-      { name: 'API Config', check: () => !!settings.apiConfig },
+      { name: t('settings.system.diagnostics.network', { defaultValue: 'Network' }), check: () => navigator.onLine },
+      { name: t('settings.system.diagnostics.apiConfig', { defaultValue: 'API Config' }), check: () => !!settings.apiConfig },
     ];
 
-    const results = checks.map(({ name, check }) => ({
-      name,
-      ok: check(),
-      status: check() ? 'OK' : 'Error'
-    }));
+    const results = checks.map(({ name, check }) => ({ name, ok: check() }));
 
     // Simulate delay
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -81,7 +77,7 @@ export function SystemSection() {
           >
             {diagRunning ? (
               <>
-                <RefreshCw size={12} className="inline mr-1 animate-spin" />
+                <RefreshCw size={12} className="inline me-1 animate-spin" />
                 {t('settings.system.diagnostics.checking')}
               </>
             ) : (
@@ -99,7 +95,7 @@ export function SystemSection() {
               >
                 <span>{r.name}</span>
                 <span className={r.ok ? 'text-green-500' : 'text-red-500'}>
-                  {r.status || (r.ok ? t('settings.system.diagnostics.ok') : t('settings.system.diagnostics.error'))}
+                  {r.ok ? t('settings.system.diagnostics.ok') : t('settings.system.diagnostics.error')}
                 </span>
               </div>
             ))}
@@ -117,11 +113,11 @@ export function SystemSection() {
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">{t('settings.system.appInfo.version')}</span>
-              <span className="text-sm font-mono bg-bg-input px-2 py-1 rounded">{appVersion}</span>
+              <span className="text-sm font-mono bg-bg-input px-2 py-1 rounded">{appVersion || t('common.loading')}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">{t('settings.system.appInfo.platform')}</span>
-              <span className="text-sm font-mono bg-bg-input px-2 py-1 rounded capitalize">{platform}</span>
+              <span className="text-sm font-mono bg-bg-input px-2 py-1 rounded capitalize">{platform || t('common.loading')}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-text-secondary">{t('settings.system.appInfo.runtime')}</span>

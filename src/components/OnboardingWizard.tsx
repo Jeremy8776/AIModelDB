@@ -180,7 +180,7 @@ function OnboardingDialog({ onClose, onComplete, initialStep = 1 }: Omit<Onboard
                             : 'hover:bg-zinc-800'
                             }`}
                     >
-                        <ArrowLeft size={16} />
+                        <ArrowLeft size={16} className="rtl:rotate-180" />
                         {t('onboarding.back')}
                     </button>
 
@@ -199,7 +199,7 @@ function OnboardingDialog({ onClose, onComplete, initialStep = 1 }: Omit<Onboard
                                 className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-accent hover:bg-accent-dark text-white transition-colors"
                             >
                                 {t('onboarding.next')}
-                                <ArrowRight size={16} />
+                                <ArrowRight size={16} className="rtl:rotate-180" />
                             </button>
                         ) : (
                             <button

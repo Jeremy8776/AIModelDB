@@ -1,3 +1,5 @@
+import { safeText } from '../i18n/safeText';
+
 /**
  * True only for http(s) URLs. Guards the non-Electron `window.open` fallback
  * against `javascript:` / `data:` / `file:` schemes in untrusted source
@@ -75,6 +77,6 @@ export function resolveDisplayLinks(model: {
     if (allLinks.length > 0) return allLinks;
     return [
         ...(model.url ? [{ label: model.source.split(',')[0].trim(), url: model.url }] : []),
-        ...(model.repo ? [{ label: 'Repository', url: model.repo }] : []),
+        ...(model.repo ? [{ label: safeText('mcpDetail.repository', 'Repository'), url: model.repo }] : []),
     ];
 }

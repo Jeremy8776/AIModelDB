@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { MCPServer } from '../types';
 
 /**
@@ -64,18 +65,18 @@ export function getSetupRequirement(server: MCPServer): SetupRequirement {
  * Human-readable tooltip listing the env vars / headers behind a Setup badge.
  * Empty string when nothing is needed.
  */
-export function getSetupTooltip(server: MCPServer): string {
+export function getSetupTooltip(t: TFunction, server: MCPServer): string {
     const envVars = (server.packages || []).flatMap(p => p.environmentVariables || []);
     const headers = (server.remotes || []).flatMap(r => r.headers || []);
 
+    const nameOf = ({ name, isRequired }: { name: string; isRequired?: boolean }) =>
+        isRequired ? name : t('mcpRow.optionalName', { defaultValue: '{{name}} (optional)', name });
     const parts: string[] = [];
     if (envVars.length) {
-        const names = envVars.map(v => `${v.name}${v.isRequired ? '' : ' (optional)'}`);
-        parts.push(`Env vars: ${names.join(', ')}`);
+        parts.push(t('mcpRow.envVars', { defaultValue: 'Env vars: {{names}}', names: envVars.map(nameOf).join(', ') }));
     }
     if (headers.length) {
-        const names = headers.map(h => `${h.name}${h.isRequired ? '' : ' (optional)'}`);
-        parts.push(`Headers: ${names.join(', ')}`);
+        parts.push(t('mcpRow.headers', { defaultValue: 'Headers: {{names}}', names: headers.map(nameOf).join(', ') }));
     }
     return parts.join(' · ');
 }

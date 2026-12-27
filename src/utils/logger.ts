@@ -194,17 +194,3 @@ export const loggers = {
     nsfw: createLogger('NSFW'),
     ui: createLogger('UI'),
 };
-
-/**
- * Configure logging behavior
- */
-export function configureLogging(config: Partial<LoggerConfig>): void {
-    Object.assign(defaultConfig, config);
-}
-
-/**
- * Clear the "logged once" cache - useful for testing
- */
-export function resetLoggedOnce(): void {
-    loggedOnce.clear();
-}

@@ -38,6 +38,3 @@ export class FetcherRegistry {
         this.fetchers.clear();
     }
 }
-
-// Export a singleton instance
-export const fetcherRegistry = new FetcherRegistry();

@@ -29,7 +29,7 @@ export function LicenseSection({ model }: { model: Model }) {
         </div>
         <div>
           <span className={textSubtle}>{t('detailPanel.type')}</span>
-          <div>{model.license.type}</div>
+          <div>{model.license.type && t(`licenses.${model.license.type}`, { defaultValue: model.license.type })}</div>
         </div>
         <div>
           <span className={textSubtle}>{t('detailPanel.commercial')}</span>
@@ -88,19 +88,19 @@ export function LicenseSection({ model }: { model: Model }) {
         <div className="col-span-2 mt-2 pt-2 border-t border-dashed border-border/50">
           <div className="flex gap-4 flex-wrap">
             {model.hosting.weights_available && (
-              <div className="flex items-center gap-1.5" title="Model weights can be downloaded">
+              <div className="flex items-center gap-1.5" title={t('detailPanel.weightsHint', { defaultValue: 'Model weights can be downloaded' })}>
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span>{t('detailPanel.weights', 'Weights Available')}</span>
               </div>
             )}
             {model.hosting.api_available && (
-              <div className="flex items-center gap-1.5" title="Available via API">
+              <div className="flex items-center gap-1.5" title={t('detailPanel.apiHint', { defaultValue: 'Available via API' })}>
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span>{t('detailPanel.api', 'API Available')}</span>
               </div>
             )}
             {model.hosting.on_premise_friendly && (
-              <div className="flex items-center gap-1.5" title="Can be run locally/on-premise">
+              <div className="flex items-center gap-1.5" title={t('detailPanel.onPremHint', { defaultValue: 'Can be run locally or on-premise' })}>
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span>{t('detailPanel.onPrem', 'On-Prem Friendly')}</span>
               </div>

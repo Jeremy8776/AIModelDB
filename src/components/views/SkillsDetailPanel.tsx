@@ -7,6 +7,7 @@ import { openExternalUrl } from '../../utils/electron';
 import { SourceBadges } from '../detail/SourceBadges';
 import { confirmDelete } from '../detail/confirmDelete';
 import { fmtDate } from '../../utils/format';
+import { redistributionLabel, skillOriginLabel, skillTypeLabel } from './skillLabels';
 
 interface SkillsDetailPanelProps {
     skill: Skill | null;
@@ -46,7 +47,7 @@ export function SkillsDetailPanel({
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <h2 className="text-lg font-semibold truncate">{skill.name}</h2>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono capitalize">{skill.type}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono">{skillTypeLabel(t, skill)}</span>
                         {meta.version && <span className="text-xs text-text-secondary">v{meta.version}</span>}
                         {meta.author?.name && (
                             <span className="text-xs text-text-secondary">· {meta.author.name}</span>
@@ -138,10 +139,10 @@ export function SkillsDetailPanel({
 
                 <Section title={t('skillsDetail.classification', { defaultValue: 'Classification' })}>
                     <div className="space-y-1 text-xs">
-                        <KV label={t('skillsDetail.type', { defaultValue: 'Type' })} value={skill.type} />
-                        <KV label={t('skillsDetail.origin', { defaultValue: 'Origin' })} value={skill.origin.replace(/-/g, ' ')} />
+                        <KV label={t('skillsDetail.type', { defaultValue: 'Type' })} value={skillTypeLabel(t, skill)} />
+                        <KV label={t('skillsDetail.origin', { defaultValue: 'Origin' })} value={skillOriginLabel(t, skill)} />
                         {skill.family && <KV label={t('skillsDetail.category', { defaultValue: 'Category' })} value={skill.family} />}
-                        <KV label={t('skillsDetail.redistributable', { defaultValue: 'Redistributable' })} value={skill.redistributable} />
+                        <KV label={t('skillsDetail.redistributable', { defaultValue: 'Redistributable' })} value={redistributionLabel(t, skill)} />
                     </div>
                 </Section>
 
@@ -166,12 +167,12 @@ export function SkillsDetailPanel({
                                         url={`https://github.com/${skill.source_repo.owner}/${skill.source_repo.repo}`}
                                     />
                                     {skill.source_repo.path && (
-                                        <div className="text-[11px] text-text-secondary font-mono pl-2 break-all" title={skill.source_repo.path}>
+                                        <div className="text-[11px] text-text-secondary font-mono ps-2 break-all" title={skill.source_repo.path}>
                                             {t('skillsDetail.repoPath', { defaultValue: 'Path' })}: {skill.source_repo.path}
                                         </div>
                                     )}
                                     {skill.source_repo.sha && (
-                                        <div className="text-[11px] text-text-secondary font-mono pl-2 break-all" title={skill.source_repo.sha}>
+                                        <div className="text-[11px] text-text-secondary font-mono ps-2 break-all" title={skill.source_repo.sha}>
                                             {t('skillsDetail.repoSha', { defaultValue: 'Commit' })}: {skill.source_repo.sha.slice(0, 12)}
                                         </div>
                                     )}
@@ -244,6 +245,7 @@ function CapabilityChip({ cap }: { cap: string }) {
 }
 
 function CopyableCommand({ command }: { command: string }) {
+    const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         try {
@@ -256,14 +258,14 @@ function CopyableCommand({ command }: { command: string }) {
     };
     return (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-bg p-2">
-            <code className="flex-1 text-xs font-mono break-all">{command}</code>
+            <code dir="ltr" className="flex-1 text-xs font-mono break-all">{command}</code>
             <button
                 onClick={copy}
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-bg-input text-text-secondary shrink-0 text-[10px]"
-                title="Copy to clipboard"
+                title={t('common.copyToClipboard', { defaultValue: 'Copy to clipboard' })}
             >
                 {copied ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t('common.copied', { defaultValue: 'Copied' }) : t('common.copy', { defaultValue: 'Copy' })}
             </button>
         </div>
     );
@@ -308,7 +310,7 @@ function KV({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-center justify-between">
             <span className="text-text-secondary">{label}</span>
-            <span className="text-text capitalize">{value}</span>
+            <span className="text-text">{value}</span>
         </div>
     );
 }
@@ -317,7 +319,7 @@ function LinkRow({ icon, label, url }: { icon: React.ReactNode; label: string; u
     return (
         <button
             onClick={() => openExternalUrl(url)}
-            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg border border-border bg-bg hover:bg-bg-input text-left text-sm"
+            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg border border-border bg-bg hover:bg-bg-input text-start text-sm"
         >
             <span className="text-text-secondary">{icon}</span>
             <span className="flex-1 min-w-0">

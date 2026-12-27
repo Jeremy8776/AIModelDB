@@ -55,8 +55,8 @@ export function MetaSection({ model }: { model: Model }) {
           <div className="space-y-1">
             {model.benchmarks.slice(0, 6).map((b, i) => (
               <div key={i} className={`flex justify-between rounded-md px-2 py-1 border border-border`}>
-                <div className="truncate pr-2">{b.name}</div>
-                <div className="text-right text-xs opacity-80">{b.score}{b.unit ? ` ${b.unit}` : ''}{b.source ? ` • ${b.source}` : ''}</div>
+                <div className="truncate pe-2">{b.name}</div>
+                <div className="text-end text-xs opacity-80">{b.score}{b.unit ? ` ${b.unit}` : ''}{b.source ? ` • ${b.source}` : ''}</div>
               </div>
             ))}
           </div>
@@ -69,9 +69,9 @@ export function MetaSection({ model }: { model: Model }) {
           <div className="space-y-1">
             {Object.entries(model.source_stats).map(([src, stats]) => (
               <div key={src} className="flex items-center justify-between rounded-md px-2 py-1 border border-border text-xs">
-                <span className="font-mono truncate pr-2">{src}</span>
-                <span className="text-right opacity-80 tabular-nums">
-                  {stats?.downloads != null && <>{kfmt(stats.downloads)} dl</>}
+                <span className="font-mono truncate pe-2">{src}</span>
+                <span className="text-end opacity-80 tabular-nums">
+                  {stats?.downloads != null && t('detailPanel.downloadTotal', { defaultValue: '{{total}} downloads', total: kfmt(stats.downloads) })}
                   {stats?.downloads != null && stats?.updated_at && <span className="opacity-50"> · </span>}
                   {stats?.updated_at && <>{fmtDate(stats.updated_at)}</>}
                 </span>
@@ -114,7 +114,7 @@ export function MetaSection({ model }: { model: Model }) {
                 <div className={`text-[10px] font-bold uppercase tracking-widest mb-2.5 ${textSubtle} opacity-60`}>
                   {t('detailPanel.tags', 'Model Tags')}
                 </div>
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1 scrollbar-thin">
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pe-1 scrollbar-thin">
                   {model.tags.map(t => <Badge key={t}>{t}</Badge>)}
                 </div>
               </div>
@@ -123,7 +123,7 @@ export function MetaSection({ model }: { model: Model }) {
             {/* Sources & External Links */}
             <div className={`rounded-xl p-4 bg-bg-card`}>
               <div className={`text-[10px] font-bold uppercase tracking-widest mb-3 ${textSubtle} opacity-60`}>
-                {t('detailPanel.links.sources', 'Credited Sources & Links')}
+                {t('detailPanel.links.sources', 'Sources & External Links')}
               </div>
               {/* Sources that reported this model but have no link below. A linked source is not repeated. */}
               {unlinkedSources(model.source, displayLinks).length > 0 && (
