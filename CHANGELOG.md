@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-27
+
 ### Added
 - **Ask before AI is used in a sync.** AI discovery and the AI safety check each have their own switch in Settings > API Config, and both are off until you turn them on. The safety check looks at new models only, and shows how many models and requests it needs before it starts.
 - **Your own AI servers.** A custom provider, or Ollama on another port or computer, now works in the desktop app. The first time, a system prompt asks you to allow that exact address. Settings > API Config lists the approved addresses, and you can remove them there.
