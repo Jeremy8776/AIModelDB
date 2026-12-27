@@ -76,14 +76,17 @@ function parseJson(text: string): unknown {
     }
 }
 
+/** Drops blank lines around the text. A tab that starts the first line stays: it is a column with a blank heading. */
+const trimLines = (text: string) => text.replace(/^\s*\n/, '').trimEnd();
+
 export function parseImportText(input: string, name = ''): unknown {
     // Chat answers wrap data in a code fence.
-    const text = input.replace(/^\uFEFF/, '').trim().replace(/^```\w*\s*\n([\s\S]*?)\n?```$/, '$1').trim();
+    const text = trimLines(trimLines(input.replace(/^\uFEFF/, '')).replace(/^\s*```\w*[^\S\n]*\n([\s\S]*?)\n?```$/, '$1'));
     if (!text) throw new ImportError('empty');
-    if (/^<(!doctype|html|head|body)\b/i.test(text)) throw new ImportError('webPage');
+    if (/^\s*<(!doctype|html|head|body)\b/i.test(text)) throw new ImportError('webPage');
 
     const extension = extensionOf(name);
-    if (extension === 'json' || (!['csv', 'tsv'].includes(extension) && /^[[{]/.test(text))) return parseJson(text);
+    if (extension === 'json' || (!['csv', 'tsv'].includes(extension) && /^\s*[[{]/.test(text))) return parseJson(text);
     // Cells copied from a spreadsheet arrive separated by tabs.
     const tabs = extension === 'tsv' || (extension !== 'csv' && text.split('\n', 1)[0].includes('\t'));
     const rows = unescapeRows(tabs ? parseTSV(text) : parseCSV(text));

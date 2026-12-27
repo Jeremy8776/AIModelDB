@@ -72,6 +72,17 @@ describe('toNormalizedModel', () => {
         expect(result.license?.commercial_use).toBe(false);
     });
 
+    it('takes the licence terms from the name when the row does not state them', () => {
+        const license = (row: object) => toNormalizedModel({ name: 'M', ...row }, 0).license;
+        expect(license({ License: 'MIT' })).toMatchObject({ type: 'OSI', commercial_use: true, attribution_required: true });
+        expect(license({ License: 'GPL-3.0' })).toMatchObject({ type: 'Copyleft', copyleft: true });
+        expect(license({ License: 'CC-BY-NC-4.0' })).toMatchObject({ type: 'Non-Commercial', commercial_use: false });
+        // Names that only contain "mit" or "nc" are not MIT or non-commercial.
+        expect(license({ License: 'Limited use licence' }).type).toBe('Custom');
+        expect(license({ License: 'Tencent License' }).type).not.toBe('Non-Commercial');
+        expect(license({ License: 'MIT', license_type: 'Custom', attribution_required: 'no' })).toMatchObject({ type: 'Custom', attribution_required: false });
+    });
+
     it('accepts every selectable domain by name', () => {
         for (const domain of SELECTABLE_DOMAINS) {
             expect(toNormalizedModel({ name: 'M', domain }, 0).domain).toBe(domain);

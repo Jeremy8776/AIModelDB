@@ -41,16 +41,6 @@ function parseYesNo(value: unknown): boolean | undefined {
 
 const LICENSE_TYPES: readonly LicenseInfo['type'][] = ['OSI', 'Copyleft', 'Non-Commercial', 'Custom', 'Proprietary'];
 
-function mapLicenseType(name: string): LicenseInfo['type'] {
-    const s = name.toLowerCase();
-    if (!s) return 'Custom';
-    if (/(gpl|agpl|lgpl)/.test(s)) return 'Copyleft';
-    if (/(apache|mit|bsd|mpl)/.test(s)) return 'OSI';
-    if (/(non\s*-?commercial|nc)/.test(s)) return 'Non-Commercial';
-    if (/proprietary/.test(s)) return 'Proprietary';
-    return 'Custom';
-}
-
 /** One price as `exportService` writes it: "model:unit:input/output:flat USD". */
 const EXPORTED_PRICE = /^(.*):([^:]*):(-?[\d.e+-]*)\/(-?[\d.e+-]*):(-?[\d.e+-]*)(?: ([A-Za-z]{3,10}))?$/;
 
@@ -121,15 +111,15 @@ export function toNormalizedModel(record: unknown, idx: number, sheetName?: stri
     const nestedHosting: Row = isObject(m.hosting) ? m.hosting : {};
     const yes = (key: string, fallback: boolean) => parseYesNo(m[key] ?? nested[key] ?? nestedHosting[key]) ?? fallback;
     const commercial = parseYesNo(m.commercial ?? nested.commercial_use ?? pick(m, ["Commercial Use", "Commercial"]));
-    // With no answer in the row the licence name decides; a name the table does not know claims nothing.
+    // Terms the row does not state come from the licence name; a name the table does not know claims nothing.
     const known = licenseInfoFrom(licenseName);
     const license: LicenseInfo = {
         name: licenseName,
-        type: licenseType ?? mapLicenseType(licenseName),
+        type: licenseType ?? known.type,
         commercial_use: commercial ?? known.commercial_use,
-        attribution_required: yes('attribution_required', false),
-        share_alike: yes('share_alike', false),
-        copyleft: yes('copyleft', false),
+        attribution_required: yes('attribution_required', known.attribution_required),
+        share_alike: yes('share_alike', known.share_alike),
+        copyleft: yes('copyleft', known.copyleft),
         ...(commercial === undefined && known.notes ? { notes: known.notes } : {}),
     };
 

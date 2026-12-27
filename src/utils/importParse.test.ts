@@ -50,6 +50,20 @@ describe('parseImportText', () => {
         expect(parseImportText('Here are the models:\n[{"name":"A"},{"name":"B"}]')).toHaveLength(2);
     });
 
+    it('keeps the columns in place when the first heading is blank', () => {
+        const table = '\tname\tprovider\n0\tLlama 3\tMeta';
+        const expected = [{ '': '0', name: 'Llama 3', provider: 'Meta' }];
+        expect(parseImportText(table, 'models.tsv')).toEqual(expected);
+        expect(parseImportText(`\n  \r\n${table}\n\n`)).toEqual(expected);
+        expect(parseImportText('```tsv\n' + table + '\n```')).toEqual(expected);
+    });
+
+    it('allows space before JSON, a code fence and a web page', async () => {
+        expect(parseImportText('  [{"name":"A"}]')).toEqual([{ name: 'A' }]);
+        expect(parseImportText('  ```json\n  [{"name":"A"}]\n```')).toEqual([{ name: 'A' }]);
+        expect(await codeOf(() => parseImportText('  <html></html>'))).toBe('webPage');
+    });
+
     it('ignores query text when it reads the extension', () => {
         expect(parseImportText('name\nA', '/data.csv?token=x.json')).toEqual([{ name: 'A' }]);
     });
