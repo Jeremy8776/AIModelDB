@@ -127,6 +127,8 @@ export type Model = {
   // User-managed flags
   isFavorite?: boolean;
   isNSFWFlagged?: boolean;
+  /** The user's own NSFW decision. Automatic scans must not change a record that has one. */
+  nsfwOverride?: 'flagged' | 'safe';
   flaggedImageUrls?: string[];
   // Top-level field names the user has manually edited.
   // Listed fields are preserved across sync/merge — see mergeRecords (V3 strategy).

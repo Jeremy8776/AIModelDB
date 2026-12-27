@@ -82,7 +82,17 @@ interface ElectronAPI {
     signalReady: () => void;
     encryptString: (text: string) => Promise<string | null>;
     decryptString: (encryptedHex: string) => Promise<string | null>;
-    proxyRequest: (options: { url: string; method?: string; headers?: any; body?: any }) => Promise<{ success: boolean; data?: any; error?: string }>;
+    /**
+     * requestId lets proxyCancel stop the call. longRunning raises the time limit for LLM POSTs.
+     * On an HTTP error, status is set, errorBody is a short redacted snippet and retryAfter is in seconds.
+     * nextUrl is the rel="next" target of a Link header, when it stays on the same host.
+     */
+    proxyRequest: (options: { url: string; method?: string; headers?: any; body?: any; requestId?: string; longRunning?: boolean }) => Promise<{ success: boolean; data?: any; error?: string; status?: number; errorBody?: string; retryAfter?: number; nextUrl?: string }>;
+    proxyCancel?: (requestId: string) => Promise<void>;
+    /** User-approved AI hosts outside the fixed list. Approving always shows a native prompt. */
+    listCustomOrigins?: () => Promise<string[]>;
+    approveCustomOrigin?: (url: string) => Promise<{ approved: boolean; origin?: string; error?: string }>;
+    removeCustomOrigin?: (origin: string) => Promise<string[]>;
     proxyImage: (imageUrl: string) => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
     proxyImportUrl: (url: string) => Promise<{ success: boolean; base64?: string; contentType?: string | null; error?: string }>;
     translateText: (text: string, targetLang?: string) => Promise<{ text: string | null; error: string | null }>;

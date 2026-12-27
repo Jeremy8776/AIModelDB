@@ -25,6 +25,10 @@ export interface SyncOptions {
     preferredModelProvider?: string | null;
     systemPrompt?: string;
     ignoredModels?: string[];
+    /** Send new models to a paid LLM for an NSFW check. Off unless the user opted in. */
+    aiSafetyCheck?: boolean;
+    /** Ask a paid LLM to suggest new models. Off unless the user opted in. */
+    aiDiscoveryEnabled?: boolean;
     /** Ignore saved sync cursors and pull everything (the "incremental sync" setting turned off). */
     fullRefresh?: boolean;
 }
@@ -56,6 +60,10 @@ export interface SyncResult {
     /** Models that were flagged during sync (e.g., NSFW content) */
     flagged: Model[];
     duplicates?: number;
+    /** Partial problems from one fetcher that still returned data. A total failure must throw. */
+    warnings?: string[];
+    /** Filled by the orchestrator: every source that failed or reported a warning. */
+    sourceErrors?: { source: string; message: string }[];
 }
 
 /**

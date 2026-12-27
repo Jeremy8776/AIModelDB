@@ -74,6 +74,12 @@ export interface Settings {
   customNSFWKeywords: string[]; // User-defined NSFW keywords
   // Ignored models (prevent re-sync after deletion)
   ignoredModels: string[];
+  /** Same as ignoredModels, for the MCP servers and Skills lists (record ids). */
+  ignoredMcpServers?: string[];
+  ignoredSkills?: string[];
+  /** Paid AI use during a sync. Both are off until the user switches them on. */
+  aiSafetyCheck?: boolean;
+  aiDiscoveryEnabled?: boolean;
   // System state
   configVersion: number;
 }
