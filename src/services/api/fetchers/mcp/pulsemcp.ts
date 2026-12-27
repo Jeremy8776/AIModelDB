@@ -13,6 +13,7 @@
  */
 
 import { MCPServer } from '../../../../types';
+import { MCPServerSchema } from '../../schemas';
 import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
 import { requireList, trackParts } from '../../utils/source-result';
 import { mapRegistryEntryToMCPServer, RawRegistryEntry } from './official-registry';
@@ -67,6 +68,13 @@ export function mapPulseEntry({ data, extensions }: PulseEntry): MCPServer | nul
     };
 }
 
+/** The merge drops a record that fails the schema without a word. Checked here, the sync can count it. */
+function readEntry(entry: PulseEntry | null): MCPServer | null {
+    const server = entry ? mapPulseEntry(entry) : null;
+    if (server) MCPServerSchema.parse(server);
+    return server;
+}
+
 export async function fetchMCPServersFromPulse(
     options: { abortSignal?: AbortSignal; onWarning?: (message: string) => void } = {}
 ): Promise<MCPServer[]> {
@@ -84,7 +92,7 @@ export async function fetchMCPServersFromPulse(
         unread = Math.max(0, urls.length - i - BATCH);
         const pages = await Promise.all(urls.slice(i, i + BATCH).map(url =>
             parts.attempt(async () => requireList<PulseEntry>((await read(url))?.entries, 'PulseMCP'))));
-        for (const server of parts.mapEach(pages.flatMap(page => page || []), entry => (entry ? mapPulseEntry(entry) : null))) {
+        for (const server of parts.mapEach(pages.flatMap(page => page || []), readEntry)) {
             if (servers.has(server.id)) continue;
             if (servers.size < CAP) servers.set(server.id, server);
             else leftOut = true;

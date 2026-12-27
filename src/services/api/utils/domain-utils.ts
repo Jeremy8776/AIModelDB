@@ -5,6 +5,8 @@
  * - "Multimodal" is a general-purpose model that also takes images, audio or
  *   video (GPT-4o, Claude, Gemini). "VLM" is only for dedicated vision-language
  *   models (LLaVA, Pixtral, Qwen-VL). Image input alone does not make a VLM.
+ *   Classic computer vision (ResNet, YOLO) is filed there too, because no other
+ *   domain fits. `isVisionOnly` tells the two apart.
  * - "Decision" is a model whose output is a decision, action or prediction, not
  *   content: reinforcement learning, robot policies, tabular and time-series
  *   predictors, recommenders, guard / moderation classifiers, and language models
@@ -60,6 +62,21 @@ export function isDecisionName(name: string): boolean {
 export function classifyImageInput(name: string, extraModalities = false): Domain {
     if (extraModalities) return 'Multimodal';
     return isDedicatedVlmName(name) ? 'VLM' : 'Multimodal';
+}
+
+const VISION_TAG = /\b(vision|image|object-detection|pose-detection|segmentation)\b/;
+const TEXT_TAG = /\b(text-generation|conversational|chat|llm|instruct)\b/;
+
+/**
+ * True for a computer vision model that takes no text (a classifier, a detector), as far as
+ * its tags and name say. Such a model has no context window. When in doubt: false.
+ */
+export function isVisionOnly(name: string, tags: string[] = []): boolean {
+    const normal = tags.map(tag => String(tag).toLowerCase().replace(/^task:/, '').replace(/[\s_]+/g, '-'));
+    if (!normal.some(tag => VISION_TAG.test(tag))) return false;
+    if (normal.some(tag => VLM_TASKS.has(tag) || MULTIMODAL_TASKS.has(tag) || TEXT_TAG.test(tag))) return false;
+    // "Vision Transformer" (ViT) is a classifier, whatever VLM_NAME_PATTERN makes of the word.
+    return !isDedicatedVlmName((name || '').replace(/vision[\s_-]*transformers?/gi, ''));
 }
 
 /** Exact-match task tags, with an optional `task:` prefix stripped. */

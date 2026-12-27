@@ -121,9 +121,8 @@ export const azureFetcher: Fetcher = {
                 return { rows: requireList<AzureModel>(answer?.summaries, SOURCE), next: answer.continuationToken };
             });
             if (!data) break;
-            for (const row of data.rows) {
-                if (!row?.name || /^retired$/i.test(row.lifecycle || '')) continue;
-                const model = mapAzureModel(row);
+            const usable = (row: AzureModel) => row?.name && !/^retired$/i.test(row.lifecycle || '');
+            for (const model of parts.mapEach(data.rows, row => (usable(row) ? mapAzureModel(row) : null))) {
                 if (!models.has(model.id)) models.set(model.id, model);
             }
             // Only the token says if there is more: a page can hold nothing but retired models.

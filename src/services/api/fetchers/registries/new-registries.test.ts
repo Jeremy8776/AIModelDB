@@ -4,7 +4,7 @@ import { performMergeBatch } from '../../../../utils/mergeLogic';
 import { mapReplicateModel } from '../providers/replicate';
 import { mapHuggingFaceModel } from '../huggingface';
 import { appleCoreMlFetcher, withoutUsageTags } from './hub-orgs';
-import { isTensorFlowModel, kaggleFetcher, KaggleModel, mapKaggleModel } from './kaggle';
+import { isTensorFlowModel, kaggleFetcher, KaggleModel, mapKaggleModel, tensorFlowHubFetcher } from './kaggle';
 import { mapTorchHubPage } from './torch-hub';
 
 const kaggle = (ref: string, over: Partial<KaggleModel> = {}): KaggleModel => ({ ref, title: ref.split('/')[1], author: 'Google', ...over });
@@ -37,6 +37,33 @@ describe('fetching', () => {
         const result = await kaggleFetcher.fetch({ dataSources: {} });
         expect(result.complete.map(model => model.name)).toEqual(['one']);
         expect(result.warnings?.[0]).toMatch(/1 of 2 requests failed/);
+    });
+
+    it('leaves out a Kaggle row it cannot read, and keeps the rest', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => reply({ models: [kaggle('google/one'), kaggle('google/odd', { tags: {} as never }), kaggle('google/two')] })));
+        const result = await kaggleFetcher.fetch({ dataSources: {} });
+        expect(result.complete.map(model => model.name)).toEqual(['one', 'two']);
+        expect(result.warnings).toEqual(['1 entry could not be read and was left out.']);
+    });
+
+    it('says that Kaggle and TensorFlow Hub are partial at the cap, and only then', async () => {
+        /** Kaggle with `total` models for each owner, 50 a page. */
+        const catalogue = (total: number) => vi.fn(async (url: string) => {
+            const params = new URL(url).searchParams;
+            const start = Number(params.get('pageToken') || 0);
+            const models = Array.from({ length: Math.min(50, total - start) }, (_, i) =>
+                kaggle(`${params.get('owner') || 'x'}/m${start + i}`, { instances: [{ framework: 'tensorFlow2' }] }));
+            return reply({ models, nextPageToken: start + 50 < total ? String(start + 50) : '' });
+        });
+        const run = async (fetcher: typeof kaggleFetcher, total: number) => {
+            vi.stubGlobal('fetch', catalogue(total));
+            const { complete, warnings } = await fetcher.fetch({ dataSources: {} });
+            return [complete.length, warnings?.join(' ') ?? ''];
+        };
+        expect(await run(kaggleFetcher, 550)).toEqual([500, expect.stringMatching(/more than the 500 models/)]);
+        expect(await run(kaggleFetcher, 500)).toEqual([500, '']);
+        expect(await run(tensorFlowHubFetcher, 300)).toEqual([500, expect.stringMatching(/250 models read for google and tensorflow/)]);
+        expect(await run(tensorFlowHubFetcher, 250)).toEqual([500, '']);
     });
 
     it('says so when an organisation has more models than one page', async () => {

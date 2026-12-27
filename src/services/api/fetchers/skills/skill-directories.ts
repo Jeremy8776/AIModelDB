@@ -14,6 +14,7 @@
 
 import { Skill } from '../../../../types';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { SkillSchema } from '../../schemas';
 import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
 import { requireList, trackParts } from '../../utils/source-result';
 import type { SkillFetchOptions } from './huggingface-skills';
@@ -112,13 +113,21 @@ async function readPages<T extends { slug: string }>(
     const signal = options.abortSignal;
     const parts = trackParts();
     const found = new Map<string, Skill>();
-    // Set when the reading stopped before the directory did. A failed request is reported apart.
+    /** The merge drops a record that fails the schema without a word. Checked here, the sync can count it. */
+    const readRow = (row: T): Skill | null => {
+        if (!row?.slug) return null;
+        const skill = map(row);
+        SkillSchema.parse(skill);
+        return skill;
+    };
+    // No short page was seen, so the end is not known: a directory that holds exactly the cap looks the
+    // same as a larger one. The note says "may" for that reason. A failed request is reported apart.
     let mayHoldMore = true;
     for (let offset = 0; offset < cap; offset += pageSize) {
         const rows = await parts.attempt(async () => requireList<T>((await withRateLimitRetry(
             () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal))?.skills, label));
         const before = found.size;
-        for (const skill of parts.mapEach(rows ?? [], row => (row?.slug ? map(row) : null))) {
+        for (const skill of parts.mapEach(rows ?? [], readRow)) {
             if (!found.has(skill.id)) found.set(skill.id, skill);
         }
         if (!rows || rows.length < pageSize) {
@@ -129,7 +138,7 @@ async function readPages<T extends { slug: string }>(
         if (found.size === before) break;
     }
     if (mayHoldMore) {
-        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list is not complete.`);
+        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list may not be complete.`);
     }
     parts.finish(found.size).forEach(message => options.onWarning?.(message));
     return Array.from(found.values());

@@ -60,6 +60,16 @@ describe('fetchMCPServersFromPulse', () => {
         expect(onWarning).toHaveBeenCalledWith('1 entry could not be read and was left out.');
     });
 
+    it('counts an entry that the merge would drop for a wrong type', async () => {
+        const [title, text] = [entry('x/title'), entry('x/text')];
+        stubCatalogue([entry('x/one'), { ...title, data: { ...title.data!, title: 5 as never } }, { data: { ...text.data!, description: { a: 1 } as never } }]);
+        const onWarning = vi.fn();
+        const found = await fetchMCPServersFromPulse({ onWarning });
+        expect(found.map(server => server.id)).toEqual(['x/one']);
+        expect(appendMCPServers([], found)).toHaveLength(1);
+        expect(onWarning).toHaveBeenCalledWith('2 entries could not be read and were left out.');
+    });
+
     it('says that the list is partial at the cap, and only then', async () => {
         const many = (from: number, count: number) => Array.from({ length: count }, (_, i) => entry(`x/s${from + i}`));
         const onWarning = vi.fn();

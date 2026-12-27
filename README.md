@@ -30,7 +30,7 @@
 
 ## What's New in 0.11.0
 
-- **24 new sources.** Kaggle, Azure AI Foundry, Replicate, AWS Bedrock, PulseMCP, the Docker MCP Catalog, Hugging Face Skills and more. Every source in the list now works, with no "coming soon" entries.
+- **24 new sources.** Kaggle, Azure AI Foundry, Replicate, AWS Bedrock, PulseMCP, the Docker MCP Catalog, Hugging Face Skills and more. There are no "coming soon" entries any more. Replicate and AWS Bedrock need your own key.
 - **Leaderboard scores.** LMArena, Open LLM Leaderboard, LiveBench and MTEB add their scores to models you already have.
 - **You decide when AI is used.** AI discovery and the AI safety check each have their own switch, and both are off until you turn them on. AI validation fills blanks only and never replaces your values.
 - **Your own AI servers.** Use a custom provider, or Ollama on another port or computer, after you approve its address.

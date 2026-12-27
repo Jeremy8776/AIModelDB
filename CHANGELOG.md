@@ -6,20 +6,21 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
-- **Partial lists say so.** PulseMCP, Skills Directory and AgentSkills.to hold more entries than the app reads in one sync. The sync message now says that these lists are not complete. Azure AI Foundry, Qualcomm AI Hub and Apple Core ML say so too if they ever pass their limit.
+- **Partial lists say so.** PulseMCP, Skills Directory, AgentSkills.to, Kaggle, TensorFlow Hub and Replicate hold more entries than the app reads in one sync. The sync message now says that these lists are not, or may not be, complete. Azure AI Foundry, Qualcomm AI Hub and Apple Core ML say so too if they ever pass their limit.
 
 ### Fixed
 - Computer vision models from Kaggle, TensorFlow Hub, PyTorch Hub and the ONNX Model Zoo had an old "Vision" label that no filter offers. They are now under VLM, like the vision models from other sources. A sync corrects the ones you already have, but not a domain you set by hand.
-- Image generators from Kaggle, such as BigGAN, were filed as vision models.
+- Image generators from Kaggle, such as BigGAN, and style transfer models from the ONNX Model Zoo were filed as vision models.
+- Agents are not asked for the context window of a computer vision model, which has none.
 - Two prompts from Awesome ChatGPT Prompts could get the same id, so one of them was lost.
-- One entry with an unexpected format made the whole PulseMCP, Skills Directory or AgentSkills.to sync fail. The app now leaves that entry out and tells you.
+- One entry with an unexpected format made the whole PulseMCP, Skills Directory, AgentSkills.to, Kaggle, TensorFlow Hub or Azure AI Foundry sync fail. The app now leaves that entry out and tells you.
 - Kaggle, Replicate, Azure AI Foundry, Skills Directory and AgentSkills.to keep the pages they already read when a later page has an unexpected format.
 - Azure AI Foundry stopped reading at a page with no new models, which could cut the list short.
+- Placeholders such as `<GITHUB_TOKEN>` and `<owner/repo>` disappeared from the descriptions of Cloudflare and Microsoft MCP servers.
 - The safety check held many ordinary models for review because of words such as "open" (OpenAI, OpenMed), "tiny", "paddle" (PaddleOCR), "amazon" and "seed". These words now count only next to another listed term. In a test with 14,036 models, the number held went from 2,648 to 1,437. Names with "uncensored", "nsfw" or "decensored" are still held. Civitai models are checked as strictly as before.
-- Placeholders such as `<GITHUB_TOKEN>` disappeared from the descriptions of Cloudflare and Microsoft MCP servers.
 
 ### Security
-- Updated `semver`, which the app updater uses, to 7.8.6. Older versions could become very slow on a specially made version number (ReDoS).
+- Updated `semver`, which the app updater and the build tools use, to 7.8.6. Older versions could become very slow on a specially made version number (ReDoS).
 
 ## [0.11.0] - 2026-12-27
 

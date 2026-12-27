@@ -35,6 +35,7 @@ function onnxDomain(path: string): Model['domain'] {
     const [, modality, task = ''] = path.toLowerCase().split('/');
     if (modality === 'text') return 'LLM';
     if (task.includes('super_resolution')) return 'Upscaler';
+    if (task.includes('style_transfer')) return 'ImageGen';
     // Where the shared classifier files computer vision. "Vision" itself is a legacy label.
     if (modality === 'vision') return 'VLM';
     return 'Other';

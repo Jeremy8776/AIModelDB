@@ -208,7 +208,7 @@ const DOMAINS = [
   "LLM",              // Large Language Models
   "Multimodal",       // General models that also take image, audio or video (GPT-4o, Claude, Gemini)
   "VLM",              // Dedicated vision-language models (LLaVA, Pixtral, Qwen-VL)
-  "Vision",           // Computer Vision
+  "Vision",           // Legacy label on old records. No filter offers it; new ones use VLM
   "ImageGen",         // Image Generation
   "VideoGen",         // Video Generation
   "Audio",            // Audio Processing

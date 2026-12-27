@@ -95,7 +95,12 @@ describe('paging', () => {
         const onWarning = vi.fn();
         vi.stubGlobal('fetch', directory(5000));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
-        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000/));
+        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
+        onWarning.mockClear();
+        // Exactly the cap: every page is full, so the app cannot know, and must not say that some are missing.
+        vi.stubGlobal('fetch', directory(1000));
+        expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
+        expect(onWarning).not.toHaveBeenCalledWith(expect.stringMatching(/is not complete/));
         onWarning.mockClear();
         vi.stubGlobal('fetch', directory(250));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(250);
@@ -103,11 +108,11 @@ describe('paging', () => {
     });
 
     it('leaves out an entry it cannot read, and keeps one with odd tags', async () => {
-        const skills = [{ slug: 'a', tags: null }, { slug: 'b', tags: ['Ok', 7] }, { slug: 'c', repository: 5 }];
+        const skills = [{ slug: 'a', tags: null }, { slug: 'b', tags: ['Ok', 7] }, { slug: 'c', repository: 5 }, { slug: 'd', description: { x: 1 } }, { slug: 'e', name: 7 }];
         vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ skills }))));
         const onWarning = vi.fn();
         const found = await fetchSkillsDirectory({ onWarning });
         expect(found.map(skill => [skill.name, skill.tags])).toEqual([['a', []], ['b', ['ok']]]);
-        expect(onWarning).toHaveBeenCalledWith('1 entry could not be read and was left out.');
+        expect(onWarning).toHaveBeenCalledWith('3 entries could not be read and were left out.');
     });
 });
