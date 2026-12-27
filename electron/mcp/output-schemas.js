@@ -22,7 +22,8 @@ const lastValidated = {
 };
 const licenceSummary = {
     type: ['object', 'null'],
-    properties: { name: { type: 'string' }, type: { type: 'string' }, commercial_use: { type: 'boolean' } },
+    // commercial_use is null when the licence is not known.
+    properties: { name: { type: 'string' }, type: { type: 'string' }, commercial_use: nullable('boolean') },
 };
 
 const modelRow = {

@@ -9,69 +9,16 @@
  */
 
 import { Model, LicenseInfo, Domain } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
 import { isDecisionName, isDedicatedVlmName, isMultimodalName } from '../../utils/domain-utils';
+import { fetchSourceJson } from '../../utils/source-http';
 
-/**
- * Cross-environment JSON fetch.
- *
- * In packaged Electron we proxy through the main process (which enforces the
- * host allowlist in electron/security.js) so cross-origin + auth-header requests
- * work. In dev/web we hit the API directly. Never log header values — they may
- * contain API keys.
- */
-export async function fetchProviderJson<T>(
+/** GET JSON from a provider API. Routing, cancel and error messages: see source-http. */
+export function fetchProviderJson<T>(
     url: string,
     headers: Record<string, string> = {},
     abortSignal?: AbortSignal
 ): Promise<T> {
-    if (abortSignal?.aborted) {
-        throw new DOMException('Provider fetch aborted', 'AbortError');
-    }
-
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) {
-            throw new Error(res.error || 'Provider proxy request failed');
-        }
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
-    }
-
-    const r = await fetch(url, {
-        headers: { Accept: 'application/json', ...headers },
-        signal: abortSignal,
-    });
-    if (!r.ok) {
-        throw new Error(`Provider request failed: ${r.status} ${r.statusText}`);
-    }
-    return (await r.json()) as T;
-}
-
-/**
- * Same routing as fetchProviderJson, for plain-text bodies (README, CSV).
- */
-export async function fetchProviderText(
-    url: string,
-    headers: Record<string, string> = {},
-    abortSignal?: AbortSignal
-): Promise<string> {
-    if (abortSignal?.aborted) {
-        throw new DOMException('Provider fetch aborted', 'AbortError');
-    }
-
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) {
-            throw new Error(res.error || 'Provider proxy request failed');
-        }
-        return typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
-    }
-
-    const r = await fetch(url, { headers, signal: abortSignal });
-    if (!r.ok) {
-        throw new Error(`Provider request failed: ${r.status} ${r.statusText}`);
-    }
-    return r.text();
+    return fetchSourceJson<T>(url, { headers, signal: abortSignal });
 }
 
 /**

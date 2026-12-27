@@ -1,297 +1,259 @@
-import { useDialog } from '../hooks/useDialog';
-import React, { useContext, useState } from "react";
+/**
+ * Import dialog: file, drag and drop, URL or pasted text.
+ *
+ * All four go through the same reader (`importParse`) and the same sorter
+ * (`importCollect`), so the preview shows exactly what the Import button saves.
+ * Data that gives no clue about its kind goes to the list of the open tab.
+ */
+import React, { useRef, useState } from "react";
 import { useTranslation } from 'react-i18next';
-import { Model } from "../types";
-import { parseCSV, safeJsonFromText, parseTSV } from "../utils/format";
-import { X, Upload, AlertTriangle, Download, FileText, Globe, Clipboard } from "lucide-react";
-import ThemeContext from "../context/ThemeContext";
-import type { WorkBook } from "xlsx";
+import type { TFunction } from 'i18next';
+import { safeText } from '../i18n/safeText';
+import { AlertTriangle, Clipboard, Download, FileText, Globe, Upload, X } from "lucide-react";
+import { MCPServer, Model, Skill } from "../types";
+import { useTheme } from "../context/ThemeContext";
+import { useEntityType } from "../context/EntityTypeContext";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
+import { useDialog } from '../hooks/useDialog';
 import { isHostedBuild } from "../utils/hosted";
+import { collectImport, ImportBatch } from "../utils/importCollect";
+import { assertImportSize, ImportError, parseImportBytes, parseImportText } from "../utils/importParse";
+import { fetchImportSource } from "../utils/importSource";
 
 interface ImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImport: (models: Model[]) => void;
+  /** Merges imported MCP servers and skills into their own lists. */
+  onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
   addConsoleLog: (msg: string) => void;
 }
 
-/** xlsx is large, so it is only loaded when a spreadsheet is actually imported. */
-async function readWorkbookRows(data: ArrayBuffer): Promise<any[]> {
-  const XLSX = await import("xlsx");
-  const wb: WorkBook = XLSX.read(data, { type: 'array' });
-  const all: any[] = [];
-  wb.SheetNames.forEach((sheetName) => {
-    const ws = wb.Sheets[sheetName];
-    if (!ws) return;
-    const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
-    rows.forEach(r => all.push({ ...r, __sheetName: sheetName }));
+type ImportTab = "file" | "url" | "paste";
+
+const PREVIEW_ROWS = 5;
+const PREVIEW_CHARS = 300;
+
+function readFileBytes(file: File): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error ?? new Error(safeText('import.errors.unreadable', 'Could not read the file')));
+    reader.readAsArrayBuffer(file);
   });
-  return all;
 }
 
-export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: ImportModalProps) {
-  const { t } = useTranslation();
-  const dialogProps = useDialog();
-  const { theme } = useContext(ThemeContext);
+/** A sentence that says why nothing can be imported. */
+function describeError(t: TFunction, error: unknown, fallbackKey: string): string {
+  if (!(error instanceof ImportError)) {
+    return t(fallbackKey, { error: error instanceof Error ? error.message : String(error) });
+  }
+  const { code, detail } = error;
+  switch (code) {
+    case 'empty': return t('import.errors.empty', { defaultValue: 'There is no data to import.' });
+    case 'tooLarge': return t('import.errors.tooLarge', { limit: detail, defaultValue: 'This is larger than the import limit of {{limit}}.' });
+    case 'tooMany': return t('import.errors.tooMany', { limit: detail, defaultValue: 'This holds more than {{limit}} records. Split it and import it in parts.' });
+    case 'badJson': return t('import.errors.badJson', { error: detail, defaultValue: 'This JSON is not valid: {{error}}' });
+    case 'webPage': return t('import.errors.webPage', { defaultValue: 'This is a web page, not a data file. Use the link to the raw file.' });
+    case 'binary': return t('import.errors.binary', { defaultValue: 'This file type is not supported. Use JSON, CSV, TSV or XLSX.' });
+    case 'unrecognised': return t('import.errors.unrecognised', { defaultValue: 'This JSON has no list of models, MCP servers or skills.' });
+    case 'noNames': return t('import.errors.noNames', { total: detail, defaultValue: 'Found {{total}} rows, but none could be read. Each row needs a name, for example in a column called "name" or "Model Name".' });
+  }
+}
 
-  // Lock body scroll when modal is open
-  useBodyScrollLock(isOpen);
+export function ImportModal({ isOpen, ...props }: ImportModalProps) {
+  // Mounted only while open, so an old preview or error never shows up next time.
+  return isOpen ? <ImportDialog {...props} /> : null;
+}
+
+function ImportDialog({ onClose, onImport, onImportEntities, addConsoleLog }: Omit<ImportModalProps, 'isOpen'>) {
+  const { t } = useTranslation();
+  const dialogProps = useDialog(undefined, onClose);
+  const { theme } = useTheme();
+  const { activeEntity } = useEntityType();
+  useBodyScrollLock(true);
 
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState<any[] | null>(null);
-  const [activeTab, setActiveTab] = useState<"file" | "url" | "paste">("file");
+  const [batch, setBatch] = useState<ImportBatch | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [activeTab, setActiveTab] = useState<ImportTab>("file");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const latestRun = useRef(0);
 
-  if (!isOpen) return null;
-
-  // Handle file upload
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-      setError("");
-
-      const f = e.target.files[0];
-      const isBinary = /\.(xlsx|ods)$/i.test(f.name);
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        try {
-          if (!evt.target) return;
-          let data: any[] = [];
-          if (isBinary) {
-            const buf = evt.target.result as ArrayBuffer;
-            data = await readWorkbookRows(buf);
-          } else if (typeof evt.target.result === 'string') {
-            const text = evt.target.result as string;
-            if (f.name.endsWith('.csv')) {
-              data = parseCSV(text);
-            } else if (f.name.endsWith('.tsv')) {
-              data = parseTSV(text);
-            } else if (f.name.endsWith('.json')) {
-              data = JSON.parse(text);
-            } else {
-              try { data = JSON.parse(text); } catch { data = parseCSV(text); }
-            }
-          }
-          setPreview(Array.isArray(data) ? data : []);
-        } catch (err) {
-          setError(t('errors.parseFile', { error: (err as Error).message }));
-        }
-      };
-      if (isBinary) reader.readAsArrayBuffer(f); else reader.readAsText(f);
-    }
-  };
-
-  // Handle URL import
-  const handleUrlImport = async () => {
-    if (!url.trim()) {
-      setError(t('errors.emptyUrl'));
-      return;
-    }
-
+  /** Reads, sorts and previews. Only the newest run may show its result. */
+  const load = async (read: () => unknown, fallbackKey: string) => {
+    const run = ++latestRun.current;
+    setBatch(null);
+    setError("");
+    setBusy(true);
     try {
-      setError("");
-      let effectiveUrl = url;
-      // Support Google Sheets multi-tab by exporting the entire workbook as XLSX
-      try {
-        const u = new URL(url);
-        if (u.hostname === 'docs.google.com' && u.pathname.includes('/spreadsheets/')) {
-          const idMatch = u.pathname.match(/\/spreadsheets\/d\/([^/]+)/);
-          const sheetId = idMatch?.[1];
-          if (sheetId) {
-            effectiveUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`;
-          }
-        }
-      } catch { /* swallow — fall through to direct URL fetch */ }
-
-      let arrayBuffer: ArrayBuffer;
-      let text: string;
-      const isXlsx = /\.(xlsx|ods)$/i.test(effectiveUrl) || effectiveUrl.includes('/export?format=xlsx');
-
-      if (typeof window !== 'undefined' && (window as any).electronAPI?.proxyImportUrl) {
-        const res = await (window as any).electronAPI.proxyImportUrl(effectiveUrl);
-        if (!res.success) {
-          throw new Error(res.error || 'Failed to fetch URL');
-        }
-        const binaryString = atob(res.base64);
-        if (isXlsx) {
-          const len = binaryString.length;
-          const bytes = new Uint8Array(len);
-          for (let i = 0; i < len; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-          }
-          arrayBuffer = bytes.buffer;
-        } else {
-          text = binaryString;
-        }
-      } else {
-        // Fallback for web mode
-        // Validate URL hostname is not loopback or private host to prevent SSRF
-        try {
-          const parsed = new URL(effectiveUrl);
-          const host = parsed.hostname.toLowerCase();
-          if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local')) {
-            throw new Error('Private or loopback URLs are not allowed.');
-          }
-        } catch (e: any) {
-          throw new Error(e.message || 'Invalid URL', { cause: e });
-        }
-
-        const response = await fetch(effectiveUrl);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        
-        if (isXlsx) {
-          arrayBuffer = await response.arrayBuffer();
-        } else {
-          text = await response.text();
-        }
-      }
-
-      if (isXlsx) {
-        const rows = await readWorkbookRows(arrayBuffer!);
-        setPreview(rows);
-        return;
-      }
-
-      let data;
-      if (effectiveUrl.endsWith('.csv')) {
-        data = parseCSV(text!);
-      } else if (effectiveUrl.endsWith('.tsv')) {
-        data = parseTSV(text!);
-      } else if (effectiveUrl.endsWith('.json')) {
-        data = JSON.parse(text!);
-      } else {
-        try { data = JSON.parse(text!); } catch { data = parseCSV(text!); }
-      }
-      setPreview(Array.isArray(data) ? data : []);
+      const result = collectImport(await read(), activeEntity);
+      if (run === latestRun.current) setBatch(result);
     } catch (err) {
-      setError(t('errors.fetchError', { error: (err as Error).message }));
+      if (run === latestRun.current) setError(describeError(t, err, fallbackKey));
+    } finally {
+      if (run === latestRun.current) setBusy(false);
     }
   };
 
-  // Handle paste
-  const handlePasteImport = () => {
-    if (!pasteText.trim()) {
-      setError(t('errors.emptyPaste'));
-      return;
-    }
-
-    if (pasteText.length > 5 * 1024 * 1024) { // 5MB limit
-      setError('Pasted text exceeds maximum size limit (5MB)');
-      return;
-    }
-
-    try {
-      setError("");
-      let data;
-
-      // Try JSON first
-      try {
-        data = safeJsonFromText(pasteText);
-      } catch (e) {
-        // Try CSV
-        data = parseCSV(pasteText);
-      }
-
-      setPreview(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(t('errors.parsePaste', { error: (err as Error).message }));
-    }
+  const reset = () => {
+    latestRun.current++;
+    setBatch(null);
+    setError("");
+    setBusy(false);
   };
 
-  // Confirm import
+  const loadFile = (next: File) => {
+    setFile(next);
+    return load(async () => {
+      assertImportSize(next.size);
+      return parseImportBytes(await readFileBytes(next), next.name);
+    }, 'errors.parseFile');
+  };
+
+  const loadUrl = () => load(async () => {
+    const source = await fetchImportSource(url);
+    return parseImportBytes(source.data, source.name);
+  }, 'errors.fetchError');
+
+  const loadPaste = () => load(() => parseImportText(pasteText), 'errors.parsePaste');
+
+  const holdsFiles = (event: React.DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
+
+  // The whole dialog takes the drop: a file that misses the box would otherwise
+  // make the window navigate to it.
+  const dropProps = {
+    onDragOver: (event: React.DragEvent) => {
+      if (!holdsFiles(event)) return;
+      event.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+    },
+    onDrop: (event: React.DragEvent) => {
+      if (!holdsFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      const dropped = event.dataTransfer.files[0];
+      if (!dropped) return;
+      setActiveTab("file");
+      void loadFile(dropped);
+    },
+  };
+
+  const listName = activeEntity === 'models' ? null : t(`entityTabs.${activeEntity}`);
+  const records = batch ? [...batch.models, ...batch.mcpServers, ...batch.skills] : [];
+  const entityCount = batch ? batch.mcpServers.length + batch.skills.length : 0;
+
   const handleConfirmImport = () => {
-    if (preview && preview.length > 0) {
-      addConsoleLog(`ImportModal: Imported ${preview.length} models`);
-      onImport(preview as Model[]);
-      onClose();
-    } else {
-      addConsoleLog('ImportModal: No valid data to import');
-      setError(t('errors.noDataToImport'));
-    }
+    if (!batch) return;
+    addConsoleLog(`ImportModal: Importing ${batch.models.length} models, ${batch.mcpServers.length} MCP servers, ${batch.skills.length} skills`);
+    if (batch.models.length > 0) onImport(batch.models);
+    if (entityCount > 0) onImportEntities(batch.mcpServers, batch.skills);
+    onClose();
   };
 
-  // Styling - forced dark mode with visible borders
   const bgInput = "border border-border bg-input text-text";
   const tabStyle = theme === "dark"
     ? "px-4 py-2 hover:bg-zinc-800 cursor-pointer"
     : "px-4 py-2 hover:bg-gray-100 cursor-pointer";
   const tabActiveStyle = "border-b-2 border-violet-500 font-medium";
+  const actionStyle = `rounded-xl ${bgInput} px-4 py-2 w-full flex items-center justify-center gap-1 hover:bg-zinc-800 disabled:opacity-50`;
+
+  const tabs: { id: ImportTab; label: string; icon: React.ElementType }[] = [
+    { id: "file", label: t('import.tabs.file'), icon: FileText },
+    ...(isHostedBuild() ? [] : [{ id: "url" as const, label: t('import.tabs.url'), icon: Globe }]),
+    { id: "paste", label: t('import.tabs.paste'), icon: Clipboard },
+  ];
+
+  const counts = batch ? [
+    [t('entityTabs.models'), batch.models.length],
+    [t('entityTabs.mcp'), batch.mcpServers.length],
+    [t('entityTabs.skills'), batch.skills.length],
+  ].filter(([, count]) => count) : [];
 
   return (
-    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
+    <div {...dialogProps} {...dropProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
       <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-4 border-border bg-bg text-text" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Download size={18} />
-            <h3 className="text-base font-semibold">{t('import.title')}</h3>
+            <h3 className="text-base font-semibold">{listName ? `${t('common.import')}: ${listName}` : t('import.title')}</h3>
           </div>
           <button onClick={onClose} className={`rounded-xl ${bgInput} px-3 py-1 text-xs`}>{t('common.close')}</button>
         </div>
 
         <div className="space-y-4">
           <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-            {t('import.description')}
+            {listName
+              ? t('import.listDescription', { list: listName, defaultValue: 'The data decides which list each record joins. Rows that could be anything join this one: {{list}}.' })
+              : t('import.description')}
           </p>
 
-          {/* Tab navigation */}
           <div className="flex border-b mb-4 border-border">
-            <button
-              className={`${tabStyle} ${activeTab === "file" ? tabActiveStyle : ""} flex items-center gap-1`}
-              onClick={() => setActiveTab("file")}
-            >
-              <FileText size={16} />
-              {t('import.tabs.file')}
-            </button>
-            {!isHostedBuild() && (
-            <button
-              className={`${tabStyle} ${activeTab === "url" ? tabActiveStyle : ""} flex items-center gap-1`}
-              onClick={() => setActiveTab("url")}
-            >
-              <Globe size={16} />
-              {t('import.tabs.url')}
-            </button>
-            )}
-            <button
-              className={`${tabStyle} ${activeTab === "paste" ? tabActiveStyle : ""} flex items-center gap-1`}
-              onClick={() => setActiveTab("paste")}
-            >
-              <Clipboard size={16} />
-              {t('import.tabs.paste')}
-            </button>
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                className={`${tabStyle} ${activeTab === tab.id ? tabActiveStyle : ""} flex items-center gap-1`}
+                aria-pressed={activeTab === tab.id}
+                onClick={() => {
+                  if (tab.id === activeTab) return;
+                  setActiveTab(tab.id);
+                  reset();
+                }}
+              >
+                <tab.icon size={16} />
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          {/* File Upload Tab */}
           {activeTab === "file" && (
             <div className="rounded-xl border p-4 border-border bg-card">
               <div className="flex items-center gap-2 mb-3">
                 <input
+                  ref={fileInput}
                   type="file"
                   id="file-upload"
-                  accept=".csv,.tsv,.json,.xlsx"
-                  onChange={handleFileChange}
+                  accept=".csv,.tsv,.json,.xlsx,.xls,.ods,.txt"
+                  onChange={(e) => {
+                    const chosen = e.target.files?.[0];
+                    e.target.value = ''; // so the same file can be chosen again after a fix
+                    if (chosen) void loadFile(chosen);
+                  }}
                   className="hidden"
                 />
                 <div className="flex-1">
                   {file ? (
-                    <div className={`rounded-lg ${bgInput} p-2 flex items-center justify-between`}>
+                    <div className={`rounded-lg ${bgInput} p-2 flex items-center justify-between ${dragging ? 'border-violet-500' : ''}`}>
                       <span>{file.name}</span>
-                      <button onClick={() => setFile(null)} className="text-red-500 hover:text-red-600">
+                      <button
+                        onClick={() => { setFile(null); reset(); }}
+                        aria-label={t('common.remove')}
+                        className="text-red-500 hover:text-red-600"
+                      >
                         <X size={16} />
                       </button>
                     </div>
                   ) : (
-                    <div className={`rounded-lg ${bgInput} p-4 text-center`}>
-                      <p className="mb-2">{t('import.dropzone')}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('import.supportedFormats')}</p>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fileInput.current?.click()}
+                      className={`w-full rounded-lg ${bgInput} border-dashed p-4 text-center ${dragging ? 'border-violet-500' : ''}`}
+                    >
+                      <span className="block mb-2">{t('import.dropzone')}</span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">{t('import.supportedFormats')}</span>
+                    </button>
                   )}
                 </div>
                 <button
                   className={`rounded-xl ${bgInput} px-3 py-2 flex items-center gap-1 whitespace-nowrap hover:bg-zinc-800`}
-                  onClick={() => document.getElementById('file-upload')?.click()}
+                  onClick={() => fileInput.current?.click()}
                 >
                   <Upload size={16} />
                   {t('import.browse')}
@@ -299,43 +261,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
               </div>
 
               {file && (
-                <button
-                  className={`rounded-xl ${bgInput} px-4 py-2 w-full flex items-center justify-center gap-1 hover:bg-zinc-800`}
-                  onClick={() => {
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.onload = (evt) => {
-                        if (evt.target && typeof evt.target.result === 'string') {
-                          try {
-                            const text = evt.target.result;
-                            let data;
-
-                            if (file.name.endsWith('.csv')) {
-                              data = parseCSV(text);
-                            } else if (file.name.endsWith('.tsv')) {
-                              data = parseTSV(text);
-                            } else if (file.name.endsWith('.json')) {
-                              data = JSON.parse(text);
-                            } else {
-                              // Try to auto-detect format
-                              try {
-                                data = JSON.parse(text);
-                              } catch (e) {
-                                data = parseCSV(text);
-                              }
-                            }
-
-                            setPreview(Array.isArray(data) ? data : []);
-                            setError("");
-                          } catch (err) {
-                            setError("Failed to parse file: " + (err as Error).message);
-                          }
-                        }
-                      };
-                      reader.readAsText(file);
-                    }
-                  }}
-                >
+                <button className={actionStyle} onClick={() => loadFile(file)} disabled={busy}>
                   <Upload size={16} />
                   {t('import.process')}
                 </button>
@@ -343,12 +269,12 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
             </div>
           )}
 
-          {/* URL Tab */}
           {activeTab === "url" && (
             <div className="rounded-xl border p-4 border-border bg-card">
               <div className="mb-2">
-                <label className="block text-xs mb-1">{t('import.enterUrl')}</label>
+                <label htmlFor="import-url" className="block text-xs mb-1">{t('import.enterUrl')}</label>
                 <input
+                  id="import-url"
                   type="text"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
@@ -359,74 +285,79 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
               <p className="text-xs mb-3 text-gray-500 dark:text-gray-400">
                 {t('import.supportedFormats')}
               </p>
-              <button
-                className={`rounded-xl ${bgInput} px-4 py-2 w-full flex items-center justify-center gap-1 hover:bg-zinc-800 disabled:opacity-50`}
-                onClick={handleUrlImport}
-                disabled={!url.trim()}
-              >
+              <button className={actionStyle} onClick={loadUrl} disabled={busy || !url.trim()}>
                 <Globe size={16} />
                 {t('import.fetch')}
               </button>
             </div>
           )}
 
-          {/* Paste Tab */}
           {activeTab === "paste" && (
             <div className="rounded-xl border p-4 border-border bg-card">
               <div className="mb-3">
-                <label className="block text-xs mb-1">{t('import.pasteData')}</label>
+                <label htmlFor="import-paste" className="block text-xs mb-1">{t('import.pasteData')}</label>
                 <textarea
+                  id="import-paste"
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder={t('import.pastePlaceholder')}
                   className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm h-40 font-mono`}
                 />
               </div>
-              <button
-                className={`rounded-xl ${bgInput} px-4 py-2 w-full flex items-center justify-center gap-1 hover:bg-zinc-800 disabled:opacity-50`}
-                onClick={handlePasteImport}
-                disabled={!pasteText.trim()}
-              >
+              <button className={actionStyle} onClick={loadPaste} disabled={busy || !pasteText.trim()}>
                 <Clipboard size={16} />
                 {t('import.process')}
               </button>
             </div>
           )}
 
+          {busy && <p role="status" className="text-sm opacity-70">{t('common.loading')}</p>}
+
           {error && (
-            <div className="p-3 rounded-lg flex items-center gap-2" style={{
+            <div role="alert" className="p-3 rounded-lg flex items-center gap-2" style={{
               backgroundColor: theme === "dark" ? "rgba(220, 38, 38, 0.1)" : "#fee2e2",
               color: theme === "dark" ? "#f87171" : "#b91c1c"
             }}>
-              <AlertTriangle size={18} />
+              <AlertTriangle size={18} className="flex-shrink-0" />
               {error}
             </div>
           )}
 
-          {preview && (
+          {batch && (
             <div className="rounded-xl border p-4 border-border bg-card">
-              <h4 className="mb-3 font-medium flex items-center gap-2">
+              <h4 className="mb-1 font-medium flex items-center gap-2">
                 <FileText size={18} />
-                {t('import.preview', { count: preview.length })}
+                {t('import.preview', { count: records.length })}
               </h4>
+              <p className="mb-3 text-xs opacity-80">
+                {counts.map(([label, count]) => `${label}: ${count.toLocaleString()}`).join(' · ')}
+              </p>
+              {batch.skipped > 0 && (
+                <p className="mb-3 text-xs text-amber-600 dark:text-amber-400">
+                  {t('import.skipped', { skipped: batch.skipped, defaultValue: 'Rows left out because they have no name or are not valid: {{skipped}}' })}
+                </p>
+              )}
 
               <div className={`max-h-40 overflow-y-auto rounded-lg ${bgInput} p-2 mb-3`}>
-                {preview.slice(0, 5).map((item, i) => (
-                  <div key={i} className="text-xs font-mono mb-1 overflow-hidden text-ellipsis">
-                    {JSON.stringify(item)}
+                {records.slice(0, PREVIEW_ROWS).map((item) => (
+                  <div key={item.id} className="text-xs font-mono mb-1 overflow-hidden text-ellipsis">
+                    {JSON.stringify(item).slice(0, PREVIEW_CHARS)}
                   </div>
                 ))}
-                {preview.length > 5 && <div className="text-xs text-gray-500 dark:text-gray-400">...and {preview.length - 5} more</div>}
+                {records.length > PREVIEW_ROWS && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('import.more', { more: records.length - PREVIEW_ROWS, defaultValue: '...and {{more}} more' })}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end">
                 <button
-                  className={`rounded-xl ${bgInput} px-4 py-2 disabled:opacity-50 flex items-center gap-1 hover:bg-zinc-800`}
-                  disabled={preview.length === 0}
+                  className={`rounded-xl ${bgInput} px-4 py-2 flex items-center gap-1 hover:bg-zinc-800`}
                   onClick={handleConfirmImport}
                 >
                   <Download size={16} />
-                  {t('import.importButton')} {preview.length} {t('toolbar.models')}
+                  {t('import.importButton')} ({records.length.toLocaleString()})
                 </button>
               </div>
             </div>
@@ -437,10 +368,7 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
           <div className="text-sm">
             <span className="opacity-70">{t('import.supportedFormats')}</span>
           </div>
-          <button
-            className={`rounded-xl ${bgInput} px-4 py-2 text-sm`}
-            onClick={onClose}
-          >
+          <button className={`rounded-xl ${bgInput} px-4 py-2 text-sm`} onClick={onClose}>
             {t('common.cancel')}
           </button>
         </div>
@@ -448,4 +376,3 @@ export function ImportModal({ isOpen, onClose, onImport, addConsoleLog }: Import
     </div>
   );
 }
-

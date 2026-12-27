@@ -11,10 +11,10 @@ export { dedupe } from './mergeLogic';
 export { toCSV, parseCSV, parseTSV } from './format';
 
 // Data normalization
-export { pick, mapDomain, normalizeRows, safeJsonFromText } from './format';
+export { pick, mapDomain, safeJsonFromText } from './format';
 
 // Risk analysis
-export { riskScore, riskExplainer } from './format';
+export { riskScore } from './format';
 
 // Filter logic
 export { filterModels } from './filterLogic';
@@ -36,4 +36,4 @@ export {
 export { handleExternalLink } from './external-links';
 
 // Logging utilities
-export { logger, loggers, createLogger, configureLogging, resetLoggedOnce } from './logger';
+export { logger, loggers, createLogger } from './logger';

@@ -87,6 +87,12 @@ describe('mapRegistryEntryToMCPServer', () => {
         ]);
     });
 
+    it('keeps the monorepo subfolder, and only when there is one', () => {
+        const repository = { url: 'https://github.com/awslabs/mcp', source: 'github', subfolder: 'src/s3-server' };
+        expect(mapRegistryEntryToMCPServer({ server: { name: 'x/y', repository } })._meta?.['mcp-registry']).toEqual({ subfolder: 'src/s3-server' });
+        expect(mapRegistryEntryToMCPServer({ server: { name: 'x/y', repository: { url: repository.url } } })._meta).not.toHaveProperty('mcp-registry');
+    });
+
     it('treats deleted status as not-verified', () => {
         const raw = {
             server: { name: 'x/y', description: 'gone' },
@@ -153,8 +159,9 @@ describe('fetchOfficialMCPRegistry updatedSince', () => {
             return urls.length === 1 ? page(['a/one'], 'a/one:1.0.0') : page(['b/two']);
         }));
 
-        const servers = await fetchOfficialMCPRegistry({ updatedSince: '2026-10-01T00:00:00.000Z' });
+        const { servers, complete, warnings } = await fetchOfficialMCPRegistry({ updatedSince: '2026-10-01T00:00:00.000Z' });
         expect(servers.map(s => s.id)).toEqual(['a/one', 'b/two']);
+        expect({ complete, warnings }).toEqual({ complete: true, warnings: [] });
         expect(urls).toHaveLength(2);
         for (const url of urls) expect(new URL(url).searchParams.get('updated_since')).toBe('2026-10-01T00:00:00.000Z');
         expect(new URL(urls[1]).searchParams.get('cursor')).toBe('a/one:1.0.0');
@@ -162,5 +169,32 @@ describe('fetchOfficialMCPRegistry updatedSince', () => {
         urls.length = 0;
         await fetchOfficialMCPRegistry({});
         expect(new URL(urls[0]).searchParams.has('updated_since')).toBe(false);
+        expect(new URL(urls[0]).searchParams.get('version')).toBe('latest');
+    });
+
+    it('leaves deleted servers out, also from the page callback', async () => {
+        const entry = (name: string, status: string) => ({ server: { name }, _meta: { 'io.modelcontextprotocol.registry/official': { status } } });
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+            servers: [entry('a/live', 'active'), entry('a/gone', 'deleted'), entry('a/old', 'deprecated')], metadata: {},
+        }))));
+        const onPage = vi.fn();
+        const { servers } = await fetchOfficialMCPRegistry({ onPage });
+        expect(servers.map(s => s.id)).toEqual(['a/live', 'a/old']);
+        expect(onPage.mock.calls[0][0]).toHaveLength(2);
+    });
+
+    it('says so when a cap stopped it before the last page', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => page(['a/one', 'a/two'], 'next')));
+        const result = await fetchOfficialMCPRegistry({ maxServers: 3 });
+        expect(result.servers).toHaveLength(3);
+        expect(result.complete).toBe(false);
+        expect(result.warnings[0]).toMatch(/not complete/);
+    });
+
+    it('throws when a page fails or has another format', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
+        await expect(fetchOfficialMCPRegistry()).rejects.toThrow(/server problem/);
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+        await expect(fetchOfficialMCPRegistry()).rejects.toThrow(/format/);
     });
 });

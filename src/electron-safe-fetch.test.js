@@ -37,14 +37,14 @@ describe('safeFetch', () => {
     expect(fetchImpl.mock.calls[1][1].headers).toEqual({ Accept: 'application/json' });
   });
 
-  it('drops every secret-bearing header on a cross-origin redirect, including the Google key', async () => {
+  it('drops every secret-bearing header on a cross-origin redirect, including the Google key and custom ones', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(redirect('https://huggingface.co/x'))
       .mockResolvedValueOnce(ok());
     await safeFetch('https://github.com/start', {
       validate,
       fetchImpl,
-      init: { headers: { 'x-goog-api-key': 'secret', 'X-Api-Key': 'secret', Accept: 'application/json' } },
+      init: { headers: { 'x-goog-api-key': 'secret', 'X-Api-Key': 'secret', 'X-Custom-Auth': 'secret', Accept: 'application/json' } },
     });
     expect(fetchImpl.mock.calls[1][1].headers).toEqual({ Accept: 'application/json' });
   });

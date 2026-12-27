@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import ThemeContext from '../../context/ThemeContext';
 
@@ -15,6 +16,7 @@ interface UndoToastProps {
 
 export function UndoToast({ data, onClose }: UndoToastProps) {
     const { theme } = useContext(ThemeContext);
+    const { t } = useTranslation();
     const [progress, setProgress] = useState(100);
 
     const onCloseRef = React.useRef(onClose);
@@ -53,7 +55,7 @@ export function UndoToast({ data, onClose }: UndoToastProps) {
     const bg = theme === 'dark' ? 'bg-zinc-900 border-zinc-800 text-zinc-100' : 'bg-zinc-800 border-zinc-700 text-white';
 
     return (
-        <div className={`fixed bottom-6 right-6 z-50 flex flex-col rounded-xl border shadow-lg overflow-hidden animate-slide-up transition-all ${bg}`}>
+        <div className={`fixed bottom-6 end-6 z-50 flex flex-col rounded-xl border shadow-lg overflow-hidden animate-slide-up transition-all ${bg}`}>
             <div className="flex items-center gap-4 px-4 py-3">
                 <span className="text-sm font-medium">{data.message}</span>
                 <button
@@ -64,7 +66,7 @@ export function UndoToast({ data, onClose }: UndoToastProps) {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors"
                 >
                     <RotateCcw size={14} />
-                    Undo
+                    {t('common.undo', { defaultValue: 'Undo' })}
                 </button>
             </div>
             {/* Progress bar */}

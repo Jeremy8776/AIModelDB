@@ -1,6 +1,6 @@
 /**
- * View state for the Skills tab: sidebar filters, sort, pagination, row
- * selection and the open skill. The data itself comes from `useSkills`.
+ * View state for the Skills tab: sidebar filters, sort, pagination
+ * and the open skill. The data itself comes from `useSkills`.
  * Mirrors `useMcpListState`; the same invariants apply.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -19,7 +19,6 @@ export function useSkillListState(skills: Skill[], query: string) {
   const [skillSelected, setSkillSelected] = useState<Skill | null>(null);
   const [skillSortKey, setSkillSortKey] = useState<SkillSortKey>('name');
   const [skillSortDirection, setSkillSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [skillSelectedIds, setSkillSelectedIds] = useState<Set<string>>(new Set());
   const [skillPage, setSkillPage] = useState(1);
   const [skillPageSize, setSkillPageSize] = useState<number | null>(100);
 
@@ -63,7 +62,6 @@ export function useSkillListState(skills: Skill[], query: string) {
     currentSkillSelected,
     skillSortKey, setSkillSortKey,
     skillSortDirection, setSkillSortDirection,
-    skillSelectedIds, setSkillSelectedIds,
     skillPage, setSkillPage,
     skillPageSize, setSkillPageSize,
     skillTotalPages,

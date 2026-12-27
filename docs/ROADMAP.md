@@ -1,8 +1,8 @@
 # Roadmap
 
-Last updated: 10/12/2026. Branch for the current batch: `chore/sweep-followups`.
+Last updated: 27/12/2026.
 
-## Done in this batch
+## Done in 0.9.0
 
 | Item | Result |
 | --- | --- |
@@ -46,7 +46,7 @@ Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can 
 Ordered by value for effort.
 
 1. **Test the new sources in the app.** They are unit-tested against real payloads, but not yet run inside Electron. Check Gemini and Cohere with real keys.
-2. **Show "needs a key" in the source list.** Key-gated model sources (Gemini, Cohere, Groq, and others) skip quietly when the key is missing. Add a badge and a link to API Config.
+2. **Full MCP registry.** The app reads the latest version of up to 10,000 servers and says the list is partial. The registry holds over 37,000. The MCP list needs speed work first.
 3. **Replicate** (models). Needs a token field. The API is paged and large, so cap it like Smithery.
 4. **PulseMCP** (MCP). The v0beta API was retired in 2026. Port to the v0.1 API.
 5. **Docker MCP Registry** (MCP). One `server.yaml` per folder in `docker/mcp-registry`. Sets `imageVerified`.

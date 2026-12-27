@@ -1,25 +1,29 @@
-# i18n Migration Status
+# Translation Status
 
-## Completed
-- **Infrastructure**: Reverted to `i18n/index.ts` using local JSON files to avoid Google Translate API limits.
-- **Fixed**: Electron main process `translate-text` handler (now accepts target language).
-- **Components Translated**:
-  - All main components including:
-    - `src/components/layout/*`
-    - `src/components/console/*`
-    - `src/components/settings/*`
-    - `src/components/AddModelModal.tsx`
-    - `src/components/FlaggedModelsModal.tsx`
-    - `src/components/SimpleValidationModal.tsx`
-    - `src/components/ValidationResultsModal.tsx`
-    - `src/components/KeyboardShortcutsModal.tsx`
-    - `src/components/ExportModal.tsx`
-    - `src/components/ImportModal.tsx`
+All ten files in `src/i18n/locales/` have the same keys. `src/i18n/locales.test.ts` checks this on
+every test run, so there is no list of open work to keep here.
 
-## Pending Translation
-- None identified.
+## What the test checks
 
-## Language Files
-- `en.json`: **Current Source of Truth**.
-- `zh.json`: **Up to Date**. Contains all keys including new error messages.
-- **Other Languages** (`ja.json`, `es.json`, etc.): **Mostly Complete**. They contain all major UI keys (Export, Import, Comparison, etc.) but may be missing some newer specific error messages found in `en.json` (e.g. `errors.emptyUrl`, `errors.parseFile`).
+- Every file has every key of `en.json`, and no other key.
+- A key used with `count` has all plural forms of its language, or one text for every number.
+- The `{{placeholders}}` are the same in every file, and no text is empty.
+- Every key the code uses is in `en.json`, with the same words as the `defaultValue` in the code.
+
+## Rules
+
+- `en.json` is the source. Add a new key there and in the other nine files in the same change.
+- Use `t('key', { defaultValue: 'English text' })`. Outside React hooks, use `safeText` from
+  `src/i18n/safeText.ts`.
+- Keys built at run time (`providerErrors.<kind>`, `domains.<domain>`, `licenses.<type>`) are not
+  found by the test, except the provider errors. Search for the prefix before you remove one.
+- Arabic runs right to left. Use logical classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`,
+  `text-start`). Rows of the virtual tables, centred elements and the title bar stay physical.
+
+## Still in English
+
+- Messages the sync and the fetchers write (progress lines and the reason a source gives).
+- Console log lines, and texts for agents over MCP.
+- Debug buttons that only show in development.
+
+The translations were not written by native speakers. Corrections are welcome.

@@ -11,8 +11,9 @@
  */
 
 import { MCPServer } from '../../../../types';
-import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE } from './_shared';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
 
 const SMITHERY_URL = 'https://registry.smithery.ai/servers';
 const PAGE_SIZE = 100;
@@ -31,7 +32,7 @@ export interface SmitheryServer {
 }
 
 interface SmitheryResponse {
-    servers?: SmitheryServer[];
+    servers?: unknown;
     pagination?: { currentPage?: number; totalPages?: number };
 }
 
@@ -81,12 +82,11 @@ export async function fetchMCPServersFromSmithery(options: SmitheryFetchOptions 
     const all: MCPServer[] = [];
 
     for (let page = 1; all.length < maxServers; page++) {
-        const data = await fetchProviderJson<SmitheryResponse>(
-            `${SMITHERY_URL}?page=${page}&pageSize=${PAGE_SIZE}`,
-            {},
+        const data = await withRateLimitRetry(
+            () => fetchSourceJson<SmitheryResponse>(`${SMITHERY_URL}?page=${page}&pageSize=${PAGE_SIZE}`, { signal: options.abortSignal }),
             options.abortSignal
         );
-        const servers = (data?.servers || [])
+        const servers = requireList<SmitheryServer>(data?.servers, 'Smithery')
             .filter(s => s?.qualifiedName)
             .slice(0, maxServers - all.length)
             .map(mapSmitheryServer);

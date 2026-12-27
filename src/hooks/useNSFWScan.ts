@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 import { Model } from '../types';
 import { detectNSFW } from '../utils/nsfw';
+import { applyScanResults, isMarkedNsfw } from '../utils/nsfwOverride';
 
 /** Longest stretch of scanning before yielding to the UI. */
 const NSFW_SLICE_MS = 8;
@@ -29,6 +30,7 @@ interface UseNSFWScanOptions {
  * Retroactively scan models for NSFW content on initial load.
  * This runs once when models are loaded to ensure old models get tagged
  * and fixes false positives by re-evaluating all models.
+ * Models the user flagged or unflagged by hand (`nsfwOverride`) are left alone.
  */
 export function useNSFWScan({
     models,
@@ -57,29 +59,18 @@ export function useNSFWScan({
         const keywords = customNSFWKeywords || [];
 
         const scan = async () => {
-            const modelsToFlag: Model[] = [];
-            const modelsToUnflag: Model[] = [];
+            // Only the verdict is kept, not a copy of the model: it may be edited while the scan runs.
+            const results = new Map<string, boolean>();
+            let flagged = 0;
             let sliceStart = performance.now();
 
             for (const model of snapshot) {
-                const nsfwCheck = detectNSFW(model, keywords);
-
-                if (nsfwCheck.isNSFW) {
-                    // Should be flagged - check if it already is
-                    if (!model.isNSFWFlagged && !model.tags?.includes('nsfw')) {
-                        modelsToFlag.push({
-                            ...model,
-                            isNSFWFlagged: true,
-                            tags: [...new Set([...(model.tags || []), 'nsfw'])]
-                        });
+                if (!model.nsfwOverride) {
+                    const { isNSFW } = detectNSFW(model, keywords);
+                    if (isNSFW !== isMarkedNsfw(model)) {
+                        results.set(model.id, isNSFW);
+                        if (isNSFW) flagged++;
                     }
-                } else if (model.isNSFWFlagged || model.tags?.includes('nsfw')) {
-                    // Should NOT be flagged - unflag if it was a false positive
-                    modelsToUnflag.push({
-                        ...model,
-                        isNSFWFlagged: false,
-                        tags: (model.tags || []).filter(t => t !== 'nsfw')
-                    });
                 }
 
                 if (performance.now() - sliceStart > NSFW_SLICE_MS) {
@@ -89,25 +80,14 @@ export function useNSFWScan({
                 }
             }
 
-            if (modelsToFlag.length === 0 && modelsToUnflag.length === 0) return;
-            if (modelsToFlag.length > 0) {
-                addConsoleLog(`[NSFW Scan] Tagged ${modelsToFlag.length} models as NSFW`);
+            if (results.size === 0) return;
+            if (flagged > 0) {
+                addConsoleLog(`[NSFW Scan] Tagged ${flagged} models as NSFW`);
             }
-            if (modelsToUnflag.length > 0) {
-                addConsoleLog(`[NSFW Scan] Untagged ${modelsToUnflag.length} false positives`);
+            if (results.size > flagged) {
+                addConsoleLog(`[NSFW Scan] Untagged ${results.size - flagged} false positives`);
             }
-
-            // Index by id once; looking each model up with find() was O(flagged x models).
-            const flaggedById = new Map(modelsToFlag.map(m => [m.id, m] as const));
-            const unflaggedById = new Map(modelsToUnflag.map(m => [m.id, m] as const));
-
-            setModels(prev => prev.map(m => {
-                // Preserve existing user flags while updating with the re-evaluated model data
-                const updated = flaggedById.get(m.id) ?? unflaggedById.get(m.id);
-                return updated
-                    ? { ...updated, isFavorite: m.isFavorite, flaggedImageUrls: m.flaggedImageUrls }
-                    : m;
-            }));
+            setModels(prev => applyScanResults(prev, results));
         };
 
         void scan();

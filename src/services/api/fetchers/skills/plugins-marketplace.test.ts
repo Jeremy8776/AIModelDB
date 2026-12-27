@@ -38,6 +38,11 @@ describe('mapPluginToSkill', () => {
         expect(skill.editedFields).toEqual([]);
     });
 
+    it('points a plugin inside the marketplace at its own folder', () => {
+        const skill = mapPluginToSkill({ name: 'commit', source: './plugins/commit' });
+        expect(skill.source_repo).toEqual({ owner: 'anthropics', repo: 'claude-plugins-official', path: 'plugins/commit' });
+    });
+
     it('prefers displayName for the visible name, keeps raw name in id', () => {
         const skill = mapPluginToSkill({ name: 'brand-voice', displayName: 'Brand Voice' });
         expect(skill.name).toBe('Brand Voice');

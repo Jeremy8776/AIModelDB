@@ -30,6 +30,10 @@ describe('hasUsableKey', () => {
     expect(hasUsableKey({}, 'openai')).toBe(false);
   });
 
+  it('needs no key for the built-in Ollama entry, also without a saved protocol', () => {
+    expect(hasUsableKey({ ollama: { enabled: true } }, 'ollama')).toBe(true);
+  });
+
   it('needs no key for the Ollama protocol', () => {
     expect(hasUsableKey({ local: { enabled: true, protocol: 'ollama' } }, 'local')).toBe(true);
   });

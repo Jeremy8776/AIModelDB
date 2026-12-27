@@ -20,9 +20,12 @@
  *   shortcut: the agent has already been told the write succeeded; upgrade by
  *   re-running outside the updater if syncs during agent writes become common.
  * - Each change goes to its own list: models, MCP servers or skills.
+ * - A record the user removes after an agent flagged it is added to that list's
+ *   ignore setting, as a normal delete does. Otherwise the next sync restores it.
  * - Does nothing outside Electron (no window.electronAPI.mcp).
  */
 import { useEffect, useRef } from 'react';
+import { safeText } from '../i18n/safeText';
 import { Model, MCPServer, Skill } from '../types';
 import { AgentData, AgentToolResult, runAgentTool } from '../services/mcp/agentTools';
 import { readOutputOptions } from '../services/mcp/agentRows';
@@ -30,6 +33,10 @@ import { buildFlagChange, buildPendingChange, hasWrites, PendingChange, queuedVa
 import { addPending, getReviewState, loadReviewStore, recordValidation, setReviewApplier } from '../services/mcp/agentReviewStore';
 import { REVIEW_TOOL, runReviewChange } from '../services/mcp/agentReviewTool';
 import { buildMeta, getSnapshots, saveSnapshot } from '../services/storage/historyStorage';
+import { useSettings } from '../context/SettingsContext';
+import { knownIds } from '../utils/recordIds';
+
+const IGNORE_SETTING = { model: 'ignoredModels', mcp_server: 'ignoredMcpServers', skill: 'ignoredSkills' } as const;
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T[]>>;
 
@@ -53,6 +60,9 @@ export function useMcpAgentBridge(options: Options) {
     const optionsRef = useRef(options);
     optionsRef.current = options;
     const snapshotId = useRef<string | null>(null);
+    const { settings, saveSettings } = useSettings();
+    const settingsRef = useRef({ settings, saveSettings });
+    settingsRef.current = { settings, saveSettings };
 
     useEffect(() => {
         const bridge = window.electronAPI?.mcp;
@@ -64,7 +74,7 @@ export function useMcpAgentBridge(options: Options) {
         async function snapshotModels(current: Model[]) {
             const taken = snapshotId.current;
             if (taken && (await getSnapshots()).some(meta => meta.id === taken)) return;
-            const meta = buildMeta(current, 'Before agent edits (MCP)');
+            const meta = buildMeta(current, safeText('settings.history.beforeAgent', 'Before agent edits (MCP)'));
             await saveSnapshot(meta, current);
             snapshotId.current = meta.id;
         }
@@ -101,6 +111,16 @@ export function useMcpAgentBridge(options: Options) {
             optionsRef.current.log(`[MCP] ${name}: ${JSON.stringify(result.value)}`);
         }
 
+        /** Keeps the next sync from bringing the record back, from any source it was merged from. */
+        function ignoreRecord(kind: PendingChange['kind'], id: string, records: { id: string }[]) {
+            const key = IGNORE_SETTING[kind];
+            const current = settingsRef.current;
+            const ignored = [...new Set([...(current.settings[key] ?? []), ...knownIds(records.find(r => r.id === id) ?? { id })])];
+            // Updated here too, so that two removals before the next render do not lose one.
+            settingsRef.current = { ...current, settings: { ...current.settings, [key]: ignored } };
+            current.saveSettings({ [key]: ignored });
+        }
+
         setReviewApplier({
             approve: async (change: PendingChange) => {
                 const data = agentData();
@@ -122,6 +142,8 @@ export function useMcpAgentBridge(options: Options) {
                     dataRef.current = { ...data, skills: withoutRecord(data.skills, change.recordId) };
                     setSkills(prev => withoutRecord(prev, change.recordId));
                 }
+                const list = { model: data.models, mcp_server: data.servers, skill: data.skills }[change.kind];
+                ignoreRecord(change.kind, change.recordId, list);
                 log(`[MCP] Removed flagged ${change.kind} ${change.recordName}`);
             },
         });

@@ -7,7 +7,7 @@
  *    empty, so `images[index]` always exists.
  *  - `useDialog` keys on the root element, so focus moves in on mount and goes
  *    back to the gallery when the lightbox unmounts.
- *  - Escape closes; Left and Right wrap around the list.
+ *  - Escape closes (useDialog); Left and Right wrap around the list.
  */
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,15 +29,13 @@ interface ImageLightboxProps {
 
 export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls, hideNSFW, onImageContextMenu }: ImageLightboxProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog(label);
+  const dialogProps = useDialog(label, () => setIndex(null));
 
   useEffect(() => {
     if (images.length === 0) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIndex(null);
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         setIndex((prev) =>
           prev === null ? null : (prev + 1) % images.length
         );
@@ -68,6 +66,8 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
 
   return createPortal(
     <div
+      // Always left to right: the arrow keys, the arrow buttons and the strip then agree.
+      dir="ltr"
       {...dialogProps} className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/45 backdrop-blur-md animate-in fade-in duration-200"
       onClick={() => setIndex(null)}
     >
@@ -128,7 +128,7 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
               <img
                 key={index}
                 src={currentSrc}
-                alt={`Full preview ${index + 1}`}
+                alt={t('detailPanel.previewAlt', { defaultValue: 'Preview {{index}}', index: index + 1 })}
                 className="max-h-full max-w-full rounded-lg shadow-2xl object-contain animate-in zoom-in-95 duration-200 select-none"
                 onContextMenu={(e) => onImageContextMenu(e, currentSrc)}
               />
@@ -180,7 +180,7 @@ export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls
               if (isVideo) {
                 return <video src={img} className="w-full h-full object-cover" muted />;
               }
-              return <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover" />;
+              return <img src={img} alt={t('detailPanel.previewAlt', { defaultValue: 'Preview {{index}}', index: idx + 1 })} className="w-full h-full object-cover" />;
             })()}
           </button>
         ))}

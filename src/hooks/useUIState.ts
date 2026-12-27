@@ -10,9 +10,7 @@
 import { useState } from 'react';
 import { Domain, Model } from '../types';
 
-// export type SortKey = 'recent' | 'name' | 'provider' | 'downloads' | 'release_date' | 'domain' | 'parameters' | 'license';
-// (Redundant if implied, but keep for clarity if needed, or import from types if moved there)
-export type SortKey = 'recent' | 'name' | 'provider' | 'downloads' | 'release_date' | 'domain' | 'parameters' | 'license';
+export type SortKey = 'recent' | 'name' | 'provider' | 'downloads' | 'release_date' | 'domain' | 'parameters' | 'pricing' | 'license';
 
 /**
  * Available license type filters

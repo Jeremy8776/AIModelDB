@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.8.x   | :white_check_mark: |
-| < 0.8   | :x:                |
+| 0.10.x  | :white_check_mark: |
+| < 0.10  | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -14,8 +14,7 @@ We take security seriously. If you discover a security vulnerability in AI Model
 ### How to Report
 
 1. **Do NOT** create a public GitHub issue for security vulnerabilities
-2. Email your findings to the repository owner via GitHub's private messaging
-3. Or use GitHub's [private vulnerability reporting](https://github.com/Jeremy8776/AIModelDB/security/advisories/new) feature
+2. Use GitHub's [private vulnerability reporting](https://github.com/Jeremy8776/AIModelDB/security/advisories/new)
 
 ### What to Include
 
@@ -36,34 +35,60 @@ We take security seriously. If you discover a security vulnerability in AI Model
 
 AI Model DB stores all data locally on your machine:
 
-- **API Keys**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
-- **Model Database**: Stored in IndexedDB
+- **API keys and custom header values**: In localStorage. The desktop app encrypts them with the operating system's key store. See "API Key Handling" for the two cases where they are not encrypted.
+- **Models, MCP servers, skills and history snapshots**: Stored in IndexedDB
 - **Settings**: Stored in localStorage
+- **Agent Access settings and the approved AI addresses**: Files in the app's data folder
 
-**No data is transmitted to any server except:**
-- Direct API calls to enabled data sources (Hugging Face, Civitai, etc.)
-- Direct API calls to LLM providers (if configured for validation)
+**The app sends data only to:**
+- The data sources you enabled (Hugging Face, OpenRouter, the MCP registry and others)
+- The AI providers you set up, when you start a validation or switch on an AI feature for syncs (see "AI Features")
+- Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean
+- GitHub, to check for app updates
+- An agent you connect yourself, if you turn on Agent Access. It is off by default and listens on this computer only
+
+### AI Features
+
+- **No AI provider is on by default.** AI validation runs only when you start it.
+- **AI discovery and the AI safety check are off by default.** Each has its own switch in Settings > API Config. The safety check also asks before each run and shows how many models and requests it would send.
+- These features send model metadata to the provider you chose, and the provider may charge for it.
+
+### Custom AI Addresses
+
+The desktop app sends AI requests only to the built-in providers, to Ollama on its standard port on this computer, and to addresses you approved.
+
+- To use another address, for example your own gateway or Ollama on another computer, save it in Settings > API Config. The app then shows a system prompt that names the exact address. Deny is the default answer.
+- An approval covers one exact address: scheme, host and port. Nothing else on that host is included.
+- Settings > API Config lists the approved addresses. Remove one to block it again.
+- Allow only an address you set up or trust. It receives your API key for that provider, your custom headers and the model data that is checked. An address that starts with `http://` is not encrypted, and the prompt says so.
+- Custom headers of a provider are sent only to an address you approved, and they do not follow a redirect to another address. The built-in providers and Ollama on this computer get only the standard headers the app itself uses, such as `Authorization` and `User-Agent`.
+- The app never sends custom headers that control the connection or say who is asking, such as Host, Cookie, Origin, and names that start with `Proxy-` or `Sec-`. It also leaves out values with line breaks.
+- Values of custom headers are removed from server error messages before the app shows or logs them. They are saved in the same way as API keys (see "API Key Handling"). Values that an older version saved as plain text are encrypted the next time the app saves its settings.
 
 ### API Key Handling
 
-- In the desktop app, API keys are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
-- **Keys are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
+- In the desktop app, API keys and custom header values are encrypted with the operating system's key store (Electron `safeStorage`) before they are saved
+- **They are saved as plain text in two cases:** in the web version (a browser has no key store), and in the desktop app when the system has no key store (for example Linux without a keyring). Settings > Security shows a warning when this applies
 - Keys are only used for direct API calls to their respective services
 - Keys are never logged or transmitted elsewhere
 
 ### Third-Party Services
 
 When you enable data sources, the application connects to:
-- Hugging Face API (api.huggingface.co)
-- Civitai API (civitai.com)
-- OpenModelDB (openmodeldb.info)
-- Artificial Analysis (artificialanalysis.ai)
+- Model sources, such as Hugging Face (huggingface.co), OpenRouter (openrouter.ai), Civitai (civitai.com), CivitasBay (civitasbay.org), OpenModelDB (openmodeldb.info), Ollama Library (ollama.com) and Artificial Analysis (artificialanalysis.ai, needs a key)
+- MCP sources, such as the official MCP registry (registry.modelcontextprotocol.io), npm, PyPI, crates.io, Smithery and Glama (needs a key)
+- GitHub (api.github.com and raw.githubusercontent.com), for repositories, skills and rules
 
-When you use LLM validation, the application connects to:
+Settings > Data Sources lists every source and has a switch for each one.
+
+When you use an AI feature, the application connects to the provider you chose, for example:
 - OpenAI API (api.openai.com)
 - Anthropic API (api.anthropic.com)
 - Google AI API (generativelanguage.googleapis.com)
 - DeepSeek API (api.deepseek.com)
+- Perplexity (api.perplexity.ai), OpenRouter (openrouter.ai) and Cohere (api.cohere.com)
+- Ollama on this computer (127.0.0.1:11434)
+- An address you approved (see "Custom AI Addresses")
 
 ### Electron Security
 
@@ -71,6 +96,8 @@ When you use LLM validation, the application connects to:
 - Node integration is disabled in renderer
 - Preload scripts use contextBridge
 - Content Security Policy (CSP) is configured
+- Only the app's own page can use the bridge to the main process. Browser permissions are refused, except writing to the clipboard for the Copy buttons
+- One copy of the app runs at a time, so two windows cannot write to the same database
 
 ## Update and Download Verification
 
@@ -96,7 +123,7 @@ Now the release workflow also signs each installer with an Ed25519 key and uploa
 2. checks the signature over the version, the file name and the file's SHA-512,
 3. only then offers "install", and only then allows install on quit.
 
-If the check fails, the update is not installed and the app shows an error. A file that fails its signature is deleted. Because the version is part of what is signed, an old installer cannot be offered again under a newer version number.
+If the signature file cannot be downloaded, nothing is installed and you can try again. If a file fails its signature, the app deletes it and warns you not to install that version by hand. Because the version is part of what is signed, an old installer cannot be offered again under a newer version number.
 
 A build with no public key set refuses every update. It never falls back to "allow".
 
@@ -104,7 +131,7 @@ A build with no public key set refuses every update. It never falls back to "all
 
 - **This does not remove the Windows SmartScreen warning**, or the macOS Gatekeeper prompt. Those need a certificate from a recognised authority. [SignPath Foundation](https://signpath.org/) offers free code signing to open source projects that meet its conditions. This project has not applied and may or may not qualify.
 - The private update key is stored as a GitHub Actions secret. The check protects against an edited release and a tampered download. It does not protect against a full takeover of the GitHub account or of the release workflow, because that would give access to the key.
-- macOS has no auto-update (the release has a `.dmg` only), so on macOS use `gh attestation verify`.
+- macOS has no auto-update (the release has a `.dmg` only). The app tells you about a new version and opens the download page. Check the download with `gh attestation verify`.
 
 ### One-time setup (maintainer)
 

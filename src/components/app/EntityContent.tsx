@@ -3,8 +3,10 @@
  * first sync and an empty state when there is nothing to list; MCP and Skills
  * handle those states inside their own views.
  */
+import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SectionEmptyState } from '../SectionEmptyState';
+import { SyncErrorBanner } from '../SyncErrorBanner';
 import { SkeletonRow } from '../ModelRow';
 import { ModelTable } from '../table/ModelTable';
 import { MCPView } from '../views/MCPView';
@@ -26,6 +28,7 @@ interface EntityContentProps {
 
 export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, handleSync }: EntityContentProps) {
   const { theme, modalState } = controller;
+  const { t } = useTranslation();
 
   if (activeEntity === 'models') {
     const {
@@ -34,21 +37,31 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
     } = controller;
     return (
       <ErrorBoundary name="Model Table">
+        {syncState.sourceErrors.length > 0 && (
+          <div className="mb-3">
+            <SyncErrorBanner
+              errors={syncState.sourceErrors}
+              theme={theme === 'dark' ? 'dark' : 'light'}
+              onRetry={handleSync}
+              isSyncing={syncState.isSyncing}
+            />
+          </div>
+        )}
         {syncState.isSyncing && filtered.length === 0 ? (
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
         ) : models.length === 0 ? (
           <SectionEmptyState
-            title="No models in the local database"
-            description="Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually."
+            title={t('emptyState.noModelsTitle', { defaultValue: 'No models in the local database' })}
+            description={t('emptyState.noModelsDesc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' })}
             onSyncAll={handleSync}
             onImportCustom={() => modalState.setShowImport(true)}
           />
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center min-h-[30vh] p-8 text-center">
             <p className="text-sm text-text-secondary">
-              No models match the current filters.
+              {t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
             </p>
           </div>
         ) : (
@@ -89,7 +102,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
   if (activeEntity === 'mcp') {
     const {
       mcpPageItems, mcpSortKey, mcpSortDirection, setMcpSortKey, setMcpSortDirection,
-      mcpSelected, setMcpSelected, mcpSelectedIds, setMcpSelectedIds,
+      mcpSelected, setMcpSelected,
     } = mcpList;
     return (
       <ErrorBoundary name="MCP Table">
@@ -109,22 +122,6 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           onToggleFavorite={mcp.toggleFavorite}
           onSyncAll={handleSync}
           onImportCustom={() => modalState.setShowImport(true)}
-          selectedIds={mcpSelectedIds}
-          onSelect={(server, selected) => {
-            setMcpSelectedIds(prev => {
-              const next = new Set(prev);
-              if (selected) next.add(server.id);
-              else next.delete(server.id);
-              return next;
-            });
-          }}
-          onSelectAll={(selected) => {
-            if (selected) {
-              setMcpSelectedIds(new Set(mcpPageItems.map(s => s.id)));
-            } else {
-              setMcpSelectedIds(new Set());
-            }
-          }}
           theme={theme}
         />
       </ErrorBoundary>
@@ -133,7 +130,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
 
   const {
     skillPageItems, skillSortKey, skillSortDirection, setSkillSortKey, setSkillSortDirection,
-    skillSelected, setSkillSelected, skillSelectedIds, setSkillSelectedIds,
+    skillSelected, setSkillSelected,
   } = skillList;
   return (
     <ErrorBoundary name="Skills Table">
@@ -153,19 +150,6 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
         onToggleFavorite={skills.toggleFavorite}
         onSyncAll={handleSync}
         onImportCustom={() => modalState.setShowImport(true)}
-        selectedIds={skillSelectedIds}
-        onSelect={(skill, selected) => {
-          setSkillSelectedIds(prev => {
-            const next = new Set(prev);
-            if (selected) next.add(skill.id);
-            else next.delete(skill.id);
-            return next;
-          });
-        }}
-        onSelectAll={(selected) => {
-          if (selected) setSkillSelectedIds(new Set(skillPageItems.map(s => s.id)));
-          else setSkillSelectedIds(new Set());
-        }}
         theme={theme}
       />
     </ErrorBoundary>

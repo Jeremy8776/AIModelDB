@@ -1,5 +1,6 @@
 // Currency utilities for model pricing display
 import { Pricing } from '../types';
+import { parsePriceUnit } from './priceUnits';
 
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'JPY' | 'CNY' | 'INR' | 'CAD' | 'AUD' | 'CHF' | 'KRW';
 
@@ -128,7 +129,7 @@ export function validateModelCost(
     issues: []
   };
 
-  if (!pricing || (!pricing.flat && !pricing.input && !pricing.output)) {
+  if (!pricing || (pricing.flat == null && pricing.input == null && pricing.output == null)) { // 0 is a price: free
     validation.isValid = false;
     validation.confidence = 'low';
     validation.issues.push('No pricing information available');
@@ -137,31 +138,32 @@ export function validateModelCost(
 
   const currency = detectCurrency(pricing);
 
-  // Convert to USD for validation
+  // Convert to USD for validation. Token prices are compared per 1M tokens, whatever unit they are stored in.
+  const unit = parsePriceUnit(pricing.unit);
+  const scale = unit.kind === 'token' ? unit.perMillion : 1;
   let usdAmount = 0;
   if (pricing.flat) {
     usdAmount = convertCurrency(pricing.flat, currency, 'USD');
   } else if (pricing.input) {
-    usdAmount = convertCurrency(pricing.input, currency, 'USD');
+    usdAmount = convertCurrency(pricing.input * scale, currency, 'USD');
   }
 
   // Validation rules based on domain and pricing type
   if (pricing.input || pricing.output) {
-    // API token pricing validation
-    if (domain === 'LLM' || domain === 'VLM' || domain === 'Multimodal') {
-      if (usdAmount > 0.1) {
+    // API token pricing validation, per 1M tokens. No input price means nothing to compare.
+    if (unit.kind === 'token' && pricing.input && (domain === 'LLM' || domain === 'VLM' || domain === 'Multimodal')) {
+      if (usdAmount > 100) {
         validation.issues.push('Token cost seems unusually high for LLM');
         validation.confidence = 'low';
-      } else if (usdAmount < 0.000001) {
+      } else if (usdAmount < 0.001) {
         validation.issues.push('Token cost seems unusually low');
         validation.confidence = 'medium';
       }
-      validation.suggestedRange = { min: 0.000001, max: 0.1 };
+      validation.suggestedRange = { min: 0.001, max: 100 };
     }
   } else if (pricing.flat) {
     // Flat rate validation
-    const unit = pricing.unit?.toLowerCase() || '';
-    if (unit.includes('month') || unit.includes('subscription')) {
+    if (unit.kind === 'subscription' && unit.period !== 'year') {
       if (usdAmount > 1000) {
         validation.issues.push('Monthly subscription seems very expensive');
         validation.confidence = 'medium';
@@ -173,9 +175,9 @@ export function validateModelCost(
     }
   }
 
-  // Model-specific validation
-  if (modelName.toLowerCase().includes('gpt-4')) {
-    if (pricing.input && convertCurrency(pricing.input, currency, 'USD') < 0.01) {
+  // Model-specific validation. The original GPT-4 only: 4o, 4.1 and the turbo models are cheaper.
+  if (/gpt-4(?![\w.]|-(?:turbo|o))/.test(modelName.toLowerCase())) {
+    if (unit.kind === 'token' && pricing.input && usdAmount < 10) {
       validation.issues.push('GPT-4 pricing seems lower than expected');
       validation.confidence = 'low';
     }
@@ -190,13 +192,14 @@ export function validateModelCost(
 
 // Fact-check pricing against known model costs
 export function factCheckModelCost(modelName: string, pricing: Pricing | null | undefined): CostValidation {
+  // USD per 1M tokens.
   const knownPricing: Record<string, { input?: number; output?: number; flat?: number; currency: CurrencyCode }> = {
-    'gpt-4': { input: 0.03, output: 0.06, currency: 'USD' },
-    'gpt-4-turbo': { input: 0.01, output: 0.03, currency: 'USD' },
-    'gpt-3.5-turbo': { input: 0.001, output: 0.002, currency: 'USD' },
-    'claude-3-opus': { input: 0.015, output: 0.075, currency: 'USD' },
-    'claude-3-sonnet': { input: 0.003, output: 0.015, currency: 'USD' },
-    'claude-3-haiku': { input: 0.00025, output: 0.00125, currency: 'USD' },
+    'gpt-4': { input: 30, output: 60, currency: 'USD' },
+    'gpt-4-turbo': { input: 10, output: 30, currency: 'USD' },
+    'gpt-3.5-turbo': { input: 1, output: 2, currency: 'USD' },
+    'claude-3-opus': { input: 15, output: 75, currency: 'USD' },
+    'claude-3-sonnet': { input: 3, output: 15, currency: 'USD' },
+    'claude-3-haiku': { input: 0.25, output: 1.25, currency: 'USD' },
   };
 
   const modelKey = modelName.toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -221,10 +224,12 @@ export function factCheckModelCost(modelName: string, pricing: Pricing | null | 
   }
 
   const currency = detectCurrency(pricing);
+  const unit = parsePriceUnit(pricing.unit);
+  if (unit.kind !== 'token') return validation;
 
   // Compare input costs
   if (known.input && pricing.input) {
-    const actualUSD = convertCurrency(pricing.input, currency, 'USD');
+    const actualUSD = convertCurrency(pricing.input * unit.perMillion, currency, 'USD');
     const difference = Math.abs(actualUSD - known.input) / known.input;
 
     if (difference > 0.5) { // More than 50% difference
@@ -239,7 +244,7 @@ export function factCheckModelCost(modelName: string, pricing: Pricing | null | 
 
   // Compare output costs
   if (known.output && pricing.output) {
-    const actualUSD = convertCurrency(pricing.output, currency, 'USD');
+    const actualUSD = convertCurrency(pricing.output * unit.perMillion, currency, 'USD');
     const difference = Math.abs(actualUSD - known.output) / known.output;
 
     if (difference > 0.5) {

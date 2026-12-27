@@ -1,5 +1,20 @@
-import { Domain, LicenseInfo, Model, Pricing, BenchmarkEntry, isLanguageDomain } from '../types';
-import { normalizeNameForMatch } from './format';
+/**
+ * Merges model records: how two records for one model become one
+ * (`mergeRecords`), and how a batch goes into a list (`performMergeBatch`).
+ * Which records belong together is decided in ./modelMatch.
+ */
+import { Domain, LicenseInfo, Model, BenchmarkEntry } from '../types';
+import { AGENT_SOURCE, primarySource } from './agentSource';
+import { dateValue } from './compare';
+import { mergeDownloads } from './downloadStats';
+import { ModelMatchIndex } from './modelMatch';
+import { clearNsfw, markNsfw } from './nsfwOverride';
+import { baseOfVariantId } from './openRouterVariants';
+import { mergePricing } from './pricingMerge';
+import { withMergedIds } from './recordIds';
+
+export { AGENT_SOURCE, primarySource } from './agentSource';
+export { canonicalVendor, domainsCompatible, matchExistingIndex, providersAllowNameMerge } from './modelMatch';
 
 // Detects CJK characters (Han, Hiragana, Katakana, Hangul). Used to prefer
 // English (non-CJK) descriptions when merging records from mixed-locale sources.
@@ -24,19 +39,11 @@ export const pickRicherDescription = (existing: string, incoming: string): strin
 const LANGUAGE_DOMAIN_RANK: Partial<Record<Domain, number>> = { LLM: 1, VLM: 2, Multimodal: 3 };
 
 /**
- * Can two records with these domains be the same model? Exact match, or both
- * in the LLM / VLM / Multimodal family (sources disagree on that label).
- */
-export const domainsCompatible = (a?: Domain | null, b?: Domain | null): boolean => {
-    if (!a || !b || a === b) return true;
-    return isLanguageDomain(a) && isLanguageDomain(b);
-};
-
-/**
  * Domain for a merged record. Existing wins, except where incoming is a
  * refinement: "Other" gives way to any real domain, and inside the language
  * family the more specific label wins. This is what lets a re-sync move a
- * stored "VLM" record to "Multimodal".
+ * stored "VLM" record to "Multimodal". "Decision" also wins there: hubs file
+ * decision models under the language model they are built on.
  */
 export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | null): Domain => {
     if (!existing) return incoming || 'Other';
@@ -44,57 +51,9 @@ export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | n
     if (existing === 'Other') return incoming;
     const exRank = LANGUAGE_DOMAIN_RANK[existing];
     const incRank = LANGUAGE_DOMAIN_RANK[incoming];
-    if (exRank && incRank && incRank > exRank) return incoming;
+    if (exRank && (incoming === 'Decision' || (incRank && incRank > exRank))) return incoming;
     return existing;
 };
-
-// Sources where anyone can upload a model under any name.
-const USER_UPLOAD_SOURCES = new Set(['huggingface', 'civitai', 'civitasbay', 'github']);
-const fromUserUploadHub = (m: Model): boolean =>
-    (m.source || '').toLowerCase().split(',').some(s => USER_UPLOAD_SOURCES.has(s.trim()));
-
-// Hub organisation names for vendors whose API name differs.
-// shortcut: a short hand-kept table; unknown vendors must match exactly, which
-// errs towards two rows, never towards a wrong merge.
-const VENDOR_ALIASES: Record<string, string> = {
-    metallama: 'meta', facebook: 'meta', mistralai: 'mistral', deepseekai: 'deepseek',
-    googledeepmind: 'google', qwen: 'alibaba', alibabanlp: 'alibaba', stabilityai: 'stability',
-};
-
-export const canonicalVendor = (provider?: string | null): string => {
-    const key = (provider || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    return VENDOR_ALIASES[key] ?? key;
-};
-
-/**
- * Provider check for a name match.
- * When either record comes from a user-upload hub the vendors must be the
- * same, so an upload named after a commercial model cannot merge into it and
- * change its licence or hosting flags. Between curated sources the looser rule
- * applies: hosts report the same model under their own provider label.
- */
-export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength: number): boolean => {
-    if (fromUserUploadHub(inc) || fromUserUploadHub(existing)) {
-        const a = canonicalVendor(inc.provider);
-        return !!a && a === canonicalVendor(existing.provider);
-    }
-    const incProv = (inc.provider || '').toString().toLowerCase();
-    const exProv = (existing.provider || '').toString().toLowerCase();
-    if (incProv === exProv || !incProv || !exProv || incProv.includes(exProv) || exProv.includes(incProv)) return true;
-    // A long, specific name (e.g. "llama-3-70b-instruct") is enough on its own.
-    return nameLength > 8;
-};
-
-/**
- * Source used for facts an agent wrote over MCP. It is a credit, not a data
- * source: it never becomes a record's primary source, so download counts and
- * link labels stay with the real sources.
- */
-export const AGENT_SOURCE = 'mcp-agent';
-
-/** First real source of a record ('' when the agent is its only source). */
-export const primarySource = (source: string | null | undefined): string =>
-    (source || '').split(',').map(s => s.trim()).find(s => s && s !== AGENT_SOURCE) ?? '';
 
 /** Single-value text a source sends when it does not know: "0", "unknown", "n/a". */
 export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|none|-)$/i.test(value.trim());
@@ -112,37 +71,40 @@ export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
     return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
 };
 
-export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates: boolean): number => {
-    // 1) Match by exact id
-    let idx = arr.findIndex(e => e.id && inc.id && e.id === inc.id);
-    if (idx !== -1) return idx;
-    // 2) Match by repo
-    if (inc.repo) {
-        idx = arr.findIndex(e => e.repo && e.repo === inc.repo);
-        if (idx !== -1) return idx;
-    }
-    // 3) Match by url
-    if (inc.url) {
-        idx = arr.findIndex(e => e.url && e.url === inc.url);
-        if (idx !== -1) return idx;
-    }
-    // 4) Optional fuzzy name matching
-    if (autoMergeDuplicates) {
-        const incBase = normalizeNameForMatch(inc.name);
-        if (incBase) {
-            // Require a minimum name length to avoid merging generic names like "chat"
-            if (incBase.length < 3) return -1;
+/** The earlier or later of two dates. A real date always beats text that is not one. */
+const pickDate = <T extends string | null | undefined>(existing: T, incoming: T, which: 'earliest' | 'latest'): T => {
+    const a = dateValue(existing);
+    const b = dateValue(incoming);
+    if (a === null && b === null) return existing || incoming;
+    if (a === null) return incoming;
+    if (b === null) return existing;
+    return (which === 'earliest' ? a < b : a > b) ? existing : incoming;
+};
 
-            idx = arr.findIndex(e =>
-                // Same domain family (don't merge ImageGen 'Llama' with LLM 'Llama'),
-                // same normalised name, and a provider check that suits the sources.
-                domainsCompatible(inc.domain, e.domain)
-                && normalizeNameForMatch(e.name) === incBase
-                && providersAllowNameMerge(inc, e, incBase.length));
-            if (idx !== -1) return idx;
-        }
+const RELEASE_TAGS = ['unreleased', 'future-release'];
+
+/**
+ * Makes the 'unreleased' and 'future-release' tags agree with release_date:
+ * added while the date is in the future, removed once it has passed. Without a
+ * usable date the tags stay as they are, and hand-edited tags are never touched.
+ */
+export const applyFutureDateTags = (model: Model, now = new Date()): Model => {
+    const released = dateValue(model.release_date);
+    if (released === null || model.editedFields?.includes('tags')) return model;
+    const tags = model.tags || [];
+    if (released > now.getTime()) {
+        const missing = RELEASE_TAGS.filter(tag => !tags.includes(tag));
+        return missing.length > 0 ? { ...model, tags: [...tags, ...missing] } : model;
     }
-    return -1;
+    return tags.some(tag => RELEASE_TAGS.includes(tag))
+        ? { ...model, tags: tags.filter(tag => !RELEASE_TAGS.includes(tag)) }
+        : model;
+};
+
+/** The user's own NSFW decision settles the flag and the tag, whatever a source sends. */
+const applyNsfwDecision = (model: Model): Model => {
+    if (!model.nsfwOverride) return model;
+    return model.nsfwOverride === 'flagged' ? markNsfw(model) : clearNsfw(model);
 };
 
 export const mergeRecords = (existing: Model, incoming: Model): Model => {
@@ -155,8 +117,11 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     //    license, etc.) — sync brings fresh data.
     // 4. ENGLISH PREFERRED: descriptions prefer non-CJK over CJK regardless of
     //    direction, since the app surfaces English to users.
-    // 5. ACCUMULATING FIELDS: tags, pricing, links, hosting.providers, images,
-    //    usage_restrictions, benchmarks unioned across both records.
+    // 5. ACCUMULATING FIELDS: tags, links, hosting.providers, images,
+    //    usage_restrictions, benchmarks unioned across both records. Prices too,
+    //    except that a source's new price replaces its old one (pricingMerge.ts).
+    // 6. USER FLAGS: a favourite on either record survives, and so does the
+    //    user's NSFW decision.
     // ═══════════════════════════════════════════════════════════════════════════
 
     const existingEditedFields = new Set(existing.editedFields || []);
@@ -245,40 +210,18 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     }
 
     // 4. Release date — earliest wins (true first appearance); updated_at — latest wins
-    const exDate = existing.release_date ? new Date(existing.release_date) : null;
-    const inDate = incoming.release_date ? new Date(incoming.release_date) : null;
     if (isExistingProtected('release_date')) {
         merged.release_date = existing.release_date;
     } else if (isIncomingProtected('release_date') && hasValue(incoming.release_date)) {
         merged.release_date = incoming.release_date;
     } else {
-        merged.release_date = (exDate && inDate)
-            ? (exDate < inDate ? existing.release_date : incoming.release_date)
-            : (existing.release_date || incoming.release_date);
+        merged.release_date = pickDate(existing.release_date, incoming.release_date, 'earliest');
     }
-    const exUp = existing.updated_at ? new Date(existing.updated_at) : null;
-    const inUp = incoming.updated_at ? new Date(incoming.updated_at) : null;
-    merged.updated_at = (exUp && inUp)
-        ? (exUp > inUp ? existing.updated_at : incoming.updated_at)
-        : (existing.updated_at || incoming.updated_at);
+    merged.updated_at = pickDate(existing.updated_at, incoming.updated_at, 'latest');
 
     // 5. Downloads — sum across sources via source_stats
-    const stats: Record<string, { downloads?: number; updated_at?: string }> = {
-        ...(existing.source_stats || {}),
-        ...(incoming.source_stats || {})
-    };
-    const addStat = (m: Model) => {
-        const primary = primarySource(m.source);
-        if (primary && m.downloads != null) {
-            if (!stats[primary] || (m.updated_at && (!stats[primary].updated_at || new Date(m.updated_at) > new Date(stats[primary].updated_at!)))) {
-                stats[primary] = { downloads: m.downloads, updated_at: m.updated_at || undefined };
-            }
-        }
-    };
-    addStat(existing);
-    addStat(incoming);
-    merged.source_stats = stats;
-    merged.downloads = Object.values(stats).reduce((acc, curr) => acc + (curr.downloads || 0), 0) || null;
+    Object.assign(merged, mergeDownloads(existing, incoming));
+    if (isExistingProtected('downloads')) merged.downloads = existing.downloads;
 
     // 6. Accumulating fields — union across both (unless protected)
     merged.tags = isExistingProtected('tags')
@@ -291,17 +234,10 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         ? existing.images
         : Array.from(new Set([...(existing.images || []), ...(incoming.images || [])]));
 
-    // 7. Pricing — accumulate with dedupe on composite key
-    if (isExistingProtected('pricing')) {
-        merged.pricing = existing.pricing;
-    } else {
-        const pricingKey = (p: Pricing) =>
-            `${p.unit ?? ''}|${p.input ?? ''}|${p.output ?? ''}|${p.flat ?? ''}|${p.currency ?? ''}|${p.model ?? ''}`;
-        const pricingMap = new Map<string, Pricing>();
-        (existing.pricing || []).forEach(p => pricingMap.set(pricingKey(p), p));
-        (incoming.pricing || []).forEach(p => pricingMap.set(pricingKey(p), p));
-        merged.pricing = Array.from(pricingMap.values());
-    }
+    // 7. Pricing — a new price replaces the same source's old one
+    merged.pricing = isExistingProtected('pricing')
+        ? existing.pricing
+        : mergePricing(existing.pricing, incoming.pricing);
 
     // 8. License — incoming wins per-field unless protected. A placeholder
     // (Unknown, or the generic "commercial API" licence a hosting provider
@@ -314,15 +250,17 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     } else if (isPlaceholderLicense(existing.license) && !isPlaceholderLicense(incoming.license)) {
         merged.license = incoming.license;
     } else {
+        // The link and notes describe one licence, so they do not carry over to another.
+        const stored = !incoming.license?.name || incoming.license.name === existing.license?.name ? existing.license : undefined;
         merged.license = {
             name: incoming.license?.name || existing.license?.name || 'Unknown',
             type: incoming.license?.type || existing.license?.type || 'Custom',
-            commercial_use: incoming.license?.commercial_use ?? existing.license?.commercial_use ?? true,
+            commercial_use: incoming.license?.commercial_use ?? existing.license?.commercial_use ?? false,
             attribution_required: incoming.license?.attribution_required ?? existing.license?.attribution_required ?? false,
             share_alike: incoming.license?.share_alike ?? existing.license?.share_alike ?? false,
             copyleft: incoming.license?.copyleft ?? existing.license?.copyleft ?? false,
-            url: incoming.license?.url || existing.license?.url || undefined,
-            notes: incoming.license?.notes || existing.license?.notes || undefined
+            url: incoming.license?.url || stored?.url || undefined,
+            notes: incoming.license?.notes || stored?.notes || undefined
         };
     }
 
@@ -348,9 +286,11 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     (incoming.benchmarks || []).forEach(b => benchmarkMap.set(b.name, b));
     merged.benchmarks = Array.from(benchmarkMap.values());
 
-    // 11. User-set flags — always preserved from existing
-    if (existing.isFavorite !== undefined) merged.isFavorite = existing.isFavorite;
-    if (existing.isNSFWFlagged !== undefined) merged.isNSFWFlagged = existing.isNSFWFlagged;
+    // 11. User-set flags — kept from either record
+    if (existing.isFavorite || incoming.isFavorite) merged.isFavorite = true;
+    if (existing.isNSFWFlagged || incoming.isNSFWFlagged) merged.isNSFWFlagged = true;
+    const nsfwOverride = existing.nsfwOverride ?? incoming.nsfwOverride;
+    if (nsfwOverride) merged.nsfwOverride = nsfwOverride;
     if (existing.flaggedImageUrls) {
         merged.flaggedImageUrls = Array.from(new Set([...existing.flaggedImageUrls, ...(incoming.flaggedImageUrls || [])]));
     }
@@ -360,98 +300,8 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         merged.editedFields = Array.from(editedFields);
     }
 
-    return merged;
-};
-
-/**
- * Lookup tables that make `matchExistingIndex` O(1) per incoming record.
- *
- * `matchExistingIndex` scans the whole array up to four times per record, and its
- * fuzzy name pass re-normalises every existing name each time, so merging M records
- * into N costs O(N*M). With tens of thousands of models that froze the UI for
- * seconds per sync. This index returns exactly what `matchExistingIndex` would
- * (first match in array order, same predicates) from hash lookups:
- *
- *  - id / repo / url: first index holding that value
- *  - name: ascending indices per normalised name, filtered by the same
- *    domain/provider rules as the linear scan
- *
- * Invariants: indices are only ever appended or filled in (mergeRecords never
- * clears a url/repo and never changes id, name or provider), so maps stay valid
- * as the batch mutates `base`. Call `add` for every pushed record and `refresh`
- * after replacing one with its merge result.
- */
-class ModelMatchIndex {
-    private byId = new Map<string, number>();
-    private byRepo = new Map<string, number>();
-    private byUrl = new Map<string, number>();
-    private byName = new Map<string, number[]>();
-    private nameOf: string[] = [];
-
-    constructor(models: Model[]) {
-        models.forEach((model, index) => this.add(model, index));
-    }
-
-    private static setFirst(map: Map<string, number>, key: string | null | undefined, index: number) {
-        if (!key) return;
-        const current = map.get(key);
-        if (current === undefined || index < current) map.set(key, index);
-    }
-
-    add(model: Model, index: number) {
-        ModelMatchIndex.setFirst(this.byId, model.id, index);
-        ModelMatchIndex.setFirst(this.byRepo, model.repo, index);
-        ModelMatchIndex.setFirst(this.byUrl, model.url, index);
-        const base = normalizeNameForMatch(model.name);
-        this.nameOf[index] = base;
-        const bucket = this.byName.get(base);
-        if (bucket) bucket.push(index);
-        else this.byName.set(base, [index]);
-    }
-
-    /** Re-register url/repo that a merge may have filled in (name and id never change). */
-    refresh(model: Model, index: number) {
-        ModelMatchIndex.setFirst(this.byRepo, model.repo, index);
-        ModelMatchIndex.setFirst(this.byUrl, model.url, index);
-    }
-
-    find(arr: Model[], inc: Model, autoMergeDuplicates: boolean): number {
-        if (inc.id) {
-            const hit = this.byId.get(inc.id);
-            if (hit !== undefined) return hit;
-        }
-        if (inc.repo) {
-            const hit = this.byRepo.get(inc.repo);
-            if (hit !== undefined) return hit;
-        }
-        if (inc.url) {
-            const hit = this.byUrl.get(inc.url);
-            if (hit !== undefined) return hit;
-        }
-        if (!autoMergeDuplicates) return -1;
-
-        const incBase = normalizeNameForMatch(inc.name);
-        if (!incBase || incBase.length < 3) return -1;
-        const bucket = this.byName.get(incBase);
-        if (!bucket) return -1;
-
-        for (const idx of bucket) {
-            const e = arr[idx];
-            const sameDomain = domainsCompatible(inc.domain, e.domain);
-            if (!sameDomain) continue;
-            if (providersAllowNameMerge(inc, e, incBase.length)) return idx;
-        }
-        return -1;
-    }
-}
-
-/** Adds the 'unreleased' and 'future-release' tags when release_date is in the future. */
-export const applyFutureDateTags = (model: Model, now = new Date()): Model => {
-    if (!model.release_date || !(new Date(model.release_date) > now)) return model;
-    const tags = [...(model.tags || [])];
-    if (!tags.includes('unreleased')) tags.push('unreleased');
-    if (!tags.includes('future-release')) tags.push('future-release');
-    return { ...model, tags };
+    // 13. Values that follow from the merged facts
+    return withMergedIds(applyNsfwDecision(applyFutureDateTags(merged)), existing, incoming);
 };
 
 export const performMergeBatch = (currentModels: Model[], newModels: Model[], autoMergeDuplicates: boolean) => {
@@ -491,7 +341,11 @@ export const performMergeBatch = (currentModels: Model[], newModels: Model[], au
  * Collapse a list so each model appears once. Records for the same model from
  * different sources go through `mergeRecords`: every source is credited, blanks
  * are filled from whichever source has the value, and nothing already known is
- * replaced by an empty value.
+ * replaced by an empty value. OpenRouter variants go last, so that the row keeps
+ * the name and id of the model and not those of its free version.
  */
-export const dedupe = (items: Model[]): Model[] =>
-    performMergeBatch([], (items || []).filter(Boolean), true).models;
+export const dedupe = (items: Model[]): Model[] => {
+    const models = (items || []).filter(Boolean);
+    const isVariant = (model: Model) => baseOfVariantId(model.id || '') !== null;
+    return performMergeBatch([], [...models.filter(m => !isVariant(m)), ...models.filter(isVariant)], true).models;
+};

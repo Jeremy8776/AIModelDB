@@ -29,7 +29,7 @@ const SOURCE_DEDUPE_STRATEGIES: Record<EntitySourceCategory, string> = {
 export const MODEL_SOURCES: EntitySource[] = [
     { key: 'huggingface', label: 'Hugging Face', description: 'REST API for model cards, tags, downloads, licenses, and Spaces links.', status: 'available' },
     { key: 'github', label: 'GitHub Topics', description: 'Repository search for model, inference, and generative-AI projects.', status: 'available' },
-    { key: 'artificialanalysis', label: 'Artificial Analysis', description: 'Benchmark and pricing metadata; API key recommended.', status: 'available' },
+    { key: 'artificialanalysis', label: 'Artificial Analysis', description: 'Benchmark and pricing metadata. Needs a free Artificial Analysis API key.', status: 'available' },
     { key: 'civitai', label: 'Civitai', description: 'Image-generation checkpoints, LoRAs, versions, stats, tags, and licenses.', status: 'available' },
     { key: 'openmodeldb', label: 'OpenModelDB', description: 'Upscaler and restoration model registry with technical metadata.', status: 'available' },
     { key: 'civitasbay', label: 'CivitasBay', description: 'Image model marketplace and preservation index.', status: 'available' },
@@ -88,7 +88,7 @@ export const MCP_SOURCES: EntitySource[] = [
     { key: 'pulsemcp', label: 'PulseMCP', description: 'Sub-registry with popularity, official status, and auth data. Its v0beta API was retired in 2026; needs a port to the v0.1 API.', status: 'planned' },
     { key: 'mcp-so', label: 'MCP.so', description: 'Large community MCP directory with install snippets and categorization.', status: 'planned' },
     { key: 'mcp-atlas', label: 'MCP Atlas', description: 'Cross-registry index that dedupes official, Smithery, Glama, PulseMCP, and GitHub.', status: 'planned' },
-    { key: 'pypi', label: 'PyPI', description: 'Python package search for mcp-server and modelcontextprotocol keywords.', status: 'available' },
+    { key: 'pypi', label: 'PyPI', description: 'Python packages with mcp-server in the name. Each sync reads the next part of the list.', status: 'available' },
     { key: 'crates', label: 'crates.io', description: 'Rust MCP server crates from crates.io, with versions and download counts.', status: 'available' },
     { key: 'reference-servers', label: 'MCP Reference Servers', description: 'modelcontextprotocol/servers repository for canonical examples and package metadata.', status: 'available' },
     { key: 'awesome-mcp', label: 'Awesome MCP Lists', description: 'punkpeye/awesome-mcp-servers: curated GitHub list, with category, language, and official tags.', status: 'available' },

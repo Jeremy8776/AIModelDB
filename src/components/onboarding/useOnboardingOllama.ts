@@ -1,59 +1,47 @@
 /**
- * Checks the local Ollama service for the onboarding wizard.
+ * Checks the Ollama service for the onboarding wizard, at the saved address or the default one.
  *
- * The check runs each time `active` turns true (the wizard is open on the
- * Local AI step) and on demand through `check`. The first model found is
- * preselected unless one is already chosen. Any failure reads as 'down'.
+ * The check runs each time `active` turns true (the wizard is on the Local AI step) and on
+ * demand through `check`. `onFound` receives the installed models. Any failure reads as 'down'.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type OllamaStatus = 'unknown' | 'checking' | 'running' | 'down';
 
 export type OnboardingOllama = ReturnType<typeof useOnboardingOllama>;
 
-export function useOnboardingOllama(active: boolean) {
-    const [ollamaStatus, setOllamaStatus] = useState<OllamaStatus>('unknown');
-    const [ollamaModelCount, setOllamaModelCount] = useState<number>(0);
-    const [ollamaModels, setOllamaModels] = useState<any[]>([]);
-    const [selectedOllamaModel, setSelectedOllamaModel] = useState<string>('');
+interface InstalledModel {
+    name: string;
+    details?: { parameter_size?: string };
+}
 
-    const checkOllamaStatus = async () => {
-        setOllamaStatus('checking');
+export function useOnboardingOllama(active: boolean, baseUrl: string, onFound: (modelNames: string[]) => void) {
+    const [status, setStatus] = useState<OllamaStatus>('unknown');
+    const [models, setModels] = useState<InstalledModel[]>([]);
+    const onFoundRef = useRef(onFound);
+    useEffect(() => { onFoundRef.current = onFound; });
+
+    const check = useCallback(async () => {
+        setStatus('checking');
         try {
-            const result = await window.electronAPI?.proxyRequest?.({
-                url: 'http://127.0.0.1:11434/api/tags',
-                method: 'GET'
-            });
-
-            if (result?.success) {
-                setOllamaStatus('running');
-                const models = result.data.models || [];
-                setOllamaModelCount(models.length);
-                setOllamaModels(models);
-                if (models.length > 0 && !selectedOllamaModel) {
-                    setSelectedOllamaModel(models[0].name);
-                }
-            } else {
-                setOllamaStatus('down');
+            const result = await window.electronAPI?.proxyRequest?.({ url: `${baseUrl.replace(/\/+$/, '')}/api/tags`, method: 'GET' });
+            if (!result?.success) {
+                setStatus('down');
+                return;
             }
+            const found: InstalledModel[] = Array.isArray(result.data?.models) ? result.data.models : [];
+            setStatus('running');
+            setModels(found);
+            onFoundRef.current(found.map(model => model.name));
         } catch (e) {
             console.error('Ollama check failed:', e);
-            setOllamaStatus('down');
+            setStatus('down');
         }
-    };
+    }, [baseUrl]);
 
     useEffect(() => {
-        if (active) {
-            checkOllamaStatus();
-        }
-    }, [active]);
+        if (active) void check();
+    }, [active, check]);
 
-    return {
-        status: ollamaStatus,
-        modelCount: ollamaModelCount,
-        models: ollamaModels,
-        selectedModel: selectedOllamaModel,
-        setSelectedModel: setSelectedOllamaModel,
-        check: checkOllamaStatus,
-    };
+    return { status, models, check };
 }

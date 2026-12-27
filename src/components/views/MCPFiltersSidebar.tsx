@@ -63,7 +63,7 @@ export function MCPFiltersSidebar({
                     >
                         <RoundCheckbox checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')} onChange={onFavoritesOnlyChange} />
                         <span className="text-sm font-medium text-text transition-colors">
-                            {t('filters.favoritesOnly', { defaultValue: 'Favorites only' })}
+                            {t('filters.favoritesOnly')}
                         </span>
                     </div>
                 </div>
@@ -100,6 +100,7 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.transport', { defaultValue: 'Transport' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.transport', { defaultValue: 'Transport' })}
                         value={transport}
                         onChange={(v) => onTransportChange(v as MCPTransportFilter)}
                         options={[
@@ -118,6 +119,7 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.registry', { defaultValue: 'Package registry' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.registry', { defaultValue: 'Package registry' })}
                         value={registry}
                         onChange={(v) => onRegistryChange(v as MCPRegistryFilter)}
                         options={[
@@ -137,12 +139,13 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.verified', { defaultValue: 'Provenance' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.verified', { defaultValue: 'Provenance' })}
                         value={verified}
                         onChange={(v) => onVerifiedChange(v as MCPVerifiedFilter)}
                         options={[
                             { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'namespace', label: t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher verified' }) },
-                            { value: 'image', label: t('mcpFilters.imageVerified', { defaultValue: 'Docker signed' }) },
+                            { value: 'namespace', label: t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher namespace' }) },
+                            { value: 'image', label: t('mcpFilters.imageVerified', { defaultValue: 'Docker image' }) },
                             { value: 'directory', label: t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' }) },
                         ]}
                     />
@@ -152,7 +155,7 @@ export function MCPFiltersSidebar({
                     onClick={onClearFilters}
                     className={`w-full rounded-xl px-4 py-2 text-sm font-medium transition-colors ${bgInput} hover:bg-bg/10`}
                 >
-                    {t('filters.clearFilters', { defaultValue: 'Clear filters' })}
+                    {t('filters.clearFilters')}
                 </button>
             </div>
         </aside>

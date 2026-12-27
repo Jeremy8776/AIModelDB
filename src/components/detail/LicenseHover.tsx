@@ -7,23 +7,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-/**
- * Lightweight license explainer map
- * Maps common license names to brief descriptions
- */
-export const LICENSE_TIPS: Record<string, string> = {
-    'MIT': 'OSI-approved permissive license. Commercial use allowed, attribution required.',
-    'Apache-2.0': 'OSI-approved permissive license. Patent grant included. Commercial use allowed.',
-    'BSD': 'OSI-approved permissive family; details vary. Commercial use allowed.',
-    'GPL': 'Copyleft license. Derivatives must be licensed under GPL; commercial allowed with conditions.',
-    'AGPL': 'Strong copyleft for network services. Derivatives must be AGPL.',
-    'LGPL': 'Weak copyleft. Linking allowed under certain conditions.',
-    'CC-BY-NC': 'Creative Commons Non-Commercial. Commercial use not allowed without permission.',
-    'CC0': 'Public domain dedication. Free for any use without attribution.',
-    'OpenRAIL': 'Responsible AI license. Use restrictions may apply; review variant.',
-    'Proprietary': 'Vendor-specific license. Review terms for commercial use and redistribution.',
-};
-
 interface LicenseHoverProps {
     /** License name to display */
     name?: string | null;

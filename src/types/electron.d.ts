@@ -69,6 +69,26 @@ interface McpToolResult {
     error?: string;
 }
 
+/** Sent by electron/updates.js. The fields that are set depend on `status`. */
+interface UpdateStatusEvent {
+    status: 'checking-for-update' | 'update-available' | 'update-not-available' | 'download-progress' | 'update-downloaded' | 'update-error';
+    version?: string;
+    releaseDate?: string;
+    path?: string;
+    percent?: number;
+    bytesPerSecond?: number;
+    transferred?: number;
+    total?: number;
+    /** update-available: this platform cannot update itself, so link to the release instead. */
+    manualDownload?: boolean;
+    /** update-error */
+    message?: string;
+    /** update-error: a code from electron/updates.js or electron/update-verify.js. */
+    reason?: string;
+    /** update-error: nobody asked and no file is bad (offline at start), so do not show it. */
+    background?: boolean;
+}
+
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
@@ -76,13 +96,23 @@ interface ElectronAPI {
     checkForUpdates: () => void;
     downloadUpdate: () => void;
     installUpdate: () => void;
-    onUpdateStatus: (callback: (data: any) => void) => void;
-    removeUpdateListener: () => void;
+    /** Returns an unsubscribe function for this listener only. */
+    onUpdateStatus: (callback: (data: UpdateStatusEvent) => void) => () => void;
     isElectron: boolean;
     signalReady: () => void;
     encryptString: (text: string) => Promise<string | null>;
     decryptString: (encryptedHex: string) => Promise<string | null>;
-    proxyRequest: (options: { url: string; method?: string; headers?: any; body?: any }) => Promise<{ success: boolean; data?: any; error?: string }>;
+    /**
+     * requestId lets proxyCancel stop the call. longRunning raises the time limit for LLM POSTs.
+     * On an HTTP error, status is set, errorBody is a short redacted snippet and retryAfter is in seconds.
+     * nextUrl is the rel="next" target of a Link header, when it stays on the same host.
+     */
+    proxyRequest: (options: { url: string; method?: string; headers?: any; body?: any; requestId?: string; longRunning?: boolean }) => Promise<{ success: boolean; data?: any; error?: string; status?: number; errorBody?: string; retryAfter?: number; nextUrl?: string }>;
+    proxyCancel?: (requestId: string) => Promise<void>;
+    /** User-approved AI hosts outside the fixed list. Approving always shows a native prompt. */
+    listCustomOrigins?: () => Promise<string[]>;
+    approveCustomOrigin?: (url: string) => Promise<{ approved: boolean; origin?: string; error?: string }>;
+    removeCustomOrigin?: (origin: string) => Promise<string[]>;
     proxyImage: (imageUrl: string) => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
     proxyImportUrl: (url: string) => Promise<{ success: boolean; base64?: string; contentType?: string | null; error?: string }>;
     translateText: (text: string, targetLang?: string) => Promise<{ text: string | null; error: string | null }>;

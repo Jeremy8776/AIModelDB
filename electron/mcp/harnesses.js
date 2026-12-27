@@ -9,6 +9,8 @@
  * - JSON files that are not plain JSON (comments, trailing commas) are never
  *   rewritten: the user is told to add the entry by hand instead. YAML (Hermes)
  *   and TOML (Codex) go through the block editors in ./config-formats.js.
+ * - A file that exists but cannot be read (locked, no permission) is never written: only
+ *   "file missing" counts as empty.
  * - The first write to a file keeps a one-time backup next to it
  *   (<file>.aimodeldb-backup), and every write is atomic (temp file + rename).
  * - Pure functions take file text in and return text out, so they are tested
@@ -204,7 +206,15 @@ function createHarnessManager({ fs, env }) {
         if (!def) throw new Error(`Unknown agent: ${id}`);
         return def;
     };
-    const readText = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+    /** File text, or null when there is no file. Any other failure throws. */
+    const readText = (file) => {
+        try {
+            return fs.readFileSync(file, 'utf8');
+        } catch (error) {
+            if (error && error.code === 'ENOENT') return null;
+            throw new UnreadableConfigError(`${file} could not be read (${(error && error.code) || 'unknown error'}), so nothing was changed. Close the agent and try again.`);
+        }
+    };
 
     // A config linked from a dotfiles repo is written through the link: the
     // rename replaces the real file, and the link stays a link.
@@ -220,13 +230,19 @@ function createHarnessManager({ fs, env }) {
         fs.renameSync(temp, target);
     }
 
+    function statusOf(def, url, token) {
+        let text;
+        try { text = readText(def.configPath); } catch { return def.launcherOnly ? 'launcher' : 'unreadable'; }
+        return entryStatus(text, def, url, token);
+    }
+
     function list(url, token) {
         return defs.map(def => ({
             id: def.id,
             name: def.name,
             installed: fs.existsSync(def.marker) || fs.existsSync(def.configPath),
             configPath: def.configPath,
-            status: entryStatus(readText(def.configPath), def, url, token),
+            status: statusOf(def, url, token),
             restartHint: def.restartHint,
         }));
     }

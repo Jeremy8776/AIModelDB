@@ -1,6 +1,7 @@
 import React from 'react';
 import { Model } from '../../types';
 import { Trash2, Download, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ModelComparison } from '../ModelComparison';
 
 interface FloatingToolbarProps {
@@ -20,6 +21,7 @@ export function FloatingToolbar({
     onBulkExport,
     onSelectAll
 }: FloatingToolbarProps) {
+    const { t } = useTranslation();
     const [isComparing, setIsComparing] = React.useState(false);
 
     const hasSelection = selectedIds && selectedIds.size > 0;
@@ -38,7 +40,7 @@ export function FloatingToolbar({
             <div className={`fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 transition-all duration-300 ${hasSelection ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}>
                 <div className={`flex items-center gap-4 px-6 py-3 rounded-full border ${floatingBarBg}`}>
                     <span className="font-medium text-sm whitespace-nowrap px-2">
-                        {selectedIds?.size} selected
+                        {t('selectionBar.selected', { defaultValue: '{{total}} selected', total: selectedIds?.size ?? 0 })}
                     </span>
 
                     {canCompare && (
@@ -48,7 +50,7 @@ export function FloatingToolbar({
                                 onClick={() => setIsComparing(true)}
                                 className="px-3 py-1.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-colors shadow-lg shadow-violet-500/20"
                             >
-                                Compare ({selectedModels.length})
+                                {t('selectionBar.compare', { defaultValue: 'Compare ({{total}})', total: selectedModels.length })}
                             </button>
                         </>
                     )}
@@ -57,14 +59,16 @@ export function FloatingToolbar({
                     <button
                         onClick={onBulkExport}
                         className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                        title="Export selected"
+                        title={t('selectionBar.export', { defaultValue: 'Export selected' })}
+                        aria-label={t('selectionBar.export', { defaultValue: 'Export selected' })}
                     >
                         <Download size={18} />
                     </button>
                     <button
                         onClick={onBulkDelete}
                         className="p-2 rounded-full hover:bg-red-500/10 text-red-500 transition-colors"
-                        title="Delete selected"
+                        title={t('selectionBar.delete', { defaultValue: 'Delete selected' })}
+                        aria-label={t('selectionBar.delete', { defaultValue: 'Delete selected' })}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -72,7 +76,8 @@ export function FloatingToolbar({
                     <button
                         onClick={() => onSelectAll && onSelectAll(false)}
                         className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                        title="Clear selection"
+                        title={t('selectionBar.clear', { defaultValue: 'Clear selection' })}
+                        aria-label={t('selectionBar.clear', { defaultValue: 'Clear selection' })}
                     >
                         <X size={18} />
                     </button>

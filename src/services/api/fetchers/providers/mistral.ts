@@ -10,7 +10,7 @@
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
-import { isModelComplete } from '../../filtering';
+import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
@@ -74,7 +74,10 @@ export function mapMistralModel(raw: RawMistralModel): Model {
         provider: raw.owned_by && raw.owned_by !== 'mistralai' ? raw.owned_by : 'Mistral AI',
         domain: mistralDomain(raw),
         source: SOURCE,
-        url: 'https://docs.mistral.ai/getting-started/models/models_overview/',
+        // Mistral has a page per model, but its address cannot be worked out from the API id. The
+        // merge layer matches on url, so the shared page must stay in links.
+        url: null,
+        links: [{ label: 'Mistral models', url: 'https://docs.mistral.ai/getting-started/models/models_overview/' }],
         repo: null,
         license: COMMERCIAL_API_LICENSE,
         pricing: [],
@@ -95,12 +98,8 @@ export function mapMistralModel(raw: RawMistralModel): Model {
 export async function fetchMistralModels(apiKey: string, abortSignal?: AbortSignal): Promise<SyncResult> {
     const headers = { Authorization: `Bearer ${apiKey}` };
     const data = await fetchProviderJson<MistralResponse>(MISTRAL_MODELS_URL, headers, abortSignal);
-    const list = Array.isArray(data?.data) ? data.data : [];
-    const models = list.map(mapMistralModel);
-    return {
-        complete: models.filter(isModelComplete),
-        flagged: models.filter(m => !isModelComplete(m)),
-    };
+    const models = requireList<RawMistralModel>(data?.data, SOURCE).map(mapMistralModel);
+    return toSyncResult(models);
 }
 
 export const mistralFetcher: Fetcher = {
@@ -111,16 +110,6 @@ export const mistralFetcher: Fetcher = {
         (options.apiConfig?.mistral?.apiKey || '').trim().length > 0,
     async fetch(options: SyncOptions, callbacks?: SyncCallbacks): Promise<SyncResult> {
         const key = (options.apiConfig?.mistral?.apiKey || '').trim();
-        if (!key) {
-            console.log('[Mistral] Skipping fetch: no API key provided');
-            return { complete: [], flagged: [] };
-        }
-        try {
-            return await fetchMistralModels(key, callbacks?.abortSignal);
-        } catch (err: any) {
-            if (err?.name === 'AbortError') throw err;
-            console.error('[Mistral] Fetch error:', err?.message || err);
-            return { complete: [], flagged: [] };
-        }
+        return key ? fetchMistralModels(key, callbacks?.abortSignal) : skipWithoutKey('Mistral');
     },
 };

@@ -1,57 +1,54 @@
+import { safeText } from '../i18n/safeText';
 import { Model } from '../types';
-import { formatCurrency, convertCurrency, detectCurrency, validateModelCost, factCheckModelCost } from './currency';
+import { CurrencyCode, formatCurrency } from './currency';
+import { dateValue } from './compare';
 import { formatReleaseDateValue } from './format';
+import { parsePriceUnit } from './priceUnits';
+
+/** The parts of a price entry these helpers read. Imported data may leave any of them out. */
+interface PriceLike {
+    unit?: string | null;
+    input?: number | null;
+    output?: number | null;
+    flat?: number | null;
+}
+
+/** True for a plan paid per period, not per use. */
+export const isSubscriptionPricing = (pricing: PriceLike): boolean =>
+    parsePriceUnit(pricing.unit).kind === 'subscription';
 
 /**
- * Checks if a pricing entry is subscription-based.
- */
-export const isSubscriptionPricing = (pricing: any): boolean => {
-    if (!pricing.unit) return false;
-    const unit = pricing.unit.toLowerCase();
-    return unit.includes('month') ||
-        unit.includes('year') ||
-        unit.includes('annual') ||
-        unit.includes('subscription') ||
-        unit.includes('plan') ||
-        (pricing.flat != null && !unit.includes('token') && !unit.includes('request') && !unit.includes('call'));
-};
-
-/**
- * Converts token amounts to per-million tokens.
+ * The amount per 1M tokens. The unit alone decides the scale (./priceUnits).
+ * An amount that is not priced by the token comes back unchanged.
  */
 export const toPerMillion = (amount: number, unit?: string | null): number => {
-    const u = (unit || '').toLowerCase();
-    let perM = amount;
-    if (u.includes('token')) perM = amount * 1_000_000;
-    else if (u.includes('1k') || u.includes('thousand')) perM = amount * 1_000;
-
-    // Heuristic: fix scuffed values accidentally scaled up
-    if (perM > 10000) perM = perM / 1_000_000;
-    if (perM > 10000) perM = perM / 1_000;
-    return perM;
+    const parsed = parsePriceUnit(unit);
+    return parsed.kind === 'token' ? amount * parsed.perMillion : amount;
 };
 
 /**
  * Formats API pricing for enterprise display.
  */
-export const formatEnterprisePricing = (inputCost: number, outputCost: number | null, currency: string): string => {
+export const formatEnterprisePricing = (inputCost: number, outputCost: number | null, currency: CurrencyCode): string => {
     if (outputCost !== null) {
         // Show blended cost (3:1 ratio input:output is typical)
         const blendedCost = (inputCost * 3 + outputCost) / 4;
-        return formatCurrency(blendedCost, currency as any);
+        return formatCurrency(blendedCost, currency);
     }
-    return formatCurrency(inputCost, currency as any);
+    return formatCurrency(inputCost, currency);
 };
 
 /**
  * Gets the pricing type for a pricing entry.
  */
-export const getPricingType = (pricing: any): string => {
+export const getPricingType = (pricing: PriceLike): 'API' | 'Subscription' | 'Variable' => {
     if (pricing.input != null || pricing.output != null) {
         return 'API';
     }
     if (pricing.flat != null) {
-        return isSubscriptionPricing(pricing) ? 'Subscription' : 'API';
+        const { kind } = parsePriceUnit(pricing.unit);
+        if (kind === 'subscription') return 'Subscription';
+        return kind === 'other' ? 'Variable' : 'API';
     }
     return 'Variable';
 };
@@ -60,7 +57,7 @@ export const getPricingType = (pricing: any): string => {
  * Splits pricing entries into the three groups the detail panel shows.
  * Every entry lands in exactly one group; order within a group is kept.
  */
-export const groupPricingByType = <T,>(pricing: T[] | null | undefined): { apiPricing: T[]; subPricing: T[]; otherPricing: T[] } => {
+export const groupPricingByType = <T extends PriceLike>(pricing: T[] | null | undefined): { apiPricing: T[]; subPricing: T[]; otherPricing: T[] } => {
     const all = pricing || [];
     return {
         apiPricing: all.filter(p => getPricingType(p) === 'API'),
@@ -69,16 +66,10 @@ export const groupPricingByType = <T,>(pricing: T[] | null | undefined): { apiPr
     };
 };
 
-/**
- * Common formatting for release dates
- */
-export const formatReleaseDate = (model: Model) => {
-    if (!model.release_date) return "Unknown";
-
-    // Check if flagged as unreleased/future
-    if (model.tags && (model.tags.includes('unreleased') || model.tags.includes('future-release'))) {
-        return "Unreleased";
-    }
+/** Text for the release-date cell. The date decides; a stale tag cannot hide a model that is out. */
+export const formatReleaseDate = (model: Model, now = new Date()) => {
+    const released = dateValue(model.release_date);
+    if (released !== null && released > now.getTime()) return safeText('table.unreleased', 'Unreleased');
 
     // Delegate to the shared formatter so every entity table renders dates
     // identically.

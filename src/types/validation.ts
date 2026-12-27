@@ -1,39 +1,3 @@
-import { Model } from "./index";
-
-/**
- * Validation source types
- */
-export enum ValidationSource {
-    API = "api",
-    WEBSEARCH = "websearch",
-    SCRAPING = "scraping"
-}
-
-/**
- * Validation job status types
- */
-export type ValidationJobStatus =
-    | "pending"
-    | "processing"
-    | "completed"
-    | "failed";
-
-/**
- * Represents a single validation job entry
- */
-export interface ValidationJob {
-    id: string;
-    model: Model;
-    sources: ValidationSource[];
-    status: ValidationJobStatus;
-    attempts: number;
-    maxAttempts: number;
-    error?: string;
-    result?: Model;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
 /**
  * Event for tracking specific metadata changes during validation
  */
@@ -41,15 +5,17 @@ export interface ValidationUpdateEvent {
     modelId: string;
     modelName: string;
     field: string;
-    oldValue: any;
-    newValue: any;
+    oldValue: unknown;
+    newValue: unknown;
 }
 
 /**
  * Summary of results for a validation operation
  */
 export interface ValidationSummary {
+    /** Records the run set out to check. */
     totalModels: number;
+    /** Records that had at least one blank field filled. */
     modelsUpdated: number;
     fieldsUpdated: {
         description: number;
@@ -62,6 +28,11 @@ export interface ValidationSummary {
         other: number;
     };
     updates: ValidationUpdateEvent[];
+    /** Records that got no usable answer. They are unchanged. */
     errors: number;
+    /** Why, for the last failure. */
+    errorMessage?: string;
+    /** Stopped by the user. Records filled before that are kept. */
+    cancelled?: boolean;
     webSearchUsed: boolean;
 }

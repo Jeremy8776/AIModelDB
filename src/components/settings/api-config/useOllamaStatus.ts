@@ -1,71 +1,51 @@
 /**
- * Status of the local Ollama service for the Settings screen.
+ * Status of the Ollama service for the Settings screen.
  *
- * A successful check also refreshes the Ollama model list, both in the
- * picker (`setFetchedModels`) and in saved settings. The check runs once
- * whenever Ollama is switched on, and on demand. Any failure reads as 'down'.
+ * A successful check also saves the list of installed models, which the picker reads. The
+ * check runs whenever Ollama is switched on or its address changes, and on demand. Any
+ * failure reads as 'down'. Only the newest check may report: an older one can be about
+ * another address.
  */
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../../../context/SettingsContext';
-import { DEFAULT_OLLAMA_URL, ModelOption } from './providers';
+import { patchApiProvider } from '../../../context/settingsStorage';
+import { buildModelListRequest, extractModels, normalizeModelList } from './modelFetch';
+import { DEFAULT_OLLAMA_URL } from './providers';
 
 export type OllamaStatusState = ReturnType<typeof useOllamaStatus>;
 
-export function useOllamaStatus(
-  setFetchedModels: React.Dispatch<React.SetStateAction<Record<string, ModelOption[]>>>,
-) {
+export function useOllamaStatus() {
   const { settings, saveSettings } = useSettings();
   const [ollamaStatus, setOllamaStatus] = useState<'unknown' | 'checking' | 'running' | 'down'>('unknown');
   const [ollamaModelCount, setOllamaModelCount] = useState<number>(0);
+  const newestCheck = useRef(0);
 
-  const checkOllamaStatus = async (baseUrl: string) => {
+  const checkOllamaStatus = useCallback(async (baseUrl: string) => {
+    const check = ++newestCheck.current;
     setOllamaStatus('checking');
     try {
-      // Clean URL
-      const cleanUrl = baseUrl.replace(/\/$/, '');
-      const result = await window.electronAPI?.proxyRequest?.({
-        url: `${cleanUrl}/api/tags`,
-        method: 'GET'
-      });
-
-      if (result?.success) {
-        setOllamaStatus('running');
-        setOllamaModelCount(result.data.models?.length || 0);
-        // Also update cached models list
-        if (result.data.models) {
-          const modelList = result.data.models.map((m: any) => ({
-            value: m.name,
-            label: m.name
-          }));
-          setFetchedModels(prev => ({ ...prev, ollama: modelList }));
-
-          // Update settings cache too
-          const oldConfig = settings.apiConfig?.ollama || {};
-          saveSettings({
-            apiConfig: {
-              ...settings.apiConfig,
-              ollama: {
-                ...oldConfig,
-                cachedModels: modelList
-              }
-            }
-          });
-        }
-      } else {
+      const result = await window.electronAPI?.proxyRequest?.({ url: buildModelListRequest('ollama', baseUrl, undefined).url, method: 'GET' });
+      if (check !== newestCheck.current) return;
+      if (!result?.success) {
         setOllamaStatus('down');
+        return;
       }
+      const cachedModels = normalizeModelList(extractModels('ollama', result.data ?? {}));
+      setOllamaStatus('running');
+      setOllamaModelCount(cachedModels.length);
+      await saveSettings(patchApiProvider('ollama', { cachedModels }));
     } catch (e) {
+      if (check !== newestCheck.current) return;
       console.error('Ollama check failed:', e);
       setOllamaStatus('down');
     }
-  };
+  }, [saveSettings]);
 
-  // Effect to auto-check Ollama if enabled
+  const enabled = settings.apiConfig?.ollama?.enabled;
+  const baseUrl = settings.apiConfig?.ollama?.baseUrl || DEFAULT_OLLAMA_URL;
   useEffect(() => {
-    if (settings.apiConfig?.ollama?.enabled) {
-      checkOllamaStatus(settings.apiConfig.ollama.baseUrl || DEFAULT_OLLAMA_URL);
-    }
-  }, [settings.apiConfig?.ollama?.enabled]);
+    if (enabled) void checkOllamaStatus(baseUrl);
+  }, [enabled, baseUrl, checkOllamaStatus]);
 
   return { ollamaStatus, setOllamaStatus, ollamaModelCount, setOllamaModelCount, checkOllamaStatus };
 }

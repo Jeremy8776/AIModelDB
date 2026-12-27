@@ -1,0 +1,74 @@
+/**
+ * How a source reports what happened, in one place.
+ *
+ * - Nothing because of an error: throw, so the sync names the source as failed.
+ * - Part of the data: return it with `warnings`, so the sync shows what is missing.
+ * - No key: a quiet skip with a log line. That is a setting, not a failure.
+ */
+
+import type { Model } from '../../../types';
+import type { SyncResult } from '../../sync/SyncTypes';
+import { isModelComplete } from '../filtering/completeness-checker';
+import { isAbortError } from './source-http';
+
+export function toSyncResult(models: Model[], warnings: string[] = []): SyncResult {
+    return {
+        complete: models.filter(isModelComplete),
+        flagged: models.filter(m => !isModelComplete(m)),
+        ...(warnings.length ? { warnings } : {}),
+    };
+}
+
+export function skipWithoutKey(source: string): SyncResult {
+    console.log(`[${source}] Skipping fetch: no API key provided`);
+    return { complete: [], flagged: [] };
+}
+
+/** The list inside a response. A different shape means the API changed, which must not pass as "no models". */
+export function requireList<T>(value: unknown, source: string): T[] {
+    if (!Array.isArray(value)) throw new Error(`${source} answered in a format this app does not know.`);
+    return value as T[];
+}
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+export interface PartialFetch {
+    /** Runs one request of several. Returns undefined when it failed. Cancelling still throws. */
+    attempt<T>(run: () => Promise<T>): Promise<T | undefined>;
+    /** Notes something that is missing for another reason, such as a page cap. */
+    note(message: string): void;
+    readonly failed: number;
+    /**
+     * Call once at the end. Throws the first error when the source got nothing, otherwise
+     * returns the warnings to pass on.
+     */
+    finish(obtained: number): string[];
+}
+
+/** Bookkeeping for a source that needs several requests, where some may fail. */
+export function trackParts(): PartialFetch {
+    let attempts = 0;
+    let failed = 0;
+    let firstError: unknown;
+    const notes: string[] = [];
+    return {
+        get failed() { return failed; },
+        async attempt(run) {
+            attempts++;
+            try {
+                return await run();
+            } catch (err) {
+                if (isAbortError(err)) throw err;
+                if (failed++ === 0) firstError = err;
+                return undefined;
+            }
+        },
+        note: (message) => { notes.push(message); },
+        finish(obtained) {
+            if (failed > 0 && obtained === 0) throw firstError;
+            return failed > 0
+                ? [`${failed} of ${attempts} requests failed, so some records are missing. ${messageOf(firstError)}`, ...notes]
+                : notes;
+        },
+    };
+}

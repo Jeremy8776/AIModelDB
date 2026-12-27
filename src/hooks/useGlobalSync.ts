@@ -9,11 +9,18 @@
  *
  * Each entity only syncs the sources enabled in Settings, and each hook
  * guards its own in-flight state, so clicking again mid-sync is a no-op.
+ *
+ * With an empty database the button opens the setup wizard. MCP and Skills then
+ * wait until it closes, because the user may switch their sources off in it.
+ * Finishing the wizard starts all three, however it was opened.
+ *
+ * Cancel stops all three. What they already merged stays, and no toast is shown.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { useDashboardController } from './useDashboardController';
 import type { useMCPServers } from './useMCPServers';
 import type { useSkills } from './useSkills';
+import { cancelModelSync } from '../services/sync/syncSession';
 
 type Controller = ReturnType<typeof useDashboardController>;
 
@@ -25,6 +32,8 @@ export function useGlobalSync(
   const { models, syncState, isSaving, lastMergeStats, modalState, handleSyncWithApiCheck, syncAll } = controller;
   const globalSyncStartCounts = useRef<{ models: number; mcp: number; skills: number } | null>(null);
   const globalSyncWasSyncing = useRef(false);
+  /** An MCP and Skills sync was asked for and has not started yet. */
+  const [entitySyncWaiting, setEntitySyncWaiting] = useState(false);
 
   const anyGlobalSyncing = syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving;
 
@@ -66,6 +75,15 @@ export function useGlobalSync(
     modalState,
   ]);
 
+  // Started from an effect, so that both use the settings as they are once the wizard has closed.
+  const { showOnboarding } = modalState;
+  useEffect(() => {
+    if (!entitySyncWaiting || showOnboarding) return;
+    setEntitySyncWaiting(false);
+    mcp.syncAll();                     // MCP servers (every enabled source)
+    skills.syncAll();                  // Skills (every enabled source)
+  }, [entitySyncWaiting, showOnboarding, mcp, skills]);
+
   const recordSyncStart = () => {
     globalSyncStartCounts.current = {
       models: models.length,
@@ -78,9 +96,15 @@ export function useGlobalSync(
   /** Global sync. Models may open the setup wizard instead when the database is empty. */
   const handleSync = () => {
     recordSyncStart();
-    handleSyncWithApiCheck();          // Models (full sync; may prompt for API check)
-    mcp.syncAll();                     // MCP servers (every enabled source)
-    skills.syncAll();                  // Skills (every enabled source)
+    handleSyncWithApiCheck();          // Models (full sync; may open the wizard)
+    setEntitySyncWaiting(true);        // MCP and Skills, at once or when the wizard closes
+  };
+
+  /** "Start syncing" in the setup wizard. MCP and Skills start when the wizard has closed. */
+  const handleFirstSync = () => {
+    recordSyncStart();
+    syncAll(true);
+    setEntitySyncWaiting(true);
   };
 
   /**
@@ -94,5 +118,17 @@ export function useGlobalSync(
     skills.syncAll();                  // Skills have no cursors: always a full pull
   };
 
-  return { anyGlobalSyncing, handleSync, handleFullSync };
+  const handleCancelSync = () => {
+    setEntitySyncWaiting(false);
+    globalSyncStartCounts.current = null;
+    globalSyncWasSyncing.current = false;
+    cancelModelSync();
+    mcp.cancelSync();
+    skills.cancelSync();
+  };
+
+  // Saving also counts as busy, but it cannot be cancelled.
+  const canCancelSync = syncState.isSyncing || mcp.isSyncing || skills.isSyncing;
+
+  return { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync };
 }

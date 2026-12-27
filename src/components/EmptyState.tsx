@@ -53,7 +53,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                     />
                     <Sparkles
                         size={16}
-                        className="absolute -top-2 -right-2"
+                        className="absolute -top-2 -end-2"
                         style={{ color: 'var(--accent)' }}
                     />
                 </div>
@@ -78,7 +78,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                 {onSetupSources && (
                 <button
                     onClick={onSetupSources}
-                    className="group relative overflow-hidden rounded-xl p-5 text-left transition-all duration-300 hover:scale-[1.02]"
+                    className="group relative overflow-hidden rounded-xl p-5 text-start transition-all duration-300 hover:scale-[1.02]"
                     style={{
                         backgroundColor: 'var(--bgCard)',
                         border: '1px solid var(--border)',
@@ -108,7 +108,7 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
                 {/* Import Card */}
                 <button
                     onClick={onImport}
-                    className="group relative overflow-hidden rounded-xl p-5 text-left transition-all duration-300 hover:scale-[1.02]"
+                    className="group relative overflow-hidden rounded-xl p-5 text-start transition-all duration-300 hover:scale-[1.02]"
                     style={{
                         backgroundColor: 'var(--bgCard)',
                         border: '1px solid var(--border)',

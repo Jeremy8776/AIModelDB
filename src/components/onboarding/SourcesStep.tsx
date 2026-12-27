@@ -8,6 +8,7 @@
 import { useTranslation } from 'react-i18next';
 import { CheckCircle } from 'lucide-react';
 import { SourceCategoryTabs } from '../SourceCategoryTabs';
+import { NeedsKeyBadge } from '../settings/data-sources/NeedsKeyBadge';
 import { EntitySourceCategory, getSourceCategorySummary } from '../../services/sources/entitySources';
 import { OnboardingSources } from './useOnboardingSources';
 import { sortOnboardingSources } from './onboardingLogic';
@@ -15,110 +16,95 @@ import { BG_CARD as bgCard } from './styles';
 
 interface SourcesStepProps {
     sources: OnboardingSources;
-    activeSourceCategory: EntitySourceCategory;
-    setActiveSourceCategory: (category: EntitySourceCategory) => void;
+    category: EntitySourceCategory;
+    setCategory: (category: EntitySourceCategory) => void;
 }
 
-export function SourcesStep({ sources, activeSourceCategory, setActiveSourceCategory }: SourcesStepProps) {
+export function SourcesStep({ sources, category, setCategory }: SourcesStepProps) {
     const { t } = useTranslation();
-    const {
-        getOnboardingSources,
-        getSourceCategoryTitle,
-        isOnboardingSourceSelected,
-        toggleOnboardingSource,
-        setAllOnboardingSources,
-        allOnboardingSourcesAre,
-    } = sources;
+    const summary = getSourceCategorySummary(category);
+    const all = sources.getSources(category);
+    const selectable = all.filter(source => source.isSelectable);
+
+    // Planned sources are never switched.
+    const bulkButton = (value: boolean, label: string) => (
+        <button
+            type="button"
+            onClick={() => sources.setSources(category, all, value)}
+            disabled={selectable.every(source => sources.isSelected(category, source) === value)}
+            className="rounded-md px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:bg-accent/10 hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+        >
+            {label}
+        </button>
+    );
 
     return (
         <div className="space-y-6">
             <div>
                 <h3 className="text-lg font-semibold mb-2">{t('onboarding.sourcesTitle')}</h3>
-                <p className="text-sm text-zinc-500 mb-4">{t('onboarding.sourcesDesc')}</p>
+                <p className="text-sm text-text-secondary mb-4">{t('onboarding.sourcesDesc')}</p>
             </div>
 
             <div>
-                <SourceCategoryTabs activeCategory={activeSourceCategory} onChange={setActiveSourceCategory} />
+                <SourceCategoryTabs activeCategory={category} onChange={setCategory} />
                 <div
-                    id={`source-panel-${activeSourceCategory}`}
+                    id={`source-panel-${category}`}
                     role="tabpanel"
-                    className={`rounded-b-xl rounded-tr-xl border p-4 ${bgCard}`}
+                    className={`rounded-b-xl rounded-se-xl border p-4 ${bgCard}`}
                 >
-                    {(() => {
-                        const summary = getSourceCategorySummary(activeSourceCategory);
-                        const activeSources = getOnboardingSources(activeSourceCategory);
-                        const sortedSources = sortOnboardingSources(
-                            activeSources,
-                            source => isOnboardingSourceSelected(activeSourceCategory, source),
-                        );
-                        return (
-                            <>
-                                <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                                    <div className="min-w-0">
-                                        <h4 className="font-medium">{getSourceCategoryTitle(activeSourceCategory)}</h4>
-                                        <p className="mt-1 text-xs text-zinc-500">
-                                            Dedupe: {summary.dedupeStrategy}
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-shrink-0 flex-col items-start gap-2 md:items-end">
-                                        {/* Bulk select/deselect the available sources in this category.
-                                            Mirrors the Settings panel; planned sources are untouched. */}
-                                        <div className="flex items-center gap-1">
-                                            <button
-                                                type="button"
-                                                onClick={() => setAllOnboardingSources(activeSourceCategory, true)}
-                                                disabled={allOnboardingSourcesAre(activeSourceCategory, true)}
-                                                className="rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-accent/10 hover:text-accent disabled:pointer-events-none disabled:opacity-40"
-                                            >
-                                                {t('settings.dataSources.selectAll', { defaultValue: 'Select all' })}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setAllOnboardingSources(activeSourceCategory, false)}
-                                                disabled={allOnboardingSourcesAre(activeSourceCategory, false)}
-                                                className="rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-accent/10 hover:text-accent disabled:pointer-events-none disabled:opacity-40"
-                                            >
-                                                {t('settings.dataSources.selectNone', { defaultValue: 'Select none' })}
-                                            </button>
+                    <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                        <div className="min-w-0">
+                            <h4 className="font-medium">{sources.title(category)}</h4>
+                            <p className="mt-1 text-xs text-text-subtle">
+                                {t('settings.dataSources.dedupe', { defaultValue: 'Duplicates: {{rule}}', rule: summary.dedupeStrategy })}
+                            </p>
+                        </div>
+                        <div className="flex flex-shrink-0 flex-col items-start gap-2 md:items-end">
+                            <div className="flex items-center gap-1">
+                                {bulkButton(true, t('settings.dataSources.selectAll', { defaultValue: 'Select all' }))}
+                                {bulkButton(false, t('settings.dataSources.selectNone', { defaultValue: 'Select none' }))}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 text-[11px] md:justify-end">
+                                <span className="rounded bg-accent/15 px-2 py-1 text-accent">{t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available })}</span>
+                                <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned })}</span>
+                                <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countTotal', { defaultValue: '{{total}} total', total: summary.total })}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {sortOnboardingSources(all, source => sources.isSelected(category, source)).map(source => {
+                            const isSelected = sources.isSelected(category, source);
+                            return (
+                                <button
+                                    key={source.key}
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={isSelected}
+                                    disabled={!source.isSelectable}
+                                    onClick={() => sources.setSources(category, [source], !isSelected)}
+                                    className={`p-4 rounded-lg border-2 text-start transition-all duration-200 ${!source.isSelectable
+                                        ? 'border-border bg-bg-input/30 opacity-60 cursor-not-allowed'
+                                        : isSelected ? 'border-accent bg-accent/10' : 'border-border hover:border-accent bg-bg-input/50'}`}
+                                >
+                                    <div className="flex items-start justify-between">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-semibold text-sm flex items-center gap-2 text-text">
+                                                {source.label}
+                                                {!source.isSelectable && (
+                                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input text-text-subtle uppercase tracking-wide">
+                                                        {t('settings.dataSources.soon', { defaultValue: 'Soon' })}
+                                                    </span>
+                                                )}
+                                                {sources.needsKey(category, source) && <NeedsKeyBadge />}
+                                            </div>
+                                            <div className={`text-xs mt-1 ${isSelected ? 'text-text-secondary' : 'text-text-subtle'}`}>{source.description}</div>
                                         </div>
-                                        <div className="flex flex-wrap gap-1.5 text-[11px] md:justify-end">
-                                            <span className="rounded bg-accent/15 px-2 py-1 text-accent">{summary.available} ready</span>
-                                            <span className="rounded bg-zinc-900 px-2 py-1 text-zinc-500">{summary.planned} planned</span>
-                                            <span className="rounded bg-zinc-900 px-2 py-1 text-zinc-500">{summary.total} total</span>
-                                        </div>
+                                        {isSelected && <CheckCircle size={16} className="text-accent" />}
                                     </div>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    {sortedSources.map(source => {
-                                        const isSelected = isOnboardingSourceSelected(activeSourceCategory, source);
-                                        return (
-                                            <button
-                                                key={source.key}
-                                                disabled={!source.isSelectable}
-                                                onClick={() => toggleOnboardingSource(activeSourceCategory, source)}
-                                                className={`p-4 rounded-lg border-2 text-left transition-all duration-200 ${!source.isSelectable ? 'border-zinc-800 bg-zinc-900/30 opacity-60 cursor-not-allowed' : isSelected ? 'border-accent bg-accent/10' : 'border-zinc-700 hover:border-zinc-500 bg-zinc-900/50'}`}
-                                            >
-                                                <div className="flex items-start justify-between">
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className={`font-semibold text-sm flex items-center gap-2 ${isSelected ? 'text-white' : 'text-zinc-200'}`}>
-                                                            {source.label}
-                                                            {!source.isSelectable && (
-                                                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-500 uppercase tracking-wide">
-                                                                    {t('settings.dataSources.soon', { defaultValue: 'Soon' })}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <div className={`text-xs mt-1 ${isSelected ? 'text-zinc-300' : 'text-zinc-500'}`}>{source.description}</div>
-                                                    </div>
-                                                    {isSelected && <CheckCircle size={16} className="text-accent" />}
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </>
-                        );
-                    })()}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
         </div>

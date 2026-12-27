@@ -127,6 +127,8 @@ export type Model = {
   // User-managed flags
   isFavorite?: boolean;
   isNSFWFlagged?: boolean;
+  /** The user's own NSFW decision. Automatic scans must not change a record that has one. */
+  nsfwOverride?: 'flagged' | 'safe';
   flaggedImageUrls?: string[];
   // Top-level field names the user has manually edited.
   // Listed fields are preserved across sync/merge — see mergeRecords (V3 strategy).
@@ -134,6 +136,8 @@ export type Model = {
   images?: string[];
   links?: { label: string; url: string }[];
   source_stats?: Record<string, { downloads?: number; updated_at?: string }>;
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 };
 
 // API Directory Types
@@ -254,6 +258,8 @@ export type MCPServer = {
   // User-managed (consistent with Model)
   isFavorite?: boolean;
   editedFields?: string[];
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 
   // Source-specific enrichment, namespaced
   _meta?: Record<string, unknown>;
@@ -341,6 +347,8 @@ export type Skill = {
 
   isFavorite?: boolean;
   editedFields?: string[];
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 
   _meta?: Record<string, unknown>;
 };

@@ -8,6 +8,15 @@
  */
 
 import { useState, useRef, useCallback, MutableRefObject } from 'react';
+import type { SourceError } from '../services/syncService';
+
+/** Totals of the last sync, plus every source that failed or reported a problem. */
+export interface SyncSummary {
+    found: number;
+    flagged: number;
+    duplicates?: number;
+    sourceErrors?: SourceError[];
+}
 
 /**
  * Sync state interface containing all sync-related state and setters
@@ -26,8 +35,12 @@ export interface SyncState {
     setLastSync: (timestamp: string | null) => void;
 
     // Sync summary (for toast display)
-    syncSummary: { found: number; flagged: number; duplicates?: number } | null;
-    setSyncSummary: (summary: { found: number; flagged: number; duplicates?: number } | null) => void;
+    syncSummary: SyncSummary | null;
+    setSyncSummary: (summary: SyncSummary | null) => void;
+
+    // Source problems of the last sync. Kept until the next sync starts, because the
+    // summary is cleared as soon as its toast is built.
+    sourceErrors: SourceError[];
 }
 
 /**
@@ -57,7 +70,8 @@ export interface SyncState {
  */
 export function useSyncState(): SyncState & { skipSignal: MutableRefObject<boolean>; triggerSkip: () => void } {
     // Sync status state
-    const [isSyncing, setIsSyncing] = useState(false);
+    const [isSyncing, setIsSyncingState] = useState(false);
+    const [sourceErrors, setSourceErrors] = useState<SourceError[]>([]);
 
     // Sync progress state
     const [syncProgress, setSyncProgress] = useState<{ current: number; total: number; source?: string; found?: number; statusMessage?: string } | null>(null);
@@ -66,7 +80,17 @@ export function useSyncState(): SyncState & { skipSignal: MutableRefObject<boole
     const [lastSync, setLastSync] = useState<string | null>(null);
 
     // Sync summary state (for displaying toast after sync)
-    const [syncSummary, setSyncSummary] = useState<{ found: number; flagged: number; duplicates?: number } | null>(null);
+    const [syncSummary, setSyncSummaryState] = useState<SyncSummary | null>(null);
+
+    const setIsSyncing = useCallback((syncing: boolean) => {
+        if (syncing) setSourceErrors([]);
+        setIsSyncingState(syncing);
+    }, []);
+
+    const setSyncSummary = useCallback((summary: SyncSummary | null) => {
+        if (summary) setSourceErrors(summary.sourceErrors ?? []);
+        setSyncSummaryState(summary);
+    }, []);
 
     // Skip signal ref - can be checked by async operations to abort early
     const skipSignal = useRef(false);
@@ -85,6 +109,7 @@ export function useSyncState(): SyncState & { skipSignal: MutableRefObject<boole
         setLastSync,
         syncSummary,
         setSyncSummary,
+        sourceErrors,
         skipSignal,
         triggerSkip,
     };

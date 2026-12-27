@@ -1,5 +1,7 @@
 import React, { ErrorInfo } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { safeText } from "../i18n/safeText";
+import { ClearAppData } from "./ClearAppData";
 
 interface Props {
   children: React.ReactNode;
@@ -50,18 +52,6 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
     window.location.reload();
   };
 
-  handleClearDataAndReload = () => {
-    // Clear potentially corrupted data and reload
-    try {
-      localStorage.removeItem('aiModelDB_models');
-      localStorage.removeItem('aiModelDB_settings');
-      // IndexedDB will be handled by the app on next load
-    } catch (e) {
-      console.error('Failed to clear localStorage:', e);
-    }
-    window.location.reload();
-  };
-
   render() {
     if (this.state.hasError) {
       return (
@@ -74,17 +64,17 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
 
             {/* Title */}
             <h1 className="text-2xl font-bold text-white mb-2">
-              Something went wrong
+              {safeText('errors.boundaryTitle', 'Something went wrong')}
             </h1>
             <p className="text-gray-400 mb-6">
-              AI Model DB encountered an unexpected error. Don't worry, your data is likely safe.
+              {safeText('errors.crashMessage', "AI Model DB encountered an unexpected error. Don't worry, your data is likely safe.")}
             </p>
 
             {/* Error details (collapsible) */}
             {this.state.error && (
-              <details className="text-left mb-6 bg-gray-900/50 rounded-lg p-4 border border-gray-700">
+              <details className="text-start mb-6 bg-gray-900/50 rounded-lg p-4 border border-gray-700">
                 <summary className="cursor-pointer text-sm text-gray-400 hover:text-gray-300">
-                  Show error details
+                  {safeText('errors.showDetails', 'Show error details')}
                 </summary>
                 <div className="mt-3 space-y-2">
                   <p className="text-sm font-mono text-red-400 break-all">
@@ -106,7 +96,7 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
               >
                 <RefreshCw className="h-4 w-4" />
-                Try Again
+                {safeText('errors.tryAgain', 'Try Again')}
               </button>
 
               <button
@@ -114,21 +104,16 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium"
               >
                 <Home className="h-4 w-4" />
-                Reload App
+                {safeText('errors.reloadApp', 'Reload App')}
               </button>
             </div>
 
             {/* Emergency reset option */}
             <div className="mt-8 pt-6 border-t border-gray-700">
               <p className="text-xs text-gray-500 mb-3">
-                If the error persists, you can reset the app data:
+                {safeText('errors.resetHint', 'If the error persists, you can reset the app data:')}
               </p>
-              <button
-                onClick={this.handleClearDataAndReload}
-                className="text-xs text-red-400 hover:text-red-300 underline"
-              >
-                Clear app data and restart
-              </button>
+              <ClearAppData />
             </div>
           </div>
         </div>

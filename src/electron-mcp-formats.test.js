@@ -45,6 +45,16 @@ describe('YAML block editor (Hermes)', () => {
         expect(() => yaml.read(text, 'mcp_servers', NAME)).toThrow(/inline/);
     });
 
+    it('edits an entry whose key line has a comment, instead of adding a second key', () => {
+        const text = 'mcp_servers:\n  ai-model-db:   # my note\n    url: "old"\n  other:\n    url: x\n';
+        const out = yaml.apply(text, 'mcp_servers', NAME, entry);
+        expect(out.match(/ai-model-db:/g)).toHaveLength(1);
+        expect(out).toContain('  ai-model-db:   # my note\n    url: "http://127.0.0.1:47821/mcp"');
+        expect(out).not.toContain('old');
+        expect(yaml.read(out, 'mcp_servers', NAME)).toBe(yaml.expected(out, 'mcp_servers', NAME, entry));
+        expect(yaml.remove(out, 'mcp_servers', NAME)).toBe('mcp_servers:\n  other:\n    url: x\n');
+    });
+
     it('refuses an inline mapping', () => {
         expect(() => yaml.apply('mcp_servers: {}\n', 'mcp_servers', NAME, entry)).toThrow(/inline/);
     });
@@ -66,6 +76,14 @@ describe('TOML block editor (Codex)', () => {
         expect(out).not.toContain('old');
         expect(out).not.toContain('ai-model-db.env');
         expect(out).toContain('[other]\nk = 1');
+    });
+
+    it('keeps comments that sit between its table and the next one', () => {
+        const text = 'model = "o3"\n\n[mcp_servers.ai-model-db]\nurl = "old"\n\n# About the next table\n# (keep)\n[other]\nk = 1\n';
+        const applied = toml.apply(text, 'mcp_servers', NAME, entry);
+        expect(applied).toContain('\n\n# About the next table\n# (keep)\n[other]');
+        expect(applied).not.toContain('old');
+        expect(toml.remove(applied, 'mcp_servers', NAME)).toBe('model = "o3"\n\n# About the next table\n# (keep)\n[other]\nk = 1\n');
     });
 
     it('refuses a top-level inline or dotted mcp_servers, which a table cannot extend', () => {

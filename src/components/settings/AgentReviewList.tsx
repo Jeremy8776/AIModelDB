@@ -49,17 +49,17 @@ function ChangeRow({ change }: { change: PendingChange }) {
             {change.changes.length > 0 && (
                 <table className="w-full text-xs">
                     <thead>
-                        <tr className="text-text-secondary text-left">
-                            <th scope="col" className="font-medium pr-2">{t('settings.agentAccess.review.field')}</th>
-                            <th scope="col" className="font-medium pr-2">{t('settings.agentAccess.review.before')}</th>
+                        <tr className="text-text-secondary text-start">
+                            <th scope="col" className="font-medium pe-2">{t('settings.agentAccess.review.field')}</th>
+                            <th scope="col" className="font-medium pe-2">{t('settings.agentAccess.review.before')}</th>
                             <th scope="col" className="font-medium">{t('settings.agentAccess.review.after')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {change.changes.map(c => (
                             <tr key={c.field} className="align-top">
-                                <td className="pr-2"><code>{c.field}</code></td>
-                                <td className="pr-2 text-text-secondary break-words">{c.before}</td>
+                                <td className="pe-2"><code>{c.field}</code></td>
+                                <td className="pe-2 text-text-secondary break-words">{c.before}</td>
                                 <td className="break-words">{c.after}</td>
                             </tr>
                         ))}

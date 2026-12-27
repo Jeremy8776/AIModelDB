@@ -21,12 +21,15 @@ import { EntitySidebar } from "./components/app/EntitySidebar";
 import { EntityContent } from "./components/app/EntityContent";
 import { EntityToolbar } from "./components/app/EntityToolbar";
 import { EntityDetailPanel, hasOpenDetail } from "./components/app/EntityDetailPanel";
+import { useEntityImport } from "./components/app/useEntityImport";
+import { useOpenModel } from "./components/app/useOpenModel";
+import { countFailedSources } from "./components/toasts/failedSources";
+import { requestDatabaseDelete, useDatabaseDelete } from "./hooks/useDatabaseDelete";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
 import { countQueryMatches } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
-import { buildDatabaseExportBundle } from "./utils/exportBundle";
 import { isElectron } from "./utils/electron";
 import { isHostedBuild } from "./utils/hosted";
 import { HostedNotice } from "./components/HostedNotice";
@@ -51,7 +54,7 @@ function AIModelDBContent() {
   const skills = useSkills();
   const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
   const skillList = useSkillListState(skills.skills, controller.uiState.query);
-  const { anyGlobalSyncing, handleSync, handleFullSync } = useGlobalSync(controller, mcp, skills);
+  const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,
@@ -62,6 +65,23 @@ function AIModelDBContent() {
     isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
     log: controller.consoleLogging.addConsoleLog,
   });
+  const { importEntities, exportDatabase } = useEntityImport({
+    models: controller.models,
+    servers: mcp.servers,
+    mergeServers: mcp.mergeServers,
+    skills: skills.skills,
+    mergeSkills: skills.mergeSkills,
+    setImportToast: controller.modalState.setImportToast,
+    log: controller.consoleLogging.addConsoleLog,
+  });
+
+  useDatabaseDelete({
+    stopSyncs: handleCancelSync,
+    clearServers: mcp.clearAll,
+    clearSkills: skills.clearAll,
+    log: controller.consoleLogging.addConsoleLog,
+  });
+  const openModel = useOpenModel(controller.models, controller.uiState);
 
   const {
     t,
@@ -96,11 +116,7 @@ function AIModelDBContent() {
     addModel,
     importModels,
     isValidating,
-    validationJobs,
-    pauseValidation,
-    resumeValidation,
     stopValidation,
-    clearFinishedValidationJobs,
     selectedModelForEdit,
     showModelEditor,
     closeModelEditor,
@@ -112,7 +128,6 @@ function AIModelDBContent() {
     validationProgress,
     filtered,
     visibleItems,
-    syncAll,
     handleLiveSync,
     selectedIds,
     handleSelectAll,
@@ -154,35 +169,6 @@ function AIModelDBContent() {
     );
   }
 
-  const handleGlobalExport = () => {
-    const bundle = buildDatabaseExportBundle(models, mcp.servers, skills.skills);
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ai-model-db-all-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    consoleLogging.addConsoleLog(`Exported all data: ${models.length} models, ${mcp.servers.length} MCP servers, ${skills.skills.length} skills.`);
-  };
-
-  const handleGlobalDeleteDatabase = () => {
-    modalState.setConfirmationToast({
-      title: t('confirmations.deleteDatabaseTitle'),
-      message: t('confirmations.deleteDatabaseMessage'),
-      type: 'error',
-      confirmText: t('confirmations.deleteDatabaseConfirm'),
-      onConfirm: () => {
-        window.dispatchEvent(new CustomEvent('hard-reset'));
-        mcp.clearAll();
-        skills.clearAll();
-        consoleLogging.addConsoleLog('Deleted all local database data.');
-      }
-    });
-  };
-
   // Tabs sit directly above the content's own card; the active tab's bottom
   // edge overlaps (and effectively paints over) the table's top border so it
   // appears merged with the workspace beneath. No outer wrapper card: that
@@ -210,9 +196,10 @@ function AIModelDBContent() {
 
   // The layout widens the table when this slot is null, so pass null (not a
   // component that renders nothing) when no item is open.
-  const detailPanelNode = hasOpenDetail(activeEntity, uiState.open, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
+  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
     <EntityDetailPanel
       activeEntity={activeEntity}
+      openModel={openModel}
       controller={controller}
       mcp={mcp}
       skills={skills}
@@ -227,7 +214,7 @@ function AIModelDBContent() {
       selectedIds={selectedIds}
       models={visibleItems}
       theme={theme}
-      onBulkDelete={handleBulkDelete}
+      onBulkDelete={() => handleBulkDelete(filtered)}
       onBulkExport={handleBulkExport}
       onSelectAll={handleSelectAll}
     />
@@ -271,6 +258,7 @@ function AIModelDBContent() {
           }
           isSyncing={syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving}
           onSync={isHostedBuild() ? undefined : handleSync}
+          onCancelSync={canCancelSync ? handleCancelSync : undefined}
           onAddModel={() => modalState.setShowAddModel(true)}
           onImport={() => modalState.setShowImport(true)}
           onSettings={() => modalState.setShowSync(true)}
@@ -292,8 +280,8 @@ function AIModelDBContent() {
             skills={skills}
             mcpList={mcpList}
             skillList={skillList}
-            handleGlobalExport={handleGlobalExport}
-            handleGlobalDeleteDatabase={handleGlobalDeleteDatabase}
+            handleGlobalExport={() => modalState.setShowExportModal(true)}
+            handleGlobalDeleteDatabase={requestDatabaseDelete}
           />
         </div>
         )}
@@ -323,12 +311,8 @@ function AIModelDBContent() {
           showValidationModal={showValidationModal}
           closeValidationModal={closeValidationModal}
           validateEntireDatabase={validateEntireDatabase}
-          validationJobs={validationJobs}
           isValidating={isValidating}
           stopValidation={stopValidation}
-          clearFinishedValidationJobs={clearFinishedValidationJobs}
-          pauseValidation={pauseValidation}
-          resumeValidation={resumeValidation}
           validationProgress={validationProgress}
           setValidationToast={validationState.setValidationToast}
           flagModalOpen={flagModalOpen}
@@ -337,14 +321,21 @@ function AIModelDBContent() {
           setModelToFlag={setModelToFlag}
           onAddModel={addModel}
           onImport={importModels}
+          onImportEntities={importEntities}
+          onExportDatabase={exportDatabase}
           onLiveSync={handleLiveSync}
-          syncAll={syncAll}
+          onFirstSync={handleFirstSync}
           onFullSync={handleFullSync}
           selectedModelForEdit={selectedModelForEdit}
           showModelEditor={showModelEditor}
           onCloseModelEditor={closeModelEditor}
           onSaveModelEdit={saveModelEdit}
           hasApiProvider={hasApiProvider}
+          failedSources={countFailedSources(modalState.importToast, {
+            models: syncState.sourceErrors,
+            mcp: mcp.meta.lastError,
+            skills: skills.meta.lastError,
+          })}
           showShortcutsModal={showShortcutsModal}
           setShowShortcutsModal={setShowShortcutsModal}
           handleViewValidationDetails={handleViewValidationDetails}

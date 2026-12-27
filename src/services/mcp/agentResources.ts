@@ -16,7 +16,6 @@ import { MCPServer, Model, Skill } from '../../types';
 import { missingModelFields } from './agentRows';
 import { RecordKind, validationKey, ValidationMap } from './agentValidation';
 
-export const RESOURCE_SCHEME = 'aimodeldb:';
 export const RESOURCE_PAGE = 100;
 export const NOT_FOUND = 'Resource not found';
 

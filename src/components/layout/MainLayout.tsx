@@ -49,14 +49,14 @@ export function MainLayout({
                 </div>
 
                 {/* Main Content Area */}
-                <div className={`flex-1 transition-all duration-500 ease-out pl-0 relative ${detailPanel ? 'lg:w-3/5' : 'w-full'}`}>
+                <div className={`flex-1 min-w-0 transition-all duration-500 ease-out ps-0 relative ${detailPanel ? 'lg:w-3/5' : 'w-full'}`}>
                     {content}
                     {toolbar}
                 </div>
 
                 {/* Detail Panel */}
                 {detailPanel && (
-                    <div className="lg:w-2/5 relative transition-all duration-500 ease-out lg:sticky lg:top-[calc(var(--titlebar-h)_+_4rem)] lg:self-start">
+                    <div className="min-w-0 lg:w-2/5 relative transition-all duration-500 ease-out lg:sticky lg:top-[calc(var(--titlebar-h)_+_4rem)] lg:self-start">
                         {detailPanel}
                     </div>
                 )}

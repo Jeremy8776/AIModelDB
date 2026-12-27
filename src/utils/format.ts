@@ -1,25 +1,51 @@
-import { Domain, LicenseInfo, Model, RiskScore } from "../types";
+import i18next from "i18next";
+import { safeText } from "../i18n/safeText";
+import { commercialUseOf } from "../services/api/utils/license-utils";
+import { Domain, LicenseInfo, Model, RiskScore, SELECTABLE_DOMAINS } from "../types";
 
-// Formatting utilities
-export const fmtDate = (iso?: string | null) => {
+// Date formatting. One format for tables and detail panels ("7 Jun 2026"),
+// written the way the app language writes it.
+
+/**
+ * Locale for dates. The app language decides; when the system uses a regional
+ * form of that same language (en-GB for "en"), its order of day and month wins.
+ */
+export const dateLocale = (): string => {
+  const language = i18next.language || 'en';
+  const base = language.split('-')[0];
+  const regional = typeof navigator === 'undefined'
+    ? undefined
+    : (navigator.languages ?? []).find(l => l.split('-')[0] === base);
+  return language.includes('-') ? language : regional ?? language;
+};
+
+/** "7 Jun 2026", or null when there is no valid date. */
+const formatDay = (value?: string | null): string | null => {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  // A date with no time is a calendar day, parsed as UTC. Shown in local time it
+  // would move to the day before anywhere west of London.
+  const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? 'UTC' : undefined;
+  return d.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric', timeZone });
+};
+
+export const fmtDate = (iso?: string | null) => (iso ? formatDay(iso) ?? iso : "—");
+
+/** Same date with the time of day, for "last synced" style labels. */
+export const fmtDateTime = (iso?: string | null) => {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 /**
- * Canonical release-date formatting shared across ALL entity tables
- * (Models, MCP servers, Skills). Matches the Models column exactly —
- * e.g. "Jun 7, 2026" — and returns "Unknown" for missing/invalid dates so
- * every tab reads identically. Use this for any "Release Date" cell.
+ * Release-date cell shared by all entity tables (Models, MCP servers, Skills).
+ * Same format as `fmtDate`, but "Unknown" for a missing or invalid date.
  */
-export const formatReleaseDateValue = (value?: string | null): string => {
-  if (!value) return "Unknown";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "Unknown";
-  return d.toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' });
-};
+export const formatReleaseDateValue = (value?: string | null): string => formatDay(value) ?? safeText('common.unknown', 'Unknown');
 
+/** Short count ("1.2k"). Pass null for an unknown count, never 0: unknown shows a dash. */
 export const kfmt = (n?: number | null) =>
   n == null ? "—" :
     n >= 1_000_000 ? (n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0) + "m" :
@@ -60,12 +86,23 @@ export const parseRelativeDate = (text: string): Date | null => {
 
 export const cleanId = (s: string) => s.replace(/[^a-zA-Z0-9._-]/g, '_');
 
+/** Words that name how hard a model is asked to think, not which model it is. */
+const RUN_SETTINGS = new Set([
+  'max', 'xhigh', 'high', 'medium', 'low', 'minimal', 'none',
+  'reasoning', 'non-reasoning', 'thinking', 'non-thinking', 'default fallback',
+]);
+
+/** "GLM-5.3 (Max)" -> "GLM-5.3". Artificial Analysis lists one model once per setting. */
+const dropRunSetting = (name: string): string =>
+  name.replace(/\s*\(([^()]*)\)\s*$/, (suffix, inside: string) =>
+    inside.split(',').every(part => RUN_SETTINGS.has(part.trim())) ? '' : suffix);
+
 // Normalize model names for matching across small formatting differences
 export function normalizeNameForMatch(name?: string | null): string {
   if (!name) return '';
 
   // 1. Convert to string and lowercase
-  let s = String(name).toLowerCase();
+  let s = dropRunSetting(String(name).toLowerCase());
 
   // 2. Take only the tail of any path/scoped name (e.g. "org/model" -> "model")
   if (s.includes('/')) {
@@ -110,11 +147,13 @@ export function toCSV(rows: Record<string, unknown>[]): string {
   return out.join("\n");
 }
 
-export function parseCSV(text: string): Record<string, string>[] {
-  if (text.length > 10 * 1024 * 1024) { // 10MB limit
-    throw new Error("CSV input size exceeds limit (10MB)");
+const MAX_DELIMITED_CHARS = 10 * 1024 * 1024;
+
+/** Quote-aware parser for delimited text. The first row holds the column names. */
+function parseDelimited(text: string, separator: ',' | '\t', label: string): Record<string, string>[] {
+  if (text.length > MAX_DELIMITED_CHARS) {
+    throw new Error(`${label} input size exceeds limit (10MB)`);
   }
-  const out: Record<string, string>[] = [];
   const rows: string[][] = [];
   let cur = "", row: string[] = [];
   let q = false;
@@ -130,7 +169,7 @@ export function parseCSV(text: string): Record<string, string>[] {
       } else cur += c;
     } else {
       if (c === '"') q = true;
-      else if (c === ',') {
+      else if (c === separator) {
         row.push(cur);
         cur = '';
       } else if (c === '\n') {
@@ -147,58 +186,7 @@ export function parseCSV(text: string): Record<string, string>[] {
   row.push(cur);
   rows.push(row);
 
-  if (!rows.length) return out;
-
-  const head = rows[0];
-  for (const r of rows.slice(1)) {
-    if (!r.some(x => x && x.trim().length)) continue;
-    const obj: Record<string, string> = {};
-    head.forEach((h, i) => obj[h.trim()] = r[i] ?? "");
-    out.push(obj);
-  }
-
-  return out;
-}
-
-export function parseTSV(text: string): Record<string, string>[] {
-  if (text.length > 10 * 1024 * 1024) { // 10MB limit
-    throw new Error("TSV input size exceeds limit (10MB)");
-  }
   const out: Record<string, string>[] = [];
-  const rows: string[][] = [];
-  let cur = "", row: string[] = [];
-  let q = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"') {
-        if (text[i + 1] === '"') {
-          cur += '"';
-          i++;
-        } else q = false;
-      } else cur += c;
-    } else {
-      if (c === '"') q = true;
-      else if (c === '\t') {
-        row.push(cur);
-        cur = '';
-      } else if (c === '\n') {
-        row.push(cur);
-        rows.push(row);
-        row = [];
-        cur = '';
-      } else if (c === '\r') {
-        // ignore
-      } else cur += c;
-    }
-  }
-
-  row.push(cur);
-  rows.push(row);
-
-  if (!rows.length) return out;
-
   const head = rows[0];
   for (const r of rows.slice(1)) {
     if (!r.some(x => x && x.trim().length)) continue;
@@ -209,6 +197,10 @@ export function parseTSV(text: string): Record<string, string>[] {
 
   return out;
 }
+
+export const parseCSV = (text: string) => parseDelimited(text, ',', 'CSV');
+
+export const parseTSV = (text: string) => parseDelimited(text, '\t', 'TSV');
 
 // Data normalization for imports
 export function pick(obj: Record<string, unknown>, keys: string[]): unknown {
@@ -219,7 +211,14 @@ export function pick(obj: Record<string, unknown>, keys: string[]): unknown {
   return undefined;
 }
 
+const domainKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Domain for free text ("text-to-image") or for a domain name in any case ("fine-tune"). */
 export function mapDomain(v?: unknown, sheetName?: string): Domain {
+  // The app's own names first: the word matching below would turn LoRA into
+  // Other and Audio into ASR. "Vision" is a legacy name and still maps to VLM.
+  const named = SELECTABLE_DOMAINS.find(domain => domainKey(domain) === domainKey(String(v ?? '')));
+  if (named) return named;
   const s = String(v || sheetName || '').toLowerCase();
   if (s.includes('multimodal') || s.includes('multi-modal') || s.includes('omni')) return 'Multimodal';
   if (s.includes('decision') || s.includes('reinforcement') || s.includes('tabular') || s.includes('forecast') || s.includes('recommend') || s.includes('robot')) return 'Decision';
@@ -232,31 +231,6 @@ export function mapDomain(v?: unknown, sheetName?: string): Domain {
   if (s.includes('3d') || s.includes('mesh') || s.includes('nerf')) return '3D';
   if (s.includes('world') || s.includes('sim')) return 'World/Sim';
   return 'Other';
-}
-
-export function normalizeRows(rows: any[], sheetName?: string) {
-  return rows.map(r => {
-    const o: any = { ...r };
-    if (!o.name) o.name = pick(r, ["Model Name", "name", "Model"]);
-    if (!o.provider) o.provider = pick(r, ["Company/Developer", "Company", "Developer", "Author", "Provider", "Org"]);
-    if (!o.domain) o.domain = pick(r, ["Model Type", "Type", "Domain"]);
-    const sheet = (r.__sheetName || sheetName || '') as string;
-    o.domain = o.domain || mapDomain(o.domain, sheet);
-    if (!o.url) o.url = pick(r, ["Repository/URL", "URL", "Homepage", "Website", "Link"]);
-    if (!o.repo) o.repo = pick(r, ["Repository", "Repo", "GitHub", "Git"]);
-    if (!o.license_name) o.license_name = pick(r, ["License", "License Name"]);
-    if (o.commercial == null) {
-      const cu = String(pick(r, ["Commercial Use", "Commercial"]) || '').toLowerCase();
-      if (cu) o.commercial = cu.includes('yes') || cu.includes('allowed');
-    }
-    if (!o.release_date) o.release_date = pick(r, ["Release Date", "Released", "Date"]);
-    if (!o.parameters) o.parameters = pick(r, ["Parameters", "Params", "Size"]);
-    if (!o.tags) {
-      const kf = pick(r, ["Key Features", "Features", "Notes"]);
-      if (kf != null) o.tags = String(kf).split(/[,;]|\s·\s/).map((x: any) => String(x).trim()).filter(Boolean);
-    }
-    return o;
-  });
 }
 
 // JSON parsing
@@ -288,32 +262,11 @@ export function riskScore(m: Model): RiskScore {
   if (!L) return { level: "Amber", reason: "No license info" };
   if (L.type === "Non-Commercial") return { level: "Red", reason: "Non‑commercial license" };
   if (L.copyleft) return { level: "Amber", reason: "Copyleft obligations (distribution triggers)" };
+  if (commercialUseOf(L) === null) return { level: "Amber", reason: "License not known" };
   if (L.type === "Proprietary" || L.type === "Custom") return L.commercial_use ?
     { level: "Amber", reason: "Proprietary/custom terms — review T&Cs" } :
     { level: "Red", reason: "No commercial rights" };
   return { level: "Green", reason: L.attribution_required ? "Commercial OK + attribution" : "Commercial OK" };
-}
-
-export function riskExplainer(m: Model): string[] {
-  const L = m.license, out: string[] = [];
-  const r = riskScore(m);
-  out.push(`Risk level: ${r.level} — ${r.reason}`);
-
-  if (!L) return out;
-
-  if (L.type === "OSI") {
-    if (L.attribution_required) out.push("Attribution required where practical.");
-    out.push("No copyleft — private deployments unaffected.");
-  }
-
-  if (L.copyleft) out.push("Copyleft: modify+distribute ⇒ share source (AGPL covers network use).");
-  if (L.type === "Custom") out.push("Custom terms: check vendor restrictions (biometric/competitive/etc).");
-  if (L.type === "Proprietary") out.push("Proprietary/API terms: review indemnity & training provenance.");
-  if (m.indemnity && m.indemnity !== "None") out.push(`Indemnity: ${m.indemnity} — vendor IP shield may apply.`);
-  if (m.usage_restrictions?.length) out.push(`Usage restrictions: ${m.usage_restrictions.join(", ")}.`);
-  if (L.url) out.push("License → " + L.url);
-
-  return out;
 }
 
 export function cleanModelDescription(desc?: string | null): string {

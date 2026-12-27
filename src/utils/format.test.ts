@@ -8,8 +8,10 @@ import {
     mapDomain,
     cleanModelDescription,
     riskScore,
-    formatReleaseDateValue
+    formatReleaseDateValue,
+    fmtDate
 } from '../utils/format';
+import i18next from 'i18next';
 import { Model, LicenseInfo, Hosting } from '../types';
 
 // Helper to create a minimal valid model
@@ -40,8 +42,18 @@ function createModel(overrides: Partial<Model> = {}): Model {
 }
 
 describe('formatReleaseDateValue', () => {
-    it('formats a valid ISO date as "Mon D, YYYY" (en-US)', () => {
+    it('formats a valid ISO date as "Mon D, YYYY" when the system is en-US', () => {
         expect(formatReleaseDateValue('2026-06-07T00:00:00Z')).toBe('Jun 7, 2026');
+    });
+
+    it('follows the app language', async () => {
+        await i18next.init({ lng: 'de', resources: {} });
+        expect(formatReleaseDateValue('2026-06-07')).toBe('7. Juni 2026');
+        expect(fmtDate('2026-06-07')).toBe('7. Juni 2026');
+        await i18next.changeLanguage('en-GB');
+        expect(fmtDate('2026-06-07')).toBe('7 Jun 2026');
+        await i18next.changeLanguage('en');
+        expect(fmtDate('2026-06-07')).toBe('Jun 7, 2026');
     });
 
     it('formats a plain date string', () => {
@@ -323,6 +335,16 @@ describe('riskScore', () => {
         });
         const result = riskScore(model);
         expect(result.level).toBe('Green');
+    });
+});
+
+describe('normalizeNameForMatch run settings', () => {
+    it('drops a reasoning setting, and nothing else in brackets', () => {
+        expect(normalizeNameForMatch('GLM-5.3 (Max)')).toBe('glm53');
+        expect(normalizeNameForMatch('Claude Opus 5.6 (Max, Default Fallback)')).toBe('claudeopus56');
+        expect(normalizeNameForMatch('Qwen3.5 9B (Non-reasoning)')).toBe('qwen359b');
+        expect(normalizeNameForMatch('Tencent: Hy4.1 flash (TEE)')).toBe('hy41flashtee');
+        expect(normalizeNameForMatch('Quasar 438B (Max, Based on GLM-5.2)')).toBe('quasar438bmaxbasedonglm52');
     });
 });
 

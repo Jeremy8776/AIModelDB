@@ -36,12 +36,17 @@ export function useSyncHistory() {
         loadHistory();
     }, [loadHistory]);
 
-    const saveSnapshot = useCallback(async (models: Model[], description: string) => {
+    /** Resolves to false when the snapshot could not be saved: then there is no backup. */
+    const saveSnapshot = useCallback(async (models: Model[], description: string): Promise<boolean> => {
         try {
-            const item = buildMeta(models, description);
+            await saveToIDB(buildMeta(models, description), models);
+        } catch (e) {
+            console.error("Failed to save snapshot", e);
+            return false;
+        }
 
-            await saveToIDB(item, models);
-
+        // The backup exists from here on, whatever happens to the clean-up.
+        try {
             // Maintain max limit
             const current = await getFromIDB();
             if (current.length > MAX_SNAPSHOTS) {
@@ -52,10 +57,11 @@ export function useSyncHistory() {
                 }
             }
 
-            await loadHistory();
         } catch (e) {
-            console.error("Failed to save snapshot", e);
+            console.error("Failed to remove old snapshots", e);
         }
+        await loadHistory();
+        return true;
     }, [loadHistory]);
 
     const restoreSnapshot = useCallback(async (id: string): Promise<Model[] | null> => {

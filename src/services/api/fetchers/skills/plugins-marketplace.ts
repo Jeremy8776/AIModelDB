@@ -8,9 +8,15 @@
  * We map each plugin to our canonical Skill record (type: "plugin").
  */
 
-import { Skill, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { Skill } from '../../../../types';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
+import { gitHubOwnerRepo } from '../mcp/_shared';
+import { withPluginLicenses } from './license-lookup';
 
+const REPO_OWNER = 'anthropics';
+const REPO_NAME = 'claude-plugins-official';
 const MARKETPLACE_URL =
     'https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/.claude-plugin/marketplace.json';
 
@@ -29,7 +35,8 @@ interface RawPlugin {
     category?: string;
     author?: { name?: string; email?: string; url?: string };
     version?: string;
-    source?: RawPluginSource;
+    /** A path in the marketplace repository ("./plugins/x"), or another repository. */
+    source?: string | RawPluginSource;
     homepage?: string;
     tags?: string[];
     keywords?: string[];
@@ -45,31 +52,13 @@ interface MarketplaceResponse {
     plugins: RawPlugin[];
 }
 
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Apache-2.0',
-    type: 'OSI',
-    commercial_use: true,
-    attribution_required: true,
-    share_alike: false,
-    copyleft: false,
-};
-
-/** Parse owner/repo out of a git URL like https://github.com/owner/repo.git */
-function parseRepo(url?: string): { owner: string; repo: string } | null {
-    if (!url) return null;
-    try {
-        const u = new URL(url.replace(/\.git$/, ''));
-        const [owner, repo] = u.pathname.replace(/^\//, '').split('/');
-        if (owner && repo) return { owner, repo };
-    } catch { /* not a parseable URL */ }
-    return null;
-}
-
 /**
  * Map a raw marketplace plugin to our canonical Skill record.
  */
 export function mapPluginToSkill(raw: RawPlugin): Skill {
-    const repo = parseRepo(raw.source?.url);
+    const external = typeof raw.source === 'object' ? raw.source : undefined;
+    const repo = gitHubOwnerRepo(external?.url);
+    const ownPath = typeof raw.source === 'string' ? raw.source.replace(/^\.\//, '').replace(/\/$/, '') : undefined;
 
     // capabilities: surface what the plugin bundles
     const capabilities: string[] = [];
@@ -88,10 +77,11 @@ export function mapPluginToSkill(raw: RawPlugin): Skill {
         install_command: `/plugin install ${raw.name}@claude-plugins-official`,
         source: 'claude-plugins-official',
         source_repo: repo
-            ? { owner: repo.owner, repo: repo.repo, path: raw.source?.path ?? '', sha: raw.source?.sha }
-            : null,
+            ? { owner: repo.owner, repo: repo.repo, path: external?.path ?? '', sha: external?.sha }
+            : ownPath ? { owner: REPO_OWNER, repo: REPO_NAME, path: ownPath } : null,
         redistributable: 'metadata-only',
-        license: DEFAULT_LICENSE,
+        // The manifest does not state it. See license-lookup.
+        license: UNKNOWN_LICENSE,
         tags: raw.keywords || raw.tags || [],
         updated_at: null,
         isFavorite: false,
@@ -100,20 +90,9 @@ export function mapPluginToSkill(raw: RawPlugin): Skill {
             author: raw.author,
             version: raw.version,
             homepage: raw.homepage,
-            sourceType: raw.source?.source,
+            sourceType: external?.source,
         },
     };
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url });
-        if (!res.success) throw new Error(res.error || 'Skills marketplace proxy request failed');
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
-    }
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error(`Skills marketplace request failed: ${r.status} ${r.statusText}`);
-    return (await r.json()) as T;
 }
 
 export interface FetchSkillsOptions {
@@ -123,16 +102,14 @@ export interface FetchSkillsOptions {
 
 /**
  * Fetch all plugins from the official marketplace and map to Skill records.
- * Single request — onPage fires once for UI-progress parity with MCP.
+ * One request for the list, then the licence files. onPage fires once for UI-progress parity with MCP.
  */
 export async function fetchOfficialPluginsMarketplace(
     options: FetchSkillsOptions = {}
 ): Promise<Skill[]> {
-    if (options.abortSignal?.aborted) {
-        throw new DOMException('Skills fetch aborted', 'AbortError');
-    }
-    const data: MarketplaceResponse = await fetchJson(MARKETPLACE_URL);
-    const skills = (data.plugins || []).map(mapPluginToSkill);
+    const data = await fetchSourceJson<MarketplaceResponse>(MARKETPLACE_URL, { signal: options.abortSignal });
+    const plugins = requireList<RawPlugin>(data?.plugins, 'The Claude plugin list');
+    const skills = await withPluginLicenses(plugins.map(mapPluginToSkill), `${REPO_OWNER}/${REPO_NAME}`, options.abortSignal);
     if (options.onPage) options.onPage(skills, 0);
     return skills;
 }

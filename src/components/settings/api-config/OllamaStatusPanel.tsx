@@ -34,7 +34,7 @@ export function OllamaStatusPanel({ ollama, baseUrl }: OllamaStatusPanelProps) {
           </button>
           {/* Debug / verification tools - Only in DEV */}
           {import.meta.env.DEV && (
-            <div className="flex border-l border-zinc-700 pl-2 ml-1 gap-1">
+            <div className="flex border-s border-zinc-700 ps-2 ms-1 gap-1">
               <button
                 onClick={() => setOllamaStatus('down')}
                 className="text-[10px] px-1.5 py-0.5 bg-zinc-800 text-zinc-500 hover:text-zinc-300 rounded"
@@ -79,8 +79,8 @@ export function OllamaStatusPanel({ ollama, baseUrl }: OllamaStatusPanelProps) {
       )}
 
       {ollamaStatus === 'running' && ollamaModelCount > 0 && (
-        <div className="text-xs text-green-500/80 mb-2">
-          ✅ {t('settings.apiConfig.ollama.connected', { count: ollamaModelCount })}
+        <div className="flex items-center gap-1 text-xs text-green-500/80 mb-2">
+          <CheckCircle size={12} /> {t('settings.apiConfig.ollama.connected', { count: ollamaModelCount })}
         </div>
       )}
     </div>

@@ -88,7 +88,23 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "public/**/*"
+      "public/favicon.svg",
+      "!node_modules/@babel/runtime{,/**/*}",
+      "!node_modules/@tanstack/react-virtual{,/**/*}",
+      "!node_modules/@tanstack/virtual-core{,/**/*}",
+      "!node_modules/html-parse-stringify{,/**/*}",
+      "!node_modules/i18next{,/**/*}",
+      "!node_modules/i18next-browser-languagedetector{,/**/*}",
+      "!node_modules/lucide-react{,/**/*}",
+      "!node_modules/react{,/**/*}",
+      "!node_modules/react-dom{,/**/*}",
+      "!node_modules/react-i18next{,/**/*}",
+      "!node_modules/react-icons{,/**/*}",
+      "!node_modules/scheduler{,/**/*}",
+      "!node_modules/typescript{,/**/*}",
+      "!node_modules/use-sync-external-store{,/**/*}",
+      "!node_modules/xlsx{,/**/*}",
+      "!node_modules/zod{,/**/*}"
     ],
     "publish": {
       "provider": "github",
@@ -156,7 +172,6 @@
       "installerHeader": "build/installerHeader.bmp",
       "installerSidebar": "build/installerSidebar.bmp",
       "license": "build/license.txt",
-      "include": "build/installer.nsh",
       "artifactName": "AI-Model-DB-Setup.exe"
     }
   }

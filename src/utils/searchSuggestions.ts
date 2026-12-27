@@ -3,12 +3,16 @@ import { matchesMCP, matchesModel, matchesSkill } from './searchMatch';
 
 export type SearchSuggestionEntity = 'models' | 'mcp' | 'skills';
 export type SearchSuggestionKind = 'result' | 'hint';
+export type SearchOperator = 'provider' | 'source' | 'domain' | 'tag' | 'license';
 
 export interface SearchSuggestion {
     kind: SearchSuggestionKind;
-    label: string;
+    /** Missing for a hint that offers a whole operator: the header names it in the app language. */
+    label?: string;
     value: string;
     entity?: SearchSuggestionEntity;
+    /** Set for a hint. */
+    operator?: SearchOperator;
     detail?: string;
 }
 
@@ -20,13 +24,8 @@ export interface SearchSuggestionInput {
     limit?: number;
 }
 
-const BASE_HINTS: SearchSuggestion[] = [
-    { kind: 'hint', label: 'Provider', value: 'provider:', detail: 'Filter models by provider' },
-    { kind: 'hint', label: 'Source', value: 'source:', detail: 'Filter by source catalog' },
-    { kind: 'hint', label: 'Domain', value: 'domain:', detail: 'Filter models by domain' },
-    { kind: 'hint', label: 'Tag', value: 'tag:', detail: 'Filter by tag' },
-    { kind: 'hint', label: 'License', value: 'license:', detail: 'Filter by license' },
-];
+const OPERATORS: SearchOperator[] = ['provider', 'source', 'domain', 'tag', 'license'];
+const BASE_HINTS: SearchSuggestion[] = OPERATORS.map(operator => ({ kind: 'hint', operator, value: `${operator}:` }));
 
 const unique = (values: Array<string | null | undefined>): string[] =>
     Array.from(new Set(values.map(value => value?.trim()).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b));
@@ -34,34 +33,34 @@ const unique = (values: Array<string | null | undefined>): string[] =>
 function valueHints(query: string, models: Model[], mcp: MCPServer[], skills: Skill[]): SearchSuggestion[] {
     const [operator, typedValue = ''] = query.toLowerCase().split(':');
     const matchesValue = (value: string) => value.toLowerCase().includes(typedValue);
-    const toHint = (label: string, value: string): SearchSuggestion => ({
+    const toHint = (name: SearchOperator, value: string): SearchSuggestion => ({
         kind: 'hint',
-        label,
-        value: `${operator}:${value}`,
-        detail: 'Search hint',
+        operator: name,
+        label: value,
+        value: `${name}:${value}`,
     });
 
     if (operator === 'provider') {
-        return unique(models.map(model => model.provider)).filter(matchesValue).map(value => toHint('Provider', value));
+        return unique(models.map(model => model.provider)).filter(matchesValue).map(value => toHint('provider', value));
     }
     if (operator === 'source') {
         return unique([
             ...models.map(model => model.source),
             ...mcp.map(server => server.source),
             ...skills.map(skill => skill.source),
-        ]).filter(matchesValue).map(value => toHint('Source', value));
+        ]).filter(matchesValue).map(value => toHint('source', value));
     }
     if (operator === 'domain') {
-        return unique(models.map(model => model.domain)).filter(matchesValue).map(value => toHint('Domain', value));
+        return unique(models.map(model => model.domain)).filter(matchesValue).map(value => toHint('domain', value));
     }
     if (operator === 'license') {
-        return unique(models.map(model => model.license?.name)).filter(matchesValue).map(value => toHint('License', value));
+        return unique(models.map(model => model.license?.name)).filter(matchesValue).map(value => toHint('license', value));
     }
     if (operator === 'tag') {
         return unique([
             ...models.flatMap(model => model.tags || []),
             ...skills.flatMap(skill => skill.tags || []),
-        ]).filter(matchesValue).map(value => toHint('Tag', value));
+        ]).filter(matchesValue).map(value => toHint('tag', value));
     }
     return [];
 }

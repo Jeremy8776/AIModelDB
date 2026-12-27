@@ -8,12 +8,14 @@
  */
 
 import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Model } from '../../types';
 import { SortKey } from '../../hooks/useUIState';
 import { ModelRow } from '../ModelRow';
 import { TableHeader } from './TableHeader';
 import { LazyLoadSentinel } from './LazyLoadSentinel';
+import { useRowNavigation } from './useRowNavigation';
 import { ArrowUp } from 'lucide-react';
 
 /**
@@ -24,7 +26,7 @@ export interface ModelTableProps {
     sortKey: SortKey;
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: SortKey, direction: 'asc' | 'desc') => void;
-    onModelOpen: (model: Model, element: HTMLElement) => void;
+    onModelOpen: (model: Model, element?: HTMLElement) => void;
     hasMore: boolean;
     sentinelRef: React.RefObject<HTMLDivElement | null>;
     displayCount: number;
@@ -58,6 +60,7 @@ export function ModelTable({
     onToggleNSFWFlag,
     activeModelId
 }: ModelTableProps) {
+    const { t } = useTranslation();
     // Styling based on theme
     const bgCard = 'border-border bg-bg-card';
 
@@ -94,57 +97,13 @@ export function ModelTable({
     const totalSize = rowVirtualizer.getTotalSize();
     const virtualItems = rowVirtualizer.getVirtualItems();
 
-    // Keyboard Navigation
-    const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-
-    // Reset focus when models change significantly (e.g. filtering)
-    useEffect(() => {
-        setFocusedIndex(-1);
-    }, [models.length]); // Reset on length change
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            const activeTag = document.activeElement?.tagName.toLowerCase();
-            if (['input', 'textarea', 'select'].includes(activeTag || '')) return;
-
-            if (e.key === 'ArrowDown' || e.key.toLowerCase() === 'j') {
-                e.preventDefault();
-                setFocusedIndex(current => {
-                    const next = Math.min(current + 1, models.length - 1);
-                    rowVirtualizer.scrollToIndex(next, { align: 'auto' });
-                    return next;
-                });
-            } else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                setFocusedIndex(current => {
-                    const next = Math.max(current - 1, 0);
-                    rowVirtualizer.scrollToIndex(next, { align: 'auto' });
-                    return next;
-                });
-            } else if (e.key === 'Enter') {
-                setFocusedIndex(current => {
-                    if (current >= 0 && current < models.length) {
-                        e.preventDefault();
-                        const el = parentRef.current?.querySelector(`[data-index="${current}"]`) as HTMLElement;
-                        onModelOpen(models[current], el);
-                    }
-                    return current;
-                });
-            } else if (e.key === ' ' || e.key.toLowerCase() === 'x') {
-                setFocusedIndex(current => {
-                    if (current >= 0 && current < models.length && onSelect && selectedIds) {
-                        e.preventDefault();
-                        const m = models[current];
-                        onSelect(m, !selectedIds.has(m.id));
-                    }
-                    return current;
-                });
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [models, rowVirtualizer, onModelOpen, onSelect, selectedIds]);
+    // Keyboard navigation
+    const focusedIndex = useRowNavigation({
+        rowCount: models.length,
+        scrollToRow: index => rowVirtualizer.scrollToIndex(index, { align: 'auto' }),
+        onOpenRow: index => onModelOpen(models[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
+        onToggleRow: index => onSelect?.(models[index], !selectedIds?.has(models[index].id)),
+    });
 
     // Check if all visible models are selected
     const isAllSelected = models.length > 0 && selectedIds && models.every(m => selectedIds.has(m.id));
@@ -230,11 +189,7 @@ export function ModelTable({
                             <div className="pb-2">
                                 <ModelRow
                                     m={m}
-                                    onOpen={(model, element) => {
-                                        if (element) {
-                                            onModelOpen(model, element);
-                                        }
-                                    }}
+                                    onOpen={onModelOpen}
                                     isSelected={isSelected}
                                     isActive={activeModelId === m.id}
                                     onSelect={onSelect}
@@ -274,7 +229,8 @@ export function ModelTable({
                         <button
                             onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}
                             className={`pointer-events-auto p-3 rounded-full shadow-lg transition-all duration-300 transform border border-white/20 bg-accent text-white hover:opacity-90 ${showBackToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
-                            title="Scroll to top"
+                            title={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
+                            aria-label={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
                         >
                             <ArrowUp size={20} />
                         </button>

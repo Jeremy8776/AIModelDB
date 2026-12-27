@@ -57,9 +57,9 @@ Data sources are fetched via the `Fetcher` interface and registered in the `Sync
          
          return { complete: models, flagged: [] };
        } catch (error) {
-         console.error('My Source fetch error:', error);
-         if (onLog) onLog(`My Source: Error - ${error.message}`);
-         return { complete: [], flagged: [] };
+         // Throw, do not return an empty list: the sync shows the user which source failed.
+         // Use `warnings` in the result when only part of the list could be read.
+         throw error instanceof Error ? error : new Error(String(error));
        }
      }
    };
@@ -72,54 +72,22 @@ Data sources are fetched via the `Fetcher` interface and registered in the `Sync
    export { mySourceFetcher } from './my-source';
    ```
 
-4. **Register in SyncOrchestrator**
+4. **Register it**
    
-   Edit `src/services/sync/SyncOrchestrator.ts`:
+   Edit `src/services/sync/modelSources.ts` and add the fetcher next to the others in `createModelSources`.
+
+5. **List it and allow its host**
+   
+   Edit `src/services/sources/entitySources.ts`. The switch in Settings and its default come from this list:
    ```typescript
-   import { mySourceFetcher } from '../api/fetchers';
-   
-   // In orchestrateSync function:
-   registry.register(mySourceFetcher);
+   { key: 'mySource', label: 'My Source', description: 'What it holds.', status: 'available' },
    ```
+   
+   Add the host to `electron/security.js` and to `connect-src` in `index.html`.
 
-5. **Add settings toggle**
+6. **Write a test for the mapper**
    
-   Edit `src/context/SettingsContext.tsx`:
-   ```typescript
-   // In defaultSettings.dataSources:
-   dataSources: {
-     // ...existing
-     mySource: false,  // Default off
-   }
-   ```
-
-6. **Add UI toggle**
-   
-   Edit `src/components/settings/DataSourcesSection.tsx`:
-   ```tsx
-   <ToggleRow
-     label="My Data Source"
-     description="Description of the source"
-     checked={settings.dataSources.mySource}
-     onChange={(checked) => saveSettings({
-       dataSources: { ...settings.dataSources, mySource: checked }
-     })}
-   />
-   ```
-
-7. **Add translation keys**
-   
-   Edit `src/i18n/locales/en.json`:
-   ```json
-   {
-     "settings": {
-       "sources": {
-         "mySource": "My Data Source",
-         "mySourceDesc": "Description of the source"
-       }
-     }
-   }
-   ```
+   Keep the mapper a pure, exported function and test it with a real payload.
 
 ---
 
@@ -178,7 +146,7 @@ Data sources are fetched via the `Fetcher` interface and registered in the `Sync
 
 1. **Add to Settings interface**
    
-   Edit `src/context/SettingsContext.tsx`:
+   Edit `src/context/settingsDefaults.ts`:
    ```typescript
    interface Settings {
      // ... existing
@@ -353,14 +321,7 @@ Data sources are fetched via the `Fetcher` interface and registered in the `Sync
    }
    ```
 
-3. **Export from index**
-   
-   Edit `src/hooks/index.ts`:
-   ```typescript
-   export { useMyHook } from './useMyHook';
-   ```
-
-4. **Write tests**
+3. **Write tests**
    ```
    src/hooks/useMyHook.test.ts
    ```
@@ -407,9 +368,10 @@ Data sources are fetched via the `Fetcher` interface and registered in the `Sync
    - `ru.json` (Russian)
    - `ar.json` (Arabic)
 
-4. **Check i18n status**
+4. **Run the parity test**
    
-   See `.agent/i18n_status.md` for which files are up to date.
+   `npx vitest run src/i18n` fails when a key, a placeholder or a plural form is missing in any file,
+   or when the code uses a key that `en.json` does not have.
 
 ---
 

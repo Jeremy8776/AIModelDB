@@ -1,7 +1,5 @@
 {
     "app": {
-        "name": "AI Model DB Pro",
-        "tagline": "Лучшее настольное приложение для отслеживания, управления и проверки AI-моделей",
         "loadingTitle": "Загрузка базы данных моделей",
         "loadingDesc": "Пожалуйста, подождите, пока мы загрузим ваши модели...",
         "offlineMode": "⚠️ ОФФЛАЙН РЕЖИМ - Сетевые функции отключены",
@@ -20,17 +18,9 @@
         "close": "Закрыть",
         "delete": "Удалить",
         "edit": "Редактировать",
-        "add": "Добавить",
-        "search": "Поиск",
-        "filter": "Фильтр",
-        "export": "Экспорт",
         "import": "Импорт",
-        "sync": "Синхронизация",
-        "settings": "Настройки",
         "loading": "Загрузка...",
         "error": "Ошибка",
-        "success": "Успех",
-        "warning": "Предупреждение",
         "confirm": "Подтвердить",
         "yes": "Да",
         "no": "Нет",
@@ -42,41 +32,31 @@
         "select": "Выбрать",
         "clear": "Очистить",
         "reset": "Сбросить",
-        "apply": "Применить",
         "back": "Назад",
         "next": "Далее",
-        "finish": "Готово",
         "download": "Скачать",
-        "upload": "Загрузить",
         "copy": "Копировать",
-        "paste": "Вставить",
         "undo": "Отменить",
-        "redo": "Повторить",
-        "approve": "Approve",
-        "deny": "Deny",
-        "reject": "Reject",
-        "update": "Update",
-        "remove": "Remove",
-        "status": "Status",
-        "unknown": "Unknown",
-        "local": "Local",
-        "varies": "Varies",
-        "unnamed": "Unnamed",
-        "saveAndApprove": "Save & Approve",
+        "approve": "Одобрить",
+        "deny": "Отклонить",
+        "remove": "Удалить",
+        "unknown": "Неизвестно",
+        "local": "Локально",
+        "saveAndApprove": "Сохранить и одобрить",
         "runCheck": "Запустить проверку",
-        "runLlmCheck": "Запустить проверку LLM NSFW?",
-        "runLlmCheckMessage": "Найдено {{modelCount}} моделей для сканирования. Это займет примерно {{time}}. Пропустите для более быстрой синхронизации.",
-        "favorite": "Favorite",
-        "favorited": "Favorited",
-        "flag": "Flag",
-        "flagged": "Flagged",
-        "unflag": "Unflag",
-        "addToFavorites": "Add to favorites",
-        "removeFromFavorites": "Remove from favorites",
+        "favorite": "Избранное",
+        "favorited": "В избранном",
+        "flag": "Пометить",
+        "flagged": "Помечено",
+        "unflag": "Снять пометку",
+        "addToFavorites": "Добавить в избранное",
+        "removeFromFavorites": "Удалить из избранного",
         "allowed": "Разрешено",
         "notAllowed": "Не разрешено",
         "other": "Другое",
-        "dismiss": "Закрыть"
+        "dismiss": "Закрыть",
+        "copied": "Скопировано",
+        "copyToClipboard": "Копировать в буфер обмена"
     },
     "header": {
         "searchPlaceholder": "Поиск моделей...",
@@ -86,11 +66,11 @@
         "openSettings": "Настройки",
         "searchPlaceholderAll": "Поиск моделей, серверов MCP и навыков…",
         "searchPlaceholderMcp": "Поиск серверов MCP, моделей и навыков…",
-        "searchPlaceholderSkills": "Поиск навыков, моделей и серверов MCP…"
+        "searchPlaceholderSkills": "Поиск навыков, моделей и серверов MCP…",
+        "cancelSync": "Отменить синхронизацию",
+        "cancelSyncHint": "Остановить синхронизацию. Уже добавленные модели останутся."
     },
     "toolbar": {
-        "showing": "Показано",
-        "of": "из",
         "models": "моделей",
         "pageSize": "Размер страницы",
         "export": "Экспорт",
@@ -99,7 +79,12 @@
         "idle": "Ожидание",
         "neverSynced": "Ещё не синхронизировано",
         "synced": "Синхронизировано",
-        "syncing": "Синхронизация"
+        "syncing": "Синхронизация",
+        "fetched": "получено: {{total}}",
+        "justNow": "только что",
+        "modelTotal": "моделей: {{total}}",
+        "serverTotal": "серверов: {{total}}",
+        "skillTotal": "навыков: {{total}}"
     },
     "filters": {
         "title": "Фильтры",
@@ -113,8 +98,10 @@
         "includeTags": "Включить теги",
         "excludeTags": "Исключить теги",
         "favoritesOnly": "Только избранное",
-        "hideNSFW": "Скрыть помеченные",
-        "clearFilters": "Очистить все фильтры"
+        "hideNSFW": "Скрыть NSFW",
+        "clearFilters": "Очистить все фильтры",
+        "excludeTagsPlaceholder": "например: deprecated, beta",
+        "includeTagsPlaceholder": "например: transformers, diffusion"
     },
     "table": {
         "name": "Название",
@@ -123,11 +110,13 @@
         "license": "Лицензия",
         "downloads": "Загрузки",
         "releaseDate": "Дата выпуска",
-        "updatedAt": "Обновлено",
-        "actions": "Действия",
-        "search": "Search",
-        "noResults": "Модели не найдены",
-        "noResultsHint": "Измените фильтры или синхронизируйте для добавления моделей"
+        "search": "Поиск",
+        "loadingMore": "Загрузка... ({{shown}} из {{total}})",
+        "minVram": "Минимальный объём VRAM (по тегам)",
+        "scrollToTop": "Наверх",
+        "selectRow": "Выбрать {{name}}",
+        "unknownModel": "Неизвестная модель",
+        "unreleased": "Ещё не вышла"
     },
     "domains": {
         "All": "Все",
@@ -158,24 +147,20 @@
     "settings": {
         "title": "Настройки",
         "tabs": {
-            "general": "Общие",
             "dataSources": "Источники данных",
-            "history": "History & Rollback",
+            "history": "История и откат",
             "apiConfig": "Настройка API",
-            "validation": "Validation",
+            "validation": "Проверка",
             "display": "Отображение",
             "security": "Безопасность",
             "system": "Система",
             "agentAccess": "Доступ агентов"
         },
         "general": {
-            "title": "Общие настройки",
             "language": "Язык",
             "languageHint": "Выберите предпочтительный язык",
-            "currency": "Currency",
-            "currencyHint": "Display currency for pricing information",
-            "autoRefresh": "Автообновление",
-            "autoRefreshHint": "Автоматическая синхронизация моделей через регулярные интервалы"
+            "refreshTranslationsHint": "Очистить сохранённые переводы и перезагрузить приложение",
+            "refreshTranslations": "Обновить"
         },
         "history": {
             "title": "История синхронизации и откат",
@@ -194,40 +179,43 @@
             "restoreFailed": "Не удалось восстановить снимок: {{id}}",
             "clearedAll": "Очищена вся история снимков",
             "confirmRestore": "Вы уверены, что хотите восстановить снимок от {{date}}? Это перезапишет текущие данные.",
-            "warning": "Восстановление снимка заменит всю текущую базу данных данными снимка. Снимки хранятся в локальном хранилище браузера и могут быть удалены при очистке данных браузера."
+            "warning": "Восстановление снимка заменит всю текущую базу данных данными снимка. Снимки хранятся в локальном хранилище браузера и могут быть удалены при очистке данных браузера.",
+            "beforeSync": "Резервная копия перед синхронизацией (моделей: {{total}})",
+            "beforeAgent": "Перед правками агента (MCP)",
+            "createFailed": "Снимок не сохранён. Возможно, диск заполнен. Удалите старые снимки или освободите место, затем попробуйте снова.",
+            "restoreFailedTitle": "Не удалось восстановить снимок",
+            "restoreFailedMessage": "Текущие данные не изменились.",
+            "deleteSnapshot": "Удалить снимок"
         },
         "dataSources": {
-            "title": "Data Sources",
-            "description": "Enable or disable data sources for model synchronization",
-            "huggingface": "Hugging Face",
-            "civitai": "Civitai",
-            "openmodeldb": "OpenModelDB",
-            "artificialanalysis": "Artificial Analysis",
-            "civitasbay": "CivitasBay",
-            "ollama": "Ollama Library",
-            "syncModels": "Sync Models",
-            "syncModelsDesc": "Fetch latest models from enabled sources",
+            "title": "Источники данных",
+            "description": "Включите или отключите источники данных для синхронизации моделей",
+            "syncModels": "Синхронизация моделей",
+            "syncModelsDesc": "Получить последние модели из включённых источников",
             "incremental": "Инкрементальная синхронизация",
             "incrementalDesc": "Загружает только то, что изменилось с последней синхронизации каждого источника, сначала новое. Полное обновление по-прежнему выполняется автоматически каждые 14 дней.",
-            "syncNow": "Sync Now",
-            "syncing": "Syncing...",
-            "done": "Done",
-            "availableSources": "Available Sources",
-            "syncSettings": "Sync Settings",
-            "descriptions": {
-                "huggingface": "Popular open-source models",
-                "github": "AI repositories and projects",
-                "artificialanalysis": "Model performance benchmarks",
-                "civitai": "Community AI models",
-                "openmodeldb": "Open model database",
-                "civitasbay": "AI model marketplace",
-                "ollamaLibrary": "Top models from Ollama library"
-            },
+            "syncNow": "Синхронизировать",
+            "syncing": "Синхронизация...",
+            "done": "Готово",
+            "availableSources": "Доступные источники",
             "mcpSources": "Источники серверов MCP",
             "selectAll": "Выбрать все",
             "selectNone": "Снять выбор",
             "skillSources": "Источники навыков",
-            "soon": "Скоро"
+            "soon": "Скоро",
+            "dedupe": "Дубли: {{rule}}",
+            "countReady": "Готово: {{total}}",
+            "countPlanned": "Запланировано: {{total}}",
+            "countTotal": "Всего: {{total}}",
+            "needsKeyHint": "Синхронизация пропускает этот источник, пока вы не добавите его ключ API.",
+            "needsKey": "Нужен ключ",
+            "civitaiNote": "Ключ не нужен. В некоторых странах Civitai недоступен, и там его синхронизация завершается с ошибкой.",
+            "addKeyFor": "Добавить ключ {{name}} в разделе Настройка API",
+            "addKey": "Добавить в разделе Настройка API",
+            "keyRequired": "Ключ API (обязательно)",
+            "tokenOptional": "Токен (необязательно)",
+            "saved": "Сохранено",
+            "categoryLabel": "Категория источника"
         },
         "security": {
             "title": "Безопасность и фильтрация контента",
@@ -258,11 +246,7 @@
             "preferredProvider": "Предпочтительный провайдер проверки",
             "preferredProviderDesc": "Выберите провайдера ИИ для задач проверки и обогащения.",
             "optionsTitle": "Опции проверки",
-            "batchProcessing": "Пакетная обработка",
-            "batchSize": "Размер пакета проверки",
-            "batchSizeDesc": "Количество моделей для проверки в каждом пакете (1-200)",
             "statusTitle": "Статус проверки",
-            "statusDesc": "Сервисы проверки настроены и готовы к использованию.",
             "autoDetect": "Автоматически (Первый доступный)",
             "options": {
                 "showCostValidation": "Показать стоимость проверки",
@@ -271,7 +255,9 @@
                 "autoMergeDuplicatesDesc": "Автоматически объединять дублирующиеся модели при импорте",
                 "showImportToast": "Показывать уведомления импорта",
                 "showImportToastDesc": "Отображать всплывающие уведомления для операций импорта"
-            }
+            },
+            "statusReady": "Провайдер готов. Проверка выполняется, только когда вы её запускаете.",
+            "statusNotReady": "Нет готового провайдера. Включите его и добавьте ключ на вкладке Настройка API."
         },
         "display": {
             "title": "Отображение и внешний вид",
@@ -297,38 +283,44 @@
                 "retro": "Ретро"
             },
             "customSuffix": " (Пользовательский)",
-            "stylePresetHint": "Choose a pre-defined visual style for the application.",
-            "uploadNewStyle": "Upload New Style",
-            "uploadNewStyleHint": "Upload a .css file. It will be saved as a new preset.",
+            "stylePresetHint": "Выберите готовый стиль оформления приложения.",
+            "uploadNewStyle": "Загрузить новый стиль",
+            "uploadNewStyleHint": "Загрузите файл .css. Он будет сохранён как новый пресет.",
             "template": "Скачать шаблон",
-            "uploadCSS": "Upload CSS",
-            "currencyAndCosts": "Currency & Costs",
+            "uploadCSS": "Загрузить CSS",
+            "currencyAndCosts": "Валюта и расходы",
             "defaultCurrency": "Валюта по умолчанию",
-            "showCostValidation": "Show cost validation and estimates",
+            "showCostValidation": "Показывать оценку расходов на проверку",
             "interfaceOptions": "Опции интерфейса",
-            "showConsoleButton": "Show Console Button",
-            "showConsoleButtonDesc": "Display the console button for debugging",
-            "autoExpandSections": "Auto-expand Sections",
-            "autoExpandSectionsDesc": "Automatically expand collapsible sections",
+            "showConsoleButton": "Показывать кнопку консоли",
+            "showConsoleButtonDesc": "Показывать кнопку консоли для отладки",
             "pagination": "Пагинация",
             "defaultPageSize": "Размер страницы по умолчанию",
-            "theme": "Theme",
-            "themeAuto": "Auto",
-            "themeLight": "Light",
-            "themeDark": "Dark",
-            "compactMode": "Compact Mode"
+            "colorCode": "{{name}}: код цвета",
+            "upload": {
+                "unreadable": "Этот файл не удалось прочитать, или он пустой.",
+                "defaultName": "Мой стиль",
+                "notSaved": "Стиль применён, но его не удалось сохранить на диск. Он исчезнет, когда вы закроете приложение.",
+                "fixedColors": "Стиль сохранён и применён. Он не использует цвета выше, поэтому палитры могут его не менять. Как их использовать, показано в шаблоне.",
+                "done": "Стиль сохранён и применён. Его цвета можно изменить выше."
+            },
+            "renamePreset": "Переименовать пресет",
+            "deletePreset": "Удалить пресет",
+            "pageSizeHint": "Для списка моделей при каждом запуске приложения. В самом списке это можно временно изменить.",
+            "perPage": "{{size}} на странице",
+            "showAll": "Показать все"
         },
         "apiConfig": {
             "title": "Конфигурация API",
             "subtitle": "Настройте ключи API LLM для валидации и обогащения с помощью ИИ.",
             "alpha": "Альфа",
             "apiDiscovery": {
-                "title": "AI Cloud Discovery",
-                "description": "Use configured LLMs to automatically discover models from unstructured sources."
+                "title": "Поиск моделей через облачный ИИ",
+                "costDescription": "При каждой синхронизации приложение спрашивает у вашего ИИ-провайдера о новых моделях. Провайдер может взять за это плату."
             },
             "localDiscovery": {
-                "title": "Local Model Discovery",
-                "description": "Automatically detect and import models installed on your machine (via Ollama)."
+                "title": "Поиск локальных моделей",
+                "description": "Автоматически находить и импортировать модели, установленные на вашем компьютере (через Ollama)."
             },
             "preferredProvider": {
                 "title": "Предпочтительный провайдер моделей",
@@ -338,7 +330,9 @@
                 "custom": "Пользовательский",
                 "runLocally": "Запуск локально",
                 "delete": "Удалить",
-                "enable": "Включить {{name}}"
+                "deleteTitle": "Удалить {{name}}?",
+                "deleteMessage": "Его адрес, ключ API и выбор модели будут удалены с этого устройства.",
+                "keyOnlyHint": "Для источника данных достаточно ключа. Включайте провайдера, только если хотите использовать его и для проверок с помощью ИИ."
             },
             "ollama": {
                 "serviceStatus": "Статус сервиса",
@@ -347,8 +341,8 @@
                 "down": "Не обнаружен",
                 "checkAgain": "Проверить снова",
                 "debug": {
-                    "simMissing": "Sim Missing",
-                    "simEmpty": "Sim Empty"
+                    "simMissing": "Имитировать отсутствие",
+                    "simEmpty": "Имитировать пустой список"
                 },
                 "notRunning": "Ollama, похоже, не запущен.",
                 "downloadInstaller": "Скачать установщик",
@@ -356,7 +350,7 @@
                 "noModels": "Сервис запущен, но модели не найдены!",
                 "noModelsHint": "Вам нужна модель для перевода/валидации.",
                 "copyCommandHint": "Скопируйте команду выше, запустите в терминале, дождитесь загрузки, затем обновите здесь.",
-                "connected": "Подключено к локальному экземпляру с {{count}} доступными моделями."
+                "connected": "Подключено к локальному экземпляру. Доступно моделей: {{count}}."
             },
             "fields": {
                 "apiKey": "Ключ API",
@@ -369,44 +363,71 @@
                 "selectModel": "Выберите модель",
                 "noModelsFetched": "Модели не получены",
                 "fetchModelsTooltip": "Получить доступные модели из API (также проверяет и сохраняет ключ API)",
-                "fetchedModels": "Получено {{count}} моделей",
+                "fetchedModels_one": "Получена {{count}} модель",
+                "fetchedModels_few": "Получено {{count}} модели",
+                "fetchedModels_many": "Получено {{count}} моделей",
+                "fetchedModels_other": "Получено {{count}} модели",
                 "baseUrl": "Базовый URL",
                 "customHeaders": "Пользовательские заголовки",
                 "optionalJson": "(Необязательный JSON)",
                 "providerName": "Название провайдера",
                 "providerNamePlaceholder": "например, LocalAI, Ollama",
                 "protocol": "Протокол / Формат API",
-                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}"
+                "headersPlaceholder": "{\n  \"X-Custom-Auth\": \"secret\",\n  \"Organization\": \"my-org\"\n}",
+                "headersHint": "Приложение для компьютера отправляет их только на адрес, который вы разрешили. Встроенным провайдерам и Ollama на этом компьютере они не отправляются.",
+                "showKey": "Показать ключ API",
+                "removeKey": "Удалить ключ",
+                "keyNotSaved": "Проверка не удалась, поэтому ключ ещё не сохранён.",
+                "saveUnchecked": "Сохранить без проверки",
+                "modelRetired": "{{provider}} больше не поддерживает сохранённую модель \"{{model}}\". Вместо неё приложение использует {{replacement}}. Выберите модель, чтобы подтвердить или изменить это."
             },
             "custom": {
                 "title": "Добавить своего или пользовательского провайдера",
                 "description": "Не видите вашего провайдера? Подключитесь к любому совместимому API или вашему локальному серверу (например, Ollama, LocalAI).",
                 "addProvider": "Добавить провайдера",
                 "existsError": "Провайдер уже существует!",
-                "jsonError": "Неверный формат JSON для заголовков."
+                "jsonError": "Неверный формат JSON для заголовков.",
+                "headersRefused": "Удалите или исправьте эти заголовки, потому что приложение их не отправляет: {{names}}. Заголовки, которые управляют соединением, например Host или Cookie, не разрешены. Значение должно быть одной строкой обычного текста. Максимальное число заголовков: {{max}}."
             },
             "errors": {
                 "fetchFailed": "Ошибка получения",
                 "noModelsFound": "Модели не найдены в ответе",
                 "genericFetchError": "Ошибка получения моделей",
-                "apiKeyRequired": "Требуется ключ API"
+                "apiKeyRequired": "Требуется ключ API",
+                "addressInvalid": "Введите полный адрес, который начинается с https:// или http://"
+            },
+            "approval": {
+                "failed": "Не удалось одобрить адрес: {{reason}}",
+                "blocked": "Этот адрес не одобрен, поэтому приложение к нему не подключается.",
+                "askAgain": "Спросить ещё раз",
+                "listTitle": "Одобренные адреса",
+                "listDescription": "Приложение может отправлять на эти серверы ИИ-запросы вместе с ключом API. Удалите сервер, чтобы снова его заблокировать.",
+                "remove": "Удалить {{address}}"
+            },
+            "protocols": {
+                "openai": "Совместимый с OpenAI (большинство серверов)",
+                "anthropic": "Совместимый с Anthropic",
+                "ollama": "Ollama",
+                "google": "Google Gemini"
+            },
+            "safetyCheck": {
+                "title": "Проверка безопасности с помощью ИИ",
+                "description": "После синхронизации отправляет новые модели вашему ИИ-провайдеру, чтобы найти материалы для взрослых, которые пропустил фильтр по ключевым словам. Провайдер может взять за это плату. Приложение спрашивает перед каждой проверкой.",
+                "needsFilter": "Сейчас эта проверка не выполняется, потому что фильтрация содержимого выключена на вкладке Безопасность."
             }
         },
         "system": {
-            "title": "Система и диагностика",
-            "version": "Версия",
-            "checkForUpdates": "Проверить обновления",
-            "resetDatabase": "Сбросить базу данных",
-            "resetDatabaseWarning": "Это действие удалит все локальные данные и его нельзя отменить",
             "diagnostics": {
                 "title": "Система и диагностика",
                 "description": "Проверка здоровья системы и утилиты.",
                 "systemHealth": "Здоровье системы",
                 "runDiagnostics": "Запустить диагностику",
-                "checkConnectivity": "Проверка подключения к источникам данных.",
                 "checking": "Проверка...",
                 "ok": "ОК",
-                "error": "Ошибка"
+                "error": "Ошибка",
+                "localStorage": "Локальное хранилище",
+                "network": "Сеть",
+                "apiConfig": "Настройка API"
             },
             "appInfo": {
                 "title": "Инфо о приложении",
@@ -429,10 +450,7 @@
             "maintenance": {
                 "title": "Обслуживание",
                 "deleteDb": "Удалить БД",
-                "deleteDbDesc": "Очистить все локальные данные.",
-                "deleteDbConfirmTitle": "Удалить базу данных",
-                "deleteDbConfirmMessage": "Стереть все локальные данные, кеши и IndexedDB для этого приложения? Это действие НЕЛЬЗЯ отменить.",
-                "deleteDbConfirmButton": "Удалить все данные"
+                "deleteDbDesc": "Удалить все модели, серверы MCP и навыки вместе с историей синхронизации и кэшем. Настройки и ключи API останутся."
             },
             "updates": {
                 "title": "Обновления",
@@ -440,15 +458,19 @@
                 "check": "Проверить обновления",
                 "checking": "Проверка...",
                 "newVersion": "Новая версия!",
-                "available": "Доступна версия {{version}}.",
+                "available": "Доступна версия {{version}}. Сейчас установлена {{current}}.",
                 "download": "Скачать",
-                "downloading": "Загрузка...",
+                "downloading": "Загрузка... {{percent}}%",
                 "ready": "Готово к установке",
                 "readyDesc": "Версия {{version}} загружена. Перезапустите.",
                 "restart": "Перезапуск",
                 "latest": "У вас последняя версия!",
-                "error": "Ошибка: {{message}}",
-                "simulate": "Симуляция"
+                "simulate": "Симуляция",
+                "openRelease": "Открыть страницу загрузки",
+                "tamperedTitle": "Обновление заблокировано",
+                "tamperedDesc": "Это обновление не прошло проверку безопасности, поэтому оно удалено и ничего не установлено. Не устанавливайте эту версию вручную.",
+                "failedTitle": "Не удалось обновить",
+                "unverifiedDesc": "Обновление не удалось проверить, потому что его подпись не загрузилась. Ничего не установлено. Проверьте подключение и попробуйте снова."
             }
         },
         "agentAccess": {
@@ -528,7 +550,8 @@
                 "compact": "Краткие строки",
                 "full": "Полные строки (с описанием, тегами и последней проверкой)",
                 "fields": "Поля модели в результатах поиска",
-                "hint": "Клиенты, читающие структурированный результат, всегда получают полную описанную форму. Эти настройки меняют текст и объём каждой строки."
+                "hint": "Клиенты, читающие структурированный результат, всегда получают полную описанную форму. Эти настройки меняют текст и объём каждой строки.",
+                "lastField": "Хотя бы одно поле остаётся отмеченным. ID и имя отправляются всегда."
             },
             "review": {
                 "title": "Список проверки ({{count}})",
@@ -552,30 +575,23 @@
                 },
                 "open": "Открыть проверку",
                 "modalHint": "Изменения агентов ждут здесь вашего одобрения. Для отметки выберите, оставить запись или удалить её."
-            }
-        }
+            },
+            "tokenLocked": "Токен доступа заблокирован в системной связке ключей. Разблокируйте её и перезапустите приложение или создайте новый токен.",
+            "tokenUnencrypted": "В этой системе нет связки ключей, поэтому токен хранится без шифрования.",
+            "portInvalid": "Укажите целое число от 1024 до 65535.",
+            "snippetHidden": "Токен здесь скрыт. При копировании всё равно копируется полный текст."
+        },
+        "saveFailed": "Не удалось сохранить на диск. Изменение действует, пока вы не закроете приложение."
     },
     "sync": {
-        "syncing": "Синхронизация...",
-        "syncComplete": "Синхронизация завершена",
-        "syncFailed": "Синхронизация не удалась",
-        "foundModels": "Найдено {{count}} моделей",
-        "addedModels": "Added {{count}} new models",
-        "updatedModels": "Updated {{count}} models",
-        "flaggedModels": "Flagged {{count}} models",
-        "noChanges": "Изменения не обнаружены"
+        "aiSafetyCheckMessage": "Новые модели ({{modelCount}}) будут отправлены вашему ИИ-провайдеру, запросов: {{requestCount}}. Провайдер может взять за это плату. Без этой проверки они всё равно фильтруются по ключевым словам.",
+        "aiSafetyCheckTitle": "Проверить новые модели с помощью ИИ?"
     },
     "validation": {
-        "title": "Проверка",
-        "validating": "Проверка моделей...",
-        "complete": "Проверка завершена",
-        "failed": "Validation failed",
-        "progress": "Validating {{current}} of {{total}}",
-        "estimatedTime": "Estimated time: {{time}}",
         "noProvidersTitle": "Нет включённых LLM-провайдеров для проверки.",
-        "noProvidersDesc": "Настройте ключи API в настройках синхронизации.",
-        "noModelsSelected": "Модели для проверки не выбраны.",
-        "noSourcesSelected": "Источники проверки не выбраны."
+        "alreadyRunning": "Проверка уже выполняется.",
+        "cancelled": "Проверка остановлена. Ничего не изменено.",
+        "snapshotDescription": "Перед проверкой с помощью ИИ"
     },
     "flagged": {
         "title": "Модели, отмеченные для утверждения",
@@ -584,24 +600,23 @@
         "rejectAll": "Отклонить все",
         "noFlagged": "Нет отмеченных моделей для проверки",
         "allProcessed": "Все модели успешно обработаны",
-        "approveSuccess": "Утверждено {{count}} моделей",
-        "rejectSuccess": "Отклонено {{count}} моделей",
         "editModelDetails": "Редактировать детали модели",
         "approveTooltip": "Утвердить модель",
         "rejectTooltip": "Отклонить модель",
-        "editTooltip": "Редактировать детали модели"
+        "editTooltip": "Редактировать детали модели",
+        "domainPlaceholder": "Домен модели"
     },
     "simpleValidation": {
         "fullSync": "Полная синхронизация и заполнение пробелов",
         "fullSyncHint": "Заново полностью загружает каждый включённый источник, игнорируя инкрементальную синхронизацию. Объединяет одну и ту же модель из разных источников и заполняет пустые поля. Провайдер ИИ не нужен.",
         "title": "Проверка данных модели",
-        "description": "Enrich and verify metadata using {{provider}} • {{model}}",
-        "filtersScope": "Filters & Scope",
+        "description": "Дополнение и проверка метаданных с помощью {{provider}} • {{model}}",
+        "filtersScope": "Фильтры и охват",
         "execution": "Выполнение",
         "estimatedCost": "Оценочная стоимость",
         "livePricing": "Цены в реальном времени",
         "filterCandidates": "Фильтрация кандидатов",
-        "missing": "Missing",
+        "missing": "Не заполнено",
         "missingFields": {
             "parameters": "Параметры",
             "license": "Лицензия",
@@ -611,83 +626,57 @@
         "validationScope": "Область проверки",
         "allMatches": "Все совпадения",
         "limitCount": "Ограничить количество",
-        "limitApplied": "Limit applied to validation candidates",
+        "limitApplied": "Предел числа моделей для проверки",
         "prioritizeBy": "Приоритет по",
         "ordering": {
-            "incomplete": "Most Incomplete First",
-            "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "incomplete": "Сначала наименее заполненные",
+            "recent": "Сначала новые",
+            "oldest": "Сначала старые"
         },
-        "manualConfig": "Ручная настройка",
         "defaultSettings": "Настройки по умолчанию",
         "advanced": "Дополнительно",
         "autoOptimization": "Авто-оптимизация активна",
-        "validateModels": "Validate {{count}} Models",
+        "validateModels": "Проверить модели ({{count}})",
         "running": "Выполнение...",
         "eta": "Время",
         "tokens": "Токены",
-        "modelsVia": "Estimating for {{count}} models via {{provider}}",
-        "free": "Free",
-        "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
-        "successMessage": "Successfully sent {{count}} models for validation",
-        "failedMessage": "Validation request failed",
-        "batchSize": "Batch Size",
-        "pauseMs": "Pause (ms)",
-        "manualDelay": "Manual delay between batches",
-        "enabled": "Enabled",
-        "matchingFilters": "{{count}} matches"
+        "modelsVia": "Оценка через {{provider}}, моделей: {{count}}",
+        "free": "Бесплатно",
+        "cancel": "Отмена",
+        "configureProvider": "Настройте провайдера",
+        "failedMessage": "Запрос на проверку не выполнен",
+        "batchSize": "Размер пакета",
+        "pauseMs": "Пауза (мс)",
+        "manualDelay": "Пауза между пакетами вручную",
+        "enabled": "Включено",
+        "matchingFilters_one": "{{count}} совпадение",
+        "matchingFilters_few": "{{count}} совпадения",
+        "matchingFilters_many": "{{count}} совпадений",
+        "matchingFilters_other": "{{count}} совпадения",
+        "modelReplaced": "Сохранённая модель \"{{old}}\" больше не предлагается, поэтому будет использована \"{{model}}\". Другую можно выбрать в разделе Настройки, Настройка API.",
+        "priceUnknown": "Цена неизвестна",
+        "resultCancelled": "Остановлено досрочно. Уже внесённые изменения сохранены.",
+        "resultErrors": "Записей без пригодного ответа: {{failed}}. {{reason}}",
+        "resultFilled": "Пустые поля заполнены в записях: {{updated}} из {{total}}."
     },
     "validationResults": {
         "title": "Результаты проверки",
-        "simulated": "Симулированный вид",
         "modelsUpdated": "Модели обновлены",
         "errors": "Ошибки",
         "fieldsEnhanced": "Сводка улучшений полей",
         "changeLog": "Подробный журнал изменений",
         "noUpdates": "Подробные обновления не записаны для этой сессии.",
-        "processedModels": "Обработано {{count}} моделей",
+        "processedModels_one": "Обработана {{count}} модель",
+        "processedModels_few": "Обработано {{count}} модели",
+        "processedModels_many": "Обработано {{count}} моделей",
+        "processedModels_other": "Обработано {{count}} модели",
         "webSearchUsed": "Использован веб-поиск",
         "oldValue": "Старое значение",
         "newValue": "Новое значение",
         "field": "Поле",
         "model": "Модель",
-        "noSpecificFields": "Нет изменений в конкретных полях"
-    },
-    "validationModal": {
-        "title": "Проверка модели",
-        "noProviders": "Нет настроенных провайдеров API.",
-        "configureProviders": "Пожалуйста, настройте хотя бы одного провайдера API в настройках Синхронизации перед использованием проверки.",
-        "mode": "Режим проверки",
-        "individual": "Индивидуальная проверка",
-        "individualDesc": "Проверка выбранных моделей по одной с использованием различных источников",
-        "database": "Полная проверка базы данных (ИИ)",
-        "databaseDesc": "Загрузить всю базу данных в GPT для комплексной проверки фактов и дополнения данных",
-        "selectSources": "Выбрать источники проверки",
-        "selectModels": "Выбрать модели для проверки",
-        "deselectAll": "Снять выделение",
-        "selectAll": "Выбрать все",
-        "incompleteWarning": "{{count}} моделей имеют неполную информацию",
-        "selectIncomplete": "Select only incomplete models",
-        "modelsSelected": "{{count}} of {{total}} models selected",
-        "startIndividual": "Start Individual Validation",
-        "startDatabase": "Validate Database with AI",
-        "validatingDatabase": "Validating Database...",
-        "alerts": {
-            "unavailableTitle": "Validation Unavailable",
-            "unavailableMessage": "Database validation is not available.",
-            "providerRequiredTitle": "API Provider Required",
-            "providerRequiredMessage": "Please configure at least one API provider in the Sync settings before validating.",
-            "sourceRequiredTitle": "Validation Source Required",
-            "sourceRequiredMessage": "Please select at least one validation source.",
-            "modelsRequiredTitle": "Models Required",
-            "modelsRequiredMessage": "Please select at least one model to validate.",
-            "completeTitle": "Validation Complete",
-            "completeMessage": "Database validation completed successfully! {{count}} models were validated and updated.",
-            "failedTitle": "Validation Failed",
-            "failedMessage": "Database validation failed: {{error}}",
-            "errorTitle": "Validation Error"
-        }
+        "noSpecificFields": "Нет изменений в конкретных полях",
+        "itemTotal": "элементов: {{total}}"
     },
     "shortcutsModal": {
         "title": "Горячие клавиши",
@@ -715,13 +704,12 @@
         "navOpen": "Открыть детали выбранной модели",
         "navClose": "Закрыть модальное окно/панель",
         "selToggle": "Переключить выбор модели",
-        "selAll": "Выбрать все видимые модели",
         "actFocus": "Фокус на строке поиска",
         "actRefresh": "Обновить/Синхронизировать модели",
-        "actExport": "Экспортировать выбранные/все",
-        "actDelete": "Удалить выбранные модели",
         "genHelp": "Показать эту справку",
-        "genSettings": "Открыть настройки"
+        "genSettings": "Открыть настройки",
+        "example": "Пример:",
+        "or": "или"
     },
     "addModel": {
         "title": "Добавить новую модель",
@@ -751,57 +739,71 @@
         "downloads": "Загрузки",
         "tags": "Теги (через запятую)",
         "tagsPlaceholder": "например, transformer, optimized, 8-bit",
-        "addModelButton": "Добавить модель"
+        "addModelButton": "Добавить модель",
+        "hosting": "Размещение и доступность"
     },
     "export": {
         "title": "Экспорт моделей",
-        "format": "Format",
-        "scope": "Scope",
-        "entireDatabase": "Entire Database",
-        "customFilter": "Custom Filter",
+        "format": "Формат",
+        "scope": "Охват",
+        "entireDatabase": "Вся база данных",
+        "customFilter": "Свой фильтр",
         "exportButton": "Экспорт",
-        "customFilterDesc": "Экспортировать только модели, соответствующие текущему поиску и фильтрам"
+        "customFilterDesc": "Экспортировать только модели, соответствующие текущему поиску и фильтрам",
+        "allModels": "Все модели",
+        "alsoApplied": "Также применяется из списка: {{filters}}",
+        "entireDatabaseDesc": "Модели, серверы MCP и навыки в одном файле JSON, который можно восстановить через импорт",
+        "formats": {
+            "csv": "Совместимо с Excel",
+            "json": "Полная структура данных",
+            "md": "В виде таблицы",
+            "tsv": "С разделением табуляцией",
+            "xml": "Структурированная разметка",
+            "yaml": "Удобочитаемые данные"
+        }
     },
     "import": {
         "title": "Импорт моделей",
-        "description": "Import models from multiple sources. Supports CSV, TSV, JSON, XLSX formats.",
-        "dropzone": "Drag and drop your file here, or click to browse",
-        "supportedFormats": "Supported formats: JSON, CSV, TSV, XLSX",
+        "description": "Импорт моделей из разных источников. Поддерживаются форматы CSV, TSV, JSON и XLSX.",
+        "dropzone": "Перетащите файл сюда или нажмите, чтобы выбрать",
+        "supportedFormats": "Поддерживаемые форматы: JSON, CSV, TSV, XLSX",
         "importButton": "Импорт",
         "tabs": {
-            "file": "File Upload",
-            "url": "From URL",
-            "paste": "Paste"
+            "file": "Файл",
+            "url": "По URL",
+            "paste": "Вставка"
         },
-        "browse": "Browse Files",
-        "process": "Process File",
-        "enterUrl": "Enter URL",
-        "pasteData": "Paste Data",
-        "pastePlaceholder": "Paste JSON or CSV data here...",
-        "fetch": "Fetch from URL",
-        "preview": "Preview ({{count}} items found)"
+        "browse": "Выбрать файл",
+        "process": "Обработать файл",
+        "enterUrl": "Введите URL",
+        "pasteData": "Вставьте данные",
+        "pastePlaceholder": "Вставьте сюда данные JSON или CSV...",
+        "fetch": "Загрузить по URL",
+        "preview": "Просмотр (найдено записей: {{count}})",
+        "errors": {
+            "badJson": "Этот JSON недействителен: {{error}}",
+            "binary": "Этот тип файла не поддерживается. Используйте JSON, CSV, TSV или XLSX.",
+            "empty": "Нет данных для импорта.",
+            "noNames": "Найдено строк: {{total}}, но ни одну не удалось прочитать. В каждой строке нужно имя, например в столбце \"name\" или \"Model Name\".",
+            "tooLarge": "Это больше предела импорта ({{limit}}).",
+            "tooMany": "Записей больше предела ({{limit}}). Разделите данные и импортируйте по частям.",
+            "unreadable": "Не удалось прочитать файл",
+            "unrecognised": "В этом JSON нет списка моделей, серверов MCP или навыков.",
+            "webPage": "Это веб-страница, а не файл данных. Используйте прямую ссылку на исходный файл."
+        },
+        "listDescription": "Список для каждой записи определяется по данным. Строки, тип которых неясен, попадут в этот список: {{list}}.",
+        "more": "...и ещё {{more}}",
+        "skipped": "Пропущено строк без имени или с неверными данными: {{skipped}}"
     },
     "modelDetail": {
-        "description": "Description",
-        "license": "License",
-        "hosting": "Hosting",
-        "weightsAvailable": "Weights Available",
-        "apiAvailable": "API Available",
-        "onPremiseFriendly": "On-Premise Friendly",
-        "parameters": "Parameters",
-        "contextWindow": "Context Window",
-        "pricing": "Pricing",
-        "tags": "Tags",
-        "source": "Source",
-        "lastUpdated": "Last Updated",
-        "releaseDate": "Release Date",
-        "viewOnSource": "View on {{source}}",
-        "editModel": "Edit Model",
-        "deleteModel": "Delete Model",
-        "licenseAndIP": "License & IP",
-        "benchmarks": "Benchmarks",
-        "analytics": "Analytics",
-        "linksAndDates": "Links & Dates"
+        "weightsAvailable": "Веса доступны",
+        "apiAvailable": "API доступен",
+        "onPremiseFriendly": "Подходит для своих серверов",
+        "parameters": "Параметры",
+        "contextWindow": "Окно контекста",
+        "pricing": "Цены",
+        "lastUpdated": "Последнее обновление",
+        "releaseDate": "Дата выпуска"
     },
     "onboarding": {
         "welcome": "Добро пожаловать в Model Database",
@@ -826,14 +828,15 @@
         "ollamaDown": "Не обнаружено",
         "ollamaChecking": "Проверка...",
         "ollamaReady": "Готово к использованию!",
-        "ollamaFoundModels": "Найдено {{count}} локальных моделей.",
-        "apiKeysTitle": "API ключи (опционально)",
-        "apiKeysDesc": "Эти источники работают без ключей, но токены API могут увеличить лимиты запросов.",
-        "completionTitle": "You're All Set!",
-        "completionDesc": "Your data sources are configured. Click \"Start Syncing\" to fetch models from your selected sources.",
-        "startSyncing": "Start Syncing",
-        "selectedSources": "Selected Sources",
-        "localAIStatus": "Local AI Status",
+        "ollamaFoundModels_one": "Найдена {{count}} локальная модель.",
+        "ollamaFoundModels_few": "Найдено {{count}} локальные модели.",
+        "ollamaFoundModels_many": "Найдено {{count}} локальных моделей.",
+        "ollamaFoundModels_other": "Найдено {{count}} локальной модели.",
+        "completionTitle": "Всё готово!",
+        "completionDesc": "Источники данных настроены. Нажмите \"Начать синхронизацию\", чтобы получить модели из выбранных источников.",
+        "startSyncing": "Начать синхронизацию",
+        "selectedSources": "Выбранные источники",
+        "localAIStatus": "Состояние локального ИИ",
         "sourceDescs": {
             "huggingface": "Популярные модели с открытым исходным кодом",
             "github": "ИИ репозитории и проекты",
@@ -847,21 +850,19 @@
             "title": "Проверка ИИ",
             "alpha": "Альфа",
             "desc": "Добавьте ключ API LLM, чтобы включить проверку на основе ИИ. Это опционально и экспериментально.",
-            "apiTitle": "AI Cloud Discovery",
-            "apiDesc": "Discover new models using AI providers.",
-            "localTitle": "Local Discovery",
-            "localDesc": "Find models installed on your machine.",
-            "enableDiscovery": "Включить обнаружение моделей с помощью LLM",
-            "enableDiscoveryDesc": "Используйте ИИ для автоматического обнаружения и классификации моделей из неструктурированных источников. Требуется API ключ ниже.",
+            "apiTitle": "Поиск моделей через облачный ИИ",
+            "localTitle": "Локальный поиск",
+            "localDesc": "Найти модели, установленные на вашем компьютере.",
             "skip": "Вы можете пропустить этот шаг и добавить API ключи позже в Настройках."
         },
         "apiKeys": {
             "noneNeeded": "Ни один из выбранных вами источников не требует API ключей. Нажмите Далее, чтобы продолжить.",
             "githubHint": "Опционально - увеличивает лимит с 60 до 5000 запросов/час.",
-            "aaHint": "Опционально - включает данные бенчмарков.",
             "getToken": "Получить токен",
             "getFreeKey": "Получить бесплатный ключ",
-            "allReady": "Все выбранные источники готовы!"
+            "allReady": "Все выбранные источники готовы!",
+            "aaRequired": "Обязательно. Без ключа синхронизация пропускает этот источник.",
+            "intro": "GitHub работает без токена, но токен повышает его лимиты. Для Artificial Analysis нужен бесплатный ключ."
         },
         "status": {
             "readyToSync": "Готово к синхронизации",
@@ -874,14 +875,14 @@
         "ollamaNotInstalled": "Ollama не запущена или не установлена.",
         "ollamaRunAndCheck": "Запустить и проверить снова",
         "ollamaNoModels": "Служба запущена, но модели не найдены.",
-        "ollamaPullHint": "Выполните эту команду в терминале, чтобы загрузить рекомендуемую модель."
+        "ollamaPullHint": "Выполните эту команду в терминале, чтобы загрузить рекомендуемую модель.",
+        "leaveMessage": "Ваш выбор здесь ещё не сохранён. Всё это можно задать позже в настройках.",
+        "leaveTitle": "Выйти из настройки?"
     },
     "detailPanel": {
         "loadingDetails": "Загрузка деталей...",
         "viewOnCivitAI": "Смотреть на CivitAI",
         "deleteTitle": "Удалить модель",
-        "deleteMessage": "Вы уверены, что хотите удалить \"{{name}}\"? Это действие нельзя отменить.",
-        "licenseIP": "Лицензия и IP",
         "license": "Лицензия",
         "type": "Тип",
         "commercial": "Коммерческое",
@@ -897,11 +898,7 @@
             "title": "Цены",
             "apiUsage": "Использование API",
             "subscription": "📅 Планы подписки",
-            "other": "💰 Другие расходы",
-            "per1k": "за 1К запросов",
-            "per1kBlended": "за 1К запросов (смешанное)",
-            "apiPricing": "Цены API",
-            "monthly": "Ежемесячно"
+            "other": "💰 Другие расходы"
         },
         "meta": {
             "title": "Мета",
@@ -919,11 +916,10 @@
         "api": "API доступен",
         "onPrem": "Подходит для локального использования",
         "usageRestrictions": "Ограничения использования",
-        "gallery": "Gallery",
+        "gallery": "Галерея",
         "tags": "Теги модели",
         "links": {
-            "modelPage": "Страница модели",
-            "sources": "Источники и внешние ссылки"
+            "sources": "Ссылки на источники"
         },
         "licenseTipDefault": "Ознакомьтесь с условиями лицензии для коммерческих прав, атрибуции и ограничений.",
         "licenseTips": {
@@ -937,7 +933,7 @@
             "CC0": "Посвящение в общественное достояние. Бесплатно для любого использования без атрибуции.",
             "OpenRAIL": "Лицензия ответственного ИИ. Могут применяться ограничения использования; проверьте вариант.",
             "Proprietary": "Проприетарная лицензия поставщика. Проверьте условия для коммерческого использования и распространения.",
-            "Unknown": "License information not available. Review the model page for details."
+            "Unknown": "Сведений о лицензии нет. Подробности смотрите на странице модели."
         },
         "licenseNotes": "Примечания к лицензии",
         "licenseUrl": "Текст лицензии",
@@ -951,7 +947,14 @@
             "saveVideo": "Сохранить видео",
             "flagNSFW": "Пометить как NSFW",
             "unflagNSFW": "Снять пометку NSFW"
-        }
+        },
+        "apiHint": "Доступно через API",
+        "deleteMessageUndo": "Удалить \"{{name}}\"? Это можно отменить в течение нескольких секунд. После этого синхронизация не добавит запись снова.",
+        "deletedNamed": "Удалено: \"{{name}}\"",
+        "downloadTotal": "Загрузок: {{total}}",
+        "onPremHint": "Можно запускать локально или на своих серверах",
+        "previewAlt": "Просмотр {{index}}",
+        "weightsHint": "Веса модели можно скачать"
     },
     "modelEditor": {
         "title": "Редактировать модель: {{name}}",
@@ -995,94 +998,82 @@
         "saveChanges": "Сохранить изменения"
     },
     "errors": {
-        "networkError": "Ошибка сети.",
-        "apiError": "API error: {{message}}",
         "unknownError": "Произошла неизвестная ошибка",
-        "modelNotFound": "Model not found",
-        "invalidFormat": "Invalid format",
-        "importFailed": "Import failed: {{reason}}",
-        "exportFailed": "Export failed: {{reason}}",
-        "syncFailed": "Sync failed: {{reason}}",
-        "emptyUrl": "Please enter a URL",
-        "parseFile": "Failed to parse file: {{error}}",
-        "fetchError": "Failed to fetch or parse URL: {{error}}",
-        "emptyPaste": "Please paste some content",
-        "parsePaste": "Failed to parse pasted content: {{error}}",
-        "noDataToImport": "No valid data to import"
+        "parseFile": "Не удалось разобрать файл: {{error}}",
+        "fetchError": "Не удалось загрузить или разобрать URL: {{error}}",
+        "parsePaste": "Не удалось разобрать вставленные данные: {{error}}",
+        "clearDataButton": "Очистить данные приложения и перезапустить",
+        "clearDataConfirm": "Это удалит с этого компьютера ваши настройки, сохранённые ключи API и резервную копию моделей. Отменить это нельзя. Основная база данных с моделями, серверами MCP и навыками останется.",
+        "clearDataConfirmButton": "Удалить и перезапустить",
+        "boundaryTitle": "Что-то пошло не так",
+        "crashMessage": "В AI Model DB произошла непредвиденная ошибка. Не волнуйтесь, ваши данные, скорее всего, в безопасности.",
+        "dialogFailedMessage": "В нём произошла ошибка. Сохранённые данные не изменились. Закройте окно и попробуйте снова.",
+        "dialogFailedTitle": "Не удалось показать это окно",
+        "reloadApp": "Перезагрузить приложение",
+        "resetHint": "Если ошибка повторяется, можно сбросить данные приложения:",
+        "showDetails": "Показать подробности ошибки",
+        "tryAgain": "Попробовать снова"
     },
     "confirmations": {
-        "deleteModel": "Are you sure you want to delete this model?",
         "deleteSelected": "Вы уверены, что хотите удалить выбранные модели ({{count}})?",
-        "resetDatabase": "Are you sure you want to reset the database? This cannot be undone.",
-        "unsavedChanges": "You have unsaved changes. Are you sure you want to leave?",
         "deleteDatabaseTitle": "Удалить все данные локальной базы данных?",
         "deleteDatabaseMessage": "Будут удалены модели, серверы MCP, навыки, метаданные синхронизации, кэши и записи локальной базы данных. Настройки и ключи API сохранятся.",
-        "deleteDatabaseConfirm": "Удалить все данные"
+        "deleteDatabaseConfirm": "Удалить все данные",
+        "deleteAllSelected": "Удалить все ({{total}})",
+        "deleteSelectedHidden": "Фильтры скрывают часть из них ({{hidden}}). Они тоже будут удалены.",
+        "deleteVisibleOnly": "Удалить только показанные ({{visible}})"
     },
     "updates": {
         "checking": "Проверка обновлений...",
-        "available": "Update available: v{{version}}",
-        "downloading": "Downloading update...",
-        "downloaded": "Update downloaded. Restart to install.",
-        "upToDate": "У вас последняя версия!",
-        "error": "Update check failed"
+        "downloading": "Загрузка обновления...",
+        "availableTitle": "Доступно обновление!",
+        "percentComplete": "Готово: {{percent}}%",
+        "pleaseWait": "Подождите",
+        "readyTitle": "Обновление готово!",
+        "readyToDownload": "Версия {{version}} готова к загрузке",
+        "restartHint": "Перезапустите, чтобы завершить установку",
+        "restartNow": "Перезапустить"
     },
     "console": {
         "title": "Консоль",
         "clear": "Очистить",
-        "copy": "Copy All"
-    },
-    "shortcuts": {
-        "title": "Горячие клавиши",
-        "search": "Focus Search",
-        "sync": "Sync Models",
-        "settings": "Open Settings",
-        "escape": "Close Modal / Deselect"
+        "body": "Тело",
+        "details": "Подробности",
+        "empty": "Записей пока нет.",
+        "headers": "Заголовки",
+        "request": "Запрос",
+        "response": "Ответ"
     },
     "comparison": {
         "title": "Сравнить модели",
-        "comparing_count": "Comparing {{count}} models",
+        "comparing_count": "Сравнение моделей: {{count}}",
         "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
+            "overview": "Обзор",
+            "capabilities": "Возможности",
+            "technical": "Технические характеристики",
+            "pricing": "Цены и расходы"
         },
-        "downloads": "Downloads",
-        "license": "License",
-        "capability": "Capability",
+        "downloads": "Загрузки",
+        "license": "Лицензия",
+        "capability": "Возможность",
         "capabilities": {
-            "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "weights": "Веса модели",
+            "api": "Доступ к API",
+            "on_prem": "Подходит для своих серверов"
         },
-        "specification": "Specification",
+        "specification": "Характеристика",
         "technical": {
-            "parameters": "Parameters",
-            "context": "Context Window",
-            "domain": "Domain"
+            "parameters": "Параметры",
+            "context": "Окно контекста",
+            "domain": "Домен"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
+        "estimated_cost": "Примерная стоимость",
+        "currency": "Валюта",
+        "license_type": "Тип лицензии",
         "free": "Бесплатно",
-        "tokens": "токенов",
-        "best": "Лучшее",
         "done": "Готово",
         "attributes": {
-            "provider": "Провайдер",
-            "domain": "Домен",
-            "source": "Источник",
-            "releaseDate": "Дата выпуска",
-            "downloads": "Загрузки",
-            "parameters": "Параметры",
-            "contextWindow": "Окно контекста",
-            "apiAvailable": "API доступно",
-            "openWeights": "Открытые веса",
-            "license": "Лицензия",
-            "commercialUse": "Коммерческое использование",
-            "attributionRequired": "Атрибуция требуется",
-            "pricing": "Цены (Ввод/Вывод за 1M)"
+            "attributionRequired": "Атрибуция требуется"
         }
     },
     "entityTabs": {
@@ -1091,7 +1082,12 @@
         "models": "Модели",
         "modelsDesc": "Модели ИИ от многих провайдеров",
         "skills": "Навыки",
-        "skillsDesc": "Навыки Claude, плагины и возможности агентов"
+        "skillsDesc": "Навыки Claude, плагины и возможности агентов",
+        "label": "Тип записей",
+        "matches_one": "{{count}} совпадение",
+        "matches_few": "{{count}} совпадения",
+        "matches_many": "{{count}} совпадений",
+        "matches_other": "{{count}} совпадения"
     },
     "mcp": {
         "empty": {
@@ -1119,7 +1115,18 @@
         "timestamps": "Метки времени",
         "updated": "Обновлено",
         "verification": "Происхождение",
-        "website": "Сайт"
+        "website": "Сайт",
+        "default": "По умолчанию",
+        "defaultArgs": "Аргументы по умолчанию",
+        "defaultTransport": "Транспорт по умолчанию для этого пакета",
+        "deleteTitle": "Удалить сервер MCP",
+        "endpoint": "Конечная точка {{type}}",
+        "envVars": "Переменные окружения",
+        "found": "Найдено",
+        "notFound": "Не найдено",
+        "optional": "необязательно",
+        "required": "обязательно",
+        "secret": "секрет"
     },
     "mcpFilters": {
         "directoryVerified": "Есть в каталоге",
@@ -1173,7 +1180,9 @@
         "triggers": "Срабатывает, когда",
         "triggersHelp": "Примеры фраз, которые запускают этот навык в разговоре.",
         "type": "Тип",
-        "viewLicense": "Показать условия"
+        "viewLicense": "Показать условия",
+        "deleteTitle": "Удалить навык",
+        "metadataOnly": "Только метаданные"
     },
     "skillsFilters": {
         "family": "Категория",
@@ -1196,6 +1205,145 @@
         "importFileDesc": "Загрузите модели из файлов JSON, CSV или Excel",
         "shortcutHint": "Нажмите <kbd>?</kbd>, чтобы открыть горячие клавиши",
         "syncAll": "Синхронизировать всё",
-        "importCustom": "Импортировать свои данные"
+        "importCustom": "Импортировать свои данные",
+        "noMatch": "Нет моделей, подходящих под текущие фильтры.",
+        "noModelsDesc": "Нажмите \"Синхронизировать всё\", чтобы обновить все включённые источники, или импортируйте свои данные, чтобы вести этот раздел вручную.",
+        "noModelsTitle": "В локальной базе данных нет моделей"
+    },
+    "backup": {
+        "continueWithout": "Продолжить без резервной копии",
+        "failedMessage": "Если продолжить, вернуться к текущему состоянию базы данных будет нельзя. Возможно, диск заполнен. Продолжить без резервной копии?",
+        "failedTitle": "Не удалось сохранить резервную копию"
+    },
+    "flagReason": {
+        "confirm": "Пометить модель",
+        "keywordHint": "Необязательно: введите ключевое слово для фильтра NSFW",
+        "message": "Вы вручную помечаете \"{{name}}\" как неприемлемую модель.",
+        "placeholder": "Оставьте пустым, если нет характерного текста...",
+        "title": "Пометить модель как NSFW"
+    },
+    "mcpRow": {
+        "directoryHint": "Есть в каталоге MCP. Это не аудит безопасности.",
+        "dockerHint": "Признак подписи образа Docker. Это не аудит безопасности.",
+        "dockerSigned": "Подписан Docker",
+        "envVars": "Переменные окружения: {{names}}",
+        "headers": "Заголовки: {{names}}",
+        "keysRequired": "Нужны ключи",
+        "localHint": "Локальная установка через {{runtime}}",
+        "noChecks": "Нет проверок",
+        "noSetup": "Без настройки",
+        "optionalConfig": "Настройка по желанию",
+        "optionalName": "{{name}} (необязательно)",
+        "publisherVerified": "Издатель подтверждён",
+        "remote": "Удалённый",
+        "remoteHint": "Удалённая конечная точка через {{protocol}}",
+        "unknownHint": "Нет сведений об установке или конечной точке"
+    },
+    "pricing": {
+        "apiAccess": "Доступ к API",
+        "blendedShort": "{{price}}/1M в среднем",
+        "checkPrice": "Эта цена выглядит необычно. Проверьте её в источнике.",
+        "convertedFrom": "(пересчитано из {{currency}})",
+        "inputOnly": "{{price}} за ввод",
+        "inputOutput": "{{input}} за ввод / {{output}} за вывод",
+        "inputShort": "{{price}}/1M ввод",
+        "none": "Нет сведений о цене",
+        "optionCount": "(вариантов цены: {{total}})",
+        "outputOnly": "{{price}} за вывод",
+        "outputShort": "{{price}}/1M вывод",
+        "perMillionTokens": "за 1M токенов",
+        "perMonth": "в месяц",
+        "perMonthShort": "{{price}}/мес.",
+        "perUnit": "за {{unit}}",
+        "perYear": "в год",
+        "perYearShort": "{{price}}/год",
+        "subscriptionPlan": "Подписка",
+        "tokensShort": "{{price}}/1M токенов",
+        "variable": "Переменная цена"
+    },
+    "providerErrors": {
+        "no-key": "Для {{provider}} не сохранён ключ API. Добавьте его в разделе Настройки, Настройка API.",
+        "no-model": "Для {{provider}} не выбрана модель. Выберите её в разделе Настройки, Настройка API.",
+        "no-base-url": "Для {{provider}} не сохранён базовый URL. Добавьте его в разделе Настройки, Настройка API.",
+        "model-missing": "{{provider}} не предлагает модель \"{{model}}\". Выберите другую в разделе Настройки, Настройка API.",
+        "blocked-host": "Адрес {{provider}} ещё не одобрен. Одобрите его в разделе Настройки, Настройка API.",
+        "auth": "{{provider}} не принял ключ API. Проверьте его в разделе Настройки, Настройка API.",
+        "forbidden": "С этим ключом API нельзя использовать выбранную модель {{provider}}.",
+        "payment": "На счёте {{provider}} закончились средства. Проверьте страницу оплаты.",
+        "rate-limit": "{{provider}} ограничивает число запросов. Подождите немного и попробуйте снова.",
+        "timeout": "{{provider}} не ответил вовремя.",
+        "network": "Не удалось связаться с {{provider}}.",
+        "server": "На стороне {{provider}} произошёл сбой. Попробуйте позже.",
+        "refused": "{{provider}} отказался отвечать.",
+        "truncated": "Ответ {{provider}} был обрезан.",
+        "bad-reply": "{{provider}} прислал ответ, который не удалось прочитать.",
+        "http": "{{provider}} отклонил запрос."
+    },
+    "searchHints": {
+        "badge": "Подсказка",
+        "domain": "Домен",
+        "domainDesc": "Фильтр моделей по домену",
+        "license": "Лицензия",
+        "licenseDesc": "Фильтр по лицензии",
+        "provider": "Провайдер",
+        "providerDesc": "Фильтр моделей по провайдеру",
+        "source": "Источник",
+        "sourceDesc": "Фильтр по каталогу-источнику",
+        "tag": "Тег",
+        "tagDesc": "Фильтр по тегу"
+    },
+    "selectionBar": {
+        "clear": "Снять выделение",
+        "compare": "Сравнить ({{total}})",
+        "delete": "Удалить выбранное",
+        "export": "Экспортировать выбранное",
+        "selected": "Выбрано: {{total}}"
+    },
+    "skillOrigins": {
+        "agentskillsSpec": "Спецификация AgentSkills",
+        "anthropicOfficial": "Официально от Anthropic",
+        "communityCurated": "Отобрано сообществом",
+        "coworkOfficial": "Официально от Cowork",
+        "openSubmission": "Открытая публикация",
+        "thirdParty": "Сторонний источник"
+    },
+    "skillTypes": {
+        "app": "Приложение",
+        "plugin": "Плагин",
+        "prompt": "Промпт",
+        "recipe": "Рецепт",
+        "rule": "Правило",
+        "skill": "Навык"
+    },
+    "syncErrors": {
+        "denied": "доступ запрещён. Проверьте ключ API или токен в разделе {{place}}.",
+        "noConnection": "не удалось подключиться. Проверьте подключение к интернету.",
+        "rateLimited": "достигнут лимит запросов. Подождите несколько минут или добавьте токен в разделе {{place}}, чтобы повысить лимит.",
+        "unavailable": "у сервиса сейчас неполадки ({{status}}). Попробуйте позже."
+    },
+    "titleBar": {
+        "maximize": "Развернуть",
+        "minimize": "Свернуть"
+    },
+    "toast": {
+        "added": "Новые записи",
+        "blocked": "Заблокировано/NSFW",
+        "details": "Подробности",
+        "duplicates": "Найдено дублей",
+        "importComplete": "Импорт завершён",
+        "localOnly": "только локально",
+        "modelsFound": "Найдено моделей",
+        "rowsFound": "Найдено строк",
+        "syncComplete": "Синхронизация источников завершена",
+        "syncIncomplete": "Синхронизация завершена с ошибками. Источников с ошибкой: {{failed}}",
+        "updated": "Обновлено",
+        "validationComplete": "Проверка завершена: {{completed}}",
+        "validationFailed": "с ошибкой: {{failed}}",
+        "validationUpdated": "обновлено: {{updated}}",
+        "webSearchUsed": "с поиском в интернете",
+        "deletedModels_one": "Удалена {{count}} модель",
+        "deletedModels_few": "Удалено {{count}} модели",
+        "deletedModels_many": "Удалено {{count}} моделей",
+        "deletedModels_other": "Удалено {{count}} модели"
     }
 }

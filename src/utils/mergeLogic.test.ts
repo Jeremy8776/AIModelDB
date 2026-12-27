@@ -46,7 +46,7 @@ describe('matchExistingIndex', () => {
             createModel({ id: '1', repo: 'https://github.com/org/model-a' }),
             createModel({ id: '2', repo: 'https://github.com/org/model-b' }),
         ];
-        const incoming = createModel({ id: '3', repo: 'https://github.com/org/model-b' });
+        const incoming = createModel({ id: '3', source: 'Other Source', repo: 'https://github.com/org/model-b' });
 
         const result = matchExistingIndex(existing, incoming, false);
         expect(result).toBe(1);
@@ -57,7 +57,7 @@ describe('matchExistingIndex', () => {
             createModel({ id: '1', url: 'https://huggingface.co/model-a' }),
             createModel({ id: '2', url: 'https://huggingface.co/model-b' }),
         ];
-        const incoming = createModel({ id: '3', url: 'https://huggingface.co/model-b' });
+        const incoming = createModel({ id: '3', source: 'Other Source', url: 'https://huggingface.co/model-b' });
 
         const result = matchExistingIndex(existing, incoming, false);
         expect(result).toBe(1);
@@ -392,12 +392,14 @@ describe('domain refinement on merge', () => {
         expect(pickMergedDomain('VLM', 'Multimodal')).toBe('Multimodal');
         expect(pickMergedDomain('LLM', 'VLM')).toBe('VLM');
         expect(pickMergedDomain('Other', 'Decision')).toBe('Decision');
+        expect(pickMergedDomain('VLM', 'Decision')).toBe('Decision');
     });
 
     it('does not downgrade a more specific stored domain', () => {
         expect(pickMergedDomain('Multimodal', 'LLM')).toBe('Multimodal');
         expect(pickMergedDomain('ImageGen', 'LLM')).toBe('ImageGen');
         expect(pickMergedDomain('Decision', 'Other')).toBe('Decision');
+        expect(pickMergedDomain('Decision', 'Multimodal')).toBe('Decision');
     });
 });
 

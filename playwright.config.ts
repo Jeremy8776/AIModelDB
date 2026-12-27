@@ -6,7 +6,7 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     workers: process.env.CI ? 1 : undefined,
-    reporter: 'html',
+    reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
 
     use: {
         baseURL: 'http://localhost:5173',
@@ -17,7 +17,8 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
+            // E2E_CHANNEL=chrome or msedge uses the installed browser in place of Playwright's own download.
+            use: { ...devices['Desktop Chrome'], channel: process.env.E2E_CHANNEL || undefined, locale: 'en-GB' },
         },
     ],
 

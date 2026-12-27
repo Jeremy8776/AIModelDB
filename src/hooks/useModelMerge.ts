@@ -3,6 +3,7 @@ import { Model } from '../types';
 import { useSettings } from '../context/SettingsContext';
 import { toNormalizedModel } from '../utils/importNormalization';
 import { dedupe, performMergeBatch } from '../utils/mergeLogic';
+import { useIgnoreList } from './useIgnoreList';
 
 /**
  * Merges synced or imported models into the database.
@@ -19,6 +20,7 @@ export function useModelMerge(
     onSaveModelsNow?: (models: Model[]) => Promise<void>
 ) {
     const { settings } = useSettings();
+    const { restore } = useIgnoreList('ignoredModels');
     const [lastMergeStats, setLastMergeStats] = useState<{ added: number; updated: number; duplicates?: number } | null>(null);
 
     const modelsRef = useRef(models);
@@ -38,13 +40,17 @@ export function useModelMerge(
         if (!incomingList || incomingList.length === 0) return;
         try {
             const base = modelsRef.current;
-            // A full sync also collapses duplicates that earlier syncs left in the
-            // stored list (the same model saved once per source).
-            const prepare = (list: Model[]) => (collapseStored ? dedupe(list) : list);
-            const result = performMergeBatch(prepare(base), incomingList, matchByName);
+            // A full sync also collapses duplicates that earlier syncs left in the stored
+            // list (the same model saved once per source). It does so again after the merge:
+            // the fresh records can bring the repository that shows two rows are one model.
+            const mergeInto = (list: Model[]) => {
+                const merged = performMergeBatch(collapseStored ? dedupe(list) : list, incomingList, matchByName);
+                return collapseStored ? { ...merged, models: dedupe(merged.models) } : merged;
+            };
+            const result = mergeInto(base);
             // Usually nothing else touched the list, so the merge result is final. If a queued
             // update changed it meanwhile, redo the merge against the latest list instead.
-            setModels(prev => (prev === base ? result.models : performMergeBatch(prepare(prev), incomingList, matchByName).models));
+            setModels(prev => (prev === base ? result.models : mergeInto(prev).models));
             setLastMergeStats({ added: result.added, updated: result.updated, duplicates: result.duplicates });
             if (saveCallbackRef.current) void saveCallbackRef.current(result.models);
         } catch (err) {
@@ -57,8 +63,10 @@ export function useModelMerge(
     }, [mergeList, autoMergeDuplicates]);
 
     const importModels = useCallback((newModels: Model[]) => {
-        mergeList((newModels || []).map((m: any, idx: number) => toNormalizedModel(m, idx)));
-    }, [mergeList]);
+        const normalized = (newModels || []).map((m, idx) => toNormalizedModel(m, idx));
+        restore(normalized); // the user asked for these, also when they deleted one of them before
+        mergeList(normalized);
+    }, [mergeList, restore]);
 
     return {
         importModels,

@@ -12,8 +12,9 @@
  */
 
 import { Skill } from '../../../../types';
-import { fetchProviderJson } from '../providers/_shared';
-import { UNKNOWN_LICENSE } from '../mcp/_shared';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
 
 export const GOOSE_SERVERS_URL = 'https://raw.githubusercontent.com/block/goose/main/documentation/static/servers.json';
 const SOURCE_KEY = 'goose-extensions';
@@ -69,6 +70,6 @@ export function mapGooseExtension(raw: GooseExtension): Skill {
 }
 
 export async function fetchGooseExtensions(options: { abortSignal?: AbortSignal } = {}): Promise<Skill[]> {
-    const data = await fetchProviderJson<GooseExtension[]>(GOOSE_SERVERS_URL, {}, options.abortSignal);
-    return (Array.isArray(data) ? data : []).filter(e => e?.id).map(mapGooseExtension);
+    const data = await fetchSourceJson<unknown>(GOOSE_SERVERS_URL, { signal: options.abortSignal });
+    return requireList<GooseExtension>(data, 'The Goose extension list').filter(e => e?.id).map(mapGooseExtension);
 }

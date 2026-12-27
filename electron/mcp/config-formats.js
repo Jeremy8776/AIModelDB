@@ -4,7 +4,8 @@
  *
  * These edit text, not a parsed tree, so they stay deliberately narrow:
  * - They only add, replace or remove the block for ENTRY_NAME. Every other
- *   line, comment and blank line is left byte for byte as it was.
+ *   line, comment and blank line is left byte for byte as it was. That includes a comment
+ *   on the YAML key line and comments between our TOML table and the next one.
  * - When the file uses a shape they cannot edit safely (an inline
  *   `mcp_servers: {}` or inline entry in YAML; an inline-table entry, or an
  *   inline or dotted top-level `mcp_servers` in TOML), they throw
@@ -62,7 +63,7 @@ function yamlLocate(lines, rootKey, name) {
     if (lines.some((l, i) => i > rootIndex && i < end && indentOf(l) === childIndent && inlineEntry.test(l))) {
         throw new UnreadableConfigError('The entry is written inline, so it can\'t be edited safely.');
     }
-    const entryIndex = lines.findIndex((l, i) => i > rootIndex && i < end && indentOf(l) === childIndent && new RegExp(`^\\s*["']?${name}["']?:\\s*$`).test(l));
+    const entryIndex = lines.findIndex((l, i) => i > rootIndex && i < end && indentOf(l) === childIndent && new RegExp(`^\\s*["']?${name}["']?:\\s*(#.*)?$`).test(l));
     let entryEnd = entryIndex;
     if (entryIndex !== -1) {
         entryEnd = entryIndex + 1;
@@ -78,7 +79,9 @@ const yaml = {
         const { lines } = splitLines(text || '');
         const at = yamlLocate(lines, rootKey, name);
         if (at.rootIndex === -1 || at.entryIndex === -1) return null;
-        return lines.slice(at.entryIndex, at.entryEnd).map(l => l.trimEnd()).join('\n');
+        // The key line in plain form, so a comment or quotes on it do not make the entry look stale.
+        const keyLine = `${' '.repeat(at.childIndent)}${name}:`;
+        return [keyLine, ...lines.slice(at.entryIndex + 1, at.entryEnd).map(l => l.trimEnd())].join('\n');
     },
     expected(text, rootKey, name, entry) {
         const { lines } = splitLines(text || '');
@@ -93,7 +96,7 @@ const yaml = {
             return [...tail, `${rootKey}:`, ...yamlBlock(name, entry, 2), ''].join(eol);
         }
         const block = yamlBlock(name, entry, at.childIndent);
-        if (at.entryIndex !== -1) lines.splice(at.entryIndex, at.entryEnd - at.entryIndex, ...block);
+        if (at.entryIndex !== -1) lines.splice(at.entryIndex + 1, at.entryEnd - at.entryIndex - 1, ...block.slice(1));
         else lines.splice(at.rootIndex + 1, 0, ...block);
         return lines.join(eol);
     },
@@ -142,7 +145,8 @@ function tomlLocate(lines, rootKey, name) {
     if (start === -1) return { start: -1 };
     let end = start + 1;
     while (end < lines.length && !(/^\s*\[/.test(lines[end]) && !header.test(lines[end]))) end++;
-    while (end > start + 1 && lines[end - 1].trim() === '') end--;
+    // Blank lines and comments at the end belong to whatever follows.
+    while (end > start + 1 && isBlank(lines[end - 1])) end--;
     return { start, end };
 }
 

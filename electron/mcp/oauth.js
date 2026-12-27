@@ -17,6 +17,8 @@
  * - [::1] is checked with brackets: WHATWG URL keeps them in hostname.
  * - Only SHA-256 hashes of access and refresh tokens are kept, in memory and
  *   in the persisted state.
+ * - Grants past their refresh expiry are dropped on load, on register and on issue, so stale
+ *   clients (which Settings does not list) cannot use up MAX_CLIENTS.
  * - revokeAll() drops every client and grant.
  */
 
@@ -68,6 +70,15 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
     const grants = new Map(Object.entries(state.grants || {})); // key: access token hash
     const codes = new Map(); // in memory only
 
+    // Grants saved before refresh expiry existed count from when they were issued.
+    const refreshExpiry = (grant) => grant.refreshExpiresAt ?? ((grant.issuedAt ?? 0) + REFRESH_TTL_S * 1000);
+
+    function pruneExpired() {
+        for (const [hash, grant] of grants) if (refreshExpiry(grant) < now()) grants.delete(hash);
+        for (const [code, entry] of codes) if (entry.expiresAt < now()) codes.delete(code);
+    }
+    pruneExpired(); // saved with the next change
+
     const persist = () => onChange({ clients: Object.fromEntries(clients), grants: Object.fromEntries(grants) });
 
     function metadata(baseUrl) {
@@ -96,6 +107,7 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         if (redirectUris.length === 0 || redirectUris.length > 10 || !redirectUris.every(u => typeof u === 'string' && isAllowedRedirectUri(u))) {
             throw new OAuthError('invalid_redirect_uri', 'Redirect URIs must be loopback http or an app scheme.');
         }
+        pruneExpired();
         if (clients.size >= MAX_CLIENTS) {
             // Drop the oldest client without grants, so a misbehaving client cannot fill the file.
             const idle = [...clients.entries()].find(([id]) => ![...grants.values()].some(g => g.clientId === id));
@@ -151,10 +163,8 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
         return target.toString();
     }
 
-    // Grants saved before refresh expiry existed count from when they were issued.
-    const refreshExpiry = (grant) => grant.refreshExpiresAt ?? ((grant.issuedAt ?? 0) + REFRESH_TTL_S * 1000);
-
     function issue(clientId) {
+        pruneExpired();
         const accessToken = randomToken();
         const refreshToken = randomToken();
         grants.set(sha256(accessToken), {

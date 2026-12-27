@@ -8,9 +8,9 @@
  */
 
 import React from "react";
-import { Search, RefreshCw, Plus, Upload, Wrench } from "lucide-react";
+import { Search, RefreshCw, Plus, Upload, Wrench, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SearchSuggestion } from "../../utils/searchSuggestions";
+import { SearchOperator, SearchSuggestion, SearchSuggestionEntity } from "../../utils/searchSuggestions";
 
 /**
  * Props for the Header component
@@ -24,6 +24,8 @@ export interface HeaderProps {
     isSyncing: boolean;
     /** Omit to hide the sync button (the hosted offline build has no sync). */
     onSync?: () => void;
+    /** Pass only while a sync is running that can be stopped: it shows the Cancel button. */
+    onCancelSync?: () => void;
     onAddModel: () => void;
     onImport: () => void;
     onSettings: () => void;
@@ -52,6 +54,7 @@ export function Header({
     searchSuggestions = [],
     isSyncing,
     onSync,
+    onCancelSync,
     onAddModel,
     onImport,
     onSettings,
@@ -60,6 +63,18 @@ export function Header({
 }: HeaderProps) {
     const { t } = useTranslation();
     const [showSuggestions, setShowSuggestions] = React.useState(false);
+    const hintText: Record<SearchOperator, { label: string; detail: string }> = {
+        provider: { label: t('searchHints.provider', { defaultValue: 'Provider' }), detail: t('searchHints.providerDesc', { defaultValue: 'Filter models by provider' }) },
+        source: { label: t('searchHints.source', { defaultValue: 'Source' }), detail: t('searchHints.sourceDesc', { defaultValue: 'Filter by source catalog' }) },
+        domain: { label: t('searchHints.domain', { defaultValue: 'Domain' }), detail: t('searchHints.domainDesc', { defaultValue: 'Filter models by domain' }) },
+        tag: { label: t('searchHints.tag', { defaultValue: 'Tag' }), detail: t('searchHints.tagDesc', { defaultValue: 'Filter by tag' }) },
+        license: { label: t('searchHints.license', { defaultValue: 'License' }), detail: t('searchHints.licenseDesc', { defaultValue: 'Filter by license' }) },
+    };
+    const entityText: Record<SearchSuggestionEntity, string> = {
+        models: t('entityTabs.models', { defaultValue: 'Models' }),
+        mcp: t('entityTabs.mcp', { defaultValue: 'MCP Servers' }),
+        skills: t('entityTabs.skills', { defaultValue: 'Skills' }),
+    };
     // Styling based on theme
     const bgHeader = "border-border bg-bg/80 backdrop-blur-md";
     const bgInput = "border-border bg-bg-input text-text placeholder:text-text-secondary focus-within:ring-2 focus-within:ring-accent focus-within:border-transparent transition-all";
@@ -85,9 +100,12 @@ export function Header({
                     />
                     </div>
                     {showSuggestions && searchSuggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-50 overflow-hidden rounded-lg border border-border bg-bg-card shadow-xl">
+                        <div className="absolute start-0 end-0 top-[calc(100%+0.35rem)] z-50 overflow-hidden rounded-lg border border-border bg-bg-card shadow-xl">
                             <div className="max-h-80 overflow-y-auto py-1">
-                                {searchSuggestions.map((suggestion, index) => (
+                                {searchSuggestions.map((suggestion, index) => {
+                                    const hint = suggestion.operator && hintText[suggestion.operator];
+                                    const detail = suggestion.detail ?? hint?.detail;
+                                    return (
                                     <button
                                         key={`${suggestion.kind}-${suggestion.entity || 'hint'}-${suggestion.value}-${index}`}
                                         type="button"
@@ -97,19 +115,20 @@ export function Header({
                                             setShowSuggestions(false);
                                             searchRef.current?.focus();
                                         }}
-                                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-text hover:bg-bg/70"
+                                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm text-text hover:bg-bg/70"
                                     >
                                         <span className="min-w-0">
-                                            <span className="block truncate font-medium">{suggestion.label}</span>
-                                            {suggestion.detail && (
-                                                <span className="block truncate text-xs text-text-secondary">{suggestion.detail}</span>
+                                            <span className="block truncate font-medium">{suggestion.label ?? hint?.label}</span>
+                                            {detail && (
+                                                <span className="block truncate text-xs text-text-secondary">{detail}</span>
                                             )}
                                         </span>
                                         <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-normal text-text-secondary">
-                                            {suggestion.kind === 'hint' ? 'Hint' : suggestion.entity}
+                                            {suggestion.entity ? entityText[suggestion.entity] : t('searchHints.badge', { defaultValue: 'Hint' })}
                                         </span>
                                     </button>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
@@ -125,6 +144,17 @@ export function Header({
                     >
                         <RefreshCw className={`size-4 ${isSyncing ? 'animate-spin' : ''}`} />
                         <span>{t('header.syncModels')}</span>
+                    </button>
+                    )}
+                    {onCancelSync && (
+                    <button
+                        type="button"
+                        onClick={onCancelSync}
+                        className="header-action-btn inline-flex items-center gap-1.5 rounded-xl px-3 h-10 text-sm font-medium border border-border bg-bg-card text-text"
+                        title={t('header.cancelSyncHint', { defaultValue: 'Stop the sync. Models that were already added stay.' })}
+                    >
+                        <X className="size-4" />
+                        <span>{t('header.cancelSync', { defaultValue: 'Cancel sync' })}</span>
                     </button>
                     )}
                     <button
@@ -158,7 +188,7 @@ export function Header({
                     >
                         <Wrench className="size-4" />
                         {hasUpdate && (
-                            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-black animate-pulse" />
+                            <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-black animate-pulse" />
                         )}
                     </button>
                 </div>

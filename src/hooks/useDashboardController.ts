@@ -1,13 +1,15 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Model } from "../types";
 import { useTheme } from "../context/ThemeContext";
-import { useSettings, Settings } from "../context/SettingsContext";
+import { LATEST_CONFIG_VERSION, useSettings } from "../context/SettingsContext";
 import { useUpdate } from "../context/UpdateContext";
 import { useModels, isModelIncomplete } from "./useModels";
 import { useModelFiltering } from "./useModelFiltering";
 import { useLazyLoad } from "./useLazyLoad";
 import { ValidationSummary } from "../types/validation";
+import type { ValidateDatabaseOptions } from "./useModelValidation";
+import { usableProviderKeys } from "../services/api/providers";
 import { useSyncOperations } from "./useSyncOperations";
 import { useNSFWScan } from "./useNSFWScan";
 import { useModelSelection } from "./useModelSelection";
@@ -20,7 +22,10 @@ import { useWindowEvents } from "./useWindowEvents";
 import { useConsoleLogging } from "./useConsoleLogging";
 import { useOnlineStatus } from "./useOnlineStatus";
 import { useSyncHistory } from "./useSyncHistory";
+import { useBackup } from "./useBackup";
+import { useImportToastSetting, usePageSizeSetting } from "./useDisplaySettings";
 import { useDashboardToggles } from "./useDashboardToggles";
+import { useMergeToast } from "./useMergeToast";
 
 /**
  * Main controller hook for the AI Model Database dashboard.
@@ -59,13 +64,17 @@ export function useDashboardController() {
         }
     }, [validationState.validationToast]);
 
-    const modalState = useModal();
+    const modal = useModal();
+    const setImportToast = useImportToastSetting(modal.setImportToast);
+    const modalState = useMemo(() => ({ ...modal, setImportToast }), [modal, setImportToast]);
     const consoleLogging = useConsoleLogging();
     const isOnline = useOnlineStatus();
     const syncHistory = useSyncHistory();
+    const backUp = useBackup(syncHistory.saveSnapshot);
+    usePageSizeSetting(uiState.setPageSize);
 
-    // Track if API keys are available
-    const [hasApiProvider, setHasApiProvider] = useState(false);
+    // True when some AI provider can be called (a key, or a local Ollama).
+    const hasApiProvider = usableProviderKeys(settings?.apiConfig).length > 0;
     const searchRef = useRef<HTMLInputElement | null>(null);
     const [flagModalOpen, setFlagModalOpen] = useState(false);
     const [modelToFlag, setModelToFlag] = useState<Model | null>(null);
@@ -84,11 +93,7 @@ export function useDashboardController() {
         validateModels,
         setApiConfig,
         isValidating,
-        validationJobs,
-        pauseValidation,
-        resumeValidation,
         stopValidation,
-        clearFinishedValidationJobs,
         selectedModelForEdit,
         showModelEditor,
         openModelEditor,
@@ -96,7 +101,7 @@ export function useDashboardController() {
         saveModelEdit,
         showValidationModal,
         closeValidationModal,
-        validateEntireDatabase,
+        validateEntireDatabase: runDatabaseValidation,
         isLoading,
         isSaving,
         saveError,
@@ -161,6 +166,16 @@ export function useDashboardController() {
         }
     });
 
+    // The AI fills fields across the whole database, so the state before it can be restored.
+    const validateEntireDatabase = (options?: ValidateDatabaseOptions) => runDatabaseValidation({
+        ...options,
+        beforeFirstChange: (current, signal) => backUp(
+            current,
+            t('validation.snapshotDescription', { defaultValue: 'Before AI validation' }),
+            signal
+        ),
+    });
+
     // Model selection hook
     const selectionHook = useModelSelection({
         models,
@@ -192,20 +207,20 @@ export function useDashboardController() {
         addConsoleLog: consoleLogging.addConsoleLog,
     });
 
+    const noteImport = useMergeToast({
+        lastMergeStats,
+        syncSummary: syncState.syncSummary,
+        setSyncSummary: syncState.setSyncSummary,
+        setImportToast: modalState.setImportToast,
+        addConsoleLog: consoleLogging.addConsoleLog,
+    });
+
     // Wrapper for import to handle UI state
     const handleImportWrapper = useCallback((importedModels: Model[]) => {
-        importModels(importedModels);
+        noteImport(importedModels.length);
+        importModels(importedModels); // the merge brings up the toast
         modalState.setShowImport(false);
-        const cnt = importedModels?.length || 0;
-        modalState.setImportToast({ scope: 'import', found: cnt, added: cnt, updated: 0, flagged: 0 });
-    }, [importModels, modalState]);
-
-    /**
-     * Checks if API keys are available (local settings only)
-     */
-    const hasApiKeys = useCallback(async () => {
-        return settings && settings.apiConfig && Object.values(settings.apiConfig).some(cfg => cfg.enabled && cfg.apiKey);
-    }, [settings]);
+    }, [importModels, modalState, noteImport]);
 
     /**
      * Syncs models - shows wizard if DB is empty, otherwise just syncs
@@ -231,31 +246,17 @@ export function useDashboardController() {
         onOpenSync: () => modalState.setShowSync(true)
     });
 
-    // Check API keys on mount and when settings change
-    useEffect(() => {
-        const checkApiKeys = async () => {
-            const hasKeys = await hasApiKeys();
-            setHasApiProvider(hasKeys);
-        };
-        checkApiKeys();
-    }, [settings.apiConfig, hasApiKeys]);
-
     // Update API config and log incomplete models
     const { addConsoleLog } = consoleLogging;
     useEffect(() => {
-        if (settings?.apiConfig) {
-            const hasEnabledProvider = Object.entries(settings.apiConfig)
-                .some(([_, cfg]) => (cfg as any).enabled && (cfg as any).apiKey);
-
-            if (hasEnabledProvider) {
-                setApiConfig(settings.apiConfig);
-                const incompleteModels = models.filter(isModelIncomplete);
-                if (incompleteModels.length > 0) {
-                    addConsoleLog(`Found ${incompleteModels.length} models with incomplete data.`);
-                }
+        if (settings?.apiConfig && hasApiProvider) {
+            setApiConfig(settings.apiConfig);
+            const incompleteModels = models.filter(isModelIncomplete);
+            if (incompleteModels.length > 0) {
+                addConsoleLog(`Found ${incompleteModels.length} models with incomplete data.`);
             }
         }
-    }, [settings?.apiConfig, models, setApiConfig, addConsoleLog]);
+    }, [settings?.apiConfig, hasApiProvider, models, setApiConfig, addConsoleLog]);
 
     // A failed save means edits exist only in memory: tell the user instead of logging quietly.
     const { setConfirmationToast } = modalState;
@@ -271,7 +272,7 @@ export function useDashboardController() {
     }, [saveError, addConsoleLog, setConfirmationToast, t]);
 
     // Auto-hide import toast
-    const { importToast, setImportToast, setShowOnboarding, setOnboardingStartStep } = modalState;
+    const { importToast, setShowOnboarding, setOnboardingStartStep } = modalState;
     useEffect(() => {
         if (!importToast) return;
         const timer = window.setTimeout(() => setImportToast(null), 6000);
@@ -286,55 +287,18 @@ export function useDashboardController() {
         return () => window.clearTimeout(timer);
     }, [validationToast, setValidationToast]);
 
-    // Show validation toast when all jobs complete
-    useEffect(() => {
-        if (validationJobs.length === 0) return;
-        const completedJobs = validationJobs.filter(j => j.status === 'completed').length;
-        const failedJobs = validationJobs.filter(j => j.status === 'failed').length;
-        const finishedJobs = completedJobs + failedJobs;
-        if (finishedJobs === validationJobs.length && finishedJobs > 0) {
-            setValidationToast({ completed: completedJobs, failed: failedJobs });
-        }
-    }, [validationJobs, setValidationToast]);
-
     // Check config version and trigger onboarding update if needed (ONE-SHOT)
     const configVersion = settings?.configVersion;
     useEffect(() => {
         if (hasTriggeredConfigOnboarding.current) return;
 
-        if (typeof configVersion === 'number' && configVersion < 2 && models.length > 0) {
+        if (typeof configVersion === 'number' && configVersion < LATEST_CONFIG_VERSION && models.length > 0) {
             hasTriggeredConfigOnboarding.current = true;
             addConsoleLog("Detected old configuration version. Launching setup wizard for new features.");
             setOnboardingStartStep(2);
             setShowOnboarding(true);
         }
     }, [configVersion, models.length, addConsoleLog, setOnboardingStartStep, setShowOnboarding]);
-
-    // Show import toast after sync
-    const { syncSummary, setSyncSummary } = syncState;
-    useEffect(() => {
-        if (!lastMergeStats) return;
-        const added = lastMergeStats.added || 0;
-        const updated = lastMergeStats.updated || 0;
-
-        // Sum cross-source duplicates and internal database matches
-        const syncDuplicates = syncSummary?.duplicates ?? 0;
-        const mergeDuplicates = lastMergeStats.duplicates ?? 0;
-        const duplicates = syncDuplicates + mergeDuplicates;
-
-        const found = syncSummary?.found ?? (added + updated);
-        const flagged = syncSummary?.flagged ?? 0;
-
-        setImportToast({ scope: 'sync', found, added, updated, flagged, duplicates });
-        setSyncSummary(null);
-
-        if (updated > 0) {
-            addConsoleLog(`Update complete: ${updated} models updated with new data`);
-        }
-        if (duplicates > 0) {
-            addConsoleLog(`Sync found ${duplicates} models already present in database`);
-        }
-    }, [lastMergeStats, syncSummary, setSyncSummary, setImportToast, addConsoleLog]);
 
     // Toggle handlers for models using extracted hook
     const {
@@ -421,11 +385,7 @@ export function useDashboardController() {
         validateModels,
         setApiConfig,
         isValidating,
-        validationJobs,
-        pauseValidation,
-        resumeValidation,
         stopValidation,
-        clearFinishedValidationJobs,
         selectedModelForEdit,
         showModelEditor,
         openModelEditor,

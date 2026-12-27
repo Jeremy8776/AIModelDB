@@ -1,233 +1,119 @@
 import { test, expect } from '@playwright/test';
+import { MODELS, openApp, row } from './fixtures';
 
-test.describe('AI Model DB - Core Flows', () => {
+// Every step asserts. A control that is missing must fail the test, not skip it.
 
-    test.beforeEach(async ({ page }) => {
-        // Clear localStorage before each test for clean state
-        await page.goto('/');
-        await page.evaluate(() => {
-            localStorage.clear();
-        });
+test.describe('Core flows', () => {
+    test('shows the welcome page when the database is empty', async ({ page }) => {
+        await openApp(page, []);
+        await expect(page.getByRole('heading', { name: 'Welcome to AI Model Database' })).toBeVisible();
+    });
+
+    test('lists the stored models', async ({ page }) => {
+        await openApp(page);
+        for (const model of MODELS) await expect(row(page, model.name)).toBeVisible();
+    });
+
+    test('adds a model that is still there after a reload', async ({ page }) => {
+        await openApp(page);
+        await page.getByRole('button', { name: 'Add Model' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add New Model' });
+        await dialog.getByLabel('Model Name').fill('My Own Model');
+        await dialog.getByLabel('Provider/Developer').fill('Me');
+        await dialog.getByRole('button', { name: 'Add Model' }).click();
+        // The form empties and stays open, ready for the next model.
+        await expect(dialog.getByLabel('Model Name')).toHaveValue('');
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(row(page, 'My Own Model')).toBeVisible();
+
+        await page.waitForTimeout(1000); // the list saves 500 ms after a change
         await page.reload();
-        // Wait for app to load
-        await page.waitForSelector('[data-testid="app-header"], header', { timeout: 10000 });
+        await expect(row(page, 'My Own Model')).toBeVisible();
+        await expect(row(page, 'LLM Model 1')).toBeVisible();
     });
 
-    test('should load the application', async ({ page }) => {
-        await page.goto('/');
-
-        // Check for main UI elements
-        await expect(page.locator('header')).toBeVisible();
-
-        // Should show either the model table or empty state
-        const hasTable = await page.locator('table').isVisible().catch(() => false);
-        const hasEmptyState = await page.locator('text=/No models|Get started|Sync/i').isVisible().catch(() => false);
-
-        expect(hasTable || hasEmptyState).toBeTruthy();
-    });
-
-    test('should open Add Model modal', async ({ page }) => {
-        await page.goto('/');
-
-        // Find and click the Add Model button (look for plus icon or text)
-        const addButton = page.locator('button:has-text("Add"), button[aria-label*="Add"], button:has(svg.lucide-plus)').first();
-
-        if (await addButton.isVisible()) {
-            await addButton.click();
-
-            // Modal should appear with form fields
-            await expect(page.locator('input[placeholder*="name" i], input[name="name"]').first()).toBeVisible({ timeout: 5000 });
+    test('opens Settings, shows each tab, and closes with Escape', async ({ page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await openApp(page);
+        await page.getByRole('button', { name: 'Settings', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Settings' });
+        for (const tab of ['Data Sources', 'History & Rollback', 'API Config', 'Validation', 'Display', 'Agent Access', 'Security', 'System']) {
+            await dialog.getByRole('navigation').getByRole('button', { name: tab }).click();
+            await expect(dialog.getByRole('navigation').getByRole('button', { name: tab })).toBeVisible();
         }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        expect(errors).toEqual([]);
     });
 
-    test('should open Settings modal', async ({ page }) => {
-        await page.goto('/');
-
-        // Find and click Settings button
-        const settingsButton = page.locator('button:has-text("Settings"), button[aria-label*="Settings"], button:has(svg.lucide-settings)').first();
-
-        if (await settingsButton.isVisible()) {
-            await settingsButton.click();
-
-            // Settings modal should appear
-            await expect(page.locator('text=/Data Sources|API Config|Display/i').first()).toBeVisible({ timeout: 5000 });
-        }
-    });
-
-    test('should navigate Settings tabs', async ({ page }) => {
-        await page.goto('/');
-
-        // Open settings
-        const settingsButton = page.locator('button:has-text("Settings"), button[aria-label*="Settings"], button:has(svg.lucide-settings)').first();
-
-        if (await settingsButton.isVisible()) {
-            await settingsButton.click();
-            await page.waitForTimeout(500);
-
-            // Click through tabs
-            const tabs = ['History', 'API Config', 'Display', 'System'];
-            for (const tab of tabs) {
-                const tabButton = page.locator(`button:has-text("${tab}")`).first();
-                if (await tabButton.isVisible()) {
-                    await tabButton.click();
-                    await page.waitForTimeout(300);
-                }
-            }
-        }
-    });
-
-    test('should persist settings after reload', async ({ page }) => {
-        await page.goto('/');
-
-        // Set something in localStorage directly to simulate settings
-        await page.evaluate(() => {
-            localStorage.setItem('aiModelDB_test', 'persisted');
-        });
-
-        // Reload page
-        await page.reload();
-
-        // Check if persisted
-        const value = await page.evaluate(() => {
-            return localStorage.getItem('aiModelDB_test');
-        });
-
-        expect(value).toBe('persisted');
-    });
-
-    test('should show offline indicator when offline', async ({ page, context }) => {
-        await page.goto('/');
-
-        // Go offline
+    test('says when the computer is offline', async ({ page, context }) => {
+        await openApp(page);
+        const notice = page.getByText(/offline/i).first();
+        await expect(notice).toBeHidden();
         await context.setOffline(true);
-        await page.waitForTimeout(500);
-
-        // Check for offline indicator
-        const offlineIndicator = page.locator('text=/offline/i');
-        await expect(offlineIndicator).toBeVisible({ timeout: 3000 });
-
-        // Go back online
+        await expect(notice).toBeVisible();
         await context.setOffline(false);
+        await expect(notice).toBeHidden();
     });
 });
 
-test.describe('Model Table Interactions', () => {
+test.describe('Model table', () => {
+    test.beforeEach(async ({ page }) => openApp(page));
 
-    test('should support keyboard navigation', async ({ page }) => {
-        await page.goto('/');
-
-        // Add some test models via localStorage
-        await page.evaluate(() => {
-            const testModels = [
-                { id: '1', name: 'Test Model A', provider: 'Provider A', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-                { id: '2', name: 'Test Model B', provider: 'Provider B', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-            ];
-            localStorage.setItem('aiModelDB_models', JSON.stringify(testModels));
-        });
-
-        await page.reload();
-        await page.waitForTimeout(1000);
-
-        // Try keyboard navigation if table is visible
-        const table = page.locator('table');
-        if (await table.isVisible()) {
-            // Focus on table area and try j/k navigation
-            await page.keyboard.press('j');
-            await page.waitForTimeout(200);
-            await page.keyboard.press('k');
-        }
+    test('filters by search', async ({ page }) => {
+        await page.getByPlaceholder(/^Search/).fill('Anthropic');
+        await expect(row(page, 'LLM Model 2')).toBeVisible();
+        await expect(page.locator('[data-index]')).toHaveCount(1);
     });
 
-    test('should filter models by search', async ({ page }) => {
-        await page.goto('/');
-
-        // Add test models
-        await page.evaluate(() => {
-            const testModels = [
-                { id: '1', name: 'GPT-4', provider: 'OpenAI', domain: 'LLM', source: 'test', license: { name: 'Proprietary', type: 'Proprietary', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: false, api_available: true, on_premise_friendly: false } },
-                { id: '2', name: 'Claude 3', provider: 'Anthropic', domain: 'LLM', source: 'test', license: { name: 'Proprietary', type: 'Proprietary', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: false, api_available: true, on_premise_friendly: false } },
-                { id: '3', name: 'Llama 3', provider: 'Meta', domain: 'LLM', source: 'test', license: { name: 'Llama', type: 'Custom', commercial_use: true, attribution_required: true, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-            ];
-            localStorage.setItem('aiModelDB_models', JSON.stringify(testModels));
-        });
-
-        await page.reload();
-        await page.waitForTimeout(1000);
-
-        // Find search input
-        const searchInput = page.locator('input[type="search"], input[placeholder*="search" i], input[placeholder*="Search" i]').first();
-
-        if (await searchInput.isVisible()) {
-            await searchInput.fill('GPT');
-            await page.waitForTimeout(500);
-
-            // Should filter to show only GPT models
-            const visibleRows = page.locator('table tbody tr, [data-model-row]');
-            const count = await visibleRows.count();
-
-            // Should have filtered results (exact count depends on implementation)
-            expect(count).toBeGreaterThanOrEqual(0);
-        }
+    test('opens a model with the keyboard and with a click', async ({ page }) => {
+        const details = page.getByText('License, IP & Deployment');
+        await page.keyboard.press('j');
+        await page.keyboard.press('Enter');
+        await expect(details).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(details).toBeHidden();
+        await row(page, 'Image Model 1').getByText('Image Model 1').click();
+        await expect(page.getByRole('heading', { name: 'Image Model 1' })).toBeVisible();
     });
-});
 
-test.describe('Export Functionality', () => {
+    test('deletes the selected models after a question, and undoes it', async ({ page }) => {
+        const question = page.getByRole('dialog', { name: /delete 2 selected models/i });
+        const select = async () => {
+            await page.getByRole('checkbox', { name: 'Select LLM Model 1' }).click();
+            await page.getByRole('checkbox', { name: 'Select LLM Model 2' }).click();
+            await page.getByTitle('Delete selected').click();
+            await expect(question).toBeVisible();
+        };
+        await select();
+        // Cancel has the focus, so a stray Enter deletes nothing.
+        await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(question).toBeHidden();
+        await expect(page.locator('[data-index]')).toHaveCount(4);
 
-    test('should open export modal', async ({ page }) => {
-        await page.goto('/');
-
-        // Add a test model first
-        await page.evaluate(() => {
-            const testModels = [
-                { id: '1', name: 'Export Test Model', provider: 'Test', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-            ];
-            localStorage.setItem('aiModelDB_models', JSON.stringify(testModels));
-        });
-
-        await page.reload();
-        await page.waitForTimeout(1000);
-
-        // Find and click Export button
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-
-            // Export modal should appear
-            await expect(page.locator('text=/Export|JSON|CSV/i').first()).toBeVisible({ timeout: 5000 });
-        }
+        await page.getByTitle('Delete selected').click();
+        await question.getByRole('button', { name: 'Delete', exact: true }).click();
+        await expect(page.locator('[data-index]')).toHaveCount(2);
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(page.locator('[data-index]')).toHaveCount(4);
     });
-});
 
-test.describe('Bulk Actions', () => {
+    test('deletes the whole database only after a yes', async ({ page }) => {
+        await page.getByRole('button', { name: 'Delete Database' }).click();
+        const question = page.getByRole('dialog', { name: 'Delete all local database data?' });
+        await page.keyboard.press('Escape');
+        await expect(question).toBeHidden();
+        await expect(row(page, 'LLM Model 1')).toBeVisible();
 
-    test('should select multiple models', async ({ page }) => {
-        await page.goto('/');
-
-        // Add test models
-        await page.evaluate(() => {
-            const testModels = [
-                { id: '1', name: 'Bulk Test A', provider: 'Test', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-                { id: '2', name: 'Bulk Test B', provider: 'Test', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true } },
-            ];
-            localStorage.setItem('aiModelDB_models', JSON.stringify(testModels));
-        });
-
+        await page.getByRole('button', { name: 'Delete Database' }).click();
+        await question.getByRole('button', { name: 'Delete all data' }).click();
+        const welcome = page.getByRole('heading', { name: 'Welcome to AI Model Database' });
+        await expect(welcome).toBeVisible();
+        await page.waitForTimeout(1000); // the lists save 500 ms after a change
         await page.reload();
-        await page.waitForTimeout(1000);
-
-        // Find checkboxes in the table
-        const checkboxes = page.locator('table input[type="checkbox"], [role="checkbox"]');
-        const count = await checkboxes.count();
-
-        if (count > 0) {
-            // Click first checkbox
-            await checkboxes.first().click();
-            await page.waitForTimeout(300);
-
-            // Bulk action toolbar should appear
-            const bulkToolbar = page.locator('text=/selected|Delete|Export/i');
-            // The toolbar may or may not appear depending on implementation
-        }
+        await expect(welcome).toBeVisible();
     });
 });

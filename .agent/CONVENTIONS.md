@@ -195,8 +195,8 @@ src/
 │   ├── ComponentName.tsx      # Component and local types
 │   └── subfolder/             # Related components grouped
 ├── hooks/
-│   ├── useHookName.ts         # Hook implementation
-│   └── index.ts               # Re-exports
+│   ├── useHookName.ts         # Hook implementation (import it by its own path)
+│   └── useHookName.test.ts    # Hook tests
 ├── services/
 │   ├── serviceName.ts         # Service implementation
 │   └── serviceName.test.ts    # Service tests
@@ -218,7 +218,7 @@ import { useTranslation } from 'react-i18next';
 
 // 3. Internal - absolute imports
 import { Model } from '../types';
-import { useSettings } from '../context';
+import { useSettings } from '../context/SettingsContext';
 
 // 4. Internal - relative imports
 import { formatDate } from './utils';
@@ -499,10 +499,10 @@ All localStorage keys must use the `aiModelDB_` prefix:
 
 ```typescript
 // ✅ Correct
-localStorage.getItem('aiModelDB_models')
+localStorage.getItem('aiModelDB_settings')
 
 // ❌ Wrong - old prefix
-localStorage.getItem('aiModelDBPro_models')
+localStorage.getItem('aiModelDBPro_settings')
 ```
 
 ### Electron Environment

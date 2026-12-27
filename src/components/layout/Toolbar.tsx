@@ -12,6 +12,7 @@ import { RefreshCw, ChevronLeft, ChevronRight, Download as DownloadIcon, Trash2,
 import { useTranslation } from 'react-i18next';
 import { ThemedSelect } from "../ThemedSelect";
 import { isHostedBuild } from "../../utils/hosted";
+import { dateLocale, fmtDate, fmtDateTime } from "../../utils/format";
 
 /**
  * Props for the Toolbar component.
@@ -29,16 +30,13 @@ export interface ToolbarProps {
     page: number;
     totalPages: number;
     onPageChange: (page: number) => void;
-    /** Total item count shown in the left status zone. */
-    totalItems?: number;
-    /** Noun for the count, e.g. "models" or "servers". Defaults to "models". */
-    itemLabel?: string;
+    /** Total shown in the left status zone, as translated text, e.g. "1,204 models". */
+    itemCount?: string;
     /** Action handlers — buttons render only when their handler is provided. */
     onExport?: () => void;
     onDeleteDatabase?: () => void;
     onValidateModels?: () => void;
     theme: "light" | "dark";
-    hasDetailOpen?: boolean;
 }
 
 /**
@@ -46,18 +44,20 @@ export interface ToolbarProps {
  * Returns null when the ISO string isn't a valid date so the caller can omit
  * the trailing label rather than render "Synced " with a dangling space.
  */
-function formatRelativeTime(iso: string, now: number): string | null {
+function formatRelativeTime(iso: string, now: number, justNow: string): string | null {
     const then = new Date(iso).getTime();
     if (Number.isNaN(then)) return null;
     const diffMs = now - then;
     const m = Math.floor(diffMs / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m}m ago`;
+    if (m < 1) return justNow;
+    // Narrow English gives "5m ago". Other languages follow their own rules.
+    const relative = new Intl.RelativeTimeFormat(dateLocale(), { style: 'narrow', numeric: 'always' });
+    if (m < 60) return relative.format(-m, 'minute');
     const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
+    if (h < 24) return relative.format(-h, 'hour');
     const d = Math.floor(h / 24);
-    if (d < 7) return `${d}d ago`;
-    return new Date(iso).toLocaleDateString();
+    if (d < 7) return relative.format(-d, 'day');
+    return fmtDate(iso);
 }
 
 /**
@@ -90,12 +90,10 @@ export function Toolbar({
     page,
     totalPages,
     onPageChange,
-    totalItems,
-    itemLabel = 'models',
+    itemCount,
     onExport,
     onDeleteDatabase,
     onValidateModels,
-    hasDetailOpen = false,
 }: ToolbarProps) {
     const { t } = useTranslation();
     const textSubtle = "text-text-secondary";
@@ -105,7 +103,7 @@ export function Toolbar({
     // without an unrelated re-render. Disabled while syncing (the sync row
     // doesn't show relative time) and when there's no lastSync to format.
     const now = useTickEvery(60_000, !isSyncing && !!lastSync);
-    const relSynced = lastSync ? formatRelativeTime(lastSync, now) : null;
+    const relSynced = lastSync ? formatRelativeTime(lastSync, now, t('toolbar.justNow', { defaultValue: 'just now' })) : null;
 
     // Progress fraction across sources (when the entity reports a total).
     const sourceProgress = syncProgress && syncProgress.total > 0
@@ -146,14 +144,14 @@ export function Toolbar({
                             <div className="flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
                                 <span>{t('toolbar.idle', { defaultValue: 'Idle' })}</span>
-                                {totalItems !== undefined && (
-                                    <span className="opacity-70">• {totalItems.toLocaleString()} {itemLabel}</span>
+                                {itemCount && (
+                                    <span className="opacity-70">• {itemCount}</span>
                                 )}
                             </div>
                             {!isHostedBuild() && (
                             <div
-                                className="pl-3 opacity-60 truncate"
-                                title={lastSync && relSynced ? new Date(lastSync).toLocaleString() : undefined}
+                                className="ps-3 opacity-60 truncate"
+                                title={lastSync && relSynced ? fmtDateTime(lastSync) : undefined}
                             >
                                 {relSynced
                                     ? `${t('toolbar.synced', { defaultValue: 'Synced' })} ${relSynced}`
@@ -166,12 +164,12 @@ export function Toolbar({
             </div>
 
             {/* Middle Zone - Spacer (above table); entity tabs render inside MainLayout content */}
-            <div className={`flex-1 transition-all duration-300 ${hasDetailOpen ? 'lg:w-3/5' : 'w-full'}`}>
+            <div className="hidden lg:block flex-1 min-w-0">
                 {/* Intentionally empty - tabs sit flush atop the content card below */}
             </div>
 
             {/* Right Zone - Pagination + Action buttons */}
-            <div className={`flex items-center justify-end gap-2 ml-auto ${hasDetailOpen ? 'lg:w-2/5' : ''}`}>
+            <div className="flex flex-wrap lg:flex-nowrap lg:flex-shrink-0 items-center justify-end gap-2 ms-auto whitespace-nowrap">
                 {/* Pagination */}
                 <label className="text-xs text-text">{t('toolbar.pageSize')}</label>
                 <div className="min-w-[80px]">
@@ -198,7 +196,7 @@ export function Toolbar({
                     onClick={() => onPageChange(Math.max(1, page - 1))}
                     className="rounded-lg px-1.5 py-1 disabled:opacity-40 border bg-bg-card border-border text-text"
                 >
-                    <ChevronLeft className="size-4" />
+                    <ChevronLeft className="size-4 rtl:rotate-180" />
                 </button>
                 <span className={`text-xs ${textSubtle} tabular-nums`}>{pageSafe} / {totalPages}</span>
                 <button aria-label={t('common.next')}
@@ -206,7 +204,7 @@ export function Toolbar({
                     onClick={() => onPageChange(Math.min(totalPages, page + 1))}
                     className="rounded-lg px-1.5 py-1 disabled:opacity-40 border bg-bg-card border-border text-text"
                 >
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-4 rtl:rotate-180" />
                 </button>
 
                 {/* Separator */}
@@ -221,27 +219,27 @@ export function Toolbar({
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors border bg-bg-card border-border text-text hover:bg-bg/10"
                     >
                         <DownloadIcon className="size-3" />
-                        Export All
+                        {t('toolbar.export')}
                     </button>
                 )}
                 {onDeleteDatabase && (
                     <button
                         onClick={onDeleteDatabase}
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors border bg-bg-card border-border text-text hover:bg-bg/10"
-                        title={t('toolbar.deleteDatabase', { defaultValue: 'Delete all local database data' })}
+                        title={t('toolbar.deleteDatabase')}
                     >
                         <Trash2 className="size-3" />
-                        Delete All
+                        {t('toolbar.deleteDatabase')}
                     </button>
                 )}
                 {onValidateModels && (
                     <button
                         onClick={onValidateModels}
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors border bg-bg-card border-border text-text hover:bg-bg/10"
-                        title={t('toolbar.validate', { defaultValue: 'Validate the database' })}
+                        title={t('toolbar.validate')}
                     >
                         <ShieldCheck className="size-3" />
-                        Validate All
+                        {t('toolbar.validate')}
                     </button>
                 )}
             </div>

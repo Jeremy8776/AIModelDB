@@ -1,22 +1,31 @@
 /**
  * Model lists and API key editing for the provider cards.
  *
- * A typed key is held in `localApiKeys` and is not saved until it has been
- * used for a successful "list models" call. That call is the key check: on
- * success the key and the model list are saved to settings together.
+ * Listing the provider's models doubles as the key check. On success the key and the list are
+ * saved together; on failure the typed key stays in `keyDrafts` so nothing has to be typed again.
  *
  * Invariants:
- *  - `fetchModels` never rejects; failures land in `fetchError[providerKey]`.
- *  - Saved model lists (`cachedModels`) are loaded into `fetchedModels`
- *    whenever settings change, so the picker survives a restart.
+ *  - Only saving or removing a key writes `apiKey`. A plain refresh writes the model list alone.
+ *  - Replies can arrive late. A reply is dropped when a newer action on the same provider
+ *    started, or its address changed, after the request was sent.
+ *  - A key never reaches the console or an error text.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../context/SettingsContext';
-import { API_PROVIDERS, ModelOption } from './providers';
+import { patchApiProvider } from '../../../context/settingsStorage';
+import { kindFromMessage, kindFromStatus, PROVIDER_ERROR_TEXT, ProviderError, type ProviderErrorKind } from '../../../services/api/providers/provider-error';
+import { resolveBaseUrl } from '../../../services/api/providers/request-builder';
+import { API_PROVIDERS } from './providers';
 import { resolveProtocol, buildModelListRequest, extractModels, normalizeModelList } from './modelFetch';
 
 export type ProviderModels = ReturnType<typeof useProviderModels>;
+
+const without = <T,>(record: Record<string, T>, key: string): Record<string, T> => {
+  const next = { ...record };
+  delete next[key];
+  return next;
+};
 
 export function useProviderModels() {
   const { t } = useTranslation();
@@ -24,108 +33,101 @@ export function useProviderModels() {
 
   const [fetchingModels, setFetchingModels] = useState<Record<string, boolean>>({});
   const [fetchError, setFetchError] = useState<Record<string, string>>({});
-  const [fetchedModels, setFetchedModels] = useState<Record<string, ModelOption[]>>({});
+  /** Keys as typed, not saved yet. */
+  const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
+  const actions = useRef<Record<string, number>>({});
 
-  // Local state for API keys (buffered before save)
-  const [localApiKeys, setLocalApiKeys] = useState<Record<string, string>>({});
+  /** Starts an action on a provider. The returned check says whether it is still the newest one. */
+  const begin = useCallback((key: string) => {
+    const id = (actions.current[key] ?? 0) + 1;
+    actions.current[key] = id;
+    return () => actions.current[key] === id;
+  }, []);
 
-  // Initialize fetched models from settings
-  useEffect(() => {
-    if (settings.apiConfig) {
-      const initialModels: Record<string, ModelOption[]> = {};
-      Object.entries(settings.apiConfig).forEach(([key, config]) => {
-        if (config.cachedModels) {
-          initialModels[key] = config.cachedModels;
-        }
-      });
-      setFetchedModels(prev => ({ ...prev, ...initialModels }));
-    }
-  }, [settings.apiConfig]);
+  const errorText = (kind: ProviderErrorKind, provider: string) =>
+    t(`providerErrors.${kind}`, { defaultValue: PROVIDER_ERROR_TEXT[kind], provider });
 
-  const fetchModels = async (providerKey: string, newApiKey?: string) => {
+  /** Lists the models with `newKey`, or with the saved key. A new key that works is saved. */
+  const fetchModels = async (providerKey: string, newKey?: string): Promise<void> => {
     const config = settings.apiConfig?.[providerKey];
     if (!config) return;
+    const isNewest = begin(providerKey);
+    const name = config.name || API_PROVIDERS.find(p => p.key === providerKey)?.name || providerKey;
+    const apiKey = (newKey ?? config.apiKey ?? '').trim();
+    const protocol = resolveProtocol(config.protocol, providerKey);
 
-    // Use provided key or stored key
-    const apiKeyToUse = newApiKey !== undefined ? newApiKey : config.apiKey;
-
-    // Check key unless protocol allows none
-    if (!apiKeyToUse && config.protocol !== 'ollama' && providerKey !== 'ollama') {
-      setFetchError(prev => ({ ...prev, [providerKey]: t('settings.apiConfig.errors.apiKeyRequired') }));
+    const fail = (message: string) => setFetchError(prev => ({ ...prev, [providerKey]: message }));
+    fail('');
+    if (!apiKey && protocol !== 'ollama') {
+      fail(t('settings.apiConfig.errors.apiKeyRequired'));
       return;
     }
 
     setFetchingModels(prev => ({ ...prev, [providerKey]: true }));
-    setFetchError(prev => ({ ...prev, [providerKey]: '' }));
-
     try {
-      const providerInfo = API_PROVIDERS.find(p => p.key === providerKey);
-      const baseUrl = config.baseUrl || providerInfo?.defaultBaseUrl || '';
-      const protocol = resolveProtocol(config.protocol, providerKey);
-      const request = buildModelListRequest(protocol, baseUrl, apiKeyToUse, config.headers);
-
+      const request = buildModelListRequest(protocol, resolveBaseUrl(providerKey, config), apiKey, config.headers);
       const result = await window.electronAPI?.proxyRequest?.({ url: request.url, method: 'GET', headers: request.headers });
-      if (!result?.success) throw new Error(result?.error || t('settings.apiConfig.errors.fetchFailed'));
-
-      const modelList = normalizeModelList(extractModels(protocol, result.data));
-
-      if (modelList.length > 0) {
-        setFetchedModels(prev => ({ ...prev, [providerKey]: modelList }));
-
-        // Save to settings for persistence
-        saveSettings({
-          apiConfig: {
-            ...settings.apiConfig,
-            [providerKey]: {
-              ...config,
-              cachedModels: modelList,
-              apiKey: apiKeyToUse // Save the key if verification succeeded
-            }
-          }
-        });
-
-        console.log(`[API] Successfully fetched and cached ${modelList.length} models for ${providerKey}`);
-      } else {
-        throw new Error(t('settings.apiConfig.errors.noModelsFound'));
+      if (!isNewest()) return;
+      if (!result) {
+        fail(t('settings.apiConfig.errors.fetchFailed'));
+        return;
+      }
+      if (!result.success) {
+        const kind = result.status ? kindFromStatus(result.status, result.errorBody) : kindFromMessage(result.error ?? '');
+        throw new ProviderError(kind, { provider: name });
       }
 
-    } catch (err: any) {
-      console.error(`Error fetching models for ${providerKey}:`, err);
-      setFetchError(prev => ({ ...prev, [providerKey]: err.message || t('settings.apiConfig.errors.genericFetchError') }));
+      const cachedModels = normalizeModelList(extractModels(protocol, result.data ?? {}));
+      if (cachedModels.length === 0) {
+        fail(t('settings.apiConfig.errors.noModelsFound'));
+        return;
+      }
+
+      await saveSettings(current => current.apiConfig[providerKey]?.baseUrl === config.baseUrl
+        ? patchApiProvider(providerKey, newKey === undefined ? { cachedModels } : { cachedModels, apiKey })(current)
+        : {});
+      if (newKey !== undefined) {
+        // Keep what was typed while the check ran.
+        setKeyDrafts(prev => prev[providerKey] === newKey ? without(prev, providerKey) : prev);
+      }
+    } catch (error) {
+      if (!isNewest()) return;
+      fail(error instanceof ProviderError ? errorText(error.kind, name) : t('settings.apiConfig.errors.genericFetchError'));
     } finally {
-      setFetchingModels(prev => ({ ...prev, [providerKey]: false }));
+      if (isNewest()) setFetchingModels(prev => ({ ...prev, [providerKey]: false }));
     }
   };
 
-  const handleApiKeyChange = (key: string, value: string) => {
-    setLocalApiKeys(prev => ({ ...prev, [key]: value }));
-    // Clear error when typing
-    if (fetchError[key]) setFetchError(prev => ({ ...prev, [key]: '' }));
+  /** Drops the draft, the error and any running check of a provider. */
+  const forget = (key: string) => {
+    begin(key);
+    setKeyDrafts(prev => without(prev, key));
+    setFetchError(prev => without(prev, key));
+    setFetchingModels(prev => without(prev, key));
   };
 
-  const handleSaveApiKey = (key: string) => {
-    const val = localApiKeys[key];
-    if (val === undefined) return;
-    fetchModels(key, val)
-      .then(() => {
-        // On success, clear local state so input falls back to saved settings
-        setLocalApiKeys(prev => {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-      })
-      .catch(() => { }); // Error handled in fetchModels
+  const editKey = (key: string, value: string) => {
+    setKeyDrafts(prev => ({ ...prev, [key]: value }));
+    if (fetchError[key]) setFetchError(prev => without(prev, key));
   };
 
-  return {
-    fetchingModels,
-    fetchError,
-    fetchedModels,
-    setFetchedModels,
-    localApiKeys,
-    fetchModels,
-    handleApiKeyChange,
-    handleSaveApiKey,
+  const storeKey = async (key: string, apiKey: string) => {
+    forget(key);
+    await saveSettings(patchApiProvider(key, { apiKey }));
   };
+
+  const removeKey = (key: string) => storeKey(key, '');
+
+  const saveKey = async (key: string): Promise<void> => {
+    const draft = keyDrafts[key];
+    if (draft === undefined) return;
+    await (draft.trim() ? fetchModels(key, draft) : removeKey(key));
+  };
+
+  const saveKeyUnchecked = async (key: string): Promise<void> => {
+    const draft = keyDrafts[key]?.trim();
+    if (draft) await storeKey(key, draft);
+  };
+
+  return { fetchingModels, fetchError, keyDrafts, fetchModels, editKey, saveKey, saveKeyUnchecked, removeKey, forget };
 }

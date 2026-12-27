@@ -32,8 +32,11 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	const { theme } = useContext(ThemeContext);
 	const { settings } = useSettings();
 	const { t } = useTranslation();
-	const dialogProps = useDialog();
 	const [editingModel, setEditingModel] = useState<Model | null>(null);
+	const closeEditor = () => { setEditingModel(null); setEditData({}); };
+	// Escape leaves the open edit panel first, then the dialog.
+	const dialogProps = useDialog(undefined, editingModel ? closeEditor : onClose);
+	const [editData, setEditData] = useState<Partial<Model>>({});
 	// A sync can flag thousands of models. Each card is heavy (about 15 translated labels), so render in pages.
 	const [visibleCount, setVisibleCount] = useState(FLAGGED_PAGE_SIZE);
 	useEffect(() => {
@@ -67,7 +70,6 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 
 	// Lock body scroll when modal is open
 	useBodyScrollLock(isOpen);
-	const [editData, setEditData] = useState<Partial<Model>>({});
 
 	if (!isOpen) return null;
 
@@ -84,8 +86,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	const handleEditSave = () => {
 		if (editingModel) {
 			onEdit({ ...editingModel, ...editData });
-			setEditingModel(null);
-			setEditData({});
+			closeEditor();
 		}
 	};
 
@@ -143,7 +144,8 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 						<button
 							onClick={onClose}
 							className={`rounded-xl ${bgInput} p-2 hover:opacity-80 transition-opacity`}
-							title="Close"
+							title={t('common.close')}
+							aria-label={t('common.close')}
 						>
 							<X className="size-5" />
 						</button>
@@ -169,7 +171,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 												<div className="flex items-center gap-3 mb-3">
 													<DomainIcon d={model.domain} className="size-5 flex-shrink-0" />
 													<h3 className={`text-lg font-medium ${textMain} truncate`} title={model.name}>
-														{model.name || t('common.unnamed') + " Model"}
+														{model.name || t('table.unknownModel', { defaultValue: 'Unknown Model' })}
 													</h3>
 													<span className={`px-2 py-1 rounded-full text-xs font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-400`}>
 														{model.source}
@@ -192,7 +194,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 													</div>
 													<div>
 														<span className={`block ${textSubtle} mb-1`}>{t('table.downloads')}</span>
-														<span className={textMain}>{kfmt(model.downloads || 0)}</span>
+														<span className={textMain}>{kfmt(model.downloads)}</span>
 													</div>
 													<div>
 														<span className={`block ${textSubtle} mb-1`}>{t('modelDetail.pricing')}</span>
@@ -229,7 +231,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 											</div>
 
 											{/* Actions */}
-											<div className="flex gap-2 ml-4 flex-shrink-0">
+											<div className="flex gap-2 ms-4 flex-shrink-0">
 												<button
 													onClick={() => {
 														addConsoleLog(`FlaggedModelsModal: Approved model ${model.name}`);
@@ -308,7 +310,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 								<label className={`block text-sm font-medium ${textSubtle} mb-2`}>{t('table.domain')}</label>
 								<input
 									className={`w-full rounded-xl ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500`}
-									placeholder="Model domain"
+									placeholder={t('flagged.domainPlaceholder', { defaultValue: 'Model domain' })}
 									value={editData.domain ?? editingModel.domain ?? ""}
 									onChange={e => handleEditChange("domain", e.target.value)}
 								/>
@@ -359,7 +361,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 								{t('common.saveAndApprove')}
 							</button>
 							<button
-								onClick={() => { setEditingModel(null); setEditData({}); }}
+								onClick={closeEditor}
 								className={`rounded-xl ${bgInput} hover:opacity-80 px-6 py-2 font-medium transition-opacity`}
 							>
 								{t('common.cancel')}

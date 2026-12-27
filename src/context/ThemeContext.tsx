@@ -1,4 +1,11 @@
-import React, { createContext, useState, ReactNode, useContext, useEffect } from 'react';
+/**
+ * Colours, light or dark mode, extra CSS and the saved style presets.
+ *
+ * Kept apart from the settings, each part under its own localStorage key, so the look is
+ * there before the settings are decrypted. A write that fails (disk full) never breaks the
+ * page: the change works until the app closes, and the preset functions answer false.
+ */
+import React, { createContext, useState, ReactNode, useCallback, useContext, useEffect, useRef } from 'react';
 
 export type ThemeType = 'dark' | 'light';
 
@@ -67,11 +74,13 @@ interface ThemeContextType {
   resetColors: () => void; // Resets to default colors (but keeps current CSS? or reset all?)
 
   savedPresets: ThemePreset[];
-  addPreset: (preset: ThemePreset) => void;
-  updatePreset: (id: string, updates: Partial<ThemePreset>) => void;
-  deletePreset: (id: string) => void;
+  /** The preset functions answer false when the list could not be written to disk. */
+  addPreset: (preset: ThemePreset) => boolean;
+  updatePreset: (id: string, updates: Partial<ThemePreset>) => boolean;
+  deletePreset: (id: string) => boolean;
   activePresetId: string | null;
-  applyPreset: (id: string) => void;
+  /** Makes a preset the active one: its CSS, colours and mode. Takes the preset itself, so one that was just added works too. */
+  applyPreset: (preset: ThemePreset) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -84,9 +93,9 @@ const ThemeContext = createContext<ThemeContextType>({
   setCustomColors: () => { },
   resetColors: () => { },
   savedPresets: [],
-  addPreset: () => { },
-  updatePreset: () => { },
-  deletePreset: () => { },
+  addPreset: () => false,
+  updatePreset: () => false,
+  deletePreset: () => false,
   activePresetId: null,
   applyPreset: () => { }
 });
@@ -96,6 +105,16 @@ const CSS_STORAGE_KEY = 'aiModelDB_customCss';
 const COLORS_STORAGE_KEY = 'aiModelDB_customColors';
 const PRESETS_STORAGE_KEY = 'aiModelDB_savedPresets';
 const ACTIVE_PRESET_KEY = 'aiModelDB_activePresetId';
+
+function store(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (error) {
+    console.error('Could not save the theme:', error);
+    return false;
+  }
+}
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Theme State
@@ -190,63 +209,48 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [customColors]);
 
-  // Sync to LocalStorage
-  const setCustomCss = (css: string) => {
+  const setCustomCss = useCallback((css: string) => {
     setCustomCssState(css);
-    localStorage.setItem(CSS_STORAGE_KEY, css);
-    // If we manually change CSS, we might be diverging from preset, 
-    // but for now we keep activePresetId unless explicitly cleared.
-  };
+    store(CSS_STORAGE_KEY, css);
+  }, []);
 
-  const setCustomColors = (colors: CustomColors) => {
+  const setCustomColors = useCallback((colors: CustomColors) => {
     setCustomColorsState(colors);
-    localStorage.setItem(COLORS_STORAGE_KEY, JSON.stringify(colors));
-  };
+    store(COLORS_STORAGE_KEY, JSON.stringify(colors));
+  }, []);
 
-  const addPreset = (preset: ThemePreset) => {
-    const newPresets = [...savedPresets, preset];
-    setSavedPresets(newPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(newPresets));
-  };
-
-  const updatePreset = (id: string, updates: Partial<ThemePreset>) => {
-    const newPresets = savedPresets.map(p => p.id === id ? { ...p, ...updates } : p);
-    setSavedPresets(newPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(newPresets));
-  };
-
-  const deletePreset = (id: string) => {
-    const newPresets = savedPresets.filter(p => p.id !== id);
-    setSavedPresets(newPresets);
-    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(newPresets));
-    if (activePresetId === id) setActivePresetId(null);
-  };
-
-  const applyPreset = (id: string) => {
-    // Track the active preset ID
-    setActivePresetId(id);
-    localStorage.setItem(ACTIVE_PRESET_KEY, id);
-
-    // Check saved presets first
-    const preset = savedPresets.find(p => p.id === id);
-    if (preset) {
-      setCustomCss(preset.css);
-      if (preset.colors) setCustomColors(preset.colors);
-      if (preset.mode) setTheme(preset.mode);
-    }
-    // System presets are applied by the component that calls this
-    // since it has access to SYSTEM_PRESETS
-  };
-
-  const resetColors = () => {
-    setCustomColors(DEFAULT_COLORS);
-  };
-
-  const setTheme = (newTheme: ThemeType) => {
+  const setTheme = useCallback((newTheme: ThemeType) => {
     setThemeState(newTheme);
-    localStorage.setItem(THEME_STORAGE_KEY, newTheme);
-  };
+    store(THEME_STORAGE_KEY, newTheme);
+  }, []);
 
+  const applyPreset = useCallback((preset: ThemePreset) => {
+    setActivePresetId(preset.id);
+    store(ACTIVE_PRESET_KEY, preset.id);
+    setCustomCss(preset.css);
+    if (preset.colors) setCustomColors(preset.colors);
+    if (preset.mode) setTheme(preset.mode);
+  }, [setCustomCss, setCustomColors, setTheme]);
+
+  // The ref holds the newest list, so two changes in one event do not lose the first.
+  const presetsRef = useRef(savedPresets);
+  const changePresets = useCallback((change: (presets: ThemePreset[]) => ThemePreset[]): boolean => {
+    presetsRef.current = change(presetsRef.current);
+    setSavedPresets(presetsRef.current);
+    return store(PRESETS_STORAGE_KEY, JSON.stringify(presetsRef.current));
+  }, []);
+
+  const addPreset = useCallback((preset: ThemePreset) => changePresets(presets => [...presets, preset]), [changePresets]);
+
+  const updatePreset = useCallback((id: string, updates: Partial<ThemePreset>) => changePresets(
+    presets => presets.map(p => p.id === id ? { ...p, ...updates } : p)
+  ), [changePresets]);
+
+  const deletePreset = useCallback((id: string) => changePresets(
+    presets => presets.filter(p => p.id !== id)
+  ), [changePresets]);
+
+  const resetColors = () => setCustomColors(DEFAULT_COLORS);
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   return (

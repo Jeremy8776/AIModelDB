@@ -8,6 +8,7 @@
  */
 
 import { ThemedSelect } from "../ThemedSelect";
+import { TagInput } from "../TagInput";
 import { RoundCheckbox } from "../RoundCheckbox";
 import { Domain, SELECTABLE_DOMAINS } from "../../types";
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,7 @@ import { useTranslation } from 'react-i18next';
  * Available license type filters
  */
 export type LicenseType = "Proprietary" | "OSI" | "Copyleft" | "Non-Commercial" | "Custom";
+const LICENSE_TYPES: LicenseType[] = ["OSI", "Copyleft", "Non-Commercial", "Proprietary", "Custom"];
 
 /**
  * Props for the FiltersSidebar component
@@ -110,9 +112,10 @@ export function FiltersSidebar({
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.domain')}</label>
                     <ThemedSelect
+                        ariaLabel={t('filters.domain')}
                         value={domainPick as any}
                         onChange={(v: any) => onDomainChange(v)}
-                        options={DOMAINS as any}
+                        options={DOMAINS.map(domain => ({ value: domain, label: t(`domains.${domain}`, { defaultValue: domain }) }))}
                     />
                 </div>
                 {/* Downloads Filter */}
@@ -136,13 +139,9 @@ export function FiltersSidebar({
                         onChange={(v) => onLicenseTypesChange(v ? [v as any] : [])}
                         options={[
                             { value: "", label: t('filters.allLicenses') },
-                            { value: "OSI", label: t('licenses.OSI') },
-                            "Copyleft",
-                            "Non-Commercial",
-                            "Proprietary",
-                            "Custom"
+                            ...LICENSE_TYPES.map(type => ({ value: type, label: t(`licenses.${type}`, { defaultValue: type }) })),
                         ]}
-                        ariaLabel="License type"
+                        ariaLabel={t('filters.licenseType')}
                     />
                 </div>
 
@@ -157,27 +156,29 @@ export function FiltersSidebar({
                             { value: "true", label: t('filters.allowed') },
                             { value: "false", label: t('filters.notAllowed') }
                         ]}
-                        ariaLabel="Commercial use"
+                        ariaLabel={t('filters.commercialUse')}
                     />
                 </div>
 
                 {/* Tags Filter */}
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.includeTags')}</label>
-                    <input
-                        value={includeTags.join(", ")}
-                        onChange={e => onIncludeTagsChange(e.target.value.split(",").map(t => t.trim()).filter(Boolean))}
-                        placeholder="e.g. transformers, diffusion"
+                    <TagInput
+                        value={includeTags}
+                        onChange={onIncludeTagsChange}
+                        aria-label={t('filters.includeTags')}
+                        placeholder={t('filters.includeTagsPlaceholder', { defaultValue: 'e.g. transformers, diffusion' })}
                         className={`w-full rounded-xl border ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
                     />
                 </div>
 
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.excludeTags')}</label>
-                    <input
-                        value={excludeTags.join(", ")}
-                        onChange={e => onExcludeTagsChange(e.target.value.split(",").map(t => t.trim()).filter(Boolean))}
-                        placeholder="e.g. deprecated, beta"
+                    <TagInput
+                        value={excludeTags}
+                        onChange={onExcludeTagsChange}
+                        aria-label={t('filters.excludeTags')}
+                        placeholder={t('filters.excludeTagsPlaceholder', { defaultValue: 'e.g. deprecated, beta' })}
                         className={`w-full rounded-xl border ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent text-text`}
                     />
                 </div>

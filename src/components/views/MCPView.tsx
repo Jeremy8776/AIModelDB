@@ -24,9 +24,6 @@ export interface MCPViewProps {
     activeServerId: string | null;
     onOpen: (server: MCPServer) => void;
     onToggleFavorite: (id: string) => void;
-    selectedIds?: Set<string>;
-    onSelect?: (server: MCPServer, selected: boolean) => void;
-    onSelectAll?: (selected: boolean) => void;
     onSyncAll: () => void;
     onImportCustom: () => void;
     theme: 'light' | 'dark';
@@ -43,9 +40,6 @@ export function MCPView({
     activeServerId,
     onOpen,
     onToggleFavorite,
-    selectedIds,
-    onSelect,
-    onSelectAll,
     onSyncAll,
     onImportCustom,
     theme,
@@ -64,9 +58,6 @@ export function MCPView({
                         onSortChange={onSortChange}
                         onOpen={(s) => onOpen(s)}
                         theme={theme}
-                        selectedIds={selectedIds}
-                        onSelect={onSelect}
-                        onSelectAll={onSelectAll}
                         activeServerId={activeServerId}
                         onToggleFavorite={onToggleFavorite}
                     />
@@ -113,9 +104,6 @@ export function MCPView({
                 onSortChange={onSortChange}
                 onOpen={(s) => onOpen(s)}
                 theme={theme}
-                selectedIds={selectedIds}
-                onSelect={onSelect}
-                onSelectAll={onSelectAll}
                 activeServerId={activeServerId}
                 onToggleFavorite={onToggleFavorite}
             />

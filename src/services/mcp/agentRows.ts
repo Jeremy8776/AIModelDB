@@ -8,8 +8,9 @@
  * - Every key a row can carry is declared in electron/mcp/output-schemas.js;
  *   a test checks the two stay in step.
  */
-import { MCPServer, Model, Skill } from '../../types';
+import { isLanguageDomain, MCPServer, Model, Skill } from '../../types';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
+import { commercialUseOf } from '../api/utils/license-utils';
 
 export interface OutputOptions {
     /** compact: short rows. full: rows also carry description, tags and last validation. */
@@ -25,18 +26,19 @@ export const MISSING_MODEL_FIELDS = ['provider', 'description', 'license', 'para
 
 /**
  * Field names a model is missing. Close to the app's isModelIncomplete
- * (useModels.ts), with three deliberate differences: name and domain are not
+ * (useModels.ts), with these deliberate differences: name and domain are not
  * listed (every agent-visible record has both), description is listed (agents
  * can fill it), and a placeholder licence ("Unknown", "Open Weights", "other")
- * counts as missing, because it says nothing about the terms.
+ * counts as missing, because it says nothing about the terms. Parameters and
+ * context window are expected of every chat-style domain, not only LLM.
  */
 export function missingModelFields(model: Model): string[] {
     const missing: string[] = [];
     if (!model.provider) missing.push('provider');
     if (!model.description) missing.push('description');
     if (isPlaceholderLicense(model.license)) missing.push('license');
-    if (!model.parameters && (model.domain === 'LLM' || model.domain === 'ImageGen')) missing.push('parameters');
-    if (!model.context_window && model.domain === 'LLM') missing.push('context_window');
+    if (!model.parameters && (isLanguageDomain(model.domain) || model.domain === 'ImageGen')) missing.push('parameters');
+    if (!model.context_window && isLanguageDomain(model.domain)) missing.push('context_window');
     if (!model.release_date && !model.updated_at) missing.push('release_date');
     if (!model.tags || model.tags.length === 0) missing.push('tags');
     return missing;
@@ -62,7 +64,7 @@ export function modelRow(m: Model, options: OutputOptions = {}, lastValidated?: 
         domain: m.domain,
         parameters: m.parameters ?? null,
         context_window: m.context_window ?? null,
-        license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: m.license.commercial_use } : null,
+        license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
         downloads: m.downloads ?? null,
         release_date: m.release_date ?? null,
         source: m.source,

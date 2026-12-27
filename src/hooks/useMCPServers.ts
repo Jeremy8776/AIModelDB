@@ -12,8 +12,10 @@ import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference
 import { MCP_SOURCES } from '../services/sources/entitySources';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
-import { appendMCPServers, restoreMCPServers } from '../utils/entityMerge';
+import { appendMCPServers, mergeMCPRecords, restoreMCPServers } from '../utils/entityMerge';
+import { insertById } from '../utils/recordEdits';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
+import { useIgnoreList } from './useIgnoreList';
 import { isHostedBuild } from '../utils/hosted';
 
 /**
@@ -51,6 +53,7 @@ interface SyncProgress {
 export function useMCPServers() {
     const { settings } = useSettings();
     const { items: servers, setItems: setServersState, isLoading, persistError } = useEntityList<MCPServer>(STORAGE_KEY, restoreMCPServers);
+    const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredMcpServers');
 
     const [meta, setMetaState] = useState<MCPMeta>(() => {
         try {
@@ -74,8 +77,18 @@ export function useMCPServers() {
      * Merge incoming servers with existing list. Identity = MCPServer.id.
      * User flags (isFavorite, editedFields) on the existing record always
      * win — mirrors the V3 strategy from the Models merge.
+     * Servers the user deleted are left out, also when that happens mid-sync.
      */
-    const { enqueue: mergeServers, flush: flushServers } = useBatchedMerge(setServersState, appendMCPServers);
+    const { enqueue: mergeServers, flush: flushServers } = useBatchedMerge<MCPServer>(
+        setServersState,
+        (existing, incoming) => appendMCPServers(existing, withoutIgnored(incoming))
+    );
+
+    /** Manual import: the user asked for these, also when they deleted one of them before. */
+    const importServers = useCallback((incoming: MCPServer[]) => {
+        restore(incoming);
+        setServersState(prev => appendMCPServers(prev, incoming));
+    }, [restore, setServersState]);
 
     /**
      * Pull from the official MCP registry. Streams pages into state so the
@@ -93,7 +106,7 @@ export function useMCPServers() {
             let fetchedTotal = 0;
             const plan = planSourceSync('mcp-registry', { fullRefresh: settings.incrementalSync === false });
             const startedAt = Date.now();
-            await fetchOfficialMCPRegistry({
+            const result = await fetchOfficialMCPRegistry({
                 pageSize: 100,
                 updatedSince: plan.cutoffIso ?? undefined,
                 abortSignal: controller.signal,
@@ -107,9 +120,10 @@ export function useMCPServers() {
                     });
                 },
             });
-            commitSourceSync('mcp-registry', plan, startedAt);
+            // The cursor stays when the registry stopped at its page limit, or the rest is never fetched.
+            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
             flushServers();
-            setMetaState(prev => ({ ...prev, lastSync: new Date().toISOString(), lastError: null }));
+            setMetaState(prev => ({ ...prev, lastSync: new Date().toISOString(), lastError: result.warnings.join(' ') || null }));
         } catch (e: unknown) {
             const message = e instanceof Error ? e.message : String(e);
             console.error('[MCP] Sync error:', message);
@@ -139,6 +153,9 @@ export function useMCPServers() {
         const glamaApiKey = settings.glamaApiKey || undefined;
 
         let totalFetched = 0;
+        const errors: string[] = [];
+        /** For a source that got part of its list: what came in stays, and the sync says what is missing. */
+        const warnFrom = (key: string) => (message: string) => { errors.push(`${key}: ${message}`); };
 
         const setSourceProgress = (source: string, page: number) => {
             setSyncProgress({ fetched: totalFetched, page, source });
@@ -150,7 +167,7 @@ export function useMCPServers() {
             // or a full refresh is due (see services/sync/syncCursor.ts).
             const plan = planSourceSync('mcp-registry', { fullRefresh });
             const startedAt = Date.now();
-            await fetchOfficialMCPRegistry({
+            const result = await fetchOfficialMCPRegistry({
                 pageSize: 100,
                 updatedSince: plan.cutoffIso ?? undefined,
                 abortSignal: controller.signal,
@@ -160,7 +177,8 @@ export function useMCPServers() {
                     setSourceProgress('mcp-registry', pageIndex + 1);
                 },
             });
-            commitSourceSync('mcp-registry', plan, startedAt);
+            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
+            result.warnings.forEach(warnFrom('mcp-registry'));
         };
 
         const runGitHubTopics = async () => {
@@ -168,6 +186,7 @@ export function useMCPServers() {
             const found = await fetchMCPServersFromGitHubTopics({
                 gitHubToken,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('github'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -180,6 +199,7 @@ export function useMCPServers() {
             setSourceProgress('npm', 0);
             const found = await fetchMCPServersFromNpm({
                 abortSignal: controller.signal,
+                onWarning: warnFrom('packages'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -213,6 +233,7 @@ export function useMCPServers() {
             await fetchMCPServersFromPyPI({
                 maxPackages: 120,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('pypi'),
                 onPage: (pageServers) => {
                     totalFetched += pageServers.length;
                     mergeServers(pageServers);
@@ -258,11 +279,9 @@ export function useMCPServers() {
             ['pypi', runPyPI],
             ['reference-servers', runList('reference-servers', () => fetchMCPReferenceServers({ gitHubToken, abortSignal: controller.signal }))],
             ['smithery', runSmithery],
-            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal }))],
+            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],
             ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
         ];
-
-        const errors: string[] = [];
 
         try {
             for (const [key, run] of runners) {
@@ -309,8 +328,15 @@ export function useMCPServers() {
     }, [setServersState]);
 
     const deleteServer = useCallback((id: string) => {
+        ignore([servers.find(s => s.id === id) ?? { id }]);
         setServersState(prev => prev.filter(s => s.id !== id));
-    }, [setServersState]);
+    }, [ignore, servers, setServersState]);
+
+    /** Undo for `deleteServer`: puts the record back and lets syncs update it again. */
+    const restoreServer = useCallback((server: MCPServer) => {
+        restore([server]);
+        setServersState(prev => insertById(prev, [server], mergeMCPRecords));
+    }, [restore, setServersState]);
 
     const clearAll = useCallback(() => {
         setServersState([]);
@@ -350,9 +376,10 @@ export function useMCPServers() {
         cancelSync,
         toggleFavorite,
         deleteServer,
+        restoreServer,
         clearAll,
         exportServers,
-        mergeServers,
+        mergeServers: importServers,
         /** Replaces the list in one step (agent writes over MCP, already merged). */
         setServers: setServersState,
     };

@@ -61,17 +61,17 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
   <tr>
     <td width="50%">
       <h3>Multi-Source Database</h3>
-      <p>Aggregate AI models from Hugging Face, Civitai, and more into one unified database.</p>
+      <p>Models, MCP servers and skills from more than 30 sources, such as Hugging Face and OpenRouter, in one database.</p>
     </td>
     <td width="50%">
       <h3>LLM-Powered Validation</h3>
-      <p>Use AI (OpenAI, Anthropic, Google, DeepSeek) to validate and enrich model metadata automatically.</p>
+      <p>Use AI (OpenAI, Anthropic, Google, DeepSeek, or your own Ollama) to fill blank fields. It never replaces a value you already have, and it runs only when you start it.</p>
     </td>
   </tr>
   <tr>
     <td>
       <h3>Auto-Updates</h3>
-      <p>Built-in update notifications with one-click download and install. Each update's signature is checked before it installs.</p>
+      <p>The app tells you about a new version. On Windows and Linux it downloads and installs it, after a check of its signature. On macOS it opens the download page.</p>
     </td>
     <td>
       <h3>Advanced Filtering</h3>
@@ -85,7 +85,7 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
     </td>
     <td>
       <h3>Secure Storage</h3>
-      <p>All API keys are encrypted locally. Your credentials never leave your machine.</p>
+      <p>The desktop app encrypts API keys with your system's key store and warns you if there is none. A key is sent only to the service it belongs to.</p>
     </td>
   </tr>
   <tr>
@@ -174,7 +174,7 @@ See [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) for the system boundaries.
 1. **Download** the installer for your platform from the [Releases](https://github.com/Jeremy8776/AIModelDB/releases/latest) page
 2. **Install** and launch AI Model DB
 3. **Complete** the onboarding wizard to select data sources
-4. **Configure** API keys (optional, for AI validation)
+4. **Configure** API keys (optional, for AI validation and for sources that need one)
 5. **Sync** to populate your database
 
 ### Data Sources
@@ -184,7 +184,31 @@ More than 30 sources can be turned on in Settings. They cover three kinds of ent
 - **MCP servers** - the official MCP registry, npm, PyPI, crates.io, Smithery, Glama and curated lists
 - **Skills and rules** - curated prompt, rules and extension collections
 
-Some sources need an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live and what is planned.
+Good to know:
+- **Some sources need an API key**, for example Artificial Analysis and Glama (both free) and most provider catalogues. They show a "Needs a key" badge, and a sync skips them until you add the key.
+- **Civitai** needs no key. It is not available in some countries, and its sync fails there.
+- **The official MCP registry list is partial.** The app reads the latest version of up to 10,000 servers. The full registry is larger.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what is live and what is planned.
+
+### Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `↓` or `J`, `↑` or `K` | Next or previous row |
+| `Enter` | Open the details |
+| `Space` or `X` | Select or clear the row |
+| `Esc` | Close the top dialog, then the detail panel |
+| `/` or `Ctrl+F` | Go to the search field |
+| `R` | Sync |
+| `Ctrl+,` | Open Settings |
+| `?` | Show the shortcuts and the search syntax |
+
+### AI in a Sync
+
+A sync uses no AI unless you switch it on. AI discovery (asks your provider for new models) and the AI safety check (looks for adult content the keyword filter missed) each have a switch in **Settings > API Config**. Your provider may charge for them. The safety check asks before each run.
+
+To use your own AI server, add it in the same place. The app asks you to allow that exact address first. See [SECURITY.md](SECURITY.md).
 
 ### Agent Access (MCP)
 
@@ -229,9 +253,9 @@ Approving in chat is off until you choose it for a connection. The app cannot te
 ## NSFW Filtering Note
 
 >[!IMPORTANT]
-> While AI Model DB includes robust NSFW filtering (metadata regex + optional AI validation), **some NSFW models may still slip through** if their names and metadata contain no flagged keywords.
+> While AI Model DB includes robust NSFW filtering (keywords in the metadata, plus an optional AI check), **some NSFW models may still slip through** if their names and metadata contain no flagged keywords.
 >
-> If you require a **100% SFW environment** (e.g., for workplace use), we strongly recommend **disabling the CivitasBay/Civitai data source** in Settings, as this source contains the highest volume of unfiltered user-generated content.
+> If you require a **100% SFW environment** (e.g., for workplace use), we strongly recommend **disabling the CivitasBay and Civitai data sources** in Settings, as these sources contain the highest volume of unfiltered user-generated content.
 
 ---
 
@@ -287,7 +311,7 @@ npm run electron:build:win
 # macOS  
 npm run electron:build:mac
 
-# Linux
+# Linux (AppImage)
 npm run electron:build:linux
 
 # All platforms

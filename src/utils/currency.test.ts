@@ -110,16 +110,23 @@ describe('validateModelCost', () => {
     });
 
     it('should flag unusually high LLM token costs', () => {
-        const pricing: Pricing = { input: 1.0, currency: 'USD' }; // $1 per token is way too high
+        const pricing: Pricing = { input: 1.0, unit: '1K tokens', currency: 'USD' }; // $1000 per 1M is way too high
         const result = validateModelCost(pricing, 'Test LLM', 'LLM');
         expect(result.confidence).toBe('low');
         expect(result.issues.some(i => i.includes('unusually high'))).toBe(true);
     });
 
     it('should flag unusually low token costs', () => {
-        const pricing: Pricing = { input: 0.0000001, currency: 'USD' };
+        const pricing: Pricing = { input: 0.0000001, unit: '1K tokens', currency: 'USD' };
         const result = validateModelCost(pricing, 'Test LLM', 'LLM');
         expect(result.issues.some(i => i.includes('unusually low'))).toBe(true);
+    });
+
+    it('accepts an ordinary per-1M price', () => {
+        // The limits used to assume a price per 1K, so every synced model was reported as too expensive.
+        expect(validateModelCost({ input: 3, output: 15, unit: '1M tokens', currency: 'USD' }, 'Claude Sonnet 4', 'LLM').isValid).toBe(true);
+        expect(validateModelCost({ input: 2.5, output: 10, unit: '1M tokens', currency: 'USD' }, 'gpt-4o', 'LLM').isValid).toBe(true);
+        expect(factCheckModelCost('claude-3-sonnet', { input: 3, output: 15, unit: '1M tokens' }).isValid).toBe(true);
     });
 
     it('should provide suggested range for LLM pricing', () => {
@@ -138,13 +145,13 @@ describe('validateModelCost', () => {
 
 describe('factCheckModelCost', () => {
     it('should validate known GPT-4 pricing', () => {
-        const pricing: Pricing = { input: 0.03, output: 0.06, currency: 'USD' };
+        const pricing: Pricing = { input: 0.03, output: 0.06, unit: '1K tokens', currency: 'USD' };
         const result = factCheckModelCost('gpt-4', pricing);
         expect(result.isValid).toBe(true);
     });
 
     it('should flag incorrect GPT-4 pricing', () => {
-        const pricing: Pricing = { input: 0.001, output: 0.002, currency: 'USD' }; // Way too cheap for GPT-4
+        const pricing: Pricing = { input: 0.001, output: 0.002, unit: '1K tokens', currency: 'USD' }; // Way too cheap for GPT-4
         const result = factCheckModelCost('gpt-4', pricing);
         expect(result.isValid).toBe(false);
         expect(result.issues.some(i => i.includes('differs significantly'))).toBe(true);

@@ -5,6 +5,79 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Ask before AI is used in a sync.** AI discovery and the AI safety check each have their own switch in Settings > API Config, and both are off until you turn them on. The safety check looks at new models only, and shows how many models and requests it needs before it starts.
+- **Your own AI servers.** A custom provider, or Ollama on another port or computer, now works in the desktop app. The first time, a system prompt asks you to allow that exact address. Settings > API Config lists the approved addresses, and you can remove them there.
+- **Custom headers for your own AI servers.** The desktop app now sends the headers you enter for a custom provider, but only to an address you approved. The form names the headers it cannot send, such as Host or Cookie.
+- **Cancel a sync.** The header has a Cancel button while a sync runs. Models that were already added stay.
+- **The export dialog is back**, with filters and CSV, TSV, YAML, XML and Markdown next to JSON. A full export holds models, MCP servers and skills in one file.
+- **Import can restore a full export.** Models, MCP servers and skills come back as they were. Drag and drop works, and an import that finds nothing says why.
+- **Delete MCP servers and skills**, with undo. A deleted entry does not come back with the next sync.
+- **"Needs a key" badge** on sources that a sync skips until you add their API key, with a link to the right setting.
+- Sort by price on the Models tab.
+- **More decision models.** A sync also asks Hugging Face for its 1,000 most downloaded decision models. Few of them reach the main list.
+- **Every source is shown.** Each row on the Models tab names its sources, and the detail panel links each source to the model's page there.
+- A sync, a validation or a restore asks first when no backup could be saved.
+- Bulk delete says how many of the selected rows a filter hides, and offers to delete only the rows you can see.
+- Settings can delete a custom AI provider or a saved key, and can save a key without checking it.
+
+### Changed
+- **AI validation fills blanks only.** It never replaces a value you already have, keeps your hand edits, images, links and prices, and takes a snapshot first. The result shows how many records changed and how many got no usable answer. Ollama counts as a provider, so no key is needed.
+- **AI providers.** The lists of models and prices are up to date. When a provider has retired your saved model, the app tells you and names the one it uses instead. Long answers get more time, and Cancel stops them.
+- **Artificial Analysis** uses the provider's new API and needs a free key. Without one, a sync skips it.
+- **Civitai** uses the public API and needs no key. Civitai is not available in some countries, and the sync says so there.
+- **OpenRouter** lists free, batch and TEE versions of a model as extra models. The app now keeps one row for each model and shows those versions as extra prices. An offer that OpenRouter withdraws goes away with the next sync. A full sync folds the rows that are already stored.
+- **Artificial Analysis** lists a model once for each reasoning setting. The app keeps one row for each model, with its best scores.
+- **Hugging Face** pages through the whole list (up to 10,000 models) and includes the last update date. **OpenRouter** includes models with other outputs than text. **Ollama Library** has context size and parameters. **PyPI** reads the next part of its list at each sync.
+- **The official MCP registry list is partial.** The app reads the latest version of up to 10,000 servers and says that the list is not complete.
+- **Unknown licences say "Unknown"** in the detail panel, filters, exports and agent results, not a yes or a no. Stored records are corrected at the next start.
+- **Prices** show the unit they are sold in, a new price replaces the old one from the same source, and a price that looks unusual is marked.
+- All tables share one column layout, one date format, and a dash for a number that is not known.
+- A second launch brings the open window to the front.
+- On macOS, an update opens the download page. An update check that fails in the background, for example offline, stays quiet.
+- Dropdowns, dialogs and checkboxes work better with the keyboard and with screen readers. Delete dialogs start on Cancel.
+- The installer leaves out packages the app does not use.
+- Releases: type check, lint and unit tests must pass before anything is built. The end-to-end tests now run on every pull request.
+- **Translations.** About 400 texts that were only in English are now in all ten languages: tables, toasts, the update banner, filters, setup details, error messages and the new settings. Counts use the correct plural forms. The Arabic layout mirrors spacing and positions. A test keeps the ten files level with each other and with the code.
+
+### Fixed
+- Models you deleted, and models the safety filter blocked, came back with the next sync. "Deny" in the flagged list now removes the model. A flag you set by hand stays.
+- One model from OpenRouter, Hugging Face and Artificial Analysis often stayed in separate rows with one source each. OpenRouter names the exact Hugging Face repository, and the app now uses it. Run a full sync once to join rows that are already stored.
+- Decision models from Hugging Face were filed as language or vision models.
+- Different models from Anthropic, Cohere and Mistral were merged into one row, and so were different MCP servers from one repository.
+- Failed sources looked like a success. The sync summary now names each source that failed or returned only part of its list, and why.
+- Importing the app's own JSON export changed licences, hosting and domains. Excel files, pasted CSV and accents from a URL import are read correctly.
+- Google and Cohere requests went to the wrong address, and new Claude models refused the request.
+- AI discovery could add records with no name or source.
+- Very low prices were shown far too high. Download counts grew with each sync or did not change. "Unreleased" stayed after a release. Tab counts did not match the rows.
+- Copy buttons did nothing in the desktop app.
+- The setup wizard no longer overwrites saved keys, and remembers that you skipped it.
+- Deleting a provider or clearing a key now removes it from storage. A failed key check keeps what you typed.
+- The detail panel showed old data after a change, and could show the images of another model.
+- A model with an invalid date could close the app. A dialog that fails now shows a message, and the app stays open.
+- "Clear app data" asks before it deletes anything, and both "Delete database" buttons delete the same data.
+- Escape closes the top dialog, then the detail panel. Shortcuts stay quiet while you type or a dialog is open, and `?` can be typed again.
+- Tag fields keep commas and spaces while you type.
+- The update prompt disappeared after you opened Settings > System.
+- A failed save is now shown for models, MCP servers, skills and settings.
+- The app no longer redraws every second while it is idle.
+- Agent Access: a change you removed in the review stays removed. An agent config file that cannot be read is left alone when you connect that agent.
+
+### Removed
+- Three Civitai example models with made-up numbers. They are also deleted from your database.
+- Settings that did nothing (auto-expand sections, strict filtering, the batch size in Settings) and the checkboxes on the MCP and Skills tabs.
+- Shortcuts in the help that never worked.
+- The mention of a Linux `.deb` package, which was never built. The Linux download is an AppImage.
+- Unused code: the enrichment module, old source stubs, unused exports and about 190 unused texts.
+
+### Security
+- An update that fails its signature check is deleted, and the app warns you not to install that version by hand.
+- The desktop app sends AI requests only to known providers and to addresses you approved in a system prompt.
+- Custom headers never go to another address, and their values are removed from the error messages of a server. The values are saved encrypted, like API keys.
+- Only the app's own page can write to the clipboard.
+- Agent Access and settings files are written in one step, so a crash cannot leave half a file.
+- Dependency updates clear the critical `npm audit` finding, which was in a development tool.
+
 ## [0.10.0] - 2026-12-14
 
 ### Added

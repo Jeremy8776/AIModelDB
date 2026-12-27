@@ -4,16 +4,19 @@
  * Canonical source — REST API, no auth required, cursor-paginated.
  * Schema: https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
  *
- * In Electron we proxy through the main process to avoid CORS issues; in
- * dev/web we hit the API directly.
+ * Without `version=latest` the list holds one record per published version.
  */
 
-import { MCPServer, MCPPackage, MCPRemote, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { MCPServer, MCPPackage, MCPRemote } from '../../../../types';
 import { sanitizeMeta } from '../../../../utils/sourceHelpers';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
+import { requireList } from '../../utils/source-result';
 
 const REGISTRY_BASE = 'https://registry.modelcontextprotocol.io';
 const PAGE_SIZE = 100;
+const MAX_SERVERS = 10_000;
+const MAX_PAGES = 150;
 
 /**
  * Raw shape of an entry returned by the registry. Kept loose because the
@@ -71,23 +74,12 @@ interface RawRegistryEntry {
 }
 
 interface RegistryResponse {
-    servers: RawRegistryEntry[];
+    servers?: unknown;
     metadata?: {
         nextCursor?: string;
         count?: number;
     };
 }
-
-// Sensible defaults for records missing license info — the registry doesn't
-// guarantee a license field, so we mark as Custom/unknown until enriched.
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
 
 /**
  * Normalize a registryType string to our canonical union.
@@ -159,6 +151,7 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
     // for active entries; deleted/deprecated still count as published-and-
     // verified at some point, so we flag any record reaching us as verified.
     const namespaceVerified = !!official && official.status !== 'deleted';
+    const subfolder = s.repository?.subfolder?.trim();
 
     return {
         id: s.name,
@@ -180,37 +173,19 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         namespaceVerified,
         imageVerified: false,
         directoryVerified: false,
-        license: DEFAULT_LICENSE,
+        // The registry has no licence field.
+        license: UNKNOWN_LICENSE,
         tags: [],
         downloads: null,
         isFavorite: false,
         editedFields: [],
-        _meta: sanitizeMeta(raw._meta),
+        // The folder keeps servers from one monorepo apart when records are matched (utils/mcpMatch.ts).
+        _meta: { ...sanitizeMeta(raw._meta), ...(subfolder ? { 'mcp-registry': { subfolder } } : {}) },
     };
 }
 
-/**
- * Cross-environment fetch helper. In packaged Electron we proxy via the
- * main process so cross-origin requests work; in dev/web we hit the API
- * directly (the registry has permissive CORS for browser dev).
- */
-async function fetchJson<T>(url: string): Promise<T> {
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url });
-        if (!res.success) {
-            throw new Error(res.error || 'MCP registry proxy request failed');
-        }
-        return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
-    }
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!r.ok) {
-        throw new Error(`MCP registry request failed: ${r.status} ${r.statusText}`);
-    }
-    return (await r.json()) as T;
-}
-
 export interface FetchOptions {
-    /** Soft cap on total servers fetched (across pages). Default: no cap. */
+    /** Cap on servers returned, across pages. Default: 10,000. */
     maxServers?: number;
     /** Per-page size hint (capped at 100 by the registry). */
     pageSize?: number;
@@ -222,41 +197,56 @@ export interface FetchOptions {
     updatedSince?: string;
 }
 
+export interface RegistryResult {
+    servers: MCPServer[];
+    /**
+     * False when a cap stopped the pull before the last page. The sync cursor must then stay
+     * where it is, or the rest is never fetched.
+     */
+    complete: boolean;
+    warnings: string[];
+}
+
 /**
- * Fetch all MCP servers from the official registry. Paginates via the
- * `nextCursor` returned in the metadata envelope.
+ * Fetches the latest version of every server in the official registry. Pages follow
+ * `metadata.nextCursor`. Entries deleted from the registry are left out; the registry includes
+ * them whenever `updated_since` is sent.
  */
-export async function fetchOfficialMCPRegistry(
-    options: FetchOptions = {}
-): Promise<MCPServer[]> {
+export async function fetchOfficialMCPRegistry(options: FetchOptions = {}): Promise<RegistryResult> {
+    const signal = options.abortSignal;
     const pageSize = Math.min(options.pageSize ?? PAGE_SIZE, 100);
-    const maxServers = options.maxServers ?? 10000;
-    const maxPages = 150;
+    const maxServers = options.maxServers ?? MAX_SERVERS;
 
-    const all: MCPServer[] = [];
-    let cursor: string | undefined = undefined;
-    let pageIndex = 0;
+    const servers: MCPServer[] = [];
+    let cursor: string | undefined;
+    let complete = false;
 
-    while (all.length < maxServers && pageIndex < maxPages) {
-        if (options.abortSignal?.aborted) {
-            throw new DOMException('MCP registry fetch aborted', 'AbortError');
-        }
-
-        const params = new URLSearchParams({ limit: String(pageSize) });
+    for (let pageIndex = 0; pageIndex < MAX_PAGES && servers.length < maxServers; pageIndex++) {
+        const params = new URLSearchParams({ limit: String(pageSize), version: 'latest' });
         if (cursor) params.set('cursor', cursor);
         if (options.updatedSince) params.set('updated_since', options.updatedSince);
-        const url = `${REGISTRY_BASE}/v0/servers?${params.toString()}`;
 
-        const data: RegistryResponse = await fetchJson(url);
-        const mapped = data.servers.map(mapRegistryEntryToMCPServer);
-        all.push(...mapped);
-        if (options.onPage) options.onPage(mapped, pageIndex);
+        const data = await withRateLimitRetry(
+            () => fetchSourceJson<RegistryResponse>(`${REGISTRY_BASE}/v0/servers?${params}`, { signal }), signal);
+        const rows = requireList<RawRegistryEntry>(data?.servers, 'The MCP registry');
+        const page = rows
+            .filter(row => row._meta?.['io.modelcontextprotocol.registry/official']?.status !== 'deleted')
+            .map(mapRegistryEntryToMCPServer);
+        const room = maxServers - servers.length;
+        const kept = page.slice(0, room);
+        servers.push(...kept);
+        options.onPage?.(kept, pageIndex);
 
-        cursor = data.metadata?.nextCursor;
-        pageIndex++;
-
-        if (!cursor) break;
+        cursor = data.metadata?.nextCursor || undefined;
+        if (!cursor) {
+            complete = page.length <= room;
+            break;
+        }
     }
 
-    return all.slice(0, maxServers);
+    return {
+        servers,
+        complete,
+        warnings: complete ? [] : [`The MCP registry holds more than the ${servers.length} servers read in one sync, so the list is not complete.`],
+    };
 }

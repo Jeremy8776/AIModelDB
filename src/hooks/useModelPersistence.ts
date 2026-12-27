@@ -13,6 +13,7 @@ import {
     deleteDatabase,
     migrateFromLocalStorage
 } from '../services/storage';
+import { restoreStoredModels } from '../utils/storedModelRepair';
 import { diffModels, shouldRewriteAll } from '../services/storage/modelDiff';
 
 // Storage threshold - use IndexedDB if more than 500 models (to stay well under localStorage limits)
@@ -47,36 +48,6 @@ export function useModelPersistence() {
         } catch { /* best-effort cleanup — ignore failures */ }
     }, [settings?.apiConfig]);
 
-    // Load API config from localStorage
-    useEffect(() => {
-        try {
-            const savedConfig = localStorage.getItem('aiModelDB_apiConfig');
-            if (savedConfig) {
-                setApiConfig(JSON.parse(savedConfig));
-            }
-        } catch (error) {
-            console.error('Error loading API config from localStorage:', error);
-        }
-    }, []);
-
-    // Sanitize pricing data for consistency
-    const sanitizePricing = useCallback((modelsIn: Model[]): Model[] => {
-        return modelsIn.map((m) => {
-            if (!m.pricing || !Array.isArray(m.pricing)) return m;
-            const sanitized = m.pricing.map((p: any) => {
-                const unit = (p.unit || '').toLowerCase();
-                const isApiUnit = unit.includes('token') || unit.includes('request') || unit.includes('call');
-                // If API-like unit and flat present, drop flat (avoid mislabel as subscription)
-                const flat = (isApiUnit ? null : (isFinite(Number(p.flat)) ? Number(p.flat) : null));
-                const input = isFinite(Number(p.input)) ? Number(p.input) : null;
-                const output = isFinite(Number(p.output)) ? Number(p.output) : null;
-                const currency = (p.currency && typeof p.currency === 'string') ? p.currency : 'USD';
-                return { ...p, unit: p.unit || (flat != null ? 'month' : p.unit), flat, input, output, currency };
-            });
-            return { ...m, pricing: sanitized };
-        });
-    }, []);
-
     // Load from localStorage (fallback)
     const loadFromLocalStorage = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
         const savedModels = localStorage.getItem('aiModelDB_models');
@@ -87,15 +58,15 @@ export function useModelPersistence() {
         }
 
         const parsed: Model[] = JSON.parse(savedModels);
-        return { models: sanitizePricing(parsed), lastSync: lastSyncTime };
-    }, [sanitizePricing]);
+        return { models: restoreStoredModels(parsed), lastSync: lastSyncTime };
+    }, []);
 
     // Load from IndexedDB (primary)
-    const loadFromIndexedDB = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
-        const loadedModels = await loadModelsFromIDB();
+    const loadFromIndexedDB = useCallback(async (): Promise<{ stored: Model[]; models: Model[]; lastSync: string | null }> => {
+        const stored = await loadModelsFromIDB();
         const lastSyncTime = await loadMetadata('lastSync');
-        return { models: sanitizePricing(loadedModels), lastSync: lastSyncTime };
-    }, [sanitizePricing]);
+        return { stored, models: restoreStoredModels(stored), lastSync: lastSyncTime };
+    }, []);
 
     // Load models on initial mount
     useEffect(() => {
@@ -120,11 +91,11 @@ export function useModelPersistence() {
                     setLoadingProgress({ current: 50, total: 100 });
 
                     // Load from IndexedDB
-                    const { models: loadedModels, lastSync: loadedSync } = await loadFromIndexedDB();
+                    const { stored, models: loadedModels, lastSync: loadedSync } = await loadFromIndexedDB();
 
                     if (loadedModels.length > 0) {
-                        // What was just read is what is on disk: remember it so the first save only writes real changes.
-                        lastSavedModels.current = loadedModels;
+                        // Remember what is on disk, so the first save writes the repaired and dropped records and nothing else.
+                        lastSavedModels.current = stored;
                         setModels(loadedModels);
                         setLastSync(loadedSync);
                         console.log(`[Persistence] Loaded ${loadedModels.length} models from IndexedDB`);

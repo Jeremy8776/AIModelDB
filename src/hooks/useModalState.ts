@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { Model } from '../types';
 import { UndoToastData } from '../components/toasts/UndoToast';
+import type { ConfirmationRequest } from '../utils/confirmation';
 
 /**
  * Data structure for import toast notifications
@@ -27,15 +28,7 @@ export interface ImportToastData {
     };
 }
 
-export interface ConfirmationToastData {
-    title: string;
-    message?: string;
-    type?: 'confirm' | 'alert' | 'success' | 'error';
-    confirmText?: string;
-    cancelText?: string;
-    onConfirm: () => void;
-    onCancel?: () => void;
-}
+export type ConfirmationToastData = ConfirmationRequest;
 
 /**
  * Modal state interface containing all modal visibility states and setters

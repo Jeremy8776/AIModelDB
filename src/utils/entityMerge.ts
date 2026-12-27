@@ -1,4 +1,12 @@
+/**
+ * Merges MCP server and skill records, and the list operations built on that:
+ * sync pages (append*), untrusted lists (merge*Lists) and the startup load
+ * (restore*). Which MCP records belong together is decided in ./mcpMatch.
+ */
 import { MCPServer, Skill } from '../types';
+import { MCPMatchIndex, isSelfDeclaredMCP, mcpSources } from './mcpMatch';
+import { setFirst } from './modelMatch';
+import { knownIds, withMergedIds } from './recordIds';
 import {
     isUnsafeObjectKey,
     mergeSafeMeta,
@@ -8,6 +16,9 @@ import {
     sanitizeMeta,
 } from './sourceHelpers';
 import { validateMCPServers, validateSkills } from '../services/api/schemas';
+import { repairLicense } from '../services/api/utils/license-repair';
+
+export { isSelfDeclaredMCP, matchMCPIndex } from './mcpMatch';
 
 const hasValue = <T>(value: T): boolean => value !== null && value !== undefined && value !== '';
 
@@ -55,68 +66,6 @@ function safeEditedFields<T extends string>(fields: string[] | undefined, allowe
         out.push(field as T);
     }
     return out;
-}
-
-function mcpPackageKeys(server: MCPServer): string[] {
-    return (server.packages || [])
-        .map(pkg => {
-            const id = normalizePackageId(pkg.identifier);
-            if (!id) return '';
-            return `${(pkg.registryType || 'other').toLowerCase()}|${id}`;
-        })
-        .filter(Boolean);
-}
-
-/**
- * Registries where the publisher types the repository URL themselves, so the
- * URL is a claim, not a fact. Anyone can publish a package that points at a
- * popular server's repository.
- */
-const SELF_DECLARED_MCP_SOURCES = new Set(['crates', 'pypi', 'npm']);
-
-function mcpSources(server: MCPServer): string[] {
-    return (server.source || '').split(',').map(s => s.trim()).filter(Boolean);
-}
-
-/** True when every source of the record is a self-declared package registry. */
-export function isSelfDeclaredMCP(server: MCPServer): boolean {
-    const sources = mcpSources(server);
-    return sources.length > 0 && sources.every(s => SELF_DECLARED_MCP_SOURCES.has(s));
-}
-
-/**
- * May a shared repository URL link these two records?
- * Yes between records of the same trust level. Between a self-declared record
- * and a curated one, only when they also share a package: that is the curated
- * record naming the package, which a squatter cannot fake.
- */
-function repoClaimLinks(existing: MCPServer, incoming: MCPServer): boolean {
-    if (isSelfDeclaredMCP(existing) === isSelfDeclaredMCP(incoming)) return true;
-    const keys = new Set(mcpPackageKeys(existing));
-    return mcpPackageKeys(incoming).some(key => keys.has(key));
-}
-
-export function matchMCPIndex(arr: MCPServer[], incoming: MCPServer): number {
-    if (incoming.id) {
-        const incomingId = incoming.id.toLowerCase();
-        const idMatch = arr.findIndex(existing => existing.id?.toLowerCase() === incomingId);
-        if (idMatch !== -1) return idMatch;
-    }
-
-    const incomingRepo = normalizeRepoUrl(incoming.repository?.url);
-    if (incomingRepo) {
-        const repoMatch = arr.findIndex(existing => normalizeRepoUrl(existing.repository?.url) === incomingRepo && repoClaimLinks(existing, incoming));
-        if (repoMatch !== -1) return repoMatch;
-    }
-
-    const incomingPackageKeys = mcpPackageKeys(incoming);
-    if (incomingPackageKeys.length > 0) {
-        const packageSet = new Set(incomingPackageKeys);
-        const packageMatch = arr.findIndex(existing => mcpPackageKeys(existing).some(key => packageSet.has(key)));
-        if (packageMatch !== -1) return packageMatch;
-    }
-
-    return -1;
 }
 
 export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPServer {
@@ -185,64 +134,23 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
     merged.imageVerified = Boolean(existing.imageVerified || incoming.imageVerified);
     merged.directoryVerified = Boolean(existing.directoryVerified || incoming.directoryVerified);
     merged._meta = mergeSafeMeta(existing._meta, incoming._meta);
-    merged.isFavorite = existing.isFavorite ?? incoming.isFavorite;
+    merged.isFavorite = existing.isFavorite || incoming.isFavorite;
     merged.editedFields = editedFields;
-    return merged;
-}
-
-/** Smallest index wins: mirrors `findIndex` returning the first match in array order. */
-function setFirst(map: Map<string, number>, key: string | null | undefined, index: number) {
-    if (!key) return;
-    const current = map.get(key);
-    if (current === undefined || index < current) map.set(key, index);
+    return withMergedIds(merged, existing, incoming);
 }
 
 /**
- * Hash lookups equivalent to `matchMCPIndex` (id, then repo, then package keys),
- * so merging M servers into N is O(N + M) instead of O(N*M). Repo and package keys
- * can change when two records merge, so a hit is re-verified against the live
- * record and, on the rare mismatch, we fall back to the linear scan.
+ * Collapse exact repeats of an id and nothing else. The stored list was already
+ * matched when it was written, and a record the user put back must stay apart.
  */
-class MCPMatchIndex {
-    private byId = new Map<string, number>();
-    private byRepo = new Map<string, number>();
-    private byPackage = new Map<string, number>();
-
-    constructor(servers: MCPServer[]) {
-        servers.forEach((server, index) => this.add(server, index));
+function collapseSameIds<T extends { id: string }>(records: T[], merge: (existing: T, incoming: T) => T): T[] {
+    const byId = new Map<string, T>();
+    for (const record of records) {
+        const key = record.id.toLowerCase();
+        const existing = byId.get(key);
+        byId.set(key, existing ? merge(existing, record) : record);
     }
-
-    add(server: MCPServer, index: number) {
-        setFirst(this.byId, server.id?.toLowerCase(), index);
-        setFirst(this.byRepo, normalizeRepoUrl(server.repository?.url), index);
-        mcpPackageKeys(server).forEach(key => setFirst(this.byPackage, key, index));
-    }
-
-    find(base: MCPServer[], incoming: MCPServer): number {
-        if (incoming.id) {
-            const hit = this.byId.get(incoming.id.toLowerCase());
-            if (hit !== undefined) return hit;
-        }
-
-        const incomingRepo = normalizeRepoUrl(incoming.repository?.url);
-        if (incomingRepo) {
-            const hit = this.byRepo.get(incomingRepo);
-            if (hit !== undefined) {
-                if (normalizeRepoUrl(base[hit].repository?.url) === incomingRepo && repoClaimLinks(base[hit], incoming)) return hit;
-                return matchMCPIndex(base, incoming);
-            }
-        }
-
-        const incomingKeys = mcpPackageKeys(incoming);
-        let best = -1;
-        for (const key of incomingKeys) {
-            const hit = this.byPackage.get(key);
-            if (hit === undefined) continue;
-            if (!mcpPackageKeys(base[hit]).includes(key)) return matchMCPIndex(base, incoming);
-            if (best === -1 || hit < best) best = hit;
-        }
-        return best;
-    }
+    return Array.from(byId.values());
 }
 
 function mergeCleanMCP(base: MCPServer[], incoming: MCPServer[]): MCPServer[] {
@@ -271,6 +179,7 @@ function cleanStoredMCP(server: MCPServer): MCPServer {
         packages: arrayOr(server.packages, undefined),
         remotes: arrayOr(server.remotes, undefined),
         capabilities: arrayOr(server.capabilities, undefined),
+        editedFields: safeEditedFields(arrayOr<string>(server.editedFields, []), MCP_EDITABLE_FIELDS),
         _meta: sanitizeMeta(server._meta),
     };
 }
@@ -300,7 +209,7 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     if (!Array.isArray(stored)) return [];
     const records = stored.filter((item): item is MCPServer =>
         !!item && typeof item === 'object' && typeof (item as MCPServer).id === 'string' && typeof (item as MCPServer).name === 'string');
-    return mergeCleanMCP([], records.map(cleanStoredMCP));
+    return collapseSameIds(records.map(cleanStoredMCP).map(repairLicense), mergeMCPRecords);
 }
 
 function skillRepoKey(skill: Skill): string {
@@ -315,6 +224,9 @@ export function matchSkillIndex(arr: Skill[], incoming: Skill): number {
         const incomingId = incoming.id.toLowerCase();
         const idMatch = arr.findIndex(existing => existing.id?.toLowerCase() === incomingId);
         if (idMatch !== -1) return idMatch;
+        // An id that was merged into the stored record earlier (see recordIds.ts).
+        const mergedMatch = arr.findIndex(existing => knownIds(existing).some(id => id.toLowerCase() === incomingId));
+        if (mergedMatch !== -1) return mergedMatch;
     }
 
     const incomingRepo = skillRepoKey(incoming);
@@ -379,14 +291,19 @@ export function mergeSkillRecords(existing: Skill, incoming: Skill): Skill {
     }
 
     merged._meta = mergeSafeMeta(existing._meta, incoming._meta);
-    merged.isFavorite = existing.isFavorite ?? incoming.isFavorite;
+    merged.isFavorite = existing.isFavorite || incoming.isFavorite;
     merged.editedFields = editedFields;
-    return merged;
+    return withMergedIds(merged, existing, incoming);
 }
 
-/** Hash lookups equivalent to `matchSkillIndex` (id, then repo); see MCPMatchIndex. */
+/**
+ * Hash lookups equivalent to `matchSkillIndex` (id, merged id, then repo). Repo
+ * keys can change when two records merge, so a hit is checked against the live
+ * record and, on the rare mismatch, we fall back to the linear scan.
+ */
 class SkillMatchIndex {
     private byId = new Map<string, number>();
+    private byKnownId = new Map<string, number>();
     private byRepo = new Map<string, number>();
 
     constructor(skills: Skill[]) {
@@ -395,12 +312,14 @@ class SkillMatchIndex {
 
     add(skill: Skill, index: number) {
         setFirst(this.byId, skill.id?.toLowerCase(), index);
+        knownIds(skill).forEach(id => setFirst(this.byKnownId, id.toLowerCase(), index));
         setFirst(this.byRepo, skillRepoKey(skill), index);
     }
 
     find(base: Skill[], incoming: Skill): number {
         if (incoming.id) {
-            const hit = this.byId.get(incoming.id.toLowerCase());
+            const id = incoming.id.toLowerCase();
+            const hit = this.byId.get(id) ?? this.byKnownId.get(id);
             if (hit !== undefined) return hit;
         }
         const incomingRepo = skillRepoKey(incoming);
@@ -437,13 +356,9 @@ function cleanStoredSkill(skill: Skill): Skill {
         tags: arrayOr<string>(skill.tags, []) as string[],
         triggers: arrayOr(skill.triggers, undefined),
         capabilities: arrayOr(skill.capabilities, undefined),
+        editedFields: safeEditedFields(arrayOr<string>(skill.editedFields, []), SKILL_EDITABLE_FIELDS),
         _meta: sanitizeMeta(skill._meta),
     };
-}
-
-/** Merge two untrusted lists: both sides are schema-validated. */
-export function mergeSkillLists(existing: Skill[], incoming: Skill[]): Skill[] {
-    return mergeCleanSkills(validateSkills(existing).map(cleanStoredSkill), validateSkills(incoming));
 }
 
 /** Merge fetched skills into state that already went through this module (see appendMCPServers). */
@@ -457,5 +372,5 @@ export function restoreSkills(stored: unknown): Skill[] {
     const records = stored.filter((item): item is Skill =>
         !!item && typeof item === 'object' && typeof (item as Skill).id === 'string' && typeof (item as Skill).name === 'string'
         && typeof (item as Skill).type === 'string' && typeof (item as Skill).origin === 'string');
-    return mergeCleanSkills([], records.map(cleanStoredSkill));
+    return collapseSameIds(records.map(cleanStoredSkill).map(repairLicense), mergeSkillRecords);
 }

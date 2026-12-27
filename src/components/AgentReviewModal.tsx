@@ -23,7 +23,7 @@ interface AgentReviewModalProps {
 
 export function AgentReviewModal({ isOpen, onClose }: AgentReviewModalProps) {
     const { t } = useTranslation();
-    const dialogProps = useDialog();
+    const dialogProps = useDialog(undefined, onClose);
     const { pending } = useReviewState();
     useBodyScrollLock(isOpen);
 
@@ -34,7 +34,6 @@ export function AgentReviewModal({ isOpen, onClose }: AgentReviewModalProps) {
             <div
                 className="w-full max-w-3xl max-h-[85vh] rounded-2xl border border-border bg-bg text-text shadow-2xl flex flex-col"
                 onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
             >
                 <div className="flex items-center justify-between gap-3 p-5 border-b border-border">
                     <div className="flex items-center gap-3">

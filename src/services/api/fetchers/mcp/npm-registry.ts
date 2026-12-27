@@ -9,8 +9,10 @@
  * so the user gets `npx -y <id>` for free in the Quick Start panel.
  */
 
-import { MCPServer, MCPPackage, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
+import { MCPServer, MCPPackage } from '../../../../types';
+import { licenseInfoFrom } from '../../utils/license-utils';
+import { fetchSourceJson } from '../../utils/source-http';
+import { requireList, trackParts } from '../../utils/source-result';
 
 const NPM_SEARCH_URL = 'https://registry.npmjs.org/-/v1/search';
 const QUERIES = [
@@ -18,15 +20,6 @@ const QUERIES = [
     'keywords:modelcontextprotocol',
     '@modelcontextprotocol',
 ];
-
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
 
 interface NpmSearchObject {
     package: {
@@ -48,28 +41,10 @@ interface NpmSearchObject {
     score?: { final?: number };
 }
 
-interface NpmSearchResponse {
-    objects: NpmSearchObject[];
-    total?: number;
-    time?: string;
-}
-
-async function fetchPage(query: string, from: number, size: number): Promise<NpmSearchObject[]> {
-    const url = `${NPM_SEARCH_URL}?text=${encodeURIComponent(query)}&size=${size}&from=${from}`;
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({
-            method: 'GET',
-            url,
-            headers: { Accept: 'application/json' },
-        });
-        if (!res.success) throw new Error(res.error || 'npm search proxy failed');
-        const data = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as NpmSearchResponse;
-        return data.objects || [];
-    }
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`npm search failed: ${res.status} ${res.statusText}`);
-    const data = (await res.json()) as NpmSearchResponse;
-    return data.objects || [];
+/** One page of up to 250 hits, npm's limit per page. That is plenty for these searches. */
+async function searchNpm(query: string, signal?: AbortSignal): Promise<NpmSearchObject[]> {
+    const data = await fetchSourceJson<{ objects?: unknown }>(`${NPM_SEARCH_URL}?text=${encodeURIComponent(query)}&size=250&from=0`, { signal });
+    return requireList<NpmSearchObject>(data?.objects, 'npm search');
 }
 
 export function npmObjectToMCPServer(obj: NpmSearchObject): MCPServer {
@@ -85,8 +60,6 @@ export function npmObjectToMCPServer(obj: NpmSearchObject): MCPServer {
         runtimeHint: 'node',
         transport: { type: 'stdio' },
     };
-
-    const licenseName = p.license || 'Unknown';
 
     return {
         id,
@@ -106,9 +79,8 @@ export function npmObjectToMCPServer(obj: NpmSearchObject): MCPServer {
         namespaceVerified: false,
         imageVerified: false,
         directoryVerified: false,
-        license: licenseName === 'Unknown'
-            ? DEFAULT_LICENSE
-            : { ...DEFAULT_LICENSE, name: licenseName },
+        // Old packages may hold an object here.
+        license: licenseInfoFrom(typeof p.license === 'string' ? p.license : null),
         tags: p.keywords ?? [],
         downloads: null,
         isFavorite: false,
@@ -125,6 +97,8 @@ export function npmObjectToMCPServer(obj: NpmSearchObject): MCPServer {
 export interface NpmFetchOptions {
     /** Cap on total packages returned across queries. Default 500. */
     maxPackages?: number;
+    /** Told what is missing when only part of the source could be read. */
+    onWarning?: (message: string) => void;
     abortSignal?: AbortSignal;
 }
 
@@ -138,23 +112,10 @@ export async function fetchMCPServersFromNpm(
     const maxPackages = options.maxPackages ?? 500;
     const seen = new Map<string, MCPServer>();
 
-    const fetchAll = QUERIES.map(async (query) => {
-        try {
-            // npm caps each page at 250; one page is plenty for most queries.
-            const objects = await fetchPage(query, 0, 250);
-            return objects;
-        } catch (err) {
-            console.warn(`[MCP/npm] Query "${query}" failed:`, err);
-            return [];
-        }
-    });
-
-    const results = await Promise.all(fetchAll);
+    const parts = trackParts();
+    const results = await Promise.all(QUERIES.map(query => parts.attempt(() => searchNpm(query, options.abortSignal))));
     for (const objects of results) {
-        if (options.abortSignal?.aborted) {
-            throw new DOMException('npm fetch aborted', 'AbortError');
-        }
-        for (const obj of objects) {
+        for (const obj of objects || []) {
             if (seen.size >= maxPackages) break;
             const server = npmObjectToMCPServer(obj);
             if (!seen.has(server.id)) {
@@ -163,5 +124,6 @@ export async function fetchMCPServersFromNpm(
         }
     }
 
+    parts.finish(seen.size).forEach(warning => options.onWarning?.(warning));
     return Array.from(seen.values());
 }

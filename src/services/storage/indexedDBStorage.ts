@@ -102,8 +102,31 @@ export async function isIndexedDBAvailable(): Promise<boolean> {
 }
 
 /**
+ * Writes the models and returns the names of those the browser refused to store.
+ * A failure that is reported later, not thrown, aborts the transaction and so
+ * keeps the old data.
+ */
+function putAll(store: IDBObjectStore, models: Model[]): string[] {
+    const refused: string[] = [];
+    for (const model of models) {
+        try {
+            store.put(model);
+        } catch (err) {
+            refused.push(model.name || model.id);
+            logger.warn('Failed to add model:', model.id, err);
+        }
+    }
+    return refused;
+}
+
+const refusedError = (refused: string[]) => new Error(`${refused.length} models could not be saved (first: ${refused[0]})`);
+
+/**
  * Save all models to IndexedDB
  * Uses a transaction to ensure atomicity
+ *
+ * A model the browser refuses to store does not stop the others, but the promise
+ * then rejects, so the caller reports it instead of treating the list as saved.
  */
 export async function saveModels(models: Model[]): Promise<void> {
     const db = await openDatabase();
@@ -117,7 +140,15 @@ export async function saveModels(models: Model[]): Promise<void> {
             reject(transaction.error);
         };
 
+        // Out of disk space aborts the transaction without an error event.
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
+
+        let refused: string[] = [];
         transaction.oncomplete = () => {
+            if (refused.length > 0) {
+                reject(refusedError(refused));
+                return;
+            }
             logger.debug(`Saved ${models.length} models successfully`);
             resolve();
         };
@@ -132,23 +163,7 @@ export async function saveModels(models: Model[]): Promise<void> {
         clearRequest.onsuccess = () => {
             // Add all models in the same transaction
             // Use put() instead of add() to handle any duplicate IDs gracefully
-            let addErrors = 0;
-            for (const model of models) {
-                try {
-                    const putRequest = store.put(model);
-                    putRequest.onerror = () => {
-                        addErrors++;
-                        logger.warn('Failed to add model:', model.id, putRequest.error);
-                    };
-                } catch (err) {
-                    addErrors++;
-                    logger.warn('Failed to add model:', model.id, err);
-                }
-            }
-            // Transaction oncomplete will fire after all operations are done
-            if (addErrors > 0) {
-                logger.warn(`${addErrors} models failed to save`);
-            }
+            refused = putAll(store, models);
         };
     });
 }
@@ -169,13 +184,18 @@ export async function applyModelChanges(puts: Model[], deleteIds: string[]): Pro
             reject(transaction.error);
         };
         transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
+        let refused: string[] = [];
         transaction.oncomplete = () => {
+            if (refused.length > 0) {
+                reject(refusedError(refused));
+                return;
+            }
             logger.debug(`Saved ${puts.length} changed and removed ${deleteIds.length} models`);
             resolve();
         };
 
         for (const id of deleteIds) store.delete(id);
-        for (const model of puts) store.put(model);
+        refused = putAll(store, puts);
     });
 }
 
@@ -199,27 +219,6 @@ export async function loadModels(): Promise<Model[]> {
             const models = request.result as Model[];
             logger.debug(`Loaded ${models.length} models`);
             resolve(models);
-        };
-    });
-}
-
-/**
- * Add or update a single model
- */
-export async function upsertModel(model: Model): Promise<void> {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([MODELS_STORE], 'readwrite');
-        const store = transaction.objectStore(MODELS_STORE);
-        const request = store.put(model);
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-
-        request.onsuccess = () => {
-            resolve();
         };
     });
 }
@@ -332,27 +331,6 @@ export async function loadMetadata(key: string): Promise<string | null> {
         request.onsuccess = () => {
             const result = request.result as StorageMetadata | undefined;
             resolve(result?.value ?? null);
-        };
-    });
-}
-
-/**
- * Clear all metadata
- */
-export async function clearMetadata(): Promise<void> {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([METADATA_STORE], 'readwrite');
-        const store = transaction.objectStore(METADATA_STORE);
-        const request = store.clear();
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-
-        request.onsuccess = () => {
-            resolve();
         };
     });
 }

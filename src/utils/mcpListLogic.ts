@@ -3,12 +3,15 @@
  *
  * Invariants:
  *  - Favourites always sort first, whatever the sort key or direction.
+ *  - Servers without a release date sort last in both directions.
  *  - Neither function changes its input array.
  */
 import type { MCPServer } from '../types';
 import type { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
 import type { MCPSortKey } from '../components/views/MCPTableHeader';
 import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT } from './mcpDisplay';
+import { compareNumbers, dateValue } from './compare';
+import { matchesMCP } from './searchMatch';
 
 export interface McpFilters {
   transport: MCPTransportFilter;
@@ -21,7 +24,7 @@ export interface McpFilters {
 
 /** Sidebar filters plus the global search query (matched on name, description and id). */
 export function filterMcpServers(servers: MCPServer[], filters: McpFilters, query: string): MCPServer[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   return servers.filter(s => {
     if (filters.favoritesOnly && !s.isFavorite) return false;
     if (filters.hasPackagesOnly && !(s.packages && s.packages.length)) return false;
@@ -37,8 +40,7 @@ export function filterMcpServers(servers: MCPServer[], filters: McpFilters, quer
     if (filters.verified === 'namespace' && !s.namespaceVerified) return false;
     if (filters.verified === 'image' && !s.imageVerified) return false;
     if (filters.verified === 'directory' && !s.directoryVerified) return false;
-    if (q && !`${s.name} ${s.description ?? ''} ${s.id}`.toLowerCase().includes(q)) return false;
-    return true;
+    return matchesMCP(s, q);
   });
 }
 
@@ -66,6 +68,6 @@ export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey, direct
     // Default sort = release date (published preferred, fallback updated).
     const aV = a.publishedAt ?? a.updatedAt;
     const bV = b.publishedAt ?? b.updatedAt;
-    return ((aV ? Date.parse(aV) : 0) - (bV ? Date.parse(bV) : 0)) * dir;
+    return compareNumbers(dateValue(aV), dateValue(bV), direction);
   });
 }

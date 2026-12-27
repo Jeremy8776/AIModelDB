@@ -8,8 +8,10 @@ import { CLINE_RULES_SOURCE, CURSOR_RULES_SOURCE, fetchRuleDirSkills } from '../
 import { fetchGooseExtensions } from '../services/api/fetchers/skills/goose-extensions';
 import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
-import { appendSkills, restoreSkills } from '../utils/entityMerge';
+import { appendSkills, mergeSkillRecords, restoreSkills } from '../utils/entityMerge';
+import { insertById } from '../utils/recordEdits';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
+import { useIgnoreList } from './useIgnoreList';
 import { isHostedBuild } from '../utils/hosted';
 
 const AVAILABLE_SKILL_KEYS = new Set(
@@ -38,6 +40,7 @@ interface SyncProgress {
 export function useSkills() {
     const { settings } = useSettings();
     const { items: skills, setItems: setSkillsState, isLoading, persistError } = useEntityList<Skill>(STORAGE_KEY, restoreSkills);
+    const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredSkills');
 
     const [meta, setMetaState] = useState<SkillsMeta>(() => {
         try {
@@ -56,8 +59,17 @@ export function useSkills() {
         catch { /* non-fatal */ }
     }, [meta]);
 
-    /** Merge incoming skills by id; preserve user edits + favorites. */
-    const { enqueue: mergeSkills, flush: flushSkills } = useBatchedMerge(setSkillsState, appendSkills);
+    /** Merge incoming skills by id; preserve user edits + favorites. Skills the user deleted are left out. */
+    const { enqueue: mergeSkills, flush: flushSkills } = useBatchedMerge<Skill>(
+        setSkillsState,
+        (existing, incoming) => appendSkills(existing, withoutIgnored(incoming))
+    );
+
+    /** Manual import: the user asked for these, also when they deleted one of them before. */
+    const importSkills = useCallback((incoming: Skill[]) => {
+        restore(incoming);
+        setSkillsState(prev => appendSkills(prev, incoming));
+    }, [restore, setSkillsState]);
 
     /** Pull from the official Claude plugins marketplace. */
     const syncOfficialMarketplace = useCallback(async () => {
@@ -101,6 +113,9 @@ export function useSkills() {
         const gitHubToken = settings.gitHubToken || undefined;
 
         let totalFetched = 0;
+        const errors: string[] = [];
+        /** For a source that got part of its list: what came in stays, and the sync says what is missing. */
+        const warnFrom = (key: string) => (message: string) => { errors.push(`${key}: ${message}`); };
         const setSourceProgress = (source: string, page: number) => {
             setSyncProgress({ fetched: totalFetched, page, source });
         };
@@ -146,6 +161,7 @@ export function useSkills() {
             const found = await fetchSkillsFromGitHubTopics({
                 gitHubToken,
                 abortSignal: controller.signal,
+                onWarning: warnFrom('github-skills'),
             });
             if (found.length > 0) {
                 totalFetched += found.length;
@@ -174,10 +190,9 @@ export function useSkills() {
             ['goose-extensions', runList('goose-extensions', () => fetchGooseExtensions({ abortSignal: signal }))],
             ['awesome-cursorrules', runList('awesome-cursorrules', () => fetchRuleDirSkills(CURSOR_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
             ['cline-rules', runList('cline-rules', () => fetchRuleDirSkills(CLINE_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
-            ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE }))],
+            ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE, onWarning: warnFrom('system-prompts-github') }))],
         ];
 
-        const errors: string[] = [];
         try {
             for (const [key, run] of runners) {
                 if (controller.signal.aborted) break;
@@ -214,8 +229,15 @@ export function useSkills() {
     }, [setSkillsState]);
 
     const deleteSkill = useCallback((id: string) => {
+        ignore([skills.find(s => s.id === id) ?? { id }]);
         setSkillsState(prev => prev.filter(s => s.id !== id));
-    }, [setSkillsState]);
+    }, [ignore, skills, setSkillsState]);
+
+    /** Undo for `deleteSkill`: puts the record back and lets syncs update it again. */
+    const restoreSkill = useCallback((skill: Skill) => {
+        restore([skill]);
+        setSkillsState(prev => insertById(prev, [skill], mergeSkillRecords));
+    }, [restore, setSkillsState]);
 
     const clearAll = useCallback(() => {
         setSkillsState([]);
@@ -250,9 +272,10 @@ export function useSkills() {
         cancelSync,
         toggleFavorite,
         deleteSkill,
+        restoreSkill,
         clearAll,
         exportSkills,
-        mergeSkills,
+        mergeSkills: importSkills,
         /** Replaces the list in one step (agent writes over MCP, already merged). */
         setSkills: setSkillsState,
     };

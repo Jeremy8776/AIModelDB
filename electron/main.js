@@ -1,11 +1,13 @@
 const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem } = require('electron');
 const path = require('path');
-const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
 const { validateExternalUrl, validateImageUrl, isTrustedSenderUrl } = require('./security');
 const { registerProxyHandlers } = require('./ipc-proxy');
-const { checkDownloadedUpdate } = require('./update-verify');
+const { createCustomOrigins, registerCustomOriginHandlers } = require('./custom-origins');
+const { installPermissionHandlers } = require('./permissions');
+const { claimSingleInstance, focusWindow } = require('./single-instance');
+const { createUpdateController } = require('./updates');
 const { translateText } = require('./translate');
 const { registerMcpServer } = require('./mcp');
 
@@ -24,16 +26,31 @@ let mcpServer = null;
 // is listening there the privileged IPC (key decryption, proxy).
 const isDev = !app.isPackaged;
 
-// Configure auto-updater
-autoUpdater.autoDownload = true; // Download automatically to fix black screen issues
-// Off until a downloaded update passes the signature check in update-verify.js. If this
-// started as true, quitting the app would install an update nobody has verified.
-autoUpdater.autoInstallOnAppQuit = false;
-// Path of the downloaded update that passed verification, or null. `install-update` needs it.
-let verifiedUpdateFile = null;
+// Before anything opens the profile: a second copy would show an empty database.
+const isFirstInstance = claimSingleInstance({
+    app,
+    onSecondLaunch: () => {
+        if (!mainWindow) {
+            if (app.isReady()) createWindow();
+        } else if (revealState && !revealState.shown) {
+            focusWindow(splashWindow); // still loading; the main window follows by itself
+        } else {
+            focusWindow(mainWindow);
+        }
+    },
+});
 
-// Logging for auto-updater
-autoUpdater.logger = require('electron').app.isPackaged ? null : console;
+autoUpdater.logger = isDev ? console : null;
+const updates = createUpdateController({
+    autoUpdater,
+    isDev,
+    platform: process.platform,
+    send: sendStatusToWindow,
+    // On Linux the updater starts the new version before this one has quit, so the lock must
+    // be free by then or the new copy would quit at once.
+    beforeInstall: () => app.releaseSingleInstanceLock(),
+    installFailed: () => app.requestSingleInstanceLock(),
+});
 
 function createSplashWindow() {
     splashWindow = new BrowserWindow({
@@ -79,6 +96,7 @@ function revealMainWindow(force = false) {
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
     mainWindow.show();
     mainWindow.focus();
+    updates.scheduleBackgroundCheck();
 }
 
 function createWindow() {
@@ -170,11 +188,6 @@ function createWindow() {
     } else {
         // In production, load from built files
         mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
-
-        // Check for updates in production only
-        setTimeout(() => {
-            checkForUpdates();
-        }, 3000); // Wait 3 seconds after startup
     }
 
     // Show the window once Chromium has painted AND the renderer reports React has
@@ -189,7 +202,7 @@ function createWindow() {
 
     // Handle external links - open in default browser
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-        const safeUrl = validateExternalUrl(url, { allowHttp: isDev });
+        const safeUrl = validateExternalUrl(url);
         if (safeUrl) shell.openExternal(safeUrl);
         return { action: 'deny' };
     });
@@ -200,7 +213,7 @@ function createWindow() {
     mainWindow.webContents.on('will-navigate', (event, url) => {
         if (url.split('#')[0] === appPage.split('#')[0]) return;
         event.preventDefault();
-        const safeUrl = validateExternalUrl(url, { allowHttp: isDev });
+        const safeUrl = validateExternalUrl(url);
         if (safeUrl) shell.openExternal(safeUrl);
     });
 
@@ -231,82 +244,18 @@ ipcMain.on('window-close', (event) => {
     if (mainWindow) mainWindow.close();
 });
 
-// Auto-updater functions
-function checkForUpdates() {
-    if (isDev) {
-        console.log('[AutoUpdater] Skipping update check in development mode');
-        return;
-    }
-
-    console.log('[AutoUpdater] Checking for updates...');
-    autoUpdater.checkForUpdates().catch(err => {
-        console.error('[AutoUpdater] Error checking for updates:', err);
-    });
-}
-
-// Auto-updater events
-autoUpdater.on('checking-for-update', () => {
-    console.log('[AutoUpdater] Checking for update...');
-    sendStatusToWindow('checking-for-update');
-});
-
-autoUpdater.on('update-available', (info) => {
-    console.log('[AutoUpdater] Update available:', info.version);
-    sendStatusToWindow('update-available', info);
-});
-
-autoUpdater.on('update-not-available', (info) => {
-    console.log('[AutoUpdater] Update not available');
-    sendStatusToWindow('update-not-available', info);
-});
-
-autoUpdater.on('download-progress', (progressObj) => {
-    console.log(`[AutoUpdater] Download progress: ${Math.round(progressObj.percent)}%`);
-    sendStatusToWindow('download-progress', progressObj);
-});
-
-// electron-updater has only checked the file against latest.yml, which sits on the same
-// release. Verify our own signature before the renderer is told an update is ready.
-autoUpdater.on('update-downloaded', async (info) => {
-    console.log('[AutoUpdater] Update downloaded, verifying signature');
-    verifiedUpdateFile = null;
-    autoUpdater.autoInstallOnAppQuit = false;
-
-    const result = await checkDownloadedUpdate({ filePath: info.downloadedFile, version: info.version });
-    if (!result.ok) {
-        console.error('[AutoUpdater] Update rejected:', result.reason);
-        if (result.discard && info.downloadedFile) {
-            await fs.promises.rm(info.downloadedFile, { force: true }).catch(() => {});
-        }
-        sendStatusToWindow('update-error', { message: result.message });
-        return;
-    }
-
-    verifiedUpdateFile = info.downloadedFile;
-    // Install on quit is allowed again, for this verified file only. electron-updater adds its
-    // quit handler when the download ends and only if the flag was already true, so add it now.
-    // (macOS has no such handler; there the update installs from the button only.)
-    autoUpdater.autoInstallOnAppQuit = true;
-    if (typeof autoUpdater.addQuitHandler === 'function') autoUpdater.addQuitHandler();
-    sendStatusToWindow('update-downloaded', info);
-});
-
-autoUpdater.on('error', (err) => {
-    console.error('[AutoUpdater] Error:', err);
-    sendStatusToWindow('update-error', { message: err.message });
-});
-
 function sendStatusToWindow(status, data = {}) {
-    if (mainWindow && mainWindow.webContents) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('update-status', { status, ...data });
     }
 }
 
 // This method will be called when Electron has finished initialization
-app.whenReady().then(() => {
-    // The app needs no browser permissions (camera, mic, geolocation, notifications...).
-    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-    registerProxyHandlers({ isDev });
+if (isFirstInstance) app.whenReady().then(() => {
+    installPermissionHandlers(session.defaultSession, { getMainWindow: () => mainWindow, isDev });
+    const customOrigins = createCustomOrigins({ app, dialog, getMainWindow: () => mainWindow });
+    registerCustomOriginHandlers({ ipcMain, isTrusted, customOrigins });
+    registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved });
 
     // Show splash in production, skip in dev for faster iteration
     if (!isDev) {
@@ -358,36 +307,33 @@ ipcMain.on('renderer-ready', (event) => {
     if (mainWindow && event.sender === mainWindow.webContents && revealState) {
         revealState.mounted = true;
         revealMainWindow();
+        updates.replay();
     }
 });
 
 // Handle opening external URLs
 ipcMain.on('open-external', (event, url) => {
     if (!isTrusted(event)) return;
-    const safeUrl = validateExternalUrl(url, { allowHttp: isDev });
+    const safeUrl = validateExternalUrl(url);
     if (safeUrl) shell.openExternal(safeUrl);
 });
 
 // Handle update check request from renderer
 ipcMain.on('check-for-updates', (event) => {
     if (!isTrusted(event)) return;
-    checkForUpdates();
+    updates.check();
 });
 
 // Handle install update request
 ipcMain.on('install-update', (event) => {
     if (!isTrusted(event)) return;
-    if (!verifiedUpdateFile) {
-        sendStatusToWindow('update-error', { message: 'Update not installed. It has not passed verification.' });
-        return;
-    }
-    autoUpdater.quitAndInstall();
+    updates.install();
 });
 
 // Handle download update request
 ipcMain.on('download-update', (event) => {
     if (!isTrusted(event)) return;
-    autoUpdater.downloadUpdate();
+    updates.download();
 });
 
 // Handle translation request from renderer. The text goes to Google Translate,

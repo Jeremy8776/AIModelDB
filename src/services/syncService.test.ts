@@ -8,15 +8,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock the external API modules to avoid real network calls
 vi.mock('./api', () => ({
-    fetchHuggingFaceRecent: vi.fn().mockResolvedValue([]),
     fetchCivitai: vi.fn().mockResolvedValue([]),
     fetchCivitasBay: vi.fn().mockResolvedValue([]),
-    fetchOpenModelDB: vi.fn().mockResolvedValue([]),
-    fetchOllamaLibrary: vi.fn().mockResolvedValue([]),
     fetchArtificialAnalysisIndex: vi.fn().mockResolvedValue([]),
     fetchPopularGenerativeRepos: vi.fn().mockResolvedValue([]),
-    fetchModelScopeRecent: vi.fn().mockResolvedValue([]),
-    enrichModelsDeep: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     translateChineseModels: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     applyCorporateFilteringAsync: vi.fn().mockImplementation((m) => Promise.resolve({ safe: m, flagged: [] })),
     applyCorporateFiltering: vi.fn().mockImplementation((m) => ({ safeModels: m, flaggedModels: [] })),
@@ -118,7 +113,6 @@ describe('Data Source Configuration', () => {
             huggingface: true,
             github: true,
             artificialanalysis: true,
-            apiDiscovery: true,
             localDiscovery: true,
             roboflow: false,
             kaggle: false,
@@ -134,7 +128,7 @@ describe('Data Source Configuration', () => {
 
         // Count enabled sources
         const enabledCount = Object.values(dataSources).filter(v => v).length;
-        expect(enabledCount).toBe(12);
+        expect(enabledCount).toBe(11);
     });
 
     it('should handle empty data sources gracefully', () => {

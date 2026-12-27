@@ -14,59 +14,12 @@
  * last push so the Release Date column has real dates.
  */
 
-import { Skill, SkillRuntime, SkillType, LicenseInfo } from '../../../../types';
-import { isElectron } from '../../../../utils/electron';
-import { proxyUrl } from '../../config';
+import { Skill, SkillRuntime, SkillType } from '../../../../types';
+import { licenseInfoFrom } from '../../utils/license-utils';
+import { trackParts } from '../../utils/source-result';
+import { GitHubRepo, searchGitHubRepos } from '../mcp/_shared';
 
 const SOURCE_KEY = 'github-skills';
-
-const DEFAULT_LICENSE: LicenseInfo = {
-    name: 'Unknown',
-    type: 'Custom',
-    commercial_use: true,
-    attribution_required: false,
-    share_alike: false,
-    copyleft: false,
-};
-
-/** spdx_ids that are OSI-approved + permissive (commercial-safe, no copyleft). */
-const PERMISSIVE_OSI = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD']);
-const COPYLEFT = new Set(['GPL-2.0', 'GPL-3.0', 'AGPL-3.0', 'LGPL-2.1', 'LGPL-3.0', 'MPL-2.0']);
-
-function licenseFromSpdx(spdx?: string | null, name?: string | null): LicenseInfo {
-    const id = spdx || undefined;
-    if (!id || id === 'NOASSERTION') {
-        return name ? { ...DEFAULT_LICENSE, name } : DEFAULT_LICENSE;
-    }
-    const copyleft = COPYLEFT.has(id);
-    return {
-        name: id,
-        type: copyleft ? 'Copyleft' : PERMISSIVE_OSI.has(id) ? 'OSI' : 'Custom',
-        commercial_use: true,
-        attribution_required: true,
-        share_alike: copyleft,
-        copyleft,
-    };
-}
-
-interface GitHubRepo {
-    full_name: string;
-    name: string;
-    description?: string | null;
-    html_url: string;
-    homepage?: string | null;
-    pushed_at?: string;
-    created_at?: string;
-    stargazers_count?: number;
-    topics?: string[];
-    license?: { spdx_id?: string | null; name?: string | null } | null;
-    owner?: { login?: string };
-}
-
-interface GitHubSearchResponse {
-    total_count?: number;
-    items?: GitHubRepo[];
-}
 
 /** What to search for, and how to label the repositories found. */
 export interface GitHubSkillProfile {
@@ -113,7 +66,7 @@ export function mapRepoToSkill(repo: GitHubRepo, profile: GitHubSkillProfile = S
         source: profile.sourceKey,
         source_repo: { owner, repo: repoName, path: '' },
         redistributable: 'metadata-only',
-        license: licenseFromSpdx(repo.license?.spdx_id, repo.license?.name),
+        license: licenseInfoFrom(repo.license?.spdx_id || repo.license?.name),
         tags: repo.topics ?? [],
         updated_at: repo.pushed_at ?? null,
         isFavorite: false,
@@ -130,33 +83,6 @@ export function mapRepoToSkill(repo: GitHubRepo, profile: GitHubSkillProfile = S
     };
 }
 
-async function fetchSearchPage(query: string, token?: string): Promise<GitHubRepo[]> {
-    const githubUrl = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`;
-    const url = isElectron() ? githubUrl : proxyUrl(
-        `/github-api/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`,
-        githubUrl
-    );
-    const headers: Record<string, string> = {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'ai-model-db-pro',
-    };
-    if (token) headers.Authorization = `Bearer ${token}`;
-
-    if (isElectron() && window.electronAPI?.proxyRequest) {
-        const res = await window.electronAPI.proxyRequest({ method: 'GET', url, headers });
-        if (!res.success) throw new Error(res.error || 'GitHub skills search failed');
-        const data = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as GitHubSearchResponse;
-        return data.items || [];
-    }
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-        throw new Error(`GitHub skills search failed: ${response.status} ${response.statusText}`);
-    }
-    const data = (await response.json()) as GitHubSearchResponse;
-    return data.items || [];
-}
-
 export interface GitHubSkillsFetchOptions {
     /** Optional GitHub PAT — without it you're limited to 60 req/hr (10 for search). */
     gitHubToken?: string;
@@ -164,14 +90,16 @@ export interface GitHubSkillsFetchOptions {
     profile?: GitHubSkillProfile;
     /** Called with the merged batch of skills found across all topic queries. */
     onPage?: (skills: Skill[], pageIndex: number) => void;
+    /** Told what is missing when only part of the source could be read. */
+    onWarning?: (message: string) => void;
     abortSignal?: AbortSignal;
 }
 
 /**
  * Search GitHub for repositories tagged with skill-related topics. Deduped by
- * `owner/repo` before returning so multi-topic repos appear once. Per-query
- * failures (e.g. search rate limit with no token) are swallowed so a partial
- * result still merges.
+ * `owner/repo` before returning so multi-topic repos appear once. When some
+ * searches fail (for example the search limit without a token) the rest still
+ * counts and `onWarning` is told; when all fail it throws.
  */
 export async function fetchSkillsFromGitHubTopics(
     options: GitHubSkillsFetchOptions = {}
@@ -179,23 +107,17 @@ export async function fetchSkillsFromGitHubTopics(
     const profile = options.profile ?? SKILLS_PROFILE;
     const seen = new Map<string, Skill>();
 
+    const parts = trackParts();
     for (const query of profile.queries) {
-        if (options.abortSignal?.aborted) {
-            throw new DOMException('GitHub skills fetch aborted', 'AbortError');
-        }
-        try {
-            const repos = await fetchSearchPage(query, options.gitHubToken);
-            for (const repo of repos) {
-                const skill = mapRepoToSkill(repo, profile);
-                if (!seen.has(skill.id)) seen.set(skill.id, skill);
-            }
-        } catch (err) {
-            console.warn(`[Skills/GitHub] Query "${query}" failed:`, err);
-            // continue with other queries
+        const repos = await parts.attempt(() => searchGitHubRepos(query, options.gitHubToken, options.abortSignal));
+        for (const repo of repos || []) {
+            const skill = mapRepoToSkill(repo, profile);
+            if (!seen.has(skill.id)) seen.set(skill.id, skill);
         }
     }
 
     const all = Array.from(seen.values());
+    parts.finish(all.length).forEach(warning => options.onWarning?.(warning));
     if (options.onPage && all.length > 0) options.onPage(all, 0);
     return all;
 }

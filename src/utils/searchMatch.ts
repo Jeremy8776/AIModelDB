@@ -1,26 +1,18 @@
 import { Model, MCPServer, Skill } from '../types';
+import { compileModelQuery } from './modelQuery';
 
 /**
- * Lightweight text match. Returns true on empty query so callers can use
- * the same function for "is this in scope" checks regardless of whether
- * the user has typed anything yet.
+ * Per-entity match predicates. The in-tab filters use these same functions
+ * (models: `compileModelQuery`), so the cross-tab count never diverges from
+ * what the user sees once they switch.
  */
-export function matchesText(haystack: string, query: string): boolean {
-    if (!query) return true;
-    return haystack.toLowerCase().includes(query.toLowerCase());
-}
+let lastModelQuery: { query: string; matches: (model: Model) => boolean } | null = null;
 
-/**
- * Per-entity match predicates. Each one matches the same fields the in-tab
- * filter uses, so the cross-tab count never diverges from what the user
- * sees once they switch.
- */
 export function matchesModel(model: Model, query: string): boolean {
     if (!query) return true;
-    const q = query.toLowerCase();
-    return `${model.name ?? ''} ${model.provider ?? ''} ${model.description ?? ''} ${(model.tags || []).join(' ')}`
-        .toLowerCase()
-        .includes(q);
+    // Callers test a whole list against one query, so parse it only when it changes.
+    if (lastModelQuery?.query !== query) lastModelQuery = { query, matches: compileModelQuery(query) };
+    return lastModelQuery.matches(model);
 }
 
 export function matchesMCP(server: MCPServer, query: string): boolean {
@@ -51,12 +43,13 @@ export function countQueryMatches(
     skills: Skill[],
     query: string
 ): CrossEntityCounts {
-    if (!query.trim()) {
+    const q = query.trim();
+    if (!q) {
         return { models: models.length, mcp: mcp.length, skills: skills.length };
     }
     return {
-        models: models.reduce((acc, m) => acc + (matchesModel(m, query) ? 1 : 0), 0),
-        mcp: mcp.reduce((acc, s) => acc + (matchesMCP(s, query) ? 1 : 0), 0),
-        skills: skills.reduce((acc, s) => acc + (matchesSkill(s, query) ? 1 : 0), 0),
+        models: models.reduce((acc, m) => acc + (matchesModel(m, q) ? 1 : 0), 0),
+        mcp: mcp.reduce((acc, s) => acc + (matchesMCP(s, q) ? 1 : 0), 0),
+        skills: skills.reduce((acc, s) => acc + (matchesSkill(s, q) ? 1 : 0), 0),
     };
 }

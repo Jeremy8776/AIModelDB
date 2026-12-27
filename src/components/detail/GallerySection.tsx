@@ -34,7 +34,7 @@ export function GallerySection({ images, flaggedImageUrls, hideNSFW, onOpen, onI
           <div key={i} className="relative aspect-square overflow-hidden rounded-lg group empty:hidden">
             <GalleryImage
               src={imgUrl}
-              alt={`Preview ${i + 1}`}
+              alt={t('detailPanel.previewAlt', { defaultValue: 'Preview {{index}}', index: i + 1 })}
               onClick={() => onOpen(i)}
               onContextMenu={(e) => onImageContextMenu(e, imgUrl)}
               isFlagged={flaggedImageUrls?.includes(imgUrl)}

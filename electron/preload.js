@@ -17,11 +17,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     checkForUpdates: () => ipcRenderer.send('check-for-updates'),
     installUpdate: () => ipcRenderer.send('install-update'),
     downloadUpdate: () => ipcRenderer.send('download-update'),
+    // Returns an unsubscribe function. Never remove all listeners here: the update banner
+    // and the Settings page would switch each other off.
     onUpdateStatus: (callback) => {
-        ipcRenderer.on('update-status', (event, data) => callback(data));
-    },
-    removeUpdateListener: () => {
-        ipcRenderer.removeAllListeners('update-status');
+        const listener = (_event, data) => callback(data);
+        ipcRenderer.on('update-status', listener);
+        return () => ipcRenderer.removeListener('update-status', listener);
     },
 
     // Check if running in Electron
@@ -33,6 +34,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     // Proxy request
     proxyRequest: (options) => ipcRenderer.invoke('proxy-request', options),
+    proxyCancel: (requestId) => ipcRenderer.invoke('proxy-cancel', requestId),
+
+    // AI hosts outside the fixed list. The main process asks the user before it adds one.
+    listCustomOrigins: () => ipcRenderer.invoke('custom-origins-list'),
+    approveCustomOrigin: (url) => ipcRenderer.invoke('custom-origins-approve', url),
+    removeCustomOrigin: (origin) => ipcRenderer.invoke('custom-origins-remove', origin),
 
     // Proxy image - fetches images via Node.js to bypass CDN restrictions
     proxyImage: (imageUrl) => ipcRenderer.invoke('proxy-image', imageUrl),

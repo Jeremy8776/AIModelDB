@@ -8,6 +8,7 @@ export interface NSFWCheckResult {
 }
 
 import { EXPLICIT_NAME_TERMS, EXPLICIT_TAGS } from './nsfw-keywords';
+import { cleanNsfwKeywords } from './nsfwOverride';
 
 // Re-export for use in other files if necessary, or just use them here.
 export { EXPLICIT_NAME_TERMS, EXPLICIT_TAGS };
@@ -279,7 +280,8 @@ function checkProviderRisk(provider: string, source: string): number {
 /**
  * Main NSFW detection function
  */
-export function detectNSFW(model: any, customKeywords: string[] = []): NSFWCheckResult {
+export function detectNSFW(model: any, savedKeywords: string[] = []): NSFWCheckResult {
+  const customKeywords = cleanNsfwKeywords(savedKeywords);
   const reasons: string[] = [];
   const flaggedTerms: string[] = [];
   let totalScore = 0;

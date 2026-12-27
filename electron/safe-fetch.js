@@ -11,23 +11,22 @@
  *    return the URL string to request otherwise.
  *  - Every hop has a deadline (`timeoutMs`, default 45 s) that also covers reading the
  *    body, so one stalled server cannot hang a whole "Sync All" forever.
- *  - When `resolveCheck` is set, DNS results for each hop are checked against
- *    private address space. (A tiny race between this lookup and the connect
- *    remains; it cannot be closed without pinning the connection.)
+ *  - When `resolveCheck` is set, DNS results for each hop are checked with
+ *    `isBlockedAddress` (default: private address space). (A tiny race between this
+ *    lookup and the connect remains; it cannot be closed without pinning the connection.)
  */
 const dns = require('dns');
 const net = require('net');
+const { isSecretHeader } = require('./header-rules');
 const { isPrivateAddress, normaliseHost } = require('./net-guard');
 
-// Every header that can carry a secret. Keep in step with ALLOWED_HEADERS in security.js.
-const CREDENTIAL_HEADERS = ['authorization', 'x-api-key', 'x-goog-api-key', 'cookie'];
 const DEFAULT_TIMEOUT_MS = 45000;
 
-async function assertPublicResolution(hostname, lookup) {
+async function assertResolution(hostname, lookup, isBlockedAddress) {
     const host = normaliseHost(hostname);
     if (net.isIP(host)) return;
     const records = await lookup(host, { all: true });
-    if (!records.length || records.some((r) => isPrivateAddress(r.address))) {
+    if (!records.length || records.some((r) => isBlockedAddress(r.address))) {
         throw new Error('URL host is not allowed');
     }
 }
@@ -35,7 +34,7 @@ async function assertPublicResolution(hostname, lookup) {
 function stripCredentials(headers) {
     const out = {};
     for (const [key, value] of Object.entries(headers || {})) {
-        if (!CREDENTIAL_HEADERS.includes(key.toLowerCase())) out[key] = value;
+        if (!isSecretHeader(key)) out[key] = value;
     }
     return out;
 }
@@ -47,6 +46,7 @@ async function safeFetch(startUrl, options = {}) {
         maxRedirects = 5,
         timeoutMs = DEFAULT_TIMEOUT_MS,
         resolveCheck = false,
+        isBlockedAddress = isPrivateAddress,
         fetchImpl = fetch,
         lookup = dns.promises.lookup,
     } = options;
@@ -54,7 +54,7 @@ async function safeFetch(startUrl, options = {}) {
     let current = validate(startUrl);
     let requestInit = { ...init };
     for (let hop = 0; hop <= maxRedirects; hop++) {
-        if (resolveCheck) await assertPublicResolution(new URL(current).hostname, lookup);
+        if (resolveCheck) await assertResolution(new URL(current).hostname, lookup, isBlockedAddress);
         const deadline = AbortSignal.timeout(timeoutMs);
         const signal = requestInit.signal ? AbortSignal.any([requestInit.signal, deadline]) : deadline;
         let response;
@@ -83,6 +83,7 @@ async function safeFetch(startUrl, options = {}) {
 async function readCapped(response, maxBytes) {
     const declared = Number(response.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > maxBytes) {
+        if (response.body) await response.body.cancel().catch(() => {});
         throw new Error(`Response size limit exceeded (${Math.round(maxBytes / 1048576)}MB)`);
     }
     if (!response.body) return Buffer.alloc(0);

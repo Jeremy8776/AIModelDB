@@ -12,8 +12,9 @@
  */
 
 import { MCPServer } from '../../../../types';
-import { fetchProviderText } from '../providers/_shared';
-import { UNKNOWN_LICENSE, gitHubServerId } from './_shared';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { fetchSourceText } from '../../utils/source-http';
+import { gitHubServerId } from './_shared';
 
 export const AWESOME_MCP_README_URL = 'https://raw.githubusercontent.com/punkpeye/awesome-mcp-servers/main/README.md';
 const SECTION_START = /^##\s+Server Implementations/i;
@@ -99,6 +100,8 @@ export interface AwesomeMCPFetchOptions {
 }
 
 export async function fetchMCPServersFromAwesomeList(options: AwesomeMCPFetchOptions = {}): Promise<MCPServer[]> {
-    const markdown = await fetchProviderText(AWESOME_MCP_README_URL, {}, options.abortSignal);
-    return parseAwesomeMCPReadme(markdown);
+    const markdown = await fetchSourceText(AWESOME_MCP_README_URL, { signal: options.abortSignal });
+    const servers = parseAwesomeMCPReadme(markdown);
+    if (!servers.length) throw new Error('The Awesome MCP Servers list has a new layout, so no servers could be read from it.');
+    return servers;
 }

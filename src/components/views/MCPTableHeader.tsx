@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { RoundCheckbox } from '../RoundCheckbox';
+import { ENTITY_GRID } from '../table/entityGrid';
 
 export type MCPSortKey = 'name' | 'updatedAt' | 'runtime' | 'setup' | 'verified';
 
@@ -10,13 +10,11 @@ export interface MCPTableHeaderProps {
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: MCPSortKey, direction: 'asc' | 'desc') => void;
     theme: 'light' | 'dark';
-    isAllSelected?: boolean;
-    onSelectAll?: (selected: boolean) => void;
 }
 
 /**
  * Sortable header row for the MCP servers table. Mirrors the Models
- * TableHeader exactly — same 12-col grid, same checkbox column, same
+ * TableHeader exactly — same grid, same checkbox column, same
  * sort button visuals — with MCP-relevant column names.
  */
 export function MCPTableHeader({
@@ -24,8 +22,6 @@ export function MCPTableHeader({
     sortDirection,
     onSortChange,
     theme,
-    isAllSelected,
-    onSelectAll,
 }: MCPTableHeaderProps) {
     const { t } = useTranslation();
     const textSubtle = theme === 'dark' ? 'text-zinc-400' : 'text-gray-800';
@@ -38,55 +34,46 @@ export function MCPTableHeader({
         }
     };
 
-    const renderSortButton = (key: MCPSortKey, label: string, colSpan: string, hint?: string) => {
+    const renderSortButton = (key: MCPSortKey, label: string, hint?: string) => {
         const isActive = sortKey === key;
         return (
             <button
                 onClick={() => handleSortClick(key)}
-                className={`${colSpan} flex items-center gap-1 transition-colors cursor-pointer`}
+                className="flex min-w-0 items-center gap-1 transition-colors cursor-pointer"
                 style={{ color: isActive ? 'var(--accent)' : undefined }}
                 onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--accent)'; }}
                 onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = ''; }}
                 title={hint}
             >
-                {label}
+                <span className="truncate">{label}</span>
                 {isActive ? (
                     sortDirection === 'asc'
-                        ? <ArrowUp className="h-3 w-3" />
-                        : <ArrowDown className="h-3 w-3" />
+                        ? <ArrowUp className="h-3 w-3 shrink-0" />
+                        : <ArrowDown className="h-3 w-3 shrink-0" />
                 ) : (
-                    <ArrowUpDown className="h-3 w-3 opacity-50" />
+                    <ArrowUpDown className="h-3 w-3 shrink-0 opacity-50" />
                 )}
             </button>
         );
     };
 
     return (
-        <div className={`grid grid-cols-12 gap-3 px-3 py-2 text-xs ${textSubtle} border-b items-center`}>
-            <div className="col-span-1 flex justify-start pl-6">
-                <RoundCheckbox
-                    checked={!!isAllSelected}
-                    onChange={(checked) => onSelectAll && onSelectAll(checked)}
-                    size="sm"
-                    ariaLabel={t('common.select', { defaultValue: 'Select' })}
-                />
-            </div>
+        <div className={`${ENTITY_GRID} px-5 py-2 text-xs ${textSubtle} border-b`}>
+            <div aria-hidden="true" />
 
-            {renderSortButton('name', t('mcpTable.name', { defaultValue: 'Name' }), 'col-span-3')}
-            {renderSortButton('updatedAt', t('mcpTable.releaseDate', { defaultValue: 'Release Date' }), 'col-span-2')}
+            {renderSortButton('name', t('mcpTable.name', { defaultValue: 'Name' }))}
+            {renderSortButton('updatedAt', t('mcpTable.releaseDate', { defaultValue: 'Release Date' }))}
             {renderSortButton(
                 'runtime',
                 t('mcpTable.runtime', { defaultValue: 'How to run' }),
-                'col-span-2',
                 t('mcpTable.runtimeHint', { defaultValue: 'Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).' })
             )}
             {renderSortButton(
                 'setup',
                 t('mcpTable.setup', { defaultValue: 'Setup' }),
-                'col-span-2',
-                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs — API keys, env vars, or headers. None means nothing extra needed.' })
+                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.' })
             )}
-            {renderSortButton('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }), 'col-span-2')}
+            {renderSortButton('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }))}
         </div>
     );
 }

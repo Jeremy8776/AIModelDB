@@ -13,7 +13,6 @@ export interface SyncOptions {
         openmodeldb?: boolean;
         civitasbay?: boolean;
         ollamaLibrary?: boolean;
-        apiDiscovery?: boolean;
         localDiscovery?: boolean;
     };
     artificialAnalysisApiKey?: string;
@@ -25,6 +24,12 @@ export interface SyncOptions {
     preferredModelProvider?: string | null;
     systemPrompt?: string;
     ignoredModels?: string[];
+    /** The database as it was when the sync started. Tells new models from stored ones, and holds the user's NSFW decisions. */
+    knownModels?: Model[];
+    /** Send new models to a paid LLM for an NSFW check. Off unless the user opted in. */
+    aiSafetyCheck?: boolean;
+    /** Ask a paid LLM to suggest new models. Off unless the user opted in. */
+    aiDiscoveryEnabled?: boolean;
     /** Ignore saved sync cursors and pull everything (the "incremental sync" setting turned off). */
     fullRefresh?: boolean;
 }
@@ -47,6 +52,13 @@ export interface SyncProgress {
     eta?: string;
 }
 
+/** A source that failed, or that reported a partial problem. */
+export interface SourceError {
+    /** Display name of the source */
+    source: string;
+    message: string;
+}
+
 /**
  * Result of a sync operation
  */
@@ -56,6 +68,12 @@ export interface SyncResult {
     /** Models that were flagged during sync (e.g., NSFW content) */
     flagged: Model[];
     duplicates?: number;
+    /** Partial problems from one fetcher that still returned data. A total failure must throw. */
+    warnings?: string[];
+    /** Filled by the orchestrator: every source that failed or reported a warning. */
+    sourceErrors?: SourceError[];
+    /** The user cancelled. The result holds what the finished sources delivered. */
+    cancelled?: boolean;
 }
 
 /**
@@ -68,6 +86,8 @@ export interface SyncCallbacks {
     onLog?: (message: string) => void;
     /** Called when new models are available for progressive display */
     onModelsUpdate?: (models: Model[]) => void;
+    /** Called when models already passed to onModelsUpdate turn out to be blocked (AI safety check) */
+    onModelsBlocked?: (models: Model[]) => void;
     /** Signal to skip long operations (legacy) */
     skipSignal?: { current: boolean };
     /** AbortSignal for cancelling the entire sync operation */
