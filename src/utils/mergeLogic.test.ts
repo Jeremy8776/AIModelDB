@@ -395,6 +395,12 @@ describe('domain refinement on merge', () => {
         expect(pickMergedDomain('VLM', 'Decision')).toBe('Decision');
     });
 
+    it('lets a re-sync replace the legacy Vision label, but not with "Other"', () => {
+        expect(pickMergedDomain('Vision', 'VLM')).toBe('VLM');
+        expect(pickMergedDomain('Vision', 'ImageGen')).toBe('ImageGen');
+        expect(pickMergedDomain('Vision', 'Other')).toBe('Vision');
+    });
+
     it('does not downgrade a more specific stored domain', () => {
         expect(pickMergedDomain('Multimodal', 'LLM')).toBe('Multimodal');
         expect(pickMergedDomain('ImageGen', 'LLM')).toBe('ImageGen');

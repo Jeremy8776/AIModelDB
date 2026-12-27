@@ -28,12 +28,15 @@
 
 ---
 
-## What's New in 0.10.0
+## What's New in 0.11.0
 
-- **Agent Access (MCP).** Your AI agents can now search the database, fill gaps and validate records through a local MCP server. See [Agent Access](#agent-access-mcp).
-- **One-click connect and sign-in.** Connect Claude Code, Codex, Cursor and others with one click, or let any MCP client sign in with OAuth.
-- **You stay in control.** Queue agent edits for review, set connections to read only, and approve or reject changes in a review pop-up.
-- **Fixed:** a sync no longer lowercases case-sensitive links, such as Hugging Face and GitHub file paths.
+- **24 new sources.** Kaggle, Azure AI Foundry, Replicate, AWS Bedrock, PulseMCP, the Docker MCP Catalog, Hugging Face Skills and more. There are no "coming soon" entries any more. Replicate and AWS Bedrock need your own key.
+- **Leaderboard scores.** LMArena, Open LLM Leaderboard, LiveBench and MTEB add their scores to models you already have.
+- **You decide when AI is used.** AI discovery and the AI safety check each have their own switch, and both are off until you turn them on. AI validation fills blanks only and never replaces your values.
+- **Your own AI servers.** Use a custom provider, or Ollama on another port or computer, after you approve its address.
+- **Export and import everything.** One file can hold models, MCP servers and skills, and an import restores them.
+- **More control over a sync.** Cancel it at any time, see which sources failed and why, and delete MCP servers and skills with undo.
+- **Fixed:** deleted models no longer come back with the next sync, and one model from several sources now stays in one row.
 
 Full details are in the [changelog](CHANGELOG.md).
 

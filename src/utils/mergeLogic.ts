@@ -43,12 +43,13 @@ const LANGUAGE_DOMAIN_RANK: Partial<Record<Domain, number>> = { LLM: 1, VLM: 2, 
  * refinement: "Other" gives way to any real domain, and inside the language
  * family the more specific label wins. This is what lets a re-sync move a
  * stored "VLM" record to "Multimodal". "Decision" also wins there: hubs file
- * decision models under the language model they are built on.
+ * decision models under the language model they are built on. The legacy "Vision" label
+ * has no filter, so it gives way too.
  */
 export const pickMergedDomain = (existing?: Domain | null, incoming?: Domain | null): Domain => {
     if (!existing) return incoming || 'Other';
     if (!incoming) return existing;
-    if (existing === 'Other') return incoming;
+    if (existing === 'Other' || (existing === 'Vision' && incoming !== 'Other')) return incoming;
     const exRank = LANGUAGE_DOMAIN_RANK[existing];
     const incRank = LANGUAGE_DOMAIN_RANK[incoming];
     if (exRank && (incoming === 'Decision' || (incRank && incRank > exRank))) return incoming;

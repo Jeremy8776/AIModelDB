@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyImageInput, determineDomain, determineDomainFromTopics } from './domain-utils';
+import { classifyImageInput, determineDomain, determineDomainFromTopics, isVisionOnly } from './domain-utils';
 import { inferDomainFromId } from '../fetchers/providers/_shared';
 
 describe('classifyImageInput', () => {
@@ -40,6 +40,23 @@ describe('determineDomain', () => {
         expect(determineDomain(['text-generation'])).toBe('LLM');
         expect(determineDomain(['text-to-image'])).toBe('ImageGen');
         expect(determineDomain([])).toBe('Other');
+    });
+});
+
+describe('isVisionOnly', () => {
+    it('is true for classifiers and detectors, however the source writes the tags', () => {
+        expect(isVisionOnly('MobileNet V2', ['image classification', 'framework:tensorFlow2'])).toBe(true);
+        expect(isVisionOnly('ResNet', ['pytorch', 'vision', 'scriptable'])).toBe(true);
+        expect(isVisionOnly('YOLOv4', ['onnx', 'task:object-detection-segmentation'])).toBe(true);
+        expect(isVisionOnly('Vision Transformer', ['computer vision'])).toBe(true);
+    });
+
+    it('is false for a vision-language model, and when nothing says so', () => {
+        expect(isVisionOnly('PaliGemma', ['image classification', 'image-to-text'])).toBe(false);
+        expect(isVisionOnly('LLaVA 1.6', ['vision'])).toBe(false);
+        expect(isVisionOnly('Acme One', ['vision', 'text generation'])).toBe(false);
+        expect(isVisionOnly('Acme One', ['api'])).toBe(false);
+        expect(isVisionOnly('Acme One')).toBe(false);
     });
 });
 

@@ -10,6 +10,7 @@
  */
 import { isLanguageDomain, MCPServer, Model, Skill } from '../../types';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
+import { isVisionOnly } from '../api/utils/domain-utils';
 import { commercialUseOf } from '../api/utils/license-utils';
 
 export interface OutputOptions {
@@ -30,7 +31,8 @@ export const MISSING_MODEL_FIELDS = ['provider', 'description', 'license', 'para
  * listed (every agent-visible record has both), description is listed (agents
  * can fill it), and a placeholder licence ("Unknown", "Open Weights", "other")
  * counts as missing, because it says nothing about the terms. Parameters and
- * context window are expected of every chat-style domain, not only LLM.
+ * context window are expected of every chat-style domain, not only LLM, but a
+ * computer vision model filed under VLM (ResNet) has no context window to find.
  */
 export function missingModelFields(model: Model): string[] {
     const missing: string[] = [];
@@ -38,7 +40,8 @@ export function missingModelFields(model: Model): string[] {
     if (!model.description) missing.push('description');
     if (isPlaceholderLicense(model.license)) missing.push('license');
     if (!model.parameters && (isLanguageDomain(model.domain) || model.domain === 'ImageGen')) missing.push('parameters');
-    if (!model.context_window && isLanguageDomain(model.domain)) missing.push('context_window');
+    if (!model.context_window && isLanguageDomain(model.domain)
+        && !(model.domain === 'VLM' && isVisionOnly(model.name, model.tags))) missing.push('context_window');
     if (!model.release_date && !model.updated_at) missing.push('release_date');
     if (!model.tags || model.tags.length === 0) missing.push('tags');
     return missing;

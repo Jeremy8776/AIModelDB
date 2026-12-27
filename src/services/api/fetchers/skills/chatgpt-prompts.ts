@@ -22,21 +22,30 @@ const slugOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N
 
 function excerpt(prompt: string): string {
     const flat = prompt.replace(/\s+/g, ' ').trim();
-    return flat.length > EXCERPT_CHARS ? `${flat.slice(0, EXCERPT_CHARS).trimEnd()}...` : flat;
+    // A cut in the middle of an emoji leaves half a character behind.
+    return flat.length > EXCERPT_CHARS ? `${flat.slice(0, EXCERPT_CHARS).replace(/[\uD800-\uDBFF]$/, '').trimEnd()}...` : flat;
 }
 
-/** One record per title. A title used twice gets a number, so neither is lost. Pure. */
+/**
+ * One record per title. A title used twice gets a number, so neither is lost. The number is
+ * never one that makes the slug of another title ("Act as X" twice, and "Act as X 2"). Pure.
+ */
 export function mapPromptsCsv(csv: string): Skill[] {
-    const used = new Map<string, number>();
-    return parseCSV(csv, MAX_CSV_CHARS).flatMap((row): Skill[] => {
-        const name = row.act?.trim();
-        const slug = slugOf(name || '');
-        if (!name || !slug || !row.prompt?.trim()) return [];
-        const count = (used.get(slug) ?? 0) + 1;
-        used.set(slug, count);
+    const rows = parseCSV(csv, MAX_CSV_CHARS)
+        .map(row => ({ row, name: row.act?.trim(), slug: slugOf(row.act?.trim() || '') }))
+        .filter(({ row, name, slug }) => name && slug && row.prompt?.trim());
+    const titles = new Set(rows.map(({ slug }) => slug));
+    const used = new Set<string>();
+    const uniqueSlug = (slug: string): string => {
+        let unique = slug;
+        for (let n = 2; used.has(unique) || (unique !== slug && titles.has(unique)); n++) unique = `${slug}-${n}`;
+        used.add(unique);
+        return unique;
+    };
+    return rows.map(({ row, name, slug }): Skill => {
         const kind = row.type?.trim().toLowerCase();
-        return [{
-            id: `f/awesome-chatgpt-prompts/${slug}${count > 1 ? `-${count}` : ''}`,
+        return {
+            id: `f/awesome-chatgpt-prompts/${uniqueSlug(slug)}`,
             name,
             description: excerpt(row.prompt),
             type: 'prompt',
@@ -55,7 +64,7 @@ export function mapPromptsCsv(csv: string): Skill[] {
             isFavorite: false,
             editedFields: [],
             _meta: row.contributor?.trim() ? { [SOURCE_KEY]: { contributor: row.contributor.trim() } } : undefined,
-        }];
+        };
     });
 }
 

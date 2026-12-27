@@ -5,7 +5,7 @@ import { mapPromptsCsv } from './chatgpt-prompts';
 import { mapGooseExtension } from './goose-extensions';
 import { mapHuggingFaceSkill } from './huggingface-skills';
 import { mapAiderConvention, mapCursorRulePack } from './rule-packs';
-import { fetchAgentSkillsTo, mapAgentSkillsEntry, mapSkillsDirectoryEntry } from './skill-directories';
+import { fetchAgentSkillsTo, fetchSkillsDirectory, mapAgentSkillsEntry, mapSkillsDirectoryEntry } from './skill-directories';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -39,6 +39,19 @@ describe('skill mappers', () => {
         expect(skills[1].tags).toEqual(['prompt', 'image']);
     });
 
+    it('never gives a repeated title the id of another title, in any order', () => {
+        const idsOf = (...titles: string[]) =>
+            mapPromptsCsv(`act,prompt\n${titles.map((title, i) => `${title},Prompt ${i}`).join('\n')}\n`).map(s => s.id.split('/').pop());
+        expect(idsOf('Act as X', 'Act as X', 'Act as X 2')).toEqual(['act-as-x', 'act-as-x-3', 'act-as-x-2']);
+        expect(idsOf('Act as X 2', 'Act as X', 'Act as X')).toEqual(['act-as-x-2', 'act-as-x', 'act-as-x-3']);
+        expect(new Set(idsOf('X', 'X 2', 'X', 'X 2', 'X', 'X 2')).size).toBe(6);
+    });
+
+    it('does not cut an emoji in half at the end of an excerpt', () => {
+        const [skill] = mapPromptsCsv(`act,prompt\nEmoji,${'a'.repeat(299)}\u{1F680} and more\n`);
+        expect(skill.description).toBe(`${'a'.repeat(299)}...`);
+    });
+
     it('drops the slogan AgentSkills.to shows for a skill without a description', () => {
         const entry = { slug: 'pptx', name: 'pptx', description: 'Discover and install skills for AI agents.', github_json: { owner: 'anthropics', repo: 'skills' } };
         expect(mapAgentSkillsEntry(entry)).toMatchObject({ id: 'anthropics/skills/skills/pptx', description: null });
@@ -64,7 +77,42 @@ describe('paging', () => {
         const skills = Array.from({ length: 1000 }, (_, i) => ({ slug: `s${i}` }));
         const fetchMock = vi.fn(async () => new Response(JSON.stringify({ skills })));
         vi.stubGlobal('fetch', fetchMock);
-        expect(await fetchAgentSkillsTo()).toHaveLength(1000);
+        const onWarning = vi.fn();
+        expect(await fetchAgentSkillsTo({ onWarning })).toHaveLength(1000);
         expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/more than the 1,000 skills/));
+    });
+
+    /** A directory of `total` skills that reads the offset. */
+    const directory = (total: number) => vi.fn(async (url: string) => {
+        const params = new URL(url).searchParams;
+        const [offset, limit] = [Number(params.get('offset')), Number(params.get('limit'))];
+        const skills = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => ({ slug: `s${offset + i}` }));
+        return new Response(JSON.stringify({ skills }));
+    });
+
+    it('says that the list is partial at the cap, and only then', async () => {
+        const onWarning = vi.fn();
+        vi.stubGlobal('fetch', directory(5000));
+        expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
+        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
+        onWarning.mockClear();
+        // Exactly the cap: every page is full, so the app cannot know, and must not say that some are missing.
+        vi.stubGlobal('fetch', directory(1000));
+        expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
+        expect(onWarning).not.toHaveBeenCalledWith(expect.stringMatching(/is not complete/));
+        onWarning.mockClear();
+        vi.stubGlobal('fetch', directory(250));
+        expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(250);
+        expect(onWarning).not.toHaveBeenCalled();
+    });
+
+    it('leaves out an entry it cannot read, and keeps one with odd tags', async () => {
+        const skills = [{ slug: 'a', tags: null }, { slug: 'b', tags: ['Ok', 7] }, { slug: 'c', repository: 5 }, { slug: 'd', description: { x: 1 } }, { slug: 'e', name: 7 }];
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ skills }))));
+        const onWarning = vi.fn();
+        const found = await fetchSkillsDirectory({ onWarning });
+        expect(found.map(skill => [skill.name, skill.tags])).toEqual([['a', []], ['b', ['ok']]]);
+        expect(onWarning).toHaveBeenCalledWith('3 entries could not be read and were left out.');
     });
 });

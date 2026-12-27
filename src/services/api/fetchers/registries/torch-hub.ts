@@ -30,7 +30,6 @@ function torchDomain(tags: string[], text: string): Model['domain'] {
     if (tags.includes('nlp')) return 'LLM';
     if (tags.includes('audio')) return 'Audio';
     if (tags.includes('generative')) return 'ImageGen';
-    if (tags.includes('vision')) return 'Vision';
     return determineDomain(tags);
 }
 

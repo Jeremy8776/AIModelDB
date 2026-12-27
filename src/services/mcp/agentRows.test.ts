@@ -11,4 +11,10 @@ describe('missingModelFields', () => {
         expect(missingModelFields(completeModel({ domain: 'ImageGen', parameters: null, context_window: null }))).toEqual(['parameters']);
         expect(missingModelFields(completeModel({ domain: 'TTS', parameters: null, context_window: null }))).toEqual([]);
     });
+
+    it('does not ask for the context window of a computer vision model', () => {
+        const model = { domain: 'VLM' as const, parameters: null, context_window: null };
+        expect(missingModelFields(completeModel({ ...model, name: 'MobileNet V2', tags: ['image classification'] }))).toEqual(['parameters']);
+        expect(missingModelFields(completeModel({ ...model, name: 'LLaVA', tags: ['vision'] }))).toEqual(['parameters', 'context_window']);
+    });
 });

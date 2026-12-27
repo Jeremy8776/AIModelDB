@@ -31,9 +31,11 @@ describe('mapOnnxManifest', () => {
         const [text] = mapOnnxManifest([row('BERT-Squad', 'validated/text/machine_comprehension/bert-squad/model/bertsquad-10.onnx', 10)]);
         const [sr] = mapOnnxManifest([row('Super_Resolution', 'validated/vision/super_resolution/sub_pixel_cnn_2016/model/super-resolution-10.onnx', 10)]);
         const [cls] = mapOnnxManifest([row('MobileNet', 'validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx', 12)]);
+        const [style] = mapOnnxManifest([row('Fast Neural Style', 'validated/vision/style_transfer/fast_neural_style/model/candy-9.onnx', 9)]);
+        expect(style.domain).toBe('ImageGen');
         expect(text.domain).toBe('LLM');
         expect(sr.domain).toBe('Upscaler');
-        expect(cls.domain).toBe('Vision');
+        expect(cls.domain).toBe('VLM');
         expect(cls.license.name).toBe('Apache-2.0');
         expect(cls.hosting.weights_available).toBe(true);
     });

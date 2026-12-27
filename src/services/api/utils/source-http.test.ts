@@ -87,6 +87,15 @@ describe('source results', () => {
         expect(some.finish(1)).toEqual(['1 of 2 requests failed, so some records are missing. down']);
     });
 
+    it('leaves out entries that cannot be read, and fails when that is all of them', () => {
+        const parts = trackParts();
+        const map = (row: { name: string } | null) => (row!.name === 'skip' ? null : row!.name.toUpperCase());
+        expect(parts.mapEach([{ name: 'a' }, null, { name: 'skip' }, { name: 'b' }], map)).toEqual(['A', 'B']);
+        parts.note('Stopped early.');
+        expect(parts.finish(2)).toEqual(['1 entry could not be read and was left out.', 'Stopped early.']);
+        expect(() => parts.finish(0)).toThrow(/could be read/);
+    });
+
     it('lets a cancel through', async () => {
         await expect(trackParts().attempt(async () => { throw new DOMException('x', 'AbortError'); })).rejects.toThrow('x');
     });
