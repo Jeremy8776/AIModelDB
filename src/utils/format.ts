@@ -150,9 +150,9 @@ export function toCSV(rows: Record<string, unknown>[]): string {
 const MAX_DELIMITED_CHARS = 10 * 1024 * 1024;
 
 /** Quote-aware parser for delimited text. The first row holds the column names. */
-function parseDelimited(text: string, separator: ',' | '\t', label: string): Record<string, string>[] {
-  if (text.length > MAX_DELIMITED_CHARS) {
-    throw new Error(`${label} input size exceeds limit (10MB)`);
+function parseDelimited(text: string, separator: ',' | '\t', label: string, maxChars = MAX_DELIMITED_CHARS): Record<string, string>[] {
+  if (text.length > maxChars) {
+    throw new Error(`${label} input size exceeds limit (${Math.round(maxChars / 1024 / 1024)}MB)`);
   }
   const rows: string[][] = [];
   let cur = "", row: string[] = [];
@@ -198,7 +198,8 @@ function parseDelimited(text: string, separator: ',' | '\t', label: string): Rec
   return out;
 }
 
-export const parseCSV = (text: string) => parseDelimited(text, ',', 'CSV');
+/** `maxChars` is for a source known to be larger than what a user would import. */
+export const parseCSV = (text: string, maxChars?: number) => parseDelimited(text, ',', 'CSV', maxChars);
 
 export const parseTSV = (text: string) => parseDelimited(text, '\t', 'TSV');
 

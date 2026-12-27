@@ -29,7 +29,7 @@ describe('data source keys', () => {
 
   it('saves and clears a key typed on the card', async () => {
     const { live } = mount();
-    const field = screen.getByLabelText('API key (required)');
+    const field = card('Artificial Analysis').getByLabelText('API key (required)');
     const save = async (value: string) => {
       fireEvent.change(field, { target: { value } });
       await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }); });

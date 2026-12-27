@@ -130,6 +130,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                 {
                     dataSources: { ...settings.dataSources },
                     artificialAnalysisApiKey: settings.artificialAnalysisApiKey,
+                    replicateApiKey: settings.replicateApiKey,
                     gitHubToken: settings.gitHubToken,
                     enableNSFWFiltering: settings.enableNSFWFiltering,
                     logNSFWAttempts: settings.logNSFWAttempts,

@@ -212,10 +212,17 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     return collapseSameIds(records.map(cleanStoredMCP).map(repairLicense), mergeMCPRecords);
 }
 
+/**
+ * Where a skill lives, as a lookup key. Empty when that place does not stand for one skill:
+ *  - a list file (Goose's servers.json, prompts.csv) holds hundreds of them;
+ *  - a repository without a path is only the identity of the record of the repository itself.
+ */
 function skillRepoKey(skill: Skill): string {
     const repo = skill.source_repo;
     if (!repo?.owner || !repo.repo) return '';
     const path = (repo.path || '').replace(/^\/+|\/+$/g, '');
+    if (/\.(json|csv)$/i.test(path)) return '';
+    if (!path && !knownIds(skill).some(id => id.toLowerCase() === `${repo.owner}/${repo.repo}`.toLowerCase())) return '';
     return `${repo.owner}/${repo.repo}/${path}`.toLowerCase();
 }
 

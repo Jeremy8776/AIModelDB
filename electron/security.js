@@ -19,6 +19,8 @@ const ALLOWED_PROXY_HOSTS = new Set([
     'civitasbay.org', 'github.com', 'huggingface.co', 'raw.githubusercontent.com',
     'registry.modelcontextprotocol.io', 'registry.npmjs.org', 'ollama.com', 'openrouter.ai',
     'pypi.org', 'glama.ai', 'integrate.api.nvidia.com', 'registry.smithery.ai', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
+    'www.kaggle.com', 'api.replicate.com', 'datasets-server.huggingface.co', 'desktop.docker.com',
+    'hub.docker.com', 'api.apify.com', 'www.skillsdirectory.com', 'agentskills.to',
 ]);
 
 const ALLOWED_IMAGE_HOSTS = new Set([

@@ -16,6 +16,7 @@ export interface SyncOptions {
         localDiscovery?: boolean;
     };
     artificialAnalysisApiKey?: string;
+    replicateApiKey?: string;
     gitHubToken?: string;
     enableNSFWFiltering?: boolean;
     logNSFWAttempts?: boolean;

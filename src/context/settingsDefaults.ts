@@ -42,6 +42,7 @@ export interface Settings {
   artificialAnalysisApiKey: string;
   gitHubToken: string;  // Optional: For higher GitHub API rate limits
   glamaApiKey: string;  // Required for the Glama MCP source (glama.ai/settings/api-keys)
+  replicateApiKey: string;  // Required for the Replicate model source (replicate.com/account/api-tokens)
   incrementalSync: boolean;  // Only fetch what changed since each source's last successful sync (full refresh every 14 days)
   // UI preferences
   language: LanguageCode;
@@ -86,6 +87,7 @@ export const defaultSettings: Settings = {
   artificialAnalysisApiKey: "",
   gitHubToken: "",
   glamaApiKey: "",
+  replicateApiKey: "",
   incrementalSync: true,
   language: 'en',
   // Corporate safety settings

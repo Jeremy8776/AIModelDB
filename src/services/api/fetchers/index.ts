@@ -18,12 +18,16 @@ export { fetchCivitai, isInventedCivitaiModel, fetchCivitasBay } from './image-p
 export * from './registries/openmodeldb';
 export { ollamaLibraryFetcher } from './registries/ollama-library';
 export { onnxModelZooFetcher, mapOnnxManifest } from './registries/onnx-model-zoo';
+export { kaggleFetcher, tensorFlowHubFetcher } from './registries/kaggle';
+export { qualcommAiHubFetcher, appleCoreMlFetcher } from './registries/hub-orgs';
+export { torchHubFetcher } from './registries/torch-hub';
 
 // Hosted provider model catalogs
 export { openRouterFetcher, fetchOpenRouterModels, mapOpenRouterModel } from './providers/openrouter';
 export { anthropicFetcher, fetchAnthropicModels, mapAnthropicModel } from './providers/anthropic';
 export { mistralFetcher, fetchMistralModels, mapMistralModel } from './providers/mistral';
 export { geminiFetcher, fetchGeminiModels, mapGeminiModel } from './providers/gemini';
+export { replicateFetcher } from './providers/replicate';
 export { cohereFetcher, fetchCohereModels, mapCohereModel } from './providers/cohere';
 export {
     openAICompatProviderFetchers,

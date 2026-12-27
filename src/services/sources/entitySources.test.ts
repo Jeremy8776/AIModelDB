@@ -34,8 +34,12 @@ function expectAvailable(sources: Array<{ key: string; status: 'available' | 'pl
 describe('entity source catalogs', () => {
     it('keeps a broad researched model source backlog while only defaulting wired sources on', () => {
         expect(MODEL_SOURCES.length).toBeGreaterThanOrEqual(40);
-        expect(MODEL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(25);
-        expectAvailable(MODEL_SOURCES, ['google-gemini', 'cohere', 'nvidia-ngc', 'onnx-model-zoo']);
+        expectAvailable(MODEL_SOURCES, [
+            'google-gemini', 'cohere', 'nvidia-ngc', 'onnx-model-zoo', 'kaggle', 'tensorflow-hub', 'qualcomm-ai-hub',
+            'apple-coreml', 'torch-hub', 'replicate', 'lmarena', 'open-llm-leaderboard', 'livebench',
+        ]);
+        // CONTRIBUTING.md: these two stay off until there is a product decision.
+        for (const key of ['modelscope', 'runcomfy']) expect(MODEL_SOURCES.find(source => source.key === key)?.status).toBe('planned');
         expect(MODEL_SOURCES.some(source => source.key === 'openrouter')).toBe(true);
         expect(MODEL_SOURCES.some(source => source.key === 'modelscope')).toBe(true);
         expect(MODEL_SOURCES.some(source => source.key === 'codesota')).toBe(true);
@@ -45,8 +49,9 @@ describe('entity source catalogs', () => {
 
     it('keeps a broad researched MCP source backlog while only defaulting wired sources on', () => {
         expect(MCP_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(MCP_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(12);
-        expectAvailable(MCP_SOURCES, ['smithery', 'crates', 'reference-servers', 'awesome-mcp']);
+        expectAvailable(MCP_SOURCES, [
+            'smithery', 'crates', 'reference-servers', 'awesome-mcp', 'docker', 'docker-hub-mcp', 'cloudflare', 'microsoft', 'apify',
+        ]);
         expect(MCP_SOURCES.some(source => source.key === 'pulsemcp')).toBe(true);
         expect(MCP_SOURCES.some(source => source.key === 'mcp-so')).toBe(true);
         expect(MCP_SOURCES.some(source => source.key === 'pypi')).toBe(true);
@@ -56,8 +61,10 @@ describe('entity source catalogs', () => {
 
     it('keeps a broad researched skills source backlog while only defaulting wired sources on', () => {
         expect(SKILL_SOURCES.length).toBeGreaterThanOrEqual(20);
-        expect(SKILL_SOURCES.filter(source => source.status === 'planned').length).toBeGreaterThanOrEqual(15);
-        expectAvailable(SKILL_SOURCES, ['awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions']);
+        expectAvailable(SKILL_SOURCES, [
+            'awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions', 'huggingface-skills', 'skills-directory',
+            'agentskills-to', 'cursor-rules-awesome', 'awesome-chatgpt-prompts', 'aider-conventions',
+        ]);
         expect(SKILL_SOURCES.some(source => source.key === 'skills-directory')).toBe(true);
         expect(SKILL_SOURCES.some(source => source.key === 'claudskills')).toBe(true);
         expect(SKILL_SOURCES.some(source => source.key === 'cursor-directory')).toBe(true);

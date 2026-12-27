@@ -14,6 +14,8 @@ All notable changes to this project will be documented in this file.
 - **Import can restore a full export.** Models, MCP servers and skills come back as they were. Drag and drop works, and an import that finds nothing says why.
 - **Delete MCP servers and skills**, with undo. A deleted entry does not come back with the next sync.
 - **"Needs a key" badge** on sources that a sync skips until you add their API key, with a link to the right setting.
+- **20 "coming soon" sources now work.** Models: Kaggle, TensorFlow Hub, Qualcomm AI Hub, Apple Core ML, PyTorch Hub and Replicate (needs a token). MCP servers: Docker MCP Catalog, Docker Hub, Cloudflare, Microsoft and Apify. Skills: Hugging Face Skills, Skills Directory, AgentSkills.to, Cursor Rules Awesome, Awesome ChatGPT Prompts and Aider Conventions.
+- **Leaderboard scores.** LMArena, Open LLM Leaderboard and LiveBench add their scores to models you already have. They never add a model.
 - Sort by price on the Models tab.
 - **More decision models.** A sync also asks Hugging Face for its 1,000 most downloaded decision models. Few of them reach the main list.
 - **Every source is shown.** Each row on the Models tab names its sources, and the detail panel links each source to the model's page there.
@@ -44,6 +46,7 @@ All notable changes to this project will be documented in this file.
 - Models you deleted, and models the safety filter blocked, came back with the next sync. "Deny" in the flagged list now removes the model. A flag you set by hand stays.
 - One model from OpenRouter, Hugging Face and Artificial Analysis often stayed in separate rows with one source each. OpenRouter names the exact Hugging Face repository, and the app now uses it. Run a full sync once to join rows that are already stored.
 - Decision models from Hugging Face were filed as language or vision models.
+- Skills that are listed in one shared file, such as the Goose extensions, could be merged into one row.
 - Different models from Anthropic, Cohere and Mistral were merged into one row, and so were different MCP servers from one repository.
 - Failed sources looked like a success. The sync summary now names each source that failed or returned only part of its list, and why.
 - Importing the app's own JSON export changed licences, hosting and domains. Excel files, pasted CSV and accents from a URL import are read correctly.

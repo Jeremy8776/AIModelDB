@@ -6,6 +6,10 @@ import { fetchCoworkPlugins } from '../services/api/fetchers/skills/cowork-plugi
 import { fetchSkillsFromGitHubTopics, SYSTEM_PROMPTS_PROFILE } from '../services/api/fetchers/skills/github-skills';
 import { CLINE_RULES_SOURCE, CURSOR_RULES_SOURCE, fetchRuleDirSkills } from '../services/api/fetchers/skills/github-rule-dirs';
 import { fetchGooseExtensions } from '../services/api/fetchers/skills/goose-extensions';
+import { fetchHuggingFaceSkills } from '../services/api/fetchers/skills/huggingface-skills';
+import { fetchAiderConventions, fetchCursorRulePack } from '../services/api/fetchers/skills/rule-packs';
+import { fetchChatGptPrompts } from '../services/api/fetchers/skills/chatgpt-prompts';
+import { fetchAgentSkillsTo, fetchSkillsDirectory } from '../services/api/fetchers/skills/skill-directories';
 import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
 import { appendSkills, mergeSkillRecords, restoreSkills } from '../utils/entityMerge';
@@ -186,11 +190,17 @@ export function useSkills() {
             ['claude-plugins-official', runOfficialMarketplace],
             ['anthropic-skills', runAnthropicSkills],
             ['cowork-plugins', runCoworkPlugins],
+            ['huggingface-skills', runList('huggingface-skills', () => fetchHuggingFaceSkills({ gitHubToken, abortSignal: signal, onWarning: warnFrom('huggingface-skills') }))],
             ['github-skills', runGitHubSkills],
             ['goose-extensions', runList('goose-extensions', () => fetchGooseExtensions({ abortSignal: signal }))],
             ['awesome-cursorrules', runList('awesome-cursorrules', () => fetchRuleDirSkills(CURSOR_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
             ['cline-rules', runList('cline-rules', () => fetchRuleDirSkills(CLINE_RULES_SOURCE, { gitHubToken, abortSignal: signal }))],
             ['system-prompts-github', runList('system-prompts-github', () => fetchSkillsFromGitHubTopics({ gitHubToken, abortSignal: signal, profile: SYSTEM_PROMPTS_PROFILE, onWarning: warnFrom('system-prompts-github') }))],
+            ['aider-conventions', runList('aider-conventions', () => fetchAiderConventions({ gitHubToken, abortSignal: signal }))],
+            ['cursor-rules-awesome', runList('cursor-rules-awesome', () => fetchCursorRulePack({ abortSignal: signal }))],
+            ['awesome-chatgpt-prompts', runList('awesome-chatgpt-prompts', () => fetchChatGptPrompts({ abortSignal: signal }))],
+            ['skills-directory', runList('skills-directory', () => fetchSkillsDirectory({ abortSignal: signal, onWarning: warnFrom('skills-directory') }))],
+            ['agentskills-to', runList('agentskills-to', () => fetchAgentSkillsTo({ abortSignal: signal, onWarning: warnFrom('agentskills-to') }))],
         ];
 
         try {
