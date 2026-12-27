@@ -7,7 +7,8 @@
  *
  * Order of the rules, first hit wins:
  *  1. the same id;
- *  2. an id that was merged into the stored record earlier (see recordIds.ts);
+ *  2. an id that was merged into the stored record earlier (see recordIds.ts), or
+ *     an OpenRouter variant of the same model (see openRouterVariants.ts);
  *  3. the same repo, then the same url, unless the stored record already
  *     stands for another record of the same source. Sources reuse one docs page
  *     or one repository for many models, so an equal link is then no proof;
@@ -18,6 +19,7 @@
 import { Domain, Model, isLanguageDomain } from '../types';
 import { realSources } from './agentSource';
 import { normalizeNameForMatch } from './format';
+import { baseOfVariantId } from './openRouterVariants';
 import { isAnotherRecordOfSameSource, knownIds } from './recordIds';
 import { normalizeRepoUrl } from './sourceHelpers';
 
@@ -114,6 +116,10 @@ const sameByName = (inc: Model, names: string[], existing: Model): boolean => {
         && allNames(existing).some(other => names.includes(other));
 };
 
+/** The ids rule 2 compares. A variant answers to the id of its model too. */
+const matchIds = (model: Model): string[] =>
+    knownIds(model).flatMap(id => [id, baseOfVariantId(id)].filter((known): known is string => known !== null));
+
 const modelSources = (model: Model): string[] => realSources(model.source).map(s => s.toLowerCase());
 
 /** May an equal repo or url join these two records? */
@@ -125,9 +131,9 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
     let idx = arr.findIndex(e => e.id && inc.id && e.id === inc.id);
     if (idx !== -1) return idx;
     // 2) Match by an id merged earlier
-    const incomingIds = new Set(knownIds(inc));
+    const incomingIds = new Set(matchIds(inc));
     if (incomingIds.size > 0) {
-        idx = arr.findIndex(e => knownIds(e).some(id => incomingIds.has(id)));
+        idx = arr.findIndex(e => matchIds(e).some(id => incomingIds.has(id)));
         if (idx !== -1) return idx;
     }
     // 3) Match by repo, then by url
@@ -206,7 +212,7 @@ export class ModelMatchIndex {
     /** Re-register what a merge may have filled in (its own name and id never change). */
     refresh(model: Model, index: number) {
         allNames(model).forEach(name => addToBucket(this.byName, name, index));
-        knownIds(model).forEach(id => setFirst(this.byKnownId, id, index));
+        matchIds(model).forEach(id => setFirst(this.byKnownId, id, index));
         addToBucket(this.byRepo, repoKey(model.repo), index);
         addToBucket(this.byUrl, model.url, index);
     }
@@ -216,7 +222,7 @@ export class ModelMatchIndex {
             const hit = this.byId.get(inc.id);
             if (hit !== undefined) return hit;
         }
-        const merged = knownIds(inc)
+        const merged = matchIds(inc)
             .map(id => this.byKnownId.get(id))
             .filter((index): index is number => index !== undefined);
         if (merged.length > 0) return Math.min(...merged);

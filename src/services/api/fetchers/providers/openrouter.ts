@@ -11,6 +11,7 @@ import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
+import { baseOfVariantId, withoutVariantLabel } from '../../../../utils/openRouterVariants';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -130,17 +131,28 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
 }
 
 /**
- * Puts "vendor/model" before "vendor/model:free", ":batch" and ":tee". They share one
- * repository, and the first record is the one that joins the other sources.
+ * One record per model: the prices of its free, batch and TEE variants go behind its own.
+ * A variant listed without its model keeps its id, so a deleted one stays deleted.
  */
-const baseModelsFirst = (rows: RawOpenRouterModel[]): RawOpenRouterModel[] => [
-    ...rows.filter(row => !row.id.includes(':')),
-    ...rows.filter(row => row.id.includes(':')),
-];
+export function foldVariants(models: Model[]): Model[] {
+    const groups = new Map<string, Model[]>();
+    for (const model of models) {
+        const variantOf = baseOfVariantId(model.id);
+        const group = groups.get(variantOf ?? model.id) ?? [];
+        if (variantOf) group.push(model);
+        else group.unshift(model);
+        groups.set(variantOf ?? model.id, group);
+    }
+    return Array.from(groups.values(), group => ({
+        ...group[0],
+        name: baseOfVariantId(group[0].id) ? withoutVariantLabel(group[0].name) : group[0].name,
+        pricing: group.flatMap(model => model.pricing ?? []),
+    }));
+}
 
 export async function fetchOpenRouterModels(abortSignal?: AbortSignal): Promise<SyncResult> {
     const data = await fetchProviderJson<{ data?: unknown }>(OPENROUTER_MODELS_URL, {}, abortSignal);
-    return toSyncResult(baseModelsFirst(requireList<RawOpenRouterModel>(data?.data, SOURCE)).map(mapOpenRouterModel));
+    return toSyncResult(foldVariants(requireList<RawOpenRouterModel>(data?.data, SOURCE).map(mapOpenRouterModel)));
 }
 
 export const openRouterFetcher: Fetcher = {

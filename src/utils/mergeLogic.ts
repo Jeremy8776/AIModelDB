@@ -9,6 +9,7 @@ import { dateValue } from './compare';
 import { mergeDownloads } from './downloadStats';
 import { ModelMatchIndex } from './modelMatch';
 import { clearNsfw, markNsfw } from './nsfwOverride';
+import { baseOfVariantId } from './openRouterVariants';
 import { mergePricing } from './pricingMerge';
 import { withMergedIds } from './recordIds';
 
@@ -340,7 +341,11 @@ export const performMergeBatch = (currentModels: Model[], newModels: Model[], au
  * Collapse a list so each model appears once. Records for the same model from
  * different sources go through `mergeRecords`: every source is credited, blanks
  * are filled from whichever source has the value, and nothing already known is
- * replaced by an empty value.
+ * replaced by an empty value. OpenRouter variants go last, so that the row keeps
+ * the name and id of the model and not those of its free version.
  */
-export const dedupe = (items: Model[]): Model[] =>
-    performMergeBatch([], (items || []).filter(Boolean), true).models;
+export const dedupe = (items: Model[]): Model[] => {
+    const models = (items || []).filter(Boolean);
+    const isVariant = (model: Model) => baseOfVariantId(model.id || '') !== null;
+    return performMergeBatch([], [...models.filter(m => !isVariant(m)), ...models.filter(isVariant)], true).models;
+};

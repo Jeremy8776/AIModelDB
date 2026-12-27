@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - **AI providers.** The lists of models and prices are up to date. When a provider has retired your saved model, the app tells you and names the one it uses instead. Long answers get more time, and Cancel stops them.
 - **Artificial Analysis** uses the provider's new API and needs a free key. Without one, a sync skips it.
 - **Civitai** uses the public API and needs no key. Civitai is not available in some countries, and the sync says so there.
+- **OpenRouter** lists free, batch and TEE versions of a model as extra models. The app now keeps one row for each model and shows those versions as extra prices. An offer that OpenRouter withdraws goes away with the next sync. A full sync folds the rows that are already stored.
 - **Artificial Analysis** lists a model once for each reasoning setting. The app keeps one row for each model, with its best scores.
 - **Hugging Face** pages through the whole list (up to 10,000 models) and includes the last update date. **OpenRouter** includes models with other outputs than text. **Ollama Library** has context size and parameters. **PyPI** reads the next part of its list at each sync.
 - **The official MCP registry list is partial.** The app reads the latest version of up to 10,000 servers and says that the list is not complete.

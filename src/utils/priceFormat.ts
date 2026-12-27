@@ -11,6 +11,7 @@
 import type { TFunction } from 'i18next';
 import type { Model, Pricing } from '../types';
 import { convertCurrency, CurrencyCode, detectCurrency, formatCurrency } from './currency';
+import { openRouterPage } from './openRouterVariants';
 import { parsePriceUnit, PriceUnit } from './priceUnits';
 
 export interface PriceView {
@@ -101,9 +102,14 @@ export function formatPrice(view: PriceView, currency: CurrencyCode, t: TFunctio
 const isSubscription = (p: Pricing): boolean => parsePriceUnit(p.unit).kind === 'subscription';
 const hasAmount = (p: Pricing): boolean => [p.input, p.output, p.flat].some(value => amountOf(value) !== null);
 
-/** The pay-per-use entry that stands for the model: the first token price, else the first other one. */
+/**
+ * The pay-per-use entry that stands for the model: the first token price, else the first
+ * other one. A free, batch or TEE offer only counts when there is no standard price.
+ */
 export function mainApiPrice(model: Pick<Model, 'pricing'>): Pricing | undefined {
-    const entries = (model.pricing || []).filter(p => hasAmount(p) && !isSubscription(p));
+    const all = (model.pricing || []).filter(p => hasAmount(p) && !isSubscription(p));
+    const standard = all.filter(p => !openRouterPage(p.url)?.isVariant);
+    const entries = standard.length > 0 ? standard : all;
     return entries.find(p => parsePriceUnit(p.unit).kind === 'token') ?? entries[0];
 }
 
