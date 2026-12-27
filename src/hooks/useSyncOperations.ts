@@ -131,6 +131,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                     dataSources: { ...settings.dataSources },
                     artificialAnalysisApiKey: settings.artificialAnalysisApiKey,
                     replicateApiKey: settings.replicateApiKey,
+                    bedrockApiKey: settings.bedrockApiKey,
                     gitHubToken: settings.gitHubToken,
                     enableNSFWFiltering: settings.enableNSFWFiltering,
                     logNSFWAttempts: settings.logNSFWAttempts,

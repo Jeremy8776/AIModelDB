@@ -65,8 +65,8 @@ src/
 
 The following data sources are intentionally left out. Please do not re-enable them without product sign-off:
 
-- **ModelScope** (`modelscope` in [`src/services/sources/entitySources.ts`](src/services/sources/entitySources.ts)): disabled per product scope. It is listed as planned and has no fetcher.
-- **RunComfy** (`runcomfy` in the same file): explicitly disabled per request. It is listed as planned and has no fetcher.
+- **ModelScope** (it would be `modelscope` in [`src/services/sources/entitySources.ts`](src/services/sources/entitySources.ts)): disabled per product scope. It is not in the source list and has no fetcher.
+- **RunComfy** (it would be `runcomfy` in the same file): explicitly disabled per request. It is not in the source list and has no fetcher.
 
 If you have a reason to revive either, open an issue first so the rationale is recorded.
 

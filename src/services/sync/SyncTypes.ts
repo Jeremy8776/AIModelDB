@@ -17,6 +17,7 @@ export interface SyncOptions {
     };
     artificialAnalysisApiKey?: string;
     replicateApiKey?: string;
+    bedrockApiKey?: string;
     gitHubToken?: string;
     enableNSFWFiltering?: boolean;
     logNSFWAttempts?: boolean;

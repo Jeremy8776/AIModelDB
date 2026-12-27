@@ -67,6 +67,8 @@ export {
     appleCoreMlFetcher,
     torchHubFetcher,
     replicateFetcher,
+    azureFetcher,
+    bedrockFetcher,
     nvidiaFetcher,
     openAICompatProviderFetchers,
     openAIFetcher,

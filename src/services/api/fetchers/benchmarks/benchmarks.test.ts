@@ -3,6 +3,7 @@ import { trackParts } from '../../utils/source-result';
 import { readDatasetRows } from './hf-dataset';
 import { liveBenchModelName, mapLiveBench } from './livebench';
 import { mapArenaRows } from './lmarena';
+import { mapMtebRows } from './mteb';
 import { mapOpenLlmRows } from './open-llm-leaderboard';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -30,6 +31,21 @@ describe('mapOpenLlmRows', () => {
         expect(scores).toHaveLength(1);
         expect(scores[0].hubId).toBe('acme/one');
         expect(scores[0].benchmarks.map(b => b.score)).toEqual([12.3, 22]);
+    });
+});
+
+describe('mapMtebRows', () => {
+    it('keeps the best public score per task, without tasks the model was trained on', () => {
+        const row = { task_name: 'SciFact', model_name: 'acme/embed', is_public: true, trained_on: false };
+        const scores = mapMtebRows([
+            { ...row, score: 0.71 }, { ...row, score: 0.7434 },
+            { ...row, score: 0.99, experiments: '{"dim":64}' },
+            { ...row, task_name: 'STSBenchmark', score: 0.95, trained_on: true },
+            { ...row, task_name: 'SomethingElse', score: 0.9 },
+            { ...row, model_name: 'no-owner', score: 0.9 },
+        ]);
+        expect(scores).toHaveLength(1);
+        expect(scores[0]).toMatchObject({ hubId: 'acme/embed', benchmarks: [{ name: 'MTEB SciFact (retrieval)', score: 74.3, unit: '%', source: 'MTEB' }] });
     });
 });
 

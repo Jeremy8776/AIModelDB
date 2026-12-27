@@ -18,6 +18,8 @@ import { useProxy } from '../config';
 export interface SourceRequest {
     headers?: Record<string, string>;
     signal?: AbortSignal;
+    /** Sent as JSON with POST. For the few APIs that take their search in the body. */
+    body?: object;
 }
 
 export interface SourcePage<T> {
@@ -128,7 +130,7 @@ export function nextFromLinkHeader(link: string | null, requestUrl: string): str
     return undefined;
 }
 
-async function viaElectron(url: string, headers: Record<string, string>, sentKey: boolean, signal?: AbortSignal): Promise<SourcePage<unknown>> {
+async function viaElectron(url: string, { headers = {}, signal, body }: SourceRequest, sentKey: boolean): Promise<SourcePage<unknown>> {
     const api = window.electronAPI!;
     const requestId = `source-${Date.now()}-${++requestCounter}`;
     let onAbort: (() => void) | undefined;
@@ -140,7 +142,7 @@ async function viaElectron(url: string, headers: Record<string, string>, sentKey
         signal?.addEventListener('abort', onAbort, { once: true });
     });
     try {
-        const res = await Promise.race([api.proxyRequest({ method: 'GET', url, headers, requestId }), cancelled]);
+        const res = await Promise.race([api.proxyRequest({ method: body ? 'POST' : 'GET', url, headers, requestId, ...(body && { body }) }), cancelled]);
         if (!res.success) {
             if (res.status) throw httpError(url, res.status, sentKey, res.retryAfter);
             throw new SourceHttpError(res.error || `No answer from ${new URL(url).host}.`);
@@ -151,12 +153,12 @@ async function viaElectron(url: string, headers: Record<string, string>, sentKey
     }
 }
 
-async function viaFetch(url: string, headers: Record<string, string>, sentKey: boolean, signal?: AbortSignal): Promise<SourcePage<string>> {
+async function viaFetch(url: string, { headers = {}, signal, body }: SourceRequest, sentKey: boolean): Promise<SourcePage<string>> {
     const proxied = useProxy ? PROXY_PATHS.find(([upstream]) => url.startsWith(upstream)) : undefined;
     const target = proxied ? proxied[1] + url.slice(proxied[0].length) : url;
     let response: Response;
     try {
-        response = await fetch(target, { headers, signal });
+        response = await fetch(target, { headers, signal, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
     } catch (err) {
         if (isAbortError(err)) throw err;
         throw new SourceHttpError(`Could not reach ${new URL(url).host}.`);
@@ -167,17 +169,17 @@ async function viaFetch(url: string, headers: Record<string, string>, sentKey: b
     return { data: await response.text(), nextUrl: nextFromLinkHeader(response.headers.get('link'), url) };
 }
 
-async function request(url: string, { headers = {}, signal }: SourceRequest): Promise<SourcePage<unknown>> {
-    throwIfAborted(signal);
-    const sentKey = Object.keys(headers).some(name => KEY_HEADERS.has(name.toLowerCase()));
+async function request(url: string, options: SourceRequest): Promise<SourcePage<unknown>> {
+    throwIfAborted(options.signal);
+    const sentKey = Object.keys(options.headers || {}).some(name => KEY_HEADERS.has(name.toLowerCase()));
     return typeof window !== 'undefined' && window.electronAPI?.proxyRequest
-        ? viaElectron(url, headers, sentKey, signal)
-        : viaFetch(url, headers, sentKey, signal);
+        ? viaElectron(url, options, sentKey)
+        : viaFetch(url, options, sentKey);
 }
 
-/** GET a JSON document, with the address of the next page when the API sends one. */
+/** GET a JSON document (POST when there is a `body`), with the address of the next page when the API sends one. */
 export async function fetchSourcePage<T>(url: string, options: SourceRequest = {}): Promise<SourcePage<T>> {
-    const headers = { Accept: 'application/json', ...options.headers };
+    const headers = { Accept: 'application/json', ...(options.body && { 'Content-Type': 'application/json' }), ...options.headers };
     const { data, nextUrl } = await request(url, { ...options, headers });
     if (typeof data !== 'string') return { data: data as T, nextUrl };
     try {

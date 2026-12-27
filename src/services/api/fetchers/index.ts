@@ -28,6 +28,8 @@ export { anthropicFetcher, fetchAnthropicModels, mapAnthropicModel } from './pro
 export { mistralFetcher, fetchMistralModels, mapMistralModel } from './providers/mistral';
 export { geminiFetcher, fetchGeminiModels, mapGeminiModel } from './providers/gemini';
 export { replicateFetcher } from './providers/replicate';
+export { azureFetcher } from './providers/azure';
+export { bedrockFetcher } from './providers/bedrock';
 export { cohereFetcher, fetchCohereModels, mapCohereModel } from './providers/cohere';
 export {
     openAICompatProviderFetchers,

@@ -42,8 +42,8 @@ export function SourceCategoryTabs({ activeCategory, onChange }: SourceCategoryT
                         title={[
                             tab.description,
                             t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available }),
-                            t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned }),
-                        ].join(' · ')}
+                            summary.planned > 0 && t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned }),
+                        ].filter(Boolean).join(' · ')}
                         onClick={() => onChange(tab.id)}
                         className={`
                             relative px-5 pt-2 pb-2.5 text-sm font-medium

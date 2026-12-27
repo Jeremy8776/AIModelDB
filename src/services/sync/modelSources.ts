@@ -24,6 +24,8 @@ import {
     appleCoreMlFetcher,
     torchHubFetcher,
     replicateFetcher,
+    azureFetcher,
+    bedrockFetcher,
     openAICompatProviderFetchers,
 } from "../api";
 
@@ -46,6 +48,8 @@ export function createModelSources(reportStatus: (source: string, message: strin
     registry.register(appleCoreMlFetcher);
     registry.register(torchHubFetcher);
     registry.register(replicateFetcher);
+    registry.register(azureFetcher);
+    registry.register(bedrockFetcher);
     openAICompatProviderFetchers.forEach(fetcher => registry.register(fetcher));
 
     registry.register({

@@ -34,6 +34,7 @@ const SOURCE_PAGES: Record<string, string[]> = {
     'civitai': ['civitai.com'],
     'civitasbay': ['civitasbay.org'],
     'ollama library': ['ollama.com'],
+    'azure ai foundry': ['ai.azure.com'],
     'openmodeldb': ['openmodeldb.info'],
     'onnx model zoo': ['github.com/onnx/models'],
     'kaggle': ['kaggle.com/models'],

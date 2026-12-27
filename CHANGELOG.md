@@ -14,8 +14,8 @@ All notable changes to this project will be documented in this file.
 - **Import can restore a full export.** Models, MCP servers and skills come back as they were. Drag and drop works, and an import that finds nothing says why.
 - **Delete MCP servers and skills**, with undo. A deleted entry does not come back with the next sync.
 - **"Needs a key" badge** on sources that a sync skips until you add their API key, with a link to the right setting.
-- **20 "coming soon" sources now work.** Models: Kaggle, TensorFlow Hub, Qualcomm AI Hub, Apple Core ML, PyTorch Hub and Replicate (needs a token). MCP servers: Docker MCP Catalog, Docker Hub, Cloudflare, Microsoft and Apify. Skills: Hugging Face Skills, Skills Directory, AgentSkills.to, Cursor Rules Awesome, Awesome ChatGPT Prompts and Aider Conventions.
-- **Leaderboard scores.** LMArena, Open LLM Leaderboard and LiveBench add their scores to models you already have. They never add a model.
+- **24 new sources, and no more "coming soon".** Models: Kaggle, TensorFlow Hub, Qualcomm AI Hub, Apple Core ML, PyTorch Hub, Azure AI Foundry, Replicate (needs a token) and AWS Bedrock (needs a key). MCP servers: PulseMCP, Docker MCP Catalog, Docker Hub, Cloudflare, Microsoft and Apify. Skills: Hugging Face Skills, Skills Directory, AgentSkills.to, Cursor Rules Awesome, Awesome ChatGPT Prompts and Aider Conventions.
+- **Leaderboard scores.** LMArena, Open LLM Leaderboard, LiveBench and MTEB add their scores to models you already have. They never add a model.
 - Sort by price on the Models tab.
 - **More decision models.** A sync also asks Hugging Face for its 1,000 most downloaded decision models. Few of them reach the main list.
 - **Every source is shown.** Each row on the Models tab names its sources, and the detail panel links each source to the model's page there.
@@ -67,6 +67,7 @@ All notable changes to this project will be documented in this file.
 - Agent Access: a change you removed in the review stays removed. An agent config file that cannot be read is left alone when you connect that agent.
 
 ### Removed
+- 35 "coming soon" entries for sources that cannot be read, for example because they have no public API or have closed. `docs/ROADMAP.md` gives the reason for each.
 - Three Civitai example models with made-up numbers. They are also deleted from your database.
 - Settings that did nothing (auto-expand sections, strict filtering, the batch size in Settings) and the checkboxes on the MCP and Skills tabs.
 - Shortcuts in the help that never worked.

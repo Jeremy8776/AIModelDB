@@ -7,7 +7,8 @@
 import type { BenchmarkSource } from './types';
 import { liveBenchSource } from './livebench';
 import { lmArenaSource } from './lmarena';
+import { mtebSource } from './mteb';
 import { openLlmLeaderboardSource } from './open-llm-leaderboard';
 
 export type { BenchmarkSource, ModelScores } from './types';
-export const benchmarkSources: BenchmarkSource[] = [lmArenaSource, liveBenchSource, openLlmLeaderboardSource];
+export const benchmarkSources: BenchmarkSource[] = [lmArenaSource, liveBenchSource, openLlmLeaderboardSource, mtebSource];

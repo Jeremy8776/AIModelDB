@@ -12,6 +12,7 @@ import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference
 import { fetchMCPServersFromDockerCatalog } from '../services/api/fetchers/mcp/docker-catalog';
 import { fetchMCPServersFromDockerHub } from '../services/api/fetchers/mcp/docker-hub';
 import { fetchCloudflareMCPServers, fetchMicrosoftMCPServers } from '../services/api/fetchers/mcp/vendor-readmes';
+import { fetchMCPServersFromPulse } from '../services/api/fetchers/mcp/pulsemcp';
 import { fetchMCPServersFromApify } from '../services/api/fetchers/mcp/apify';
 import { MCP_SOURCES } from '../services/sources/entitySources';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
@@ -300,6 +301,7 @@ export function useMCPServers() {
             ['docker-hub-mcp', runList('docker-hub-mcp', () => fetchMCPServersFromDockerHub({ abortSignal: controller.signal }))],
             ['smithery', runSmithery],
             ['apify', runApify],
+            ['pulsemcp', runList('pulsemcp', () => fetchMCPServersFromPulse({ abortSignal: controller.signal, onWarning: warnFrom('pulsemcp') }))],
             ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],
             ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
         ];
