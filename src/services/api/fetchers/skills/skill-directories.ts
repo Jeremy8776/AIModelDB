@@ -14,6 +14,7 @@
 
 import { Skill } from '../../../../types';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { SkillSchema } from '../../schemas';
 import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
 import { requireList, trackParts } from '../../utils/source-result';
 import type { SkillFetchOptions } from './huggingface-skills';
@@ -112,13 +113,20 @@ async function readPages<T extends { slug: string }>(
     const signal = options.abortSignal;
     const parts = trackParts();
     const found = new Map<string, Skill>();
+    /** The merge drops a record that fails the schema without a word. Checked here, the sync can count it. */
+    const readRow = (row: T): Skill | null => {
+        if (!row?.slug) return null;
+        const skill = map(row);
+        SkillSchema.parse(skill);
+        return skill;
+    };
     // Set when the reading stopped before the directory did. A failed request is reported apart.
     let mayHoldMore = true;
     for (let offset = 0; offset < cap; offset += pageSize) {
         const rows = await parts.attempt(async () => requireList<T>((await withRateLimitRetry(
             () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal))?.skills, label));
         const before = found.size;
-        for (const skill of parts.mapEach(rows ?? [], row => (row?.slug ? map(row) : null))) {
+        for (const skill of parts.mapEach(rows ?? [], readRow)) {
             if (!found.has(skill.id)) found.set(skill.id, skill);
         }
         if (!rows || rows.length < pageSize) {

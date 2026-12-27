@@ -103,11 +103,11 @@ describe('paging', () => {
     });
 
     it('leaves out an entry it cannot read, and keeps one with odd tags', async () => {
-        const skills = [{ slug: 'a', tags: null }, { slug: 'b', tags: ['Ok', 7] }, { slug: 'c', repository: 5 }];
+        const skills = [{ slug: 'a', tags: null }, { slug: 'b', tags: ['Ok', 7] }, { slug: 'c', repository: 5 }, { slug: 'd', description: { x: 1 } }, { slug: 'e', name: 7 }];
         vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ skills }))));
         const onWarning = vi.fn();
         const found = await fetchSkillsDirectory({ onWarning });
         expect(found.map(skill => [skill.name, skill.tags])).toEqual([['a', []], ['b', ['ok']]]);
-        expect(onWarning).toHaveBeenCalledWith('1 entry could not be read and was left out.');
+        expect(onWarning).toHaveBeenCalledWith('3 entries could not be read and were left out.');
     });
 });
