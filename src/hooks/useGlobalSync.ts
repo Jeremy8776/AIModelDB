@@ -9,11 +9,14 @@
  *
  * Each entity only syncs the sources enabled in Settings, and each hook
  * guards its own in-flight state, so clicking again mid-sync is a no-op.
+ *
+ * Cancel stops all three. What they already merged stays, and no toast is shown.
  */
 import { useEffect, useRef } from 'react';
 import type { useDashboardController } from './useDashboardController';
 import type { useMCPServers } from './useMCPServers';
 import type { useSkills } from './useSkills';
+import { cancelModelSync } from '../services/sync/syncSession';
 
 type Controller = ReturnType<typeof useDashboardController>;
 
@@ -94,5 +97,16 @@ export function useGlobalSync(
     skills.syncAll();                  // Skills have no cursors: always a full pull
   };
 
-  return { anyGlobalSyncing, handleSync, handleFullSync };
+  const handleCancelSync = () => {
+    globalSyncStartCounts.current = null;
+    globalSyncWasSyncing.current = false;
+    cancelModelSync();
+    mcp.cancelSync();
+    skills.cancelSync();
+  };
+
+  // Saving also counts as busy, but it cannot be cancelled.
+  const canCancelSync = syncState.isSyncing || mcp.isSyncing || skills.isSyncing;
+
+  return { anyGlobalSyncing, handleSync, handleFullSync, canCancelSync, handleCancelSync };
 }

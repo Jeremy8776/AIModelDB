@@ -8,18 +8,7 @@ import {
 import { Modal } from './UI';
 import { Model } from '../types';
 import { useSettings } from '../context/SettingsContext';
-import {
-    formatReleaseDate,
-    getPricingType,
-    isSubscriptionPricing,
-    formatEnterprisePricing,
-    toPerMillion,
-} from '../utils/pricing';
-import {
-    detectCurrency,
-    convertCurrency,
-} from '../utils/currency';
-import { formatCurrency } from '../utils/currency';
+import { formatPrice, mainApiPrice, mainSubscription, readPrice } from '../utils/priceFormat';
 import { kfmt } from '../utils/format';
 
 export function ModelComparison({
@@ -106,7 +95,7 @@ export function ModelComparison({
                         <div className="space-y-4 mt-auto pt-6 border-t border-border/50 text-center">
                             <div className="flex justify-between items-center px-4">
                                 <span className="text-text-secondary uppercase tracking-widest text-[10px] font-bold">{t('comparison.downloads')}</span>
-                                <span className="font-mono font-black text-lg">{kfmt(model.downloads || 0)}</span>
+                                <span className="font-mono font-black text-lg">{kfmt(model.downloads)}</span>
                             </div>
                             <div className="flex justify-between items-center px-4">
                                 <span className="text-text-secondary uppercase tracking-widest text-[10px] font-bold">{t('comparison.license')}</span>
@@ -238,26 +227,8 @@ export function ModelComparison({
                         'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
                 }`}>
                 {models.map((model) => {
-                    const pricing = model.pricing?.[0] || {};
-                    const targetCurrency = settings.currency;
-                    const sourceCurrency = detectCurrency(pricing);
-
-                    let priceDisplay = '—';
-                    try {
-                        if (pricing.input != null && pricing.output != null) {
-                            const inputPerM = toPerMillion(Number(pricing.input), pricing.unit);
-                            const outputPerM = toPerMillion(Number(pricing.output), pricing.unit);
-                            const inputConverted = convertCurrency(inputPerM, sourceCurrency, targetCurrency);
-                            const outputConverted = convertCurrency(outputPerM, sourceCurrency, targetCurrency);
-                            priceDisplay = formatEnterprisePricing(inputConverted, outputConverted, targetCurrency);
-                        } else if (pricing.flat != null) {
-                            const amount = isSubscriptionPricing(pricing) ? Number(pricing.flat) : toPerMillion(Number(pricing.flat), pricing.unit);
-                            const converted = convertCurrency(amount, sourceCurrency, targetCurrency);
-                            priceDisplay = formatCurrency(converted, targetCurrency) + (isSubscriptionPricing(pricing) ? ` ${pricing.unit || ''}` : '');
-                        }
-                    } catch (e) {
-                        console.error('Error calculating price for comparison:', e);
-                    }
+                    const price = readPrice(mainApiPrice(model) ?? mainSubscription(model), settings.currency);
+                    const priceText = price && formatPrice(price, settings.currency, t);
 
                     return (
                         <div
@@ -283,9 +254,12 @@ export function ModelComparison({
 
                             <div className="py-8 px-6 rounded-2xl bg-secondary/30 mb-8 border border-border/50 text-center">
                                 <div className="text-xs text-text-secondary uppercase tracking-wider mb-3">{t('comparison.estimated_cost')}</div>
-                                <div className="text-4xl font-bold font-mono tracking-tighter text-accent">
-                                    {priceDisplay}
+                                <div className="text-3xl font-bold font-mono tracking-tighter text-accent break-words">
+                                    {priceText?.short ?? '—'}
                                 </div>
+                                {priceText && (
+                                    <div className="mt-3 text-sm text-text-secondary">{`${priceText.amounts} ${priceText.unit}`.trim()}</div>
+                                )}
                             </div>
 
                             <div className="space-y-4 text-center">

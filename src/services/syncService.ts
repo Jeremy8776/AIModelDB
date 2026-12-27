@@ -9,7 +9,7 @@
 import { SyncOptions, SyncCallbacks, SyncResult } from "./sync/SyncTypes";
 import { orchestrateSync } from "./sync/SyncOrchestrator";
 
-export type { SyncOptions, SyncCallbacks, SyncResult, SyncProgress } from "./sync/SyncTypes";
+export type { SyncOptions, SyncCallbacks, SyncResult, SyncProgress, SourceError } from "./sync/SyncTypes";
 
 /**
  * Synchronize all enabled data sources and return combined results.

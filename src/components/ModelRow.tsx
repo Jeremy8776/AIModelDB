@@ -1,22 +1,13 @@
 import React, { useContext, memo, Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import ThemeContext from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { Model } from '../types';
 import { RoundCheckbox } from './RoundCheckbox';
 import { kfmt } from '../utils/format';
-import {
-  formatCurrency,
-  convertCurrency,
-  detectCurrency,
-  validateModelCost,
-  factCheckModelCost
-} from '../utils/currency';
-import {
-  formatReleaseDate,
-  isSubscriptionPricing,
-  toPerMillion,
-  formatEnterprisePricing
-} from '../utils/pricing';
+import { detectCurrency, validateModelCost, factCheckModelCost } from '../utils/currency';
+import { formatReleaseDate } from '../utils/pricing';
+import { formatPrice, mainApiPrice, mainSubscription, readPrice } from '../utils/priceFormat';
 
 interface ModelRowProps {
   m: Model;
@@ -41,6 +32,7 @@ export const ModelRow = memo(function ModelRow({
 }: ModelRowProps) {
   const { theme } = useContext(ThemeContext);
   const { settings } = useSettings();
+  const { t } = useTranslation();
 
   const rowBg = isActive
     ? 'border-accent/50 bg-accent/10 shadow-[0_0_15px_rgba(var(--accent-rgb,139,92,246),0.1)]'
@@ -56,7 +48,7 @@ export const ModelRow = memo(function ModelRow({
 
     // If open-source and no pricing, show Free and Local Run badge only
     if ((!model.pricing || model.pricing.length === 0) && isOpenSource) {
-      const vramTag = (model.tags || []).find(t => /vram|gb|gpu/i.test(t));
+      const vramTag = (model.tags || []).find(tag => /vram|gb|gpu/i.test(tag));
       return (
         <span className="inline-flex items-center gap-1">
           <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">Free</span>
@@ -69,66 +61,11 @@ export const ModelRow = memo(function ModelRow({
     }
     if (!model.pricing || model.pricing.length === 0) return <span>—</span>;
 
-    // Separate API and subscription pricing
-    const apiPricing = model.pricing.filter(p => !isSubscriptionPricing(p));
-    const subPricing = model.pricing.filter(p => isSubscriptionPricing(p));
-
-    const targetCurrency = settings.currency;
-    const displays: string[] = [];
-
-    // Process API pricing (badge formatting)
-    if (apiPricing.length > 0) {
-      const pricing = apiPricing[0];
-      const hasValidFlat = pricing.flat != null && !isNaN(Number(pricing.flat));
-      const hasValidInput = pricing.input != null && !isNaN(Number(pricing.input));
-      const hasValidOutput = pricing.output != null && !isNaN(Number(pricing.output));
-
-      if (hasValidFlat || hasValidInput || hasValidOutput) {
-        const sourceCurrency = detectCurrency(pricing);
-
-        try {
-          if (hasValidFlat) {
-            const perM = toPerMillion(Number(pricing.flat), pricing.unit);
-            const convertedAmount = convertCurrency(perM, sourceCurrency, targetCurrency);
-            const enterpriseFormat = formatEnterprisePricing(convertedAmount, null, targetCurrency);
-            displays.push(enterpriseFormat);
-          } else if (hasValidInput && hasValidOutput) {
-            const inputPerM = toPerMillion(Number(pricing.input), pricing.unit);
-            const outputPerM = toPerMillion(Number(pricing.output), pricing.unit);
-            const inputConverted = convertCurrency(inputPerM, sourceCurrency, targetCurrency);
-            const outputConverted = convertCurrency(outputPerM, sourceCurrency, targetCurrency);
-            const enterpriseFormat = formatEnterprisePricing(inputConverted, outputConverted, targetCurrency);
-            displays.push(enterpriseFormat);
-          } else if (hasValidInput) {
-            const perM = toPerMillion(Number(pricing.input), pricing.unit);
-            const convertedAmount = convertCurrency(perM, sourceCurrency, targetCurrency);
-            const enterpriseFormat = formatEnterprisePricing(convertedAmount, null, targetCurrency);
-            displays.push(enterpriseFormat);
-          }
-        } catch (error) {
-          console.warn('Error converting API currency for model:', model.name, error);
-        }
-      }
-    }
-
-    // Process subscription pricing (badge formatting)
-    if (subPricing.length > 0) {
-      const pricing = subPricing[0];
-      const hasValidFlat = pricing.flat != null && !isNaN(Number(pricing.flat));
-
-      if (hasValidFlat) {
-        const sourceCurrency = detectCurrency(pricing);
-
-        try {
-          const convertedAmount = convertCurrency(Number(pricing.flat), sourceCurrency, targetCurrency);
-          const unit = pricing.unit || 'month';
-          const period = unit.toLowerCase().includes('year') || unit.toLowerCase().includes('annual') ? '/yr' : '/mo';
-          displays.push(`Sub • ${formatCurrency(convertedAmount, targetCurrency)}${period}`);
-        } catch (error) {
-          console.warn('Error converting subscription currency for model:', model.name, error);
-        }
-      }
-    }
+    // One badge for pay-per-use and one for the plan, each with its unit.
+    const displays = [mainApiPrice(model), mainSubscription(model)].flatMap(entry => {
+      const price = readPrice(entry, settings.currency);
+      return price ? [formatPrice(price, settings.currency, t).short] : [];
+    });
 
     if (displays.length === 0) {
       return <span>—</span>;
@@ -139,7 +76,7 @@ export const ModelRow = memo(function ModelRow({
     );
 
     // If open-source with API pricing, show both Free/Local AND API cost
-    const vramTag = (model.tags || []).find(t => /vram|gb|gpu/i.test(t));
+    const vramTag = (model.tags || []).find(tag => /vram|gb|gpu/i.test(tag));
     return (
       <div className="flex items-center gap-1">
         <div className="flex flex-wrap gap-1">
@@ -162,43 +99,23 @@ export const ModelRow = memo(function ModelRow({
 
   // Get cost summary for tooltip
   const getCostSummary = (model: Model): string => {
-    const getApiUnitSuffix = (p: any): string => {
-      const u = (p?.unit || '').toLowerCase();
-      if (u.includes('1m') || u.includes('million')) return ' per 1M tokens';
-      if (u.includes('1k') || u.includes('thousand')) return ' per 1K tokens';
-      if (u.includes('token')) return ' per token';
-      return ' per token';
-    };
-    if (!model.pricing || model.pricing.length === 0) return 'No pricing information available';
+    if (!model.pricing || model.pricing.length === 0) return t('pricing.none', { defaultValue: 'No pricing information available' });
 
-    const pricing = model.pricing[0];
+    const pricing = mainApiPrice(model) ?? mainSubscription(model) ?? model.pricing[0];
     const sourceCurrency = detectCurrency(pricing);
     const targetCurrency = settings.currency;
-    const isSubscription = isSubscriptionPricing(pricing);
+    const price = readPrice(pricing, targetCurrency);
 
     let summary: string;
-
-    if (pricing.flat != null) {
-      const convertedAmount = convertCurrency(pricing.flat, sourceCurrency, targetCurrency);
-      const type = isSubscription ? 'Subscription' : 'API';
-      summary = `${type}: ${formatCurrency(convertedAmount, targetCurrency)}`;
-    } else if (pricing.input != null && pricing.output != null) {
-      const inputConverted = convertCurrency(pricing.input, sourceCurrency, targetCurrency);
-      const outputConverted = convertCurrency(pricing.output, sourceCurrency, targetCurrency);
-      summary = `API: ${formatCurrency(inputConverted, targetCurrency)} input / ${formatCurrency(outputConverted, targetCurrency)} output${getApiUnitSuffix(pricing)}`;
-    } else if (pricing.input != null) {
-      const convertedAmount = convertCurrency(pricing.input, sourceCurrency, targetCurrency);
-      summary = `API: ${formatCurrency(convertedAmount, targetCurrency)}${getApiUnitSuffix(pricing)}`;
+    if (price) {
+      const text = formatPrice(price, targetCurrency, t);
+      summary = [text.amounts, text.unit].filter(Boolean).join(' ');
     } else {
-      summary = 'Variable pricing';
-    }
-
-    if (pricing.unit) {
-      summary += ` per ${pricing.unit}`;
+      summary = t('pricing.variable', { defaultValue: 'Variable pricing' });
     }
 
     if (sourceCurrency !== targetCurrency) {
-      summary += ` (converted from ${sourceCurrency})`;
+      summary += ` ${t('pricing.convertedFrom', { defaultValue: '(converted from {{currency}})', currency: sourceCurrency })}`;
     }
 
     // Add validation info
@@ -206,13 +123,14 @@ export const ModelRow = memo(function ModelRow({
       const validation = validateModelCost(pricing, model.name, model.domain);
       const factCheck = factCheckModelCost(model.name, pricing);
 
-      if (validation.issues.length > 0 || factCheck.issues.length > 0) {
-        summary += '\n⚠️ Validation issues found';
+      // "No reference price" is not a problem with the price, so look at the verdict, not at the notes.
+      if (!validation.isValid || !factCheck.isValid) {
+        summary += `\n${t('pricing.checkPrice', { defaultValue: 'This price looks unusual. Check it at the source.' })}`;
       }
     }
 
     if (model.pricing.length > 1) {
-      summary += ` (${model.pricing.length} pricing options)`;
+      summary += ` ${t('pricing.optionCount', { defaultValue: '({{total}} pricing options)', total: model.pricing.length })}`;
     }
 
     return summary;
@@ -240,7 +158,7 @@ export const ModelRow = memo(function ModelRow({
         <div className="flex min-w-0 flex-col">
           <span className={`truncate text-sm ${textMain}`} title={m.name || 'Unknown Model'}>{(m.name || 'Unknown Model').replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
-            <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads || 0)}
+            <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads)}
           </span>
         </div>
       </div>

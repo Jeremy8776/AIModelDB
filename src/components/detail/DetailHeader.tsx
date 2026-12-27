@@ -38,7 +38,7 @@ export function DetailHeader({ model, modelDetails, loadingDetails, onClose, onD
         <div className={`mt-1 flex items-center gap-2 text-sm ${textSubtle} flex-wrap`}>
           <DomainIcon d={model.domain} />
           <span>{model.domain}</span>
-          <span>· {kfmt(model.downloads || 0)} downloads</span>
+          <span>· {kfmt(model.downloads)} downloads</span>
           {model.provider && <span>· {model.provider}</span>}
         </div>
         {model.description && (

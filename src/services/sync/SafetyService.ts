@@ -1,74 +1,69 @@
+/**
+ * The optional AI safety check: a second opinion on models that passed the
+ * keyword filter (services/sync/sourceGate.ts).
+ *
+ * It can cost the user money, so every condition must hold before a request goes out:
+ *  - NSFW blocking is on, and the user opted in (`aiSafetyCheck`);
+ *  - only models that are not stored yet are sent;
+ *  - the user saw the number of models and agreed (`onConfirmLLMCheck`). Without
+ *    a way to ask, nothing is sent.
+ */
 import { Model } from "../../types";
-import { SyncOptions, SyncCallbacks, SyncResult } from "./SyncTypes";
-import { applyCorporateFiltering, applyCorporateFilteringAsync } from "../api";
+import { SyncOptions, SyncCallbacks } from "./SyncTypes";
+import { applyCorporateFilteringAsync, LLM_CHECK_BATCH_SIZE, pickSafetyProvider } from "../api/filtering";
+import { createModelMatcher } from "./modelMatcher";
+import { raceAbort } from "./syncSession";
 
-export async function runSafetyCheck(
+/** Rough time for one request, for the estimate shown to the user. */
+const MS_PER_REQUEST = 2000;
+
+export interface AiSafetyResult {
+    complete: Model[];
+    flagged: Model[];
+    warnings: string[];
+}
+
+export async function runAiSafetyCheck(
     models: Model[],
     options: SyncOptions,
-    callbacks?: SyncCallbacks
-): Promise<SyncResult> {
-    const { onLog, skipSignal, onConfirmLLMCheck } = callbacks || {};
+    callbacks: SyncCallbacks = {}
+): Promise<AiSafetyResult> {
+    const { onLog, onProgress, abortSignal, skipSignal, onConfirmLLMCheck } = callbacks;
+    const unchecked: AiSafetyResult = { complete: models, flagged: [], warnings: [] };
+    if (!options.enableNSFWFiltering || options.aiSafetyCheck !== true) return unchecked;
 
-    // Default result
-    let complete = [...models];
-    let flagged: Model[];
+    const isKnown = createModelMatcher(options.knownModels ?? []);
+    const candidates = models.filter(model => !isKnown(model));
+    if (candidates.length === 0) return unchecked;
 
-    // NSFW Detection and Filtering
-    // This ALWAYS runs to tag NSFW models
-    // - When enableNSFWFiltering is ON: NSFW models are BLOCKED (excluded from complete)
-    // - When enableNSFWFiltering is OFF: NSFW models are TAGGED but still included
-    if (onLog) {
-        const mode = options.enableNSFWFiltering ? 'blocking' : 'tagging';
-        onLog(`Safety filter: Running in ${mode} mode on ${complete.length} models...`);
+    const provider = pickSafetyProvider(options.apiConfig);
+    if (!provider) {
+        return { ...unchecked, warnings: ['No AI provider is switched on, so new models were not checked.'] };
+    }
+    if (!onConfirmLLMCheck) return unchecked;
+
+    const requests = Math.ceil(candidates.length / LLM_CHECK_BATCH_SIZE);
+    const agreed = await raceAbort(onConfirmLLMCheck(candidates.length, requests * MS_PER_REQUEST), abortSignal);
+    if (!agreed) {
+        onLog?.('AI safety check: skipped by the user');
+        return unchecked;
     }
 
-    // 1. Run the corporate filtering (this handles both modes)
-    const regexFilter = applyCorporateFiltering(
-        complete,
-        options.enableNSFWFiltering ?? false,  // Pass the setting - handles blocking vs tagging
-        options.logNSFWAttempts,
-        options.customNSFWKeywords
-    );
+    onLog?.(`AI safety check: sending ${candidates.length} new models to ${provider.key}...`);
+    const result = await applyCorporateFilteringAsync(candidates, provider, {
+        abortSignal,
+        skipSignal,
+        onProgress: (current, total) => onProgress?.({ current, total, source: 'AI safety check' }),
+    });
+    onLog?.(`AI safety check: flagged ${result.flagged.length} of ${candidates.length} models`);
 
-    complete = regexFilter.complete;
-    flagged = regexFilter.flagged;
-
-    if (options.enableNSFWFiltering) {
-        // Blocking mode - report blocked models
-        if (regexFilter.flagged.length > 0 && onLog) {
-            onLog(`Safety Filter: Blocked ${regexFilter.flagged.length} NSFW models`);
-        }
-
-        // 2. Optional LLM Filter (only when blocking mode is ON)
-        if (options.apiConfig) {
-            if (onLog) onLog(`Checking LLM safety inspection availability...`);
-
-            const finalFilter = await applyCorporateFilteringAsync(
-                complete,
-                true, // Force enable since we are in blocking mode
-                options.logNSFWAttempts,
-                options.apiConfig,
-                skipSignal,
-                onConfirmLLMCheck,
-                undefined, // progress callback
-                options.customNSFWKeywords
-            );
-
-            complete = finalFilter.complete;
-            if (finalFilter.flagged.length > 0) {
-                flagged = [...flagged, ...finalFilter.flagged];
-                if (onLog) onLog(`LLM Safety: Flagged ${finalFilter.flagged.length} additional models`);
-            }
-        }
-    } else {
-        // Tagging mode - count how many were tagged
-        const taggedCount = complete.filter(m => m.isNSFWFlagged || m.tags?.includes('nsfw')).length;
-        if (taggedCount > 0 && onLog) {
-            onLog(`Safety Filter: Tagged ${taggedCount} NSFW models (not blocking)`);
-        }
-    }
-
-    if (onLog) onLog(`Safety analysis complete.`);
-
-    return { complete, flagged };
+    const flaggedIds = new Set(result.flagged.map(model => model.id));
+    const failed = abortSignal?.aborted ? 0 : result.failedBatches;
+    return {
+        complete: models.filter(model => !flaggedIds.has(model.id)),
+        flagged: result.flagged,
+        warnings: failed > 0
+            ? [`${failed} of ${result.batches} requests failed. The models in them were kept without an AI check.`]
+            : [],
+    };
 }

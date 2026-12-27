@@ -8,8 +8,10 @@ import {
     mapDomain,
     cleanModelDescription,
     riskScore,
-    formatReleaseDateValue
+    formatReleaseDateValue,
+    fmtDate
 } from '../utils/format';
+import i18next from 'i18next';
 import { Model, LicenseInfo, Hosting } from '../types';
 
 // Helper to create a minimal valid model
@@ -40,8 +42,18 @@ function createModel(overrides: Partial<Model> = {}): Model {
 }
 
 describe('formatReleaseDateValue', () => {
-    it('formats a valid ISO date as "Mon D, YYYY" (en-US)', () => {
+    it('formats a valid ISO date as "Mon D, YYYY" when the system is en-US', () => {
         expect(formatReleaseDateValue('2026-06-07T00:00:00Z')).toBe('Jun 7, 2026');
+    });
+
+    it('follows the app language', async () => {
+        await i18next.init({ lng: 'de', resources: {} });
+        expect(formatReleaseDateValue('2026-06-07')).toBe('7. Juni 2026');
+        expect(fmtDate('2026-06-07')).toBe('7. Juni 2026');
+        await i18next.changeLanguage('en-GB');
+        expect(fmtDate('2026-06-07')).toBe('7 Jun 2026');
+        await i18next.changeLanguage('en');
+        expect(fmtDate('2026-06-07')).toBe('Jun 7, 2026');
     });
 
     it('formats a plain date string', () => {

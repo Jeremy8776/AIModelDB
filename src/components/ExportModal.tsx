@@ -1,8 +1,7 @@
 import { useDialog } from '../hooks/useDialog';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Download, FileJson, FileSpreadsheet, FileText, Database, FileCode } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import ThemeContext from '../context/ThemeContext';
 import { ExportFormat } from '../services/exportService';
 import { RoundCheckbox } from './RoundCheckbox';
 import { FilterOptions } from '../utils/filterLogic';
@@ -13,28 +12,40 @@ interface ExportModalProps {
     isOpen: boolean;
     onClose: () => void;
     onExport: (format: ExportFormat, scope: 'all' | 'custom', criteria?: Partial<FilterOptions>) => void;
+    /** Saves models, MCP servers and skills as one JSON file. The option is hidden without it. */
+    onExportDatabase?: () => void;
     totalModels: number;
     // Current filters to initialize 'Custom' state
     currentFilters: Partial<FilterOptions>;
     theme: 'light' | 'dark';
 }
 
-type ExportScope = 'all' | 'custom';
+type ExportScope = 'all' | 'custom' | 'database';
 
-export function ExportModal({
-    isOpen,
+const DOMAIN_OPTIONS: FilterOptions['domainPick'][] = ['All', ...DOMAINS];
+const LICENSE_OPTIONS = ['OSI', 'Copyleft', 'Non-Commercial', 'Proprietary', 'Custom'] as const;
+
+export function ExportModal({ isOpen, ...props }: ExportModalProps) {
+    // Mounted only while open: the filters start from the list each time, and a
+    // re-render of the parent does not reset what the user changed here.
+    return isOpen ? <ExportDialog {...props} /> : null;
+}
+
+function ExportDialog({
     onClose,
     onExport,
+    onExportDatabase,
     totalModels,
     currentFilters,
     theme
-}: ExportModalProps) {
+}: Omit<ExportModalProps, 'isOpen'>) {
     const { t } = useTranslation();
     const dialogProps = useDialog();
-    const [scope, setScope] = useState<ExportScope>('custom');
-    const [format, setFormat] = useState<ExportFormat>('json');
+    const [scope, setScope] = useState<ExportScope>(onExportDatabase ? 'database' : 'custom');
+    const [pickedFormat, setFormat] = useState<ExportFormat>('json');
+    // Only JSON can hold all three lists, and Import reads it back.
+    const format = scope === 'database' ? 'json' : pickedFormat;
 
-    // Custom Filters State
     const [customFilters, setCustomFilters] = useState<Partial<FilterOptions>>({
         domainPick: 'All',
         favoritesOnly: false,
@@ -42,21 +53,20 @@ export function ExportModal({
         licenseTypes: [],
         commercialAllowed: null,
         includeTags: [],
-        excludeTags: []
+        excludeTags: [],
+        ...currentFilters
     });
-
-    // Initialize custom filters with current filters when modal opens
-    useEffect(() => {
-        if (isOpen) {
-            setCustomFilters(currentFilters);
-        }
-    }, [isOpen, currentFilters]);
 
     const updateCustomFilter = <K extends keyof FilterOptions>(key: K, value: FilterOptions[K]) => {
         setCustomFilters(prev => ({ ...prev, [key]: value }));
     };
 
-    if (!isOpen) return null;
+    // Filters from the list that have no control in this dialog.
+    const inherited = [
+        customFilters.query?.trim(),
+        ...(customFilters.includeTags ?? []),
+        ...(customFilters.excludeTags ?? []).map(tag => `-${tag}`),
+    ].filter(Boolean).join(', ');
 
     const bgCard = theme === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200';
     const textPrimary = theme === 'dark' ? 'text-zinc-100' : 'text-zinc-900';
@@ -65,16 +75,32 @@ export function ExportModal({
     const itemActive = theme === 'dark' ? 'bg-zinc-800 ring-1 ring-zinc-700' : 'bg-zinc-50 ring-1 ring-zinc-200';
 
     const formats: { id: ExportFormat; label: string; icon: React.ElementType; desc: string }[] = [
-        { id: 'json', label: 'JSON', icon: FileJson, desc: 'Full data structure' },
-        { id: 'csv', label: 'CSV', icon: FileSpreadsheet, desc: 'Excel compatible' },
-        { id: 'tsv', label: 'TSV', icon: FileText, desc: 'Tab separated' },
-        { id: 'yaml', label: 'YAML', icon: Database, desc: 'Human readable data' },
-        { id: 'xml', label: 'XML', icon: FileCode, desc: 'Structured markup' },
-        { id: 'md', label: 'Markdown', icon: FileText, desc: 'Table format' },
+        { id: 'json', label: 'JSON', icon: FileJson, desc: t('export.formats.json', { defaultValue: 'Full data structure' }) },
+        { id: 'csv', label: 'CSV', icon: FileSpreadsheet, desc: t('export.formats.csv', { defaultValue: 'Excel compatible' }) },
+        { id: 'tsv', label: 'TSV', icon: FileText, desc: t('export.formats.tsv', { defaultValue: 'Tab separated' }) },
+        { id: 'yaml', label: 'YAML', icon: Database, desc: t('export.formats.yaml', { defaultValue: 'Human readable data' }) },
+        { id: 'xml', label: 'XML', icon: FileCode, desc: t('export.formats.xml', { defaultValue: 'Structured markup' }) },
+        { id: 'md', label: 'Markdown', icon: FileText, desc: t('export.formats.md', { defaultValue: 'Table format' }) },
+    ];
+
+    const scopes: { id: ExportScope; label: string; desc: string }[] = [
+        ...(onExportDatabase ? [{
+            id: 'database' as const,
+            label: t('export.entireDatabase'),
+            desc: t('export.entireDatabaseDesc', { defaultValue: 'Models, MCP servers and skills in one JSON file that Import can restore' }),
+        }] : []),
+        {
+            id: 'all',
+            label: t('export.allModels', { defaultValue: 'All models' }),
+            desc: `${totalModels.toLocaleString()} ${t('toolbar.models')}`,
+        },
+        { id: 'custom', label: t('export.customFilter'), desc: t('export.customFilterDesc') },
     ];
 
     const handleExport = () => {
-        if (scope === 'custom') {
+        if (scope === 'database') {
+            onExportDatabase?.();
+        } else if (scope === 'custom') {
             onExport(format, 'custom', customFilters);
         } else {
             onExport(format, scope);
@@ -91,6 +117,7 @@ export function ExportModal({
                     <h2 className={`text-lg font-semibold ${textPrimary}`}>{t('export.title')}</h2>
                     <button
                         onClick={onClose}
+                        aria-label={t('common.close')}
                         className={`p-2 rounded-full transition-colors ${theme === 'dark' ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-500'}`}
                     >
                         <X size={20} />
@@ -105,33 +132,21 @@ export function ExportModal({
                         <section>
                             <h3 className={`text-sm font-medium mb-3 ${textPrimary}`}>1. {t('export.scope')}</h3>
                             <div className="space-y-2">
-
-
-                                <label
-                                    className={`cursor-pointer rounded-xl border p-3 flex items-center gap-3 transition-all ${scope === 'all' ? `border-violet-500 ${itemActive}` : `border-transparent ${bgCard} border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600`}`}
-                                >
-                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${scope === 'all' ? 'border-violet-500' : 'border-zinc-400'}`}>
-                                        {scope === 'all' && <div className="w-2 h-2 rounded-full bg-violet-500" />}
-                                    </div>
-                                    <div>
-                                        <div className={`font-medium ${textPrimary}`}>{t('export.entireDatabase')}</div>
-                                        <div className={`text-xs ${textSecondary}`}>{totalModels.toLocaleString()} {t('toolbar.models')}</div>
-                                    </div>
-                                    <input type="radio" name="scope" value="all" checked={scope === 'all'} onChange={() => setScope('all')} className="hidden" />
-                                </label>
-
-                                <label
-                                    className={`cursor-pointer rounded-xl border p-3 flex items-center gap-3 transition-all ${scope === 'custom' ? `border-violet-500 ${itemActive}` : `border-transparent ${bgCard} border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600`}`}
-                                >
-                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${scope === 'custom' ? 'border-violet-500' : 'border-zinc-400'}`}>
-                                        {scope === 'custom' && <div className="w-2 h-2 rounded-full bg-violet-500" />}
-                                    </div>
-                                    <div>
-                                        <div className={`font-medium ${textPrimary}`}>{t('export.customFilter')}</div>
-                                        <div className={`text-xs ${textSecondary}`}>{t('export.customFilterDesc')}</div>
-                                    </div>
-                                    <input type="radio" name="scope" value="custom" checked={scope === 'custom'} onChange={() => setScope('custom')} className="hidden" />
-                                </label>
+                                {scopes.map(option => (
+                                    <label
+                                        key={option.id}
+                                        className={`cursor-pointer rounded-xl border p-3 flex items-center gap-3 transition-all focus-within:ring-2 focus-within:ring-violet-500 ${scope === option.id ? `border-violet-500 ${itemActive}` : `${bgCard} border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600`}`}
+                                    >
+                                        <input type="radio" name="scope" value={option.id} checked={scope === option.id} onChange={() => setScope(option.id)} className="sr-only" />
+                                        <div className={`w-4 h-4 flex-shrink-0 rounded-full border flex items-center justify-center ${scope === option.id ? 'border-violet-500' : 'border-zinc-400'}`}>
+                                            {scope === option.id && <div className="w-2 h-2 rounded-full bg-violet-500" />}
+                                        </div>
+                                        <div>
+                                            <div className={`font-medium ${textPrimary}`}>{option.label}</div>
+                                            <div className={`text-xs ${textSecondary}`}>{option.desc}</div>
+                                        </div>
+                                    </label>
+                                ))}
                             </div>
                         </section>
 
@@ -143,7 +158,9 @@ export function ExportModal({
                                     <button
                                         key={fmt.id}
                                         onClick={() => setFormat(fmt.id)}
-                                        className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all ${format === fmt.id
+                                        disabled={scope === 'database' && fmt.id !== 'json'}
+                                        aria-pressed={format === fmt.id}
+                                        className={`disabled:opacity-40 disabled:cursor-not-allowed flex items-start gap-3 p-3 rounded-xl border text-left transition-all ${format === fmt.id
                                             ? `border-violet-500 ${itemActive}`
                                             : `border-transparent border-zinc-200 dark:border-zinc-800 ${itemHover}`
                                             }`}
@@ -160,17 +177,23 @@ export function ExportModal({
                     </div>
 
                     {/* Right Column: Custom Filters (Only if Custom Scope selected) */}
-                    <div className={`w-1/2 p-6 overflow-y-auto ${scope !== 'custom' ? 'opacity-50 pointer-events-none grayscale' : ''} transition-all`}>
+                    <div inert={scope !== 'custom'} className={`w-1/2 p-6 overflow-y-auto ${scope !== 'custom' ? 'opacity-50 pointer-events-none grayscale' : ''} transition-all`}>
                         <h3 className={`text-sm font-medium mb-4 ${textPrimary}`}>3. {t('filters.title')}</h3>
 
                         <div className="space-y-4">
+                            {inherited && (
+                                <p className={`text-xs ${textSecondary}`}>
+                                    {t('export.alsoApplied', { filters: inherited, defaultValue: 'Also applied from the list: {{filters}}' })}
+                                </p>
+                            )}
+
                             {/* Domain */}
                             <div>
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.domain')}</label>
                                 <ThemedSelect
-                                    value={customFilters.domainPick as any || 'All'}
-                                    onChange={(v) => updateCustomFilter('domainPick', v as any)}
-                                    options={DOMAINS as any}
+                                    value={customFilters.domainPick ?? 'All'}
+                                    onChange={(v) => updateCustomFilter('domainPick', v as FilterOptions['domainPick'])}
+                                    options={DOMAIN_OPTIONS.map(domain => ({ value: domain, label: t(`domains.${domain}`, { defaultValue: domain }) }))}
                                 />
                             </div>
 
@@ -204,14 +227,10 @@ export function ExportModal({
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.licenseType')}</label>
                                 <ThemedSelect
                                     value={customFilters.licenseTypes && customFilters.licenseTypes.length === 1 ? customFilters.licenseTypes[0] : ""}
-                                    onChange={(v) => updateCustomFilter('licenseTypes', v ? [v as any] : [])}
+                                    onChange={(v) => updateCustomFilter('licenseTypes', LICENSE_OPTIONS.filter(type => type === v))}
                                     options={[
                                         { value: "", label: t('filters.allLicenses') },
-                                        { value: "OSI", label: t('licenses.OSI') },
-                                        t('licenses.Copyleft'),
-                                        t('licenses.Non-Commercial'),
-                                        t('licenses.Proprietary'),
-                                        t('licenses.Custom')
+                                        ...LICENSE_OPTIONS.map(type => ({ value: type, label: t(`licenses.${type}`) }))
                                     ]}
                                 />
                             </div>
@@ -220,7 +239,7 @@ export function ExportModal({
                             <div>
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.commercialUse')}</label>
                                 <ThemedSelect
-                                    value={customFilters.commercialAllowed === null ? "" : String(customFilters.commercialAllowed)}
+                                    value={customFilters.commercialAllowed == null ? "" : String(customFilters.commercialAllowed)}
                                     onChange={(v) => updateCustomFilter('commercialAllowed', v === "" ? null : v === "true")}
                                     options={[
                                         { value: "", label: t('common.all') },

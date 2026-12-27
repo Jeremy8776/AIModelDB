@@ -13,6 +13,7 @@ import {
     deleteDatabase,
     migrateFromLocalStorage
 } from '../services/storage';
+import { repairStoredModel } from '../utils/storedModelRepair';
 import { diffModels, shouldRewriteAll } from '../services/storage/modelDiff';
 
 // Storage threshold - use IndexedDB if more than 500 models (to stay well under localStorage limits)
@@ -59,24 +60,6 @@ export function useModelPersistence() {
         }
     }, []);
 
-    // Sanitize pricing data for consistency
-    const sanitizePricing = useCallback((modelsIn: Model[]): Model[] => {
-        return modelsIn.map((m) => {
-            if (!m.pricing || !Array.isArray(m.pricing)) return m;
-            const sanitized = m.pricing.map((p: any) => {
-                const unit = (p.unit || '').toLowerCase();
-                const isApiUnit = unit.includes('token') || unit.includes('request') || unit.includes('call');
-                // If API-like unit and flat present, drop flat (avoid mislabel as subscription)
-                const flat = (isApiUnit ? null : (isFinite(Number(p.flat)) ? Number(p.flat) : null));
-                const input = isFinite(Number(p.input)) ? Number(p.input) : null;
-                const output = isFinite(Number(p.output)) ? Number(p.output) : null;
-                const currency = (p.currency && typeof p.currency === 'string') ? p.currency : 'USD';
-                return { ...p, unit: p.unit || (flat != null ? 'month' : p.unit), flat, input, output, currency };
-            });
-            return { ...m, pricing: sanitized };
-        });
-    }, []);
-
     // Load from localStorage (fallback)
     const loadFromLocalStorage = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
         const savedModels = localStorage.getItem('aiModelDB_models');
@@ -87,15 +70,15 @@ export function useModelPersistence() {
         }
 
         const parsed: Model[] = JSON.parse(savedModels);
-        return { models: sanitizePricing(parsed), lastSync: lastSyncTime };
-    }, [sanitizePricing]);
+        return { models: parsed.map(repairStoredModel), lastSync: lastSyncTime };
+    }, []);
 
     // Load from IndexedDB (primary)
     const loadFromIndexedDB = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
         const loadedModels = await loadModelsFromIDB();
         const lastSyncTime = await loadMetadata('lastSync');
-        return { models: sanitizePricing(loadedModels), lastSync: lastSyncTime };
-    }, [sanitizePricing]);
+        return { models: loadedModels.map(repairStoredModel), lastSync: lastSyncTime };
+    }, []);
 
     // Load models on initial mount
     useEffect(() => {

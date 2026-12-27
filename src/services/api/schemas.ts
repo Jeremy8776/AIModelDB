@@ -17,13 +17,13 @@ import { DOMAINS, MCPServer, Skill } from '../../types';
  */
 export const LicenseSchema = z.object({
     name: z.string().optional().default('Unknown'),
-    type: z.enum(['OSI', 'Copyleft', 'Proprietary', 'Custom', 'Research', 'Custom-Commercial', 'Unknown']).optional().default('Custom'),
+    type: z.enum(['OSI', 'Copyleft', 'Non-Commercial', 'Proprietary', 'Custom', 'Research', 'Custom-Commercial', 'Unknown']).optional().default('Custom'),
     commercial_use: z.boolean().optional().default(true),
     attribution_required: z.boolean().optional().default(false),
     share_alike: z.boolean().optional().default(false),
     copyleft: z.boolean().optional().default(false),
-    url: z.string().optional(),
-    notes: z.string().optional(),
+    url: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
 });
 
 /**
@@ -360,6 +360,7 @@ export const MCPServerSchema = z.object({
     downloads: z.number().nullable().optional(),
     isFavorite: z.boolean().optional(),
     editedFields: z.array(z.string()).optional(),
+    mergedIds: z.array(z.string()).optional(),
     _meta: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -437,6 +438,7 @@ export const SkillSchema = z.object({
     updated_at: z.string().nullable().optional(),
     isFavorite: z.boolean().optional(),
     editedFields: z.array(z.string()).optional(),
+    mergedIds: z.array(z.string()).optional(),
     _meta: z.record(z.string(), z.unknown()).optional(),
 });
 

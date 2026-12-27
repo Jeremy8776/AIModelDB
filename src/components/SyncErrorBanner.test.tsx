@@ -1,5 +1,6 @@
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { describeSyncError, splitSyncErrors } from './SyncErrorBanner';
+import { describeSourceError, describeSyncError, splitSyncErrors, SyncErrorBanner } from './SyncErrorBanner';
 
 describe('splitSyncErrors', () => {
     it('splits the separators both hooks use', () => {
@@ -28,5 +29,25 @@ describe('describeSyncError', () => {
 
     it('passes unknown errors through, labelled with the source', () => {
         expect(describeSyncError('mcp-registry: schema mismatch')).toMatch(/: schema mismatch$/);
+    });
+});
+
+describe('Models sync errors', () => {
+    it('names the source, also when its name has a space', () => {
+        expect(describeSourceError({ source: 'Hugging Face', message: 'Request failed: 401' }))
+            .toBe('Hugging Face: access was denied. Check the API key or token in Settings.');
+        expect(describeSourceError({ source: 'Local Ollama', message: 'Ollama did not answer at http://127.0.0.1:11434. Is it running?' }))
+            .toBe('Local Ollama: Ollama did not answer at http://127.0.0.1:11434. Is it running?');
+    });
+
+    it('lists every failed source, and shows nothing when there is none', () => {
+        const { rerender } = render(<SyncErrorBanner theme="dark" errors={[
+            { source: 'OpenRouter', message: 'schema mismatch' },
+            { source: 'GitHub', message: 'Request failed: 503' },
+        ]} />);
+        expect(screen.getByRole('alert')).toHaveTextContent('OpenRouter: schema mismatch');
+        expect(screen.getByRole('alert')).toHaveTextContent('GitHub: the service is having problems');
+        rerender(<SyncErrorBanner theme="dark" errors={[]} />);
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });

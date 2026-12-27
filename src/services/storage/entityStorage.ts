@@ -51,17 +51,22 @@ function openDatabase(): Promise<IDBDatabase> {
     return opening;
 }
 
-/** Returns the saved list, or null when nothing has been saved under this key. */
-export async function loadEntityList(key: string): Promise<unknown[] | null> {
+/** Returns the saved list with the time it was saved, or null when nothing has been saved under this key. */
+export async function loadEntityRecord(key: string): Promise<{ value: unknown[]; savedAt: string } | null> {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
         const request = db.transaction([STORE], 'readonly').objectStore(STORE).get(key);
         request.onsuccess = () => {
             const record = request.result as ListRecord | undefined;
-            resolve(record && Array.isArray(record.value) ? record.value : null);
+            resolve(record && Array.isArray(record.value) ? { value: record.value, savedAt: record.savedAt } : null);
         };
         request.onerror = () => reject(request.error);
     });
+}
+
+/** Returns the saved list, or null when nothing has been saved under this key. */
+export async function loadEntityList(key: string): Promise<unknown[] | null> {
+    return (await loadEntityRecord(key))?.value ?? null;
 }
 
 export async function saveEntityList(key: string, value: unknown[]): Promise<void> {
@@ -82,5 +87,6 @@ export async function clearEntityList(key: string): Promise<void> {
         transaction.objectStore(STORE).delete(key);
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
     });
 }

@@ -8,7 +8,8 @@
 import { useModal } from '../context/ModalContext';
 
 import React, { lazy, Suspense } from 'react';
-import { Model, SELECTABLE_DOMAINS } from '../types';
+import { useTranslation } from 'react-i18next';
+import { MCPServer, Model, SELECTABLE_DOMAINS, Skill } from '../types';
 
 const ADD_MODEL_DOMAINS = ['All', ...SELECTABLE_DOMAINS] as const;
 import { Settings } from '../context/SettingsContext';
@@ -16,10 +17,12 @@ import { ModalState } from '../hooks/useModalState';
 import { UIState } from '../hooks/useUIState';
 import { ConsoleLogging } from '../hooks/useConsoleLogging';
 import { ValidationState } from '../hooks/useValidationState';
-import { ValidationSummary, ValidationJob } from '../types/validation';
+import { ValidationSummary } from '../types/validation';
+import type { ValidateDatabaseOptions, ValidateDatabaseResult } from '../hooks/useModelValidation';
 import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
-import { dedupe } from '../utils/mergeLogic';
+import { approveFlaggedModels, denyFlaggedModels } from '../services/sync/flaggedModels';
+import { cleanNsfwKeywords, flagByHand } from '../utils/nsfwOverride';
 import { useAgentReviewPopup } from '../hooks/useAgentReviewPopup';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
@@ -30,7 +33,6 @@ const FlaggedModelsModal = lazy(() => import('./FlaggedModelsModal').then(m => (
 const AgentReviewModal = lazy(() => import('./AgentReviewModal').then(m => ({ default: m.AgentReviewModal })));
 const TerminalConsole = lazy(() => import('./TerminalConsole').then(m => ({ default: m.TerminalConsole })));
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
-const ValidationProgress = lazy(() => import('./ValidationProgress').then(m => ({ default: m.ValidationProgress })));
 const ModelEditor = lazy(() => import('./ModelEditor').then(m => ({ default: m.ModelEditor })));
 const SimpleValidationModal = lazy(() => import('./SimpleValidationModal').then(m => ({ default: m.SimpleValidationModal })));
 const ValidationResultsModal = lazy(() => import('./ValidationResultsModal').then(m => ({ default: m.ValidationResultsModal })));
@@ -65,13 +67,9 @@ interface ModalManagerProps {
     setShowComponentValidationResults: (show: boolean) => void;
     showValidationModal: boolean;
     closeValidationModal: () => void;
-    validateEntireDatabase: (options?: { batchSize?: number; pauseMs?: number; maxBatches?: number; apiConfig?: any; preferredModelProvider?: string | null; modelsOverride?: Model[] }) => Promise<{ success: boolean; updatedModels?: Model[]; error?: string; summary?: ValidationSummary }>;
-    validationJobs: ValidationJob[];
+    validateEntireDatabase: (options?: ValidateDatabaseOptions) => Promise<ValidateDatabaseResult>;
     isValidating: boolean;
     stopValidation: () => void;
-    clearFinishedValidationJobs: () => void;
-    pauseValidation: () => void;
-    resumeValidation: () => void;
     validationProgress: { current: number; total: number } | null;
     setValidationToast: (toast: { completed: number; failed: number; summary?: ValidationSummary } | null) => void;
 
@@ -84,6 +82,10 @@ interface ModalManagerProps {
     // Handlers
     onAddModel: (model: Model) => void;
     onImport: (models: Model[]) => void;
+    /** Merges imported MCP servers and skills into their own lists. */
+    onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
+    /** Saves models, MCP servers and skills as one JSON file. */
+    onExportDatabase: () => void;
     onLiveSync: (options: any) => Promise<void>;
     syncAll: (showSpinner?: boolean, options?: { fullRefresh?: boolean }) => Promise<void>;
     /** Full re-pull of every enabled source across models, MCP and skills. */
@@ -121,12 +123,8 @@ export function ModalManager({
     showValidationModal,
     closeValidationModal,
     validateEntireDatabase,
-    validationJobs,
     isValidating,
     stopValidation,
-    clearFinishedValidationJobs,
-    pauseValidation,
-    resumeValidation,
     validationProgress,
     setValidationToast,
     flagModalOpen,
@@ -135,6 +133,8 @@ export function ModalManager({
     setModelToFlag,
     onAddModel,
     onImport,
+    onImportEntities,
+    onExportDatabase,
     onLiveSync,
     syncAll,
     onFullSync,
@@ -148,23 +148,32 @@ export function ModalManager({
     handleViewValidationDetails
 }: ModalManagerProps) {
     const modalState = useModal();
+    const { t } = useTranslation();
 
     // Agent edits and flags (MCP) have their own pop-up, which opens when one arrives.
     useAgentReviewPopup(() => modalState.setShowAgentReview(true));
 
     // Internal Handlers for Flagged Models
     const onApproveFlagged = (model: Model) => {
-        setModels((prev: Model[]) => dedupe([...prev, model]));
+        setModels(prev => approveFlaggedModels(prev, [model]));
         modalState.setFlaggedModels(modalState.flaggedModels.filter((m: Model) => m.id !== model.id));
     };
+    // Deny also removes a copy that is already stored, and keeps the model from coming back.
+    const denyFlagged = (denied: Model[]) => {
+        const { ignoredIds } = denyFlaggedModels(models, denied);
+        saveSettings({ ignoredModels: Array.from(new Set([...(settings.ignoredModels || []), ...ignoredIds])) });
+        setModels(prev => denyFlaggedModels(prev, denied).models);
+    };
     const onDenyFlagged = (model: Model) => {
+        denyFlagged([model]);
         modalState.setFlaggedModels(modalState.flaggedModels.filter((m: Model) => m.id !== model.id));
     };
     const onApproveAllFlagged = () => {
-        setModels((prev: Model[]) => dedupe([...prev, ...modalState.flaggedModels]));
+        setModels(prev => approveFlaggedModels(prev, modalState.flaggedModels));
         modalState.setFlaggedModels([]);
     };
     const onDenyAllFlagged = () => {
+        denyFlagged(modalState.flaggedModels);
         modalState.setFlaggedModels([]);
     };
     const onEditFlagged = (model: Model) => {
@@ -195,6 +204,7 @@ export function ModalManager({
                 isOpen={modalState.showImport}
                 onClose={() => modalState.setShowImport(false)}
                 onImport={onImport}
+                onImportEntities={onImportEntities}
                 addConsoleLog={consoleLogging.addConsoleLog}
             />
 
@@ -257,8 +267,11 @@ export function ModalManager({
                         consoleLogging.addConsoleLog(`Exported ${models.length} models (Entire DB).`);
                     }
                 }}
+                onExportDatabase={onExportDatabase}
                 totalModels={models.length}
                 currentFilters={{
+                    query: uiState.query,
+                    hideNSFW: uiState.hideNSFW,
                     domainPick: uiState.domainPick,
                     favoritesOnly: uiState.favoritesOnly,
                     minDownloads: uiState.minDownloads,
@@ -280,40 +293,21 @@ export function ModalManager({
                 isOpen={showValidationModal}
                 onClose={closeValidationModal}
                 onFullSync={onFullSync}
-                onValidateAll={async (opts?: any) => {
+                onCancel={stopValidation}
+                isBusy={isValidating}
+                onValidateAll={async opts => {
+                    // The run merges each batch into the records itself (applyValidation).
                     const result = await validateEntireDatabase({
-                        batchSize: opts?.batchSize ?? 50,
-                        pauseMs: opts?.pauseMs ?? 60000,
-                        maxBatches: opts?.maxBatches ?? 0,
+                        ...opts,
                         apiConfig: settings.apiConfig,
-                        preferredModelProvider: settings.preferredModelProvider,
-                        modelsOverride: opts?.modelsOverride
+                        preferredModelProvider: settings.preferredModelProvider
                     });
-                    if (result.success && result.updatedModels) {
-                        // Merge validated models with existing, preserving user flags
-                        setModels(prev => {
-                            const validatedMap = new Map(result.updatedModels!.map((m: Model) => [m.id, m]));
-                            return prev.map(existing => {
-                                const validated = validatedMap.get(existing.id);
-                                if (validated) {
-                                    // Merge: use validated data but PRESERVE user flags from existing
-                                    return {
-                                        ...validated,
-                                        isFavorite: existing.isFavorite,
-                                        isNSFWFlagged: existing.isNSFWFlagged,
-                                        flaggedImageUrls: existing.flaggedImageUrls
-                                    } as Model;
-                                }
-                                return existing;
-                            });
+                    if (result.success && result.summary) {
+                        setValidationToast({
+                            completed: result.summary.modelsUpdated,
+                            failed: result.summary.errors,
+                            summary: result.summary
                         });
-                        if (result.summary) {
-                            setValidationToast({
-                                completed: result.summary.modelsUpdated,
-                                failed: result.summary.errors,
-                                summary: result.summary
-                            });
-                        }
                     }
                     return result;
                 }}
@@ -372,39 +366,21 @@ export function ModalManager({
                 modelName={modelToFlag?.name || ''}
                 onConfirm={(reason) => {
                     if (modelToFlag) {
-                        setModels(prev => prev.map(m => m.id === modelToFlag.id ? { ...m, isNSFWFlagged: true } : m));
-                        consoleLogging.addConsoleLog(`Flagged model: ${modelToFlag.name}. Reason: ${reason}`);
+                        setModels(prev => prev.map(m => m.id === modelToFlag.id ? flagByHand(m) : m));
+                        const keyword = reason.trim().toLowerCase();
+                        consoleLogging.addConsoleLog(`Flagged model: ${modelToFlag.name}${keyword ? `. Keyword: ${keyword}` : ''}`);
 
-                        if (reason.trim()) {
-                            const keyword = reason.trim().toLowerCase();
-                            console.log(`[User Feedback] NSFW Flag Reason for ${modelToFlag.name}: ${reason}`);
-
-                            // Add to custom blocklist in settings
-                            const currentKeywords = settings.customNSFWKeywords || [];
-                            if (!currentKeywords.includes(keyword)) {
-                                // Save to settings
-                                saveSettings({
-                                    customNSFWKeywords: [...currentKeywords, keyword]
-                                });
-                                consoleLogging.addConsoleLog(`Added "${keyword}" to custom blocklist`);
-                            }
+                        // An optional keyword also joins the custom blocklist in settings.
+                        const currentKeywords = cleanNsfwKeywords(settings.customNSFWKeywords);
+                        if (keyword && !currentKeywords.includes(keyword)) {
+                            saveSettings({ customNSFWKeywords: [...currentKeywords, keyword] });
+                            consoleLogging.addConsoleLog(`Added "${keyword}" to custom blocklist`);
                         }
                     }
                     setFlagModalOpen(false);
                     setModelToFlag(null);
                 }}
             />
-
-            {(isValidating || validationJobs.length > 0) && (
-                <ValidationProgress
-                    jobs={validationJobs}
-                    onClear={clearFinishedValidationJobs}
-                    onPause={pauseValidation}
-                    onResume={resumeValidation}
-                    onCancelAll={stopValidation}
-                    isPaused={validationState.validationPaused}
-                />
-            )}
 
             {validationProgress && (
                 <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 rounded-lg border px-3 py-2 shadow-lg ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
@@ -416,18 +392,10 @@ export function ModalManager({
                     </div>
                     <div className="mt-2 flex items-center justify-end gap-1">
                         <button
-                            className={`text-[10px] px-2 py-0.5 rounded transition-colors ${theme === 'dark' ? 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700' : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'}`}
-                            onClick={() => window.dispatchEvent(new CustomEvent('open-validation-progress'))}
-                            title="Show validation details"
-                        >
-                            Details
-                        </button>
-                        <button
                             className={`text-[10px] px-2 py-0.5 rounded transition-colors ${theme === 'dark' ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-red-600 text-white hover:bg-red-700'}`}
                             onClick={stopValidation}
-                            title="Cancel all validation jobs"
                         >
-                            Cancel
+                            {t('simpleValidation.cancel')}
                         </button>
                     </div>
                 </div>

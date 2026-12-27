@@ -65,6 +65,16 @@ describe('planSourceSync', () => {
         expect(planSourceSync('a', { now: NOW }).mode).toBe('full');
     });
 
+    it('does not commit for a cancelled sync', () => {
+        const controller = new AbortController();
+        commitSourceSync('a', planSourceSync('a', { now: NOW }), NOW - 2 * DAY, controller.signal);
+        const before = planSourceSync('a', { now: NOW });
+        expect(before.mode).toBe('incremental');
+        controller.abort();
+        commitSourceSync('a', before, NOW, controller.signal);
+        expect(planSourceSync('a', { now: NOW })).toEqual(before);
+    });
+
     it('forgets everything on clear', () => {
         commitSourceSync('a', planSourceSync('a', { now: NOW }), NOW - DAY);
         clearSyncCursors();

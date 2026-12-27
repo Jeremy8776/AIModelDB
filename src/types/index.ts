@@ -136,6 +136,8 @@ export type Model = {
   images?: string[];
   links?: { label: string; url: string }[];
   source_stats?: Record<string, { downloads?: number; updated_at?: string }>;
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 };
 
 // API Directory Types
@@ -256,6 +258,8 @@ export type MCPServer = {
   // User-managed (consistent with Model)
   isFavorite?: boolean;
   editedFields?: string[];
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 
   // Source-specific enrichment, namespaced
   _meta?: Record<string, unknown>;
@@ -343,6 +347,8 @@ export type Skill = {
 
   isFavorite?: boolean;
   editedFields?: string[];
+  /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
+  mergedIds?: string[];
 
   _meta?: Record<string, unknown>;
 };

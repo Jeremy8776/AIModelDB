@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadEntityList, saveEntityList } from '../services/storage/entityStorage';
+import { useTranslation } from 'react-i18next';
+import { loadEntityRecord, saveEntityList } from '../services/storage/entityStorage';
+import { showConfirmation } from '../utils/confirmation';
 
 /**
  * Shared plumbing for the MCP and Skills stores, which both stream pages of
@@ -9,13 +11,29 @@ import { loadEntityList, saveEntityList } from '../services/storage/entityStorag
  * (migrating the old localStorage copy on first run) and saves after the list has
  * been quiet for `delayMs`, and when the window is hidden. localStorage could not
  * hold a full registry crawl (about 5 MB limit), which lost the list at restart.
+ * It is still the fallback when an IndexedDB save fails. That copy carries its own
+ * save time, so the next start loads whichever copy is newer. When both fail, the
+ * user is told that the changes are only in memory.
  *
  * useBatchedMerge: collect incoming pages and merge them into state in one go
  * every `delayMs`, instead of one merge, one re-render and one full-list save
  * per page (an MCP sync is 100+ pages).
  */
 
+const savedAtKey = (storageKey: string) => `${storageKey}_savedAt`;
+
+/** The localStorage copy: a failed IndexedDB save, or (without a time) data from before IndexedDB. */
+function readLocalCopy(storageKey: string): { value: unknown; savedAt: string } | null {
+    try {
+        const json = localStorage.getItem(storageKey);
+        return json ? { value: JSON.parse(json), savedAt: localStorage.getItem(savedAtKey(storageKey)) || '' } : null;
+    } catch {
+        return null; // corrupt or unreadable: as if it were not there
+    }
+}
+
 export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => T[], delayMs = 800) {
+    const { t } = useTranslation();
     const [items, setItems] = useState<T[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [persistError, setPersistError] = useState<string | null>(null);
@@ -35,12 +53,16 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         saved.current = snapshot;
         try {
             await saveEntityList(storageKey, snapshot);
-            try { localStorage.removeItem(storageKey); } catch { /* the old copy is already superseded */ }
+            try {
+                localStorage.removeItem(storageKey);
+                localStorage.removeItem(savedAtKey(storageKey));
+            } catch { /* the copy is older than what was just saved, so it is never loaded */ }
             setPersistError(null);
         } catch (error) {
             // IndexedDB unavailable (e.g. a locked-down browser profile): fall back to localStorage.
             try {
                 localStorage.setItem(storageKey, JSON.stringify(snapshot));
+                localStorage.setItem(savedAtKey(storageKey), new Date().toISOString());
                 setPersistError(null);
             } catch (fallbackError) {
                 saved.current = null; // retry on the next change
@@ -51,33 +73,27 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         }
     }, [storageKey]);
 
-    // Load once: IndexedDB first, then the legacy localStorage blob (migrated on the next save).
+    // Load once: the newer of IndexedDB and the localStorage copy.
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            let raw: unknown = null;
+            let stored: Awaited<ReturnType<typeof loadEntityRecord>> = null;
             try {
-                raw = await loadEntityList(storageKey);
+                stored = await loadEntityRecord(storageKey);
             } catch { /* fall through to localStorage */ }
-            let fromLegacy = false;
-            if (raw === null) {
-                try {
-                    const legacy = localStorage.getItem(storageKey);
-                    if (legacy) {
-                        raw = JSON.parse(legacy);
-                        fromLegacy = true;
-                    }
-                } catch { /* corrupt blob: start empty */ }
-            }
+            const local = readLocalCopy(storageKey);
+            // ISO times compare as text. A copy without a time loses to anything in IndexedDB.
+            const useLocal = local !== null && (stored === null || local.savedAt > stored.savedAt);
+            const raw = useLocal ? local.value : stored?.value ?? null;
             if (cancelled) return;
             const restored = restore(raw);
-            // Already on disk unless it came from the old localStorage copy.
-            saved.current = fromLegacy ? null : restored;
+            // Already in IndexedDB unless it came from localStorage.
+            saved.current = useLocal ? null : restored;
             latest.current = restored;
             loaded.current = true;
             setItems(prev => (prev.length === 0 ? restored : prev));
             setIsLoading(false);
-            if (fromLegacy && restored.length > 0) void write(); // move the old copy into IndexedDB now
+            if (useLocal && (restored.length > 0 || local.savedAt)) void write(); // move the copy into IndexedDB now
         })();
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- restore is a stable module-level function
@@ -102,6 +118,18 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
             flush();
         };
     }, [write]);
+
+    // One notice per failure, not one per retry: the state only changes when the message does.
+    useEffect(() => {
+        if (!persistError) return;
+        showConfirmation({
+            type: 'error',
+            title: t('app.saveFailedTitle'),
+            message: t('app.saveFailedDesc'),
+            onConfirm: () => { },
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- a language change must not show it again
+    }, [persistError]);
 
     return { items, setItems, isLoading, persistError };
 }

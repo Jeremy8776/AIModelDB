@@ -94,7 +94,7 @@ export function TableHeader({
             {renderSortButton('name', t('table.name'), 'col-span-3')}
             {renderSortButton('release_date', t('table.releaseDate'), 'col-span-2')}
             {renderSortButton('domain', t('table.domain'), 'col-span-2')}
-            {renderSortButton('parameters', t('modelDetail.pricing'), 'col-span-2')}
+            {renderSortButton('pricing', t('modelDetail.pricing'), 'col-span-2')}
             {renderSortButton('license', t('table.license'), 'col-span-2')}
         </div>
     );

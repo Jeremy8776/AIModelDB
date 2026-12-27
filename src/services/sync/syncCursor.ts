@@ -13,7 +13,9 @@
  *    cannot see (download counts, deleted or edited records).
  *  - Cutoffs are pulled back by MARGIN_MS so clock skew and timestamps with day
  *    precision never drop a record. Merging is idempotent, so a few repeats cost nothing.
- *  - The cursor is only committed after the source finished without errors.
+ *  - The cursor is only committed after the source finished without errors, and
+ *    never after the user cancelled: the models of a cancelled source are dropped,
+ *    so an advanced cursor would skip them next time.
  */
 
 const STORAGE_KEY = 'aiModelDB_syncCursors';
@@ -78,8 +80,12 @@ export function planSourceSync(
     return { mode: 'incremental', cutoffMs, cutoffIso: new Date(cutoffMs).toISOString(), reason: `changes since ${new Date(since).toLocaleString()}` };
 }
 
-/** Call after the source finished without errors. `startedAtMs` is when the pull began. */
-export function commitSourceSync(sourceId: string, plan: SyncPlan, startedAtMs: number) {
+/**
+ * Call after the source finished without errors. `startedAtMs` is when the pull began.
+ * Pass the sync's abort signal: a cancelled pull can still finish in the background.
+ */
+export function commitSourceSync(sourceId: string, plan: SyncPlan, startedAtMs: number, abortSignal?: AbortSignal) {
+    if (abortSignal?.aborted) return;
     const cursors = readAll();
     const startedIso = new Date(startedAtMs).toISOString();
     cursors[sourceId] = {

@@ -8,7 +8,8 @@ import { AlertCircle, X } from 'lucide-react';
 interface FlagReasonModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onConfirm: (reason: string) => void;
+    /** `keyword` is empty when the user gave none. */
+    onConfirm: (keyword: string) => void;
     modelName: string;
 }
 
@@ -62,7 +63,7 @@ export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagR
                     </button>
                     <button
                         onClick={() => {
-                            onConfirm(reason.trim() || '[visual-content]');
+                            onConfirm(reason.trim());
                             setReason('');
                         }}
                         className="rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-medium text-white transition-colors"

@@ -235,4 +235,12 @@ describe('MCP and Skill schema hardening', () => {
         expect(validated[0].id).toBe('test-skill');
         expect((validated[0] as any).exploitPayload).toBeUndefined();
     });
+
+    it('keeps MCP servers and skills with a non-commercial licence or an empty licence link', () => {
+        const license = { name: 'CC-BY-NC-4.0', type: 'Non-Commercial', commercial_use: false, url: null, notes: null };
+        const servers = validateMCPServers([{ id: 'a/b', name: 'B', source: 'mcp-registry', license }]);
+        const skills = validateSkills([{ id: 's', name: 'S', type: 'skill', origin: 'anthropic-official', redistributable: 'no', source: 'x', license }]);
+        expect(servers[0]?.license).toMatchObject(license);
+        expect(skills[0]?.license).toMatchObject(license);
+    });
 });

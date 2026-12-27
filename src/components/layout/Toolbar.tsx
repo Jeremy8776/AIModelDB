@@ -12,6 +12,7 @@ import { RefreshCw, ChevronLeft, ChevronRight, Download as DownloadIcon, Trash2,
 import { useTranslation } from 'react-i18next';
 import { ThemedSelect } from "../ThemedSelect";
 import { isHostedBuild } from "../../utils/hosted";
+import { fmtDate, fmtDateTime } from "../../utils/format";
 
 /**
  * Props for the Toolbar component.
@@ -57,7 +58,7 @@ function formatRelativeTime(iso: string, now: number): string | null {
     if (h < 24) return `${h}h ago`;
     const d = Math.floor(h / 24);
     if (d < 7) return `${d}d ago`;
-    return new Date(iso).toLocaleDateString();
+    return fmtDate(iso);
 }
 
 /**
@@ -153,7 +154,7 @@ export function Toolbar({
                             {!isHostedBuild() && (
                             <div
                                 className="pl-3 opacity-60 truncate"
-                                title={lastSync && relSynced ? new Date(lastSync).toLocaleString() : undefined}
+                                title={lastSync && relSynced ? fmtDateTime(lastSync) : undefined}
                             >
                                 {relSynced
                                     ? `${t('toolbar.synced', { defaultValue: 'Synced' })} ${relSynced}`
@@ -221,7 +222,7 @@ export function Toolbar({
                         className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors border bg-bg-card border-border text-text hover:bg-bg/10"
                     >
                         <DownloadIcon className="size-3" />
-                        Export All
+                        {t('toolbar.export')}
                     </button>
                 )}
                 {onDeleteDatabase && (
@@ -231,7 +232,7 @@ export function Toolbar({
                         title={t('toolbar.deleteDatabase', { defaultValue: 'Delete all local database data' })}
                     >
                         <Trash2 className="size-3" />
-                        Delete All
+                        {t('toolbar.deleteDatabase')}
                     </button>
                 )}
                 {onValidateModels && (
@@ -241,7 +242,7 @@ export function Toolbar({
                         title={t('toolbar.validate', { defaultValue: 'Validate the database' })}
                     >
                         <ShieldCheck className="size-3" />
-                        Validate All
+                        {t('toolbar.validate')}
                     </button>
                 )}
             </div>

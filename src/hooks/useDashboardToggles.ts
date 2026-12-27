@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Model } from '../types';
 import { ConsoleLogging } from './useConsoleLogging';
+import { unflagByHand } from '../utils/nsfwOverride';
 
 interface UseDashboardTogglesProps {
     setModels: React.Dispatch<React.SetStateAction<Model[]>>;
@@ -25,7 +26,7 @@ export function useDashboardToggles({
 
     const handleToggleNSFWFlag = useCallback((model: Model) => {
         if (model.isNSFWFlagged) {
-            setModels(prev => prev.map(m => m.id === model.id ? { ...m, isNSFWFlagged: false } : m));
+            setModels(prev => prev.map(m => m.id === model.id ? unflagByHand(m) : m));
             consoleLogging.addConsoleLog(`Unflagged model: ${model.name}`);
         } else {
             setModelToFlag(model);

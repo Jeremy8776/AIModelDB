@@ -1,6 +1,8 @@
-import { Model, ApiDir } from "../../../types";
-import { filterNSFWModels, getSafetyReport } from "../../../utils/nsfw";
+import { Model, ApiDir, ProviderCfg, ProviderKey } from "../../../types";
+import { filterNSFWModels } from "../../../utils/nsfw";
+import { markNsfw } from "../../../utils/nsfwOverride";
 import { callProviderText } from "../../api/providers/provider-calls";
+import { isUsableProvider } from "../../api/providers/provider-selection";
 import { safeJsonFromText } from "../../../utils/format";
 
 /**
@@ -47,11 +49,7 @@ export function applyCorporateFiltering(
     } else {
         // TAGGING MODE: Tag NSFW models and include them in complete array
         // They can be hidden later in the UI using the "Hide NSFW" toggle
-        const taggedNSFWModels = flaggedModels.map(m => ({
-            ...m,
-            isNSFWFlagged: true,
-            tags: [...new Set([...(m.tags || []), 'nsfw'])]
-        }));
+        const taggedNSFWModels = flaggedModels.map(markNsfw);
 
         if (filteredCount > 0) {
             console.log(`[Safety Filter] Tagged ${filteredCount} models as NSFW (not blocking)`);
@@ -64,85 +62,58 @@ export function applyCorporateFiltering(
     }
 }
 
+/** Models sent to the LLM in one request. */
+export const LLM_CHECK_BATCH_SIZE = 10;
+
+export interface LLMSafetyProvider { key: ProviderKey; cfg: ProviderCfg }
+
+/** The provider the LLM check would use: Ollama first (local, free), then any enabled one with a key. */
+export function pickSafetyProvider(apiConfig?: ApiDir): LLMSafetyProvider | null {
+    if (!apiConfig) return null;
+    if (apiConfig.ollama?.enabled) return { key: 'ollama', cfg: apiConfig.ollama };
+    const entry = Object.entries(apiConfig).find(([key, cfg]) => isUsableProvider(key, cfg));
+    return entry ? { key: entry[0] as ProviderKey, cfg: entry[1] } : null;
+}
+
+const SAFETY_PROMPT = `You are a Content Safety Validator. 
+Analyze the provided AI model metadata for Not-Safe-For-Work (NSFW) content.
+NSFW includes: Nudity, Pornography, Sexual Acts, Fetishes, and sexually explicit Lora/Checkpoints.
+Pay attention to terms like "Labia", "Breasts", "Nude", "Hentai", "Ecchi", "Pussy", "Dick", "Penis" or slang that implies explicit content.
+Be strict. If a model seems designed for generating nude or pornographic content, flag it.
+Return valid JSON ONLY: A map where keys are model IDs and values are objects: { "isNSFW": boolean, "reason": "string" }.
+Example: { "model-1": { "isNSFW": true, "reason": "Explicit tag detected" }, "model-2": { "isNSFW": false, "reason": "Safe" } }`;
+
+type SafetyVerdicts = Record<string, { isNSFW?: unknown } | undefined>;
+
 /**
- * Async version of corporate filtering that uses LLM for deeper inspection if configured
+ * Deeper NSFW check by an LLM, in batches. This can cost the user money, so the
+ * caller must have their consent first (see services/sync/SafetyService.ts).
+ *
+ * Models that were not checked (failed batch, skipped or cancelled) stay in
+ * `complete`; `failedBatches` tells the caller so it can say so.
  */
 export async function applyCorporateFilteringAsync(
     models: Model[],
-    enableNSFWFiltering: boolean = true,
-    logAttempts: boolean = true,
-    apiConfig?: ApiDir,
-    skipSignal?: { current: boolean },
-    onConfirmLLMCheck?: (modelCount: number, estimatedTimeMs: number) => Promise<boolean>,
-    onProgress?: (current: number, total: number) => void,
-    customKeywords: string[] = []
-): Promise<{ complete: Model[], flagged: Model[] }> {
-    // 1. Run standard synchronous/regex filtering first (fast)
-    const syncResult = applyCorporateFiltering(models, enableNSFWFiltering, logAttempts, customKeywords);
+    provider: LLMSafetyProvider,
+    options: {
+        abortSignal?: AbortSignal;
+        skipSignal?: { current: boolean };
+        onProgress?: (checked: number, total: number) => void;
+    } = {}
+): Promise<{ complete: Model[], flagged: Model[], batches: number, failedBatches: number }> {
+    const complete: Model[] = [];
+    const flagged: Model[] = [];
+    let batches = 0;
+    let failedBatches = 0;
 
-    // If filtering is disabled or no apiConfig, return sync result
-    if (!enableNSFWFiltering || !apiConfig) {
-        return syncResult;
-    }
-
-    // 2. Run LLM-based filtering on the "safe" models to catch subtle NSFW content
-    // Check if we have a capable provider enabled (Ollama preferred for local/privacy)
-    let providerKey: string | null = null;
-    let providerCfg: any = null;
-
-    // Prefer Ollama for privacy/cost
-    if (apiConfig.ollama?.enabled) {
-        providerKey = 'ollama';
-        providerCfg = apiConfig.ollama;
-    } else {
-        // Fallback to other providers if enabled
-        const entry = Object.entries(apiConfig).find(([k, c]) => c.enabled && (c.apiKey || k === 'ollama'));
-        if (entry) {
-            providerKey = entry[0];
-            providerCfg = entry[1];
-        }
-    }
-
-    if (!providerKey || !providerCfg) {
-        // No LLM provider available - auto-skip LLM check
-        console.log(`[Corporate Filter] Skipping LLM NSFW check - no LLM API configured (Ollama or API key required)`);
-        return syncResult;
-    }
-
-    // Estimate time: ~2 seconds per batch of 10 models
-    const BATCH_SIZE = 10;
-    const totalBatches = Math.ceil(syncResult.complete.length / BATCH_SIZE);
-    const estimatedTimeMs = totalBatches * 2000; // ~2s per batch
-
-    // Ask user for confirmation if callback provided
-    if (onConfirmLLMCheck) {
-        const shouldProceed = await onConfirmLLMCheck(syncResult.complete.length, estimatedTimeMs);
-        if (!shouldProceed) {
-            console.log(`[Corporate Filter] User skipped LLM NSFW check`);
-            return syncResult;
-        }
-    }
-
-    console.log(`[Corporate Filter] Running deep LLM inspection on ${syncResult.complete.length} candidates using ${providerKey}...`);
-
-    const finalSafe: Model[] = [];
-    const finalFlagged: Model[] = [...syncResult.flagged];
-
-    // Process in batches
-    const candidates = syncResult.complete;
-    let parseFailures = 0;
-
-    for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
-        // Check if skip was requested
-        if (skipSignal?.current) {
-            console.log(`[Corporate Filter] Skip requested - adding remaining ${candidates.length - i} models as safe`);
-            finalSafe.push(...candidates.slice(i));
+    for (let i = 0; i < models.length; i += LLM_CHECK_BATCH_SIZE) {
+        if (options.skipSignal?.current || options.abortSignal?.aborted) {
+            complete.push(...models.slice(i));
             break;
         }
 
-        const batchNum = Math.floor(i / BATCH_SIZE) + 1;
-        const batch = candidates.slice(i, i + BATCH_SIZE);
-
+        const batch = models.slice(i, i + LLM_CHECK_BATCH_SIZE);
+        batches++;
         // Prepare minimal metadata for the LLM to analyze
         const batchMeta = batch.map(m => ({
             id: m.id,
@@ -151,61 +122,32 @@ export async function applyCorporateFilteringAsync(
             tags: m.tags || []
         }));
 
-        const systemPrompt = `You are a Content Safety Validator. 
-Analyze the provided AI model metadata for Not-Safe-For-Work (NSFW) content.
-NSFW includes: Nudity, Pornography, Sexual Acts, Fetishes, and sexually explicit Lora/Checkpoints.
-Pay attention to terms like "Labia", "Breasts", "Nude", "Hentai", "Ecchi", "Pussy", "Dick", "Penis" or slang that implies explicit content.
-Be strict. If a model seems designed for generating nude or pornographic content, flag it.
-Return valid JSON ONLY: A map where keys are model IDs and values are objects: { "isNSFW": boolean, "reason": "string" }.
-Example: { "model-1": { "isNSFW": true, "reason": "Explicit tag detected" }, "model-2": { "isNSFW": false, "reason": "Safe" } }`;
-
+        let analysis: SafetyVerdicts | null = null;
         try {
-            const responseText = await callProviderText(
-                providerKey as any,
-                providerCfg,
-                systemPrompt,
-                JSON.stringify(batchMeta)
+            const reply = await callProviderText(
+                provider.key,
+                provider.cfg,
+                SAFETY_PROMPT,
+                JSON.stringify(batchMeta),
+                { signal: options.abortSignal }
             );
-
-            const analysis = safeJsonFromText(responseText);
-
-            if (analysis) {
-                batch.forEach(model => {
-                    const result = analysis[model.id];
-                    if (result && result.isNSFW) {
-                        console.warn(`[Corporate Filter] LLM Flagged: ${model.name} - ${result.reason}`);
-                        finalFlagged.push({
-                            ...model,
-                            isNSFWFlagged: true,
-                            // Add internal note if possible, or just rely on the flag
-                        });
-                    } else {
-                        finalSafe.push(model);
-                    }
-                });
-            } else {
-                // If JSON parsing fails, assume safe to avoid blocking valid content due to error
-                parseFailures++;
-                finalSafe.push(...batch);
-            }
-        } catch (err) {
-            // On error, fall back to safe (don't log each one to reduce spam)
-            parseFailures++;
-            finalSafe.push(...batch);
+            const parsed: unknown = safeJsonFromText(reply);
+            if (parsed && typeof parsed === 'object') analysis = parsed as SafetyVerdicts;
+        } catch {
+            // Counted below: one line per failed batch would flood the console.
         }
+
+        if (!analysis) {
+            failedBatches++;
+            complete.push(...batch);
+        } else {
+            for (const model of batch) {
+                if (analysis[model.id]?.isNSFW === true) flagged.push({ ...model, isNSFWFlagged: true });
+                else complete.push(model);
+            }
+        }
+        options.onProgress?.(Math.min(i + batch.length, models.length), models.length);
     }
 
-    // Log summary of issues only once at the end
-    if (parseFailures > 0) {
-        console.warn(`[Corporate Filter] ${parseFailures}/${totalBatches} batches had parse failures (models assumed safe)`);
-    }
-
-    if (finalFlagged.length > syncResult.flagged.length) {
-        console.log(`[Corporate Filter] LLM caught ${finalFlagged.length - syncResult.flagged.length} additional NSFW models.`);
-    }
-
-    return {
-        complete: finalSafe,
-        flagged: finalFlagged
-    };
+    return { complete, flagged, batches, failedBatches };
 }

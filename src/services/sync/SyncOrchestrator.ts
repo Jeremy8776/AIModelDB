@@ -1,271 +1,152 @@
+/**
+ * Runs one Models sync: fetch every enabled source, then discovery, dedupe, the
+ * optional AI safety check and translation.
+ *
+ * Invariants:
+ *  - Every record passes the source gate (ignored ids, keyword safety check)
+ *    before `onModelsUpdate`, because that callback stores what it is given.
+ *  - A failing source does not stop the others; it ends up in `sourceErrors`.
+ *  - Cancelling is not an error. The sync stops waiting at once and returns what
+ *    the finished sources delivered, with `cancelled: true`. Results and messages
+ *    that arrive after that are dropped.
+ */
 import { Model } from "../../types";
-import { SyncOptions, SyncCallbacks, SyncResult, Fetcher } from "./SyncTypes";
-import { FetcherRegistry } from "./FetcherRegistry";
-import {
-    huggingFaceFetcher,
-    openModelDBFetcher,
-    ollamaLibraryFetcher,
-    fetchArtificialAnalysisIndex,
-    fetchCivitai,
-    fetchCivitasBay,
-    fetchPopularGenerativeRepos,
-    openRouterFetcher,
-    anthropicFetcher,
-    mistralFetcher,
-    geminiFetcher,
-    cohereFetcher,
-    onnxModelZooFetcher,
-    openAICompatProviderFetchers,
-    // Legacy imports referenced in adapters
-    fetchOpenModelDB, // Keeping if needed for types, but we use the fetcher object
-    fetchOllamaLibrary
-} from "../api";
+import { SyncOptions, SyncCallbacks, SyncResult, SourceError, Fetcher } from "./SyncTypes";
+import { createModelSources } from "./modelSources";
+import { createSourceGate } from "./sourceGate";
+import { createModelMatcher } from "./modelMatcher";
 import { runLLMDiscovery } from "./DiscoveryService";
 import { runTranslation } from "./TranslationService";
-import { runSafetyCheck } from "./SafetyService";
+import { runAiSafetyCheck } from "./SafetyService";
+import { raceAbort } from "./syncSession";
 import { performMergeBatch } from "../../utils/mergeLogic";
 
-/**
- * Orchestrates the synchronization process across multiple sources.
- */
 export async function orchestrateSync(
     options: SyncOptions,
-    callbacks?: SyncCallbacks
+    callbacks: SyncCallbacks = {}
 ): Promise<SyncResult> {
-    const { onProgress, onLog, onModelsUpdate, skipSignal, onConfirmLLMCheck } = callbacks || {};
+    const { abortSignal } = callbacks;
+    const isAborted = () => abortSignal?.aborted === true;
 
-    // Helper to check if the operation should be aborted
-    const checkAborted = () => {
-        if (callbacks?.abortSignal?.aborted) {
-            throw new DOMException('Sync operation was cancelled', 'AbortError');
+    // A cancelled source can keep running in the background; it must not report any more.
+    const live: SyncCallbacks = {
+        ...callbacks,
+        onProgress: progress => { if (!isAborted()) callbacks.onProgress?.(progress); },
+        onLog: message => { if (!isAborted()) callbacks.onLog?.(message); },
+    };
+    const log = (message: string) => live.onLog?.(message);
+
+    const passGate = createSourceGate(options);
+    const collected: Model[] = [];
+    const flagged: Model[] = [];
+    const sourceErrors: SourceError[] = [];
+    let ignored = 0;
+
+    let completedSources = 0;
+    const activeSources = new Set<string>();
+    const fetchers = createModelSources((source, statusMessage) => live.onProgress?.({
+        current: completedSources, total: fetchers.length, source, statusMessage,
+    })).filter(fetcher => fetcher.isEnabled(options));
+
+    const reportProgress = (name?: string, found?: number) => live.onProgress?.({
+        current: completedSources,
+        total: fetchers.length,
+        source: activeSources.size > 0 ? [...activeSources].join(', ') : (name || 'Completed'),
+        found,
+    });
+
+    const runFetcher = async (fetcher: Fetcher): Promise<void> => {
+        const { name } = fetcher;
+        activeSources.add(name);
+        log(`Fetching from ${name}...`);
+        reportProgress();
+        let found = 0;
+        try {
+            const raw = await raceAbort(fetcher.fetch(options, live), abortSignal);
+            const passed = passGate(raw ?? { complete: [], flagged: [] });
+            found = passed.complete.length;
+            ignored += passed.ignored;
+            collected.push(...passed.complete);
+            flagged.push(...passed.flagged);
+            (raw?.warnings ?? []).forEach(message => {
+                log(`${name}: ${message}`);
+                sourceErrors.push({ source: name, message });
+            });
+            if (found > 0) {
+                log(`${name}: Found ${found} models`);
+                callbacks.onModelsUpdate?.(passed.complete);
+            }
+        } catch (error) {
+            if (isAborted()) return;
+            const message = error instanceof Error ? error.message : String(error);
+            console.error(`Error fetching from ${name}:`, error);
+            log(`${name}: Failed - ${message}`);
+            sourceErrors.push({ source: name, message });
+        } finally {
+            activeSources.delete(name);
+            completedSources++;
+            reportProgress(name, found);
         }
     };
 
+    /** The result so far. `flagged` can hold the same model from two sources. */
+    const finish = (complete: Model[], duplicates: number): SyncResult => ({
+        complete,
+        flagged: [...new Map(flagged.map(model => [model.id, model] as const)).values()],
+        duplicates,
+        sourceErrors,
+        cancelled: isAborted(),
+    });
+
+    let complete: Model[] = [];
+    let duplicates = 0;
     try {
-        // Initialize Registry
-        const registry = new FetcherRegistry();
+        live.onProgress?.({ current: 0, total: fetchers.length });
+        await Promise.all(fetchers.map(runFetcher));
 
-        // Register Standard Fetchers
-        registry.register(huggingFaceFetcher);
-        registry.register(openModelDBFetcher);
-        registry.register(ollamaLibraryFetcher);
-        registry.register(openRouterFetcher);
-        registry.register(anthropicFetcher);
-        registry.register(mistralFetcher);
-        registry.register(geminiFetcher);
-        registry.register(cohereFetcher);
-        registry.register(onnxModelZooFetcher);
-        openAICompatProviderFetchers.forEach(fetcher => registry.register(fetcher));
+        complete = performMergeBatch([], collected, true).models;
+        duplicates = collected.length - complete.length;
+        if (isAborted()) return finish(complete, duplicates);
 
-        // Register Adapters for Legacy Fetchers (to be converted later)
+        const discovery = await runLLMDiscovery(options, live);
+        sourceErrors.push(...discovery.errors);
+        const discovered = passGate({ complete: discovery.models, flagged: [] });
+        flagged.push(...discovered.flagged);
+        ignored += discovered.ignored;
+        const fresh = withoutKnownSuggestions(discovered.complete, [...(options.knownModels ?? []), ...complete]);
+        const beforeDiscovery = complete.length + fresh.length;
+        complete = performMergeBatch(complete, fresh, true).models;
+        duplicates += beforeDiscovery - complete.length;
 
-        // Artificial Analysis Adapter
-        const aaFetcher: Fetcher = {
-            id: 'artificialAnalysis',
-            name: 'Artificial Analysis',
-            isEnabled: (opts) => opts.dataSources?.artificialanalysis === true,
-            fetch: async (opts) => fetchArtificialAnalysisIndex(opts.artificialAnalysisApiKey)
-        };
-        registry.register(aaFetcher);
+        if (ignored > 0) log(`[Sync] Filtered out ${ignored} ignored models (previously deleted).`);
+        if (flagged.length > 0) log(`Safety filter: ${flagged.length} models held back for review`);
+        log(`[Sync] ${complete.length} unique models from all sources, ${duplicates} duplicates merged.`);
 
-        const civitaiFetcher: Fetcher = {
-            id: 'civitai',
-            name: 'Civitai',
-            isEnabled: (opts) => opts.dataSources?.civitai === true,
-            fetch: async () => fetchCivitai()
-        };
-        registry.register(civitaiFetcher);
+        const safety = await runAiSafetyCheck(complete, options, live);
+        complete = safety.complete;
+        flagged.push(...safety.flagged);
+        safety.warnings.forEach(message => sourceErrors.push({ source: 'AI safety check', message }));
+        // The sources' results were merged as they came in, so these have to be taken back.
+        if (safety.flagged.length > 0) callbacks.onModelsBlocked?.(safety.flagged);
+        if (isAborted()) return finish(complete, duplicates);
 
-        // GitHub Adapter — popular generative-AI repos. Token is optional;
-        // unauthenticated calls work but hit the 60/hr unauth rate limit fast.
-        const githubFetcher: Fetcher = {
-            id: 'github',
-            name: 'GitHub',
-            isEnabled: (opts) => opts.dataSources?.github === true,
-            fetch: async (opts) => fetchPopularGenerativeRepos(30, opts.gitHubToken)
-        };
-        registry.register(githubFetcher);
-
-        // CivitasBay Adapter
-        const civitasFetcher: Fetcher = {
-            id: 'civitasBay',
-            name: 'CivitasBay',
-            isEnabled: (opts) => opts.dataSources?.civitasbay === true,
-            fetch: async (opts, cb) => {
-                const civitasBayLogger = (msg: string) => {
-                    if (onLog) onLog(msg);
-                    if (onProgress) {
-                        onProgress({
-                            current: completedSources, // Closure capture of completedSources
-                            total: totalSources,
-                            source: 'CivitasBay',
-                            statusMessage: msg
-                        });
-                    }
-                };
-                return fetchCivitasBay(opts.apiConfig, civitasBayLogger, cb?.onConfirmLLMCheck, { fullRefresh: opts.fullRefresh });
-            }
-        };
-        registry.register(civitasFetcher);
-
-        // Calculate Workload
-        const allFetchers = registry.getAll();
-        const enabledFetchers = allFetchers.filter(f => f.isEnabled(options));
-        const totalSources = enabledFetchers.length;
-        let completedSources = 0;
-
-        if (onProgress) {
-            onProgress({ current: 0, total: totalSources });
-        }
-
-        const activeSources = new Set<string>();
-
-        const updateProgress = (completed: boolean, name?: string, found?: number) => {
-            if (completed) completedSources++;
-            updateProgressState(name, found);
-        };
-
-        const updateProgressState = (name?: string, found?: number) => {
-            const activeList = Array.from(activeSources);
-            const statusSource = activeList.length > 0
-                ? activeList.join(', ')
-                : (name || 'Completed');
-
-            if (onProgress) {
-                onProgress({
-                    current: completedSources,
-                    total: totalSources,
-                    source: statusSource,
-                    found
-                });
-            }
-        };
-
-        const executeFetcher = async (fetcher: Fetcher): Promise<SyncResult> => {
-            const name = fetcher.name;
-            activeSources.add(name);
-            if (onLog) onLog(`Fetching from ${name}...`);
-            updateProgressState();
-
-            try {
-                const res = await fetcher.fetch(options, callbacks);
-                activeSources.delete(name);
-
-                // Progressive display
-                if (res && typeof res === 'object' && 'complete' in res && Array.isArray(res.complete)) {
-                    const newModels = res.complete;
-                    if (newModels.length > 0 && onLog) {
-                        onLog(`${name}: Found ${newModels.length} models`);
-                    }
-                    if (onModelsUpdate && newModels.length > 0) {
-                        onModelsUpdate(newModels);
-                    }
-                    updateProgress(true, name, newModels.length);
-                    return res;
-                }
-                updateProgress(true, name, 0);
-                return res;
-            } catch (error) {
-                activeSources.delete(name);
-                console.error(`Error fetching from ${name}:`, error);
-                if (onLog) {
-                    onLog(`${name}: Failed - ${error instanceof Error ? error.message : String(error)}`);
-                }
-                updateProgress(true, name, 0);
-                return { complete: [], flagged: [] };
-            }
-        };
-
-        // Execute Fetchers in Parallel
-        const fetchPromises = enabledFetchers.map(f => executeFetcher(f));
-        const results = await Promise.all(fetchPromises);
-
-        checkAborted();
-
-        // 1. Collect initial models from fetchers
-        let allModels = results.map(r => r.complete || []).flat();
-        const initialSafetyFlagged = results.map(r => r.flagged || []).flat();
-
-        // 2. Run LLM Discovery (API & Local)
-        // This adds to the pool before we deduplicate and safety-check
-        const discoveredModels = await runLLMDiscovery(options, callbacks);
-        if (discoveredModels.length > 0) {
-            allModels = allModels.concat(discoveredModels);
-        }
-
-        checkAborted();
-
-        // 3. Deduplicate ALL collected models
-        // Filter out ignored models first
-        if (options.ignoredModels && options.ignoredModels.length > 0) {
-            const ignoredSet = new Set(options.ignoredModels);
-            const beforeParams = allModels.length;
-            allModels = allModels.filter(m => {
-                const url = m.url;
-                const id = m.id;
-                // Check exact ID or URL match
-                if (ignoredSet.has(id)) return false;
-                if (url && ignoredSet.has(url)) return false;
-                return true;
-            });
-            const ignoredCount = beforeParams - allModels.length;
-            if (ignoredCount > 0 && onLog) {
-                onLog(`[Sync] Filtered out ${ignoredCount} ignored models (previously deleted).`);
-            }
-        }
-
-        const beforeCount = allModels.length;
-        let allComplete = deduplicateModels(allModels, options.ignoredModels);
-        const afterCount = allComplete.length;
-        const consolidated = beforeCount - afterCount;
-
-        if (onLog) {
-            onLog(`[Sync] Processed ${beforeCount} total models from all sources.`);
-            if (consolidated > 0) {
-                onLog(`[Sync] Successfully consolidated ${consolidated} duplicate models based on name matching.`);
-            }
-            onLog(`[Sync] Resulting unique database: ${afterCount} models.`);
-        }
-
-        // 4. Run Safety Checks on the consolidated list
-        const safetyResult = await runSafetyCheck(allComplete, options, callbacks);
-        allComplete = safetyResult.complete;
-        const safetyFlagged = safetyResult.flagged;
-
-        checkAborted();
-
-        // 5. Run Translation
-        allComplete = await runTranslation(allComplete, options, callbacks, completedSources, totalSources);
-
-        // Final Status Update
-        if (onProgress) {
-            onProgress({
-                current: totalSources,
-                total: totalSources,
-                source: 'Completed'
-            });
-        }
-
-        const allFlagged = results.map(r => r.flagged || []).flat().concat(safetyFlagged);
-
-        return {
-            complete: allComplete,
-            flagged: allFlagged,
-            duplicates: allModels.length - allComplete.length
-        };
+        complete = await raceAbort(
+            runTranslation(complete, options, live, completedSources, fetchers.length),
+            abortSignal
+        );
+        live.onProgress?.({ current: fetchers.length, total: fetchers.length, source: 'Completed' });
+        return finish(complete, duplicates);
     } catch (error) {
+        if (isAborted()) return finish(complete, duplicates);
         console.error("Error syncing models:", error);
-        if (onLog) {
-            onLog(`Error syncing models: ${error instanceof Error ? error.message : String(error)}`);
-        }
+        log(`Error syncing models: ${error instanceof Error ? error.message : String(error)}`);
         throw error;
     }
 }
 
-/**
- * Helper to deduplicate and merge models from different sources
- */
-function deduplicateModels(models: Model[], ignoredModels?: string[]): Model[] {
-    void ignoredModels;
-    return performMergeBatch([], models, true).models;
+/** An AI suggestion may add a model, but must never change what a real source already said about one. */
+function withoutKnownSuggestions(discovered: Model[], known: Model[]): Model[] {
+    if (!discovered.some(model => model.source === 'AI Discovery')) return discovered;
+    const isKnown = createModelMatcher(known);
+    return discovered.filter(model => model.source !== 'AI Discovery' || !isKnown(model));
 }

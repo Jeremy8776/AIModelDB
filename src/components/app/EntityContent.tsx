@@ -5,6 +5,7 @@
  */
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SectionEmptyState } from '../SectionEmptyState';
+import { SyncErrorBanner } from '../SyncErrorBanner';
 import { SkeletonRow } from '../ModelRow';
 import { ModelTable } from '../table/ModelTable';
 import { MCPView } from '../views/MCPView';
@@ -34,6 +35,16 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
     } = controller;
     return (
       <ErrorBoundary name="Model Table">
+        {syncState.sourceErrors.length > 0 && (
+          <div className="mb-3">
+            <SyncErrorBanner
+              errors={syncState.sourceErrors}
+              theme={theme === 'dark' ? 'dark' : 'light'}
+              onRetry={handleSync}
+              isSyncing={syncState.isSyncing}
+            />
+          </div>
+        )}
         {syncState.isSyncing && filtered.length === 0 ? (
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}

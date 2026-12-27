@@ -7,8 +7,9 @@
  * @module exportService
  */
 
-import { Model } from '../types';
-import { FORMULA_START, toCSV } from '../utils/format';
+import { Model, Pricing } from '../types';
+import { DatabaseExportBundle } from '../utils/exportBundle';
+import { fmtDate, FORMULA_START, toCSV } from '../utils/format';
 
 /**
  * Supported export formats for model data
@@ -90,13 +91,24 @@ function exportJSON(models: Model[], filename: string): void {
 }
 
 /**
- * Export models as CSV (Comma-Separated Values) format.
- * 
- * @param models - Array of models to export
- * @param filename - Base filename (without extension)
+ * Save the full database (models, MCP servers and skills) as one JSON file,
+ * which "Import" can restore.
  */
-function exportCSV(models: Model[], filename: string): void {
-    const rows = models.map(m => ({
+export function exportDatabaseBundle(bundle: DatabaseExportBundle): void {
+    downloadFile(JSON.stringify(bundle, null, 2), `ai-model-db-all-${bundle.exportedAt.slice(0, 10)}.json`, 'application/json');
+}
+
+/**
+ * One price as text: "model:unit:input/output:flat USD". `??` keeps a price of 0,
+ * which means free. An empty part means unknown. Import reads this format back.
+ */
+function priceText(p: Pricing): string {
+    return `${p.model ?? ''}:${p.unit ?? ''}:${p.input ?? ''}/${p.output ?? ''}:${p.flat ?? ''}${p.currency ? ' ' + p.currency : ''}`;
+}
+
+/** The columns CSV and TSV share. */
+function toFlatRows(models: Model[]) {
+    return models.map(m => ({
         name: m.name,
         provider: m.provider,
         domain: m.domain,
@@ -111,13 +123,18 @@ function exportCSV(models: Model[], filename: string): void {
         release_date: m.release_date,
         tags: (m.tags || []).join(';'),
         downloads: m.downloads,
-        pricing: (m.pricing || []).map(p =>
-            `${p.model || ''}:${p.unit || ''}:${p.input || ''}/${p.output || ''}:${p.flat || ''}${p.currency ? ' ' + p.currency : ''}`
-        ).join(' | ')
+        pricing: (m.pricing || []).map(priceText).join(' | ')
     }));
+}
 
-    const content = toCSV(rows);
-    downloadFile(content, `${filename}.csv`, 'text/csv;charset=utf-8;');
+/**
+ * Export models as CSV (Comma-Separated Values) format.
+ * 
+ * @param models - Array of models to export
+ * @param filename - Base filename (without extension)
+ */
+function exportCSV(models: Model[], filename: string): void {
+    downloadFile(toCSV(toFlatRows(models)), `${filename}.csv`, 'text/csv;charset=utf-8;');
 }
 
 /**
@@ -127,31 +144,11 @@ function exportCSV(models: Model[], filename: string): void {
  * @param filename - Base filename (without extension)
  */
 function exportTSV(models: Model[], filename: string): void {
-    const rows = models.map(m => ({
-        name: m.name,
-        provider: m.provider,
-        domain: m.domain,
-        source: m.source,
-        url: m.url,
-        license_name: m.license?.name,
-        license_type: m.license?.type,
-        commercial: m.license?.commercial_use,
-        attribution_required: m.license?.attribution_required,
-        copyleft: m.license?.copyleft,
-        updated_at: m.updated_at,
-        release_date: m.release_date,
-        tags: (m.tags || []).join(';'),
-        downloads: m.downloads,
-        pricing: (m.pricing || []).map(p =>
-            `${p.model || ''}:${p.unit || ''}:${p.input || ''}/${p.output || ''}:${p.flat || ''}${p.currency ? ' ' + p.currency : ''}`
-        ).join(' | ')
-    }));
-
-    // Convert to TSV (tab-separated values)
+    const rows = toFlatRows(models);
     const headers = Object.keys(rows[0] || {});
     const tsvContent = [
         headers.join('\t'),
-        ...rows.map(row => headers.map(h => escapeTSV(String(row[h as keyof typeof row] || ''))).join('\t'))
+        ...rows.map(row => headers.map(h => escapeTSV(String(row[h as keyof typeof row] ?? ''))).join('\t'))
     ].join('\n');
 
     downloadFile(tsvContent, `${filename}.tsv`, 'text/tab-separated-values;charset=utf-8;');
@@ -180,9 +177,9 @@ function exportYAML(models: Model[], filename: string): void {
             `    copyleft: ${model.license?.copyleft || false}`,
             `  updated_at: ${y(model.updated_at)}`,
             `  release_date: ${y(model.release_date)}`,
-            `  downloads: ${model.downloads || 0}`,
+            `  downloads: ${model.downloads ?? 'null'}`,
             `  tags: [${(model.tags || []).map(y).join(', ')}]`,
-            `  pricing: [${(model.pricing || []).map(p => y(`${p.model || ''}:${p.unit || ''}:${p.input || ''}/${p.output || ''}:${p.flat || ''}${p.currency ? ' ' + p.currency : ''}`)).join(', ')}]`
+            `  pricing: [${(model.pricing || []).map(p => y(priceText(p))).join(', ')}]`
         ].join('\n');
         return yamlModel;
     }).join('\n\n');
@@ -216,13 +213,13 @@ function exportXML(models: Model[], filename: string): void {
             '    </license>',
             `    <updated_at>${escapeXML(model.updated_at || '')}</updated_at>`,
             `    <release_date>${escapeXML(model.release_date || '')}</release_date>`,
-            `    <downloads>${model.downloads || 0}</downloads>`,
+            `    <downloads>${model.downloads ?? ''}</downloads>`,
             '    <tags>',
             ...(model.tags || []).map(tag => `      <tag>${escapeXML(tag)}</tag>`),
             '    </tags>',
             '    <pricing>',
             ...(model.pricing || []).map(p =>
-                `      <price model="${escapeXML(p.model || '')}" unit="${escapeXML(p.unit || '')}" input="${escapeXML(String(p.input || ''))}" output="${escapeXML(String(p.output || ''))}" flat="${escapeXML(String(p.flat || ''))}" currency="${escapeXML(p.currency || '')}"/>`
+                `      <price model="${escapeXML(p.model || '')}" unit="${escapeXML(p.unit || '')}" input="${p.input ?? ''}" output="${p.output ?? ''}" flat="${p.flat ?? ''}" currency="${escapeXML(p.currency || '')}"/>`
             ),
             '    </pricing>',
             '  </model>'
@@ -247,8 +244,8 @@ function exportMarkdown(models: Model[], filename: string): void {
         escapeMarkdownCell(m.provider || ''),
         escapeMarkdownCell(m.domain || ''),
         escapeMarkdownCell(m.license?.name || ''),
-        (m.downloads || 0).toLocaleString(),
-        escapeMarkdownCell(m.updated_at ? new Date(m.updated_at).toLocaleDateString() : '')
+        m.downloads?.toLocaleString() ?? '',
+        escapeMarkdownCell(m.updated_at ? fmtDate(m.updated_at) : '')
     ].join(' | '));
 
     const mdContent = [

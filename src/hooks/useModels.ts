@@ -33,8 +33,7 @@ export function useModels() {
   const validation = useModelValidation(
     persistence.models,
     persistence.setModels,
-    persistence.apiConfig,
-    persistence.setLastSync
+    persistence.apiConfig
   );
 
   // Legacy wrapper for validateModels
@@ -79,13 +78,8 @@ export function useModels() {
 
     // Validation
     isValidating: validation.isValidating,
-    validationJobs: validation.validationJobs,
     validationProgress: validation.validationProgress,
-    startValidation: validation.startValidation,
-    pauseValidation: validation.pauseValidation,
-    resumeValidation: validation.resumeValidation,
     stopValidation: validation.stopValidation,
-    clearFinishedValidationJobs: validation.clearFinishedValidationJobs,
     hasConfiguredProviders: validation.hasConfiguredProviders,
     getEnabledProviders: validation.getEnabledProviders,
     showValidationModal: validation.showValidationModal,

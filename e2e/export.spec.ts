@@ -1,168 +1,75 @@
-import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { test, expect, Page } from '@playwright/test';
 
-test.describe('Export Modal Wizard', () => {
+const license = (name: string, type: string) => ({ name, type, commercial_use: true, attribution_required: false, share_alike: false, copyleft: false });
+const hosting = { weights_available: true, api_available: true, on_premise_friendly: true };
+const MODELS = [
+    { id: '1', name: 'LLM Model 1', provider: 'OpenAI', domain: 'LLM', source: 'test', license: license('MIT', 'OSI'), hosting, tags: ['llm', 'chat'], pricing: [{ model: 'Free', unit: '1M tokens', input: 0, output: 0, currency: 'USD' }] },
+    { id: '2', name: 'LLM Model 2', provider: 'Anthropic', domain: 'LLM', source: 'test', license: license('Proprietary', 'Proprietary'), hosting, tags: ['llm'] },
+    { id: '3', name: 'Image Model 1', provider: 'Stability', domain: 'ImageGen', source: 'test', license: license('Apache-2.0', 'OSI'), hosting, tags: ['image', 'diffusion'] },
+    { id: '4', name: 'Audio Model 1', provider: 'OpenAI', domain: 'TTS', source: 'test', license: license('Proprietary', 'Proprietary'), hosting, tags: ['audio', 'tts'] },
+];
 
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Export Models' });
+
+async function openExport(page: Page) {
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await expect(dialog(page)).toBeVisible();
+}
+
+/** Presses Export in the dialog and returns the saved file. */
+async function saveExport(page: Page) {
+    const download = page.waitForEvent('download');
+    await dialog(page).getByRole('button', { name: 'Export', exact: true }).click();
+    const file = await download;
+    return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
+}
+
+test.describe('Export dialog', () => {
     test.beforeEach(async ({ page }) => {
-        // Setup test data
         await page.goto('/');
-        await page.evaluate(() => {
+        await page.evaluate((models) => {
             localStorage.clear();
-            const testModels = [
-                { id: '1', name: 'LLM Model 1', provider: 'OpenAI', domain: 'LLM', source: 'test', license: { name: 'MIT', type: 'OSI', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true }, tags: ['llm', 'chat'] },
-                { id: '2', name: 'LLM Model 2', provider: 'Anthropic', domain: 'LLM', source: 'test', license: { name: 'Proprietary', type: 'Proprietary', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: false, api_available: true, on_premise_friendly: false }, tags: ['llm'] },
-                { id: '3', name: 'Image Model 1', provider: 'Stability', domain: 'ImageGen', source: 'test', license: { name: 'Apache-2.0', type: 'OSI', commercial_use: true, attribution_required: true, share_alike: false, copyleft: false }, hosting: { weights_available: true, api_available: true, on_premise_friendly: true }, tags: ['image', 'diffusion'] },
-                { id: '4', name: 'Audio Model 1', provider: 'OpenAI', domain: 'TTS', source: 'test', license: { name: 'Proprietary', type: 'Proprietary', commercial_use: true, attribution_required: false, share_alike: false, copyleft: false }, hosting: { weights_available: false, api_available: true, on_premise_friendly: false }, tags: ['audio', 'tts'] },
-            ];
-            localStorage.setItem('aiModelDB_models', JSON.stringify(testModels));
-        });
+            // An older config version opens the setup wizard over the page.
+            localStorage.setItem('aiModelDB_settings', JSON.stringify({ configVersion: 2 }));
+            localStorage.setItem('aiModelDB_models', JSON.stringify(models));
+        }, MODELS);
         await page.reload();
-        await page.waitForTimeout(1000);
+        await expect(page.getByText('LLM Model 1').first()).toBeVisible();
     });
 
-    test('should open export modal and show format options', async ({ page }) => {
-        // Find and click Export button
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Should show format options
-            await expect(page.locator('text=/JSON|CSV/i').first()).toBeVisible({ timeout: 5000 });
-        }
+    test('saves the full database as one JSON bundle', async ({ page }) => {
+        await openExport(page);
+        await dialog(page).getByText('Entire Database').click();
+        const file = await saveExport(page);
+        expect(file.name).toMatch(/\.json$/);
+        const bundle = JSON.parse(file.text);
+        expect(bundle.counts.models).toBe(MODELS.length);
+        expect(bundle).toMatchObject({ schemaVersion: 1, mcpServers: [], skills: [] });
     });
 
-    test('should export entire database as JSON', async ({ page }) => {
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Select "Entire Database" if available
-            const entireDbOption = page.locator('text=/Entire Database|All Models|Export All/i').first();
-            if (await entireDbOption.isVisible()) {
-                await entireDbOption.click();
-            }
-
-            // Select JSON format
-            const jsonOption = page.locator('text=/JSON/i, button:has-text("JSON"), label:has-text("JSON")').first();
-            if (await jsonOption.isVisible()) {
-                await jsonOption.click();
-            }
-
-            // Setup download listener
-            const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-
-            // Click export/download button
-            const downloadButton = page.locator('button:has-text("Export"), button:has-text("Download")').last();
-            if (await downloadButton.isVisible()) {
-                await downloadButton.click();
-            }
-
-            // Check if download started (may not work in all environments)
-            const download = await downloadPromise;
-            if (download) {
-                expect(download.suggestedFilename()).toMatch(/\.json$/);
-            }
-        }
+    test('saves all models as CSV, with a free price as 0', async ({ page }) => {
+        await openExport(page);
+        await dialog(page).getByText('All models').click();
+        await dialog(page).getByRole('button', { name: /CSV/ }).click();
+        const file = await saveExport(page);
+        expect(file.name).toMatch(/\.csv$/);
+        expect(file.text.trim().split('\n')).toHaveLength(MODELS.length + 1);
+        expect(file.text).toContain('Free:1M tokens:0/0:');
     });
 
-    test('should export entire database as CSV', async ({ page }) => {
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Select CSV format
-            const csvOption = page.locator('text=/CSV/i, button:has-text("CSV"), label:has-text("CSV")').first();
-            if (await csvOption.isVisible()) {
-                await csvOption.click();
-            }
-
-            // Setup download listener
-            const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-
-            // Click export button
-            const downloadButton = page.locator('button:has-text("Export"), button:has-text("Download")').last();
-            if (await downloadButton.isVisible()) {
-                await downloadButton.click();
-            }
-
-            const download = await downloadPromise;
-            if (download) {
-                expect(download.suggestedFilename()).toMatch(/\.csv$/);
-            }
-        }
+    test('saves only the models that match the filters', async ({ page }) => {
+        await openExport(page);
+        await dialog(page).getByText('Custom Filter').click();
+        await dialog(page).getByRole('button', { name: 'All', exact: true }).first().click();
+        await dialog(page).getByRole('button', { name: 'LLM', exact: true }).click();
+        const file = await saveExport(page);
+        expect(JSON.parse(file.text).map((m: { id: string }) => m.id).sort()).toEqual(['1', '2']);
     });
 
-    test('should show custom filter options', async ({ page }) => {
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Look for Custom Filter option
-            const customOption = page.locator('text=/Custom Filter|Custom|Filter/i').first();
-            if (await customOption.isVisible()) {
-                await customOption.click();
-                await page.waitForTimeout(300);
-
-                // Should show filter options (domain, license, etc.)
-                const filterOptions = page.locator('text=/Domain|License|LLM|ImageGen/i');
-                const count = await filterOptions.count();
-                expect(count).toBeGreaterThan(0);
-            }
-        }
-    });
-
-    test('should filter export by domain', async ({ page }) => {
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Select Custom Filter
-            const customOption = page.locator('text=/Custom Filter|Custom/i').first();
-            if (await customOption.isVisible()) {
-                await customOption.click();
-                await page.waitForTimeout(300);
-
-                // Select LLM domain filter
-                const llmFilter = page.locator('select option[value="LLM"], button:has-text("LLM"), label:has-text("LLM")').first();
-                if (await llmFilter.isVisible()) {
-                    await llmFilter.click();
-                }
-
-                // Domain dropdown might be a select
-                const domainSelect = page.locator('select').first();
-                if (await domainSelect.isVisible()) {
-                    await domainSelect.selectOption('LLM');
-                }
-            }
-        }
-    });
-
-    test('should close modal on cancel', async ({ page }) => {
-        const exportButton = page.locator('button:has-text("Export"), button[aria-label*="Export"]').first();
-
-        if (await exportButton.isVisible()) {
-            await exportButton.click();
-            await page.waitForTimeout(500);
-
-            // Find and click close/cancel button
-            const closeButton = page.locator('button:has-text("Cancel"), button:has-text("Close"), button[aria-label*="Close"]').first();
-            if (await closeButton.isVisible()) {
-                await closeButton.click();
-                await page.waitForTimeout(300);
-
-                // Modal should be closed
-                const modal = page.locator('[role="dialog"], .modal, [class*="modal"]');
-                await expect(modal).not.toBeVisible({ timeout: 2000 });
-            }
-        }
+    test('closes on cancel', async ({ page }) => {
+        await openExport(page);
+        await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog(page)).toBeHidden();
     });
 });

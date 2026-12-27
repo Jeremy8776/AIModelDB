@@ -192,7 +192,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 													</div>
 													<div>
 														<span className={`block ${textSubtle} mb-1`}>{t('table.downloads')}</span>
-														<span className={textMain}>{kfmt(model.downloads || 0)}</span>
+														<span className={textMain}>{kfmt(model.downloads)}</span>
 													</div>
 													<div>
 														<span className={`block ${textSubtle} mb-1`}>{t('modelDetail.pricing')}</span>

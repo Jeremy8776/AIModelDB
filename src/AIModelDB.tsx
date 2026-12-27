@@ -21,12 +21,12 @@ import { EntitySidebar } from "./components/app/EntitySidebar";
 import { EntityContent } from "./components/app/EntityContent";
 import { EntityToolbar } from "./components/app/EntityToolbar";
 import { EntityDetailPanel, hasOpenDetail } from "./components/app/EntityDetailPanel";
+import { useEntityImport } from "./components/app/useEntityImport";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
 import { countQueryMatches } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
-import { buildDatabaseExportBundle } from "./utils/exportBundle";
 import { isElectron } from "./utils/electron";
 import { isHostedBuild } from "./utils/hosted";
 import { HostedNotice } from "./components/HostedNotice";
@@ -51,7 +51,7 @@ function AIModelDBContent() {
   const skills = useSkills();
   const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
   const skillList = useSkillListState(skills.skills, controller.uiState.query);
-  const { anyGlobalSyncing, handleSync, handleFullSync } = useGlobalSync(controller, mcp, skills);
+  const { anyGlobalSyncing, handleSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,
@@ -60,6 +60,15 @@ function AIModelDBContent() {
     skills: skills.skills,
     setSkills: skills.setSkills,
     isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
+    log: controller.consoleLogging.addConsoleLog,
+  });
+  const { importEntities, exportDatabase } = useEntityImport({
+    models: controller.models,
+    servers: mcp.servers,
+    mergeServers: mcp.mergeServers,
+    skills: skills.skills,
+    mergeSkills: skills.mergeSkills,
+    setImportToast: controller.modalState.setImportToast,
     log: controller.consoleLogging.addConsoleLog,
   });
 
@@ -96,11 +105,7 @@ function AIModelDBContent() {
     addModel,
     importModels,
     isValidating,
-    validationJobs,
-    pauseValidation,
-    resumeValidation,
     stopValidation,
-    clearFinishedValidationJobs,
     selectedModelForEdit,
     showModelEditor,
     closeModelEditor,
@@ -153,20 +158,6 @@ function AIModelDBContent() {
       />
     );
   }
-
-  const handleGlobalExport = () => {
-    const bundle = buildDatabaseExportBundle(models, mcp.servers, skills.skills);
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ai-model-db-all-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    consoleLogging.addConsoleLog(`Exported all data: ${models.length} models, ${mcp.servers.length} MCP servers, ${skills.skills.length} skills.`);
-  };
 
   const handleGlobalDeleteDatabase = () => {
     modalState.setConfirmationToast({
@@ -271,6 +262,7 @@ function AIModelDBContent() {
           }
           isSyncing={syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving}
           onSync={isHostedBuild() ? undefined : handleSync}
+          onCancelSync={canCancelSync ? handleCancelSync : undefined}
           onAddModel={() => modalState.setShowAddModel(true)}
           onImport={() => modalState.setShowImport(true)}
           onSettings={() => modalState.setShowSync(true)}
@@ -292,7 +284,7 @@ function AIModelDBContent() {
             skills={skills}
             mcpList={mcpList}
             skillList={skillList}
-            handleGlobalExport={handleGlobalExport}
+            handleGlobalExport={() => modalState.setShowExportModal(true)}
             handleGlobalDeleteDatabase={handleGlobalDeleteDatabase}
           />
         </div>
@@ -323,12 +315,8 @@ function AIModelDBContent() {
           showValidationModal={showValidationModal}
           closeValidationModal={closeValidationModal}
           validateEntireDatabase={validateEntireDatabase}
-          validationJobs={validationJobs}
           isValidating={isValidating}
           stopValidation={stopValidation}
-          clearFinishedValidationJobs={clearFinishedValidationJobs}
-          pauseValidation={pauseValidation}
-          resumeValidation={resumeValidation}
           validationProgress={validationProgress}
           setValidationToast={validationState.setValidationToast}
           flagModalOpen={flagModalOpen}
@@ -337,6 +325,8 @@ function AIModelDBContent() {
           setModelToFlag={setModelToFlag}
           onAddModel={addModel}
           onImport={importModels}
+          onImportEntities={importEntities}
+          onExportDatabase={exportDatabase}
           onLiveSync={handleLiveSync}
           syncAll={syncAll}
           onFullSync={handleFullSync}

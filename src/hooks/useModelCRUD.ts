@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Model } from '../types';
-import { dedupe } from '../utils/mergeLogic';
+import { mergeRecords } from '../utils/mergeLogic';
+import { applyModelEdit, insertById } from '../utils/recordEdits';
+import { useIgnoreList } from './useIgnoreList';
 
 export function useModelCRUD(setModels: React.Dispatch<React.SetStateAction<Model[]>>) {
     const [selectedModelForEdit, setSelectedModelForEdit] = useState<Model | null>(null);
     const [showModelEditor, setShowModelEditor] = useState(false);
+    const { restore } = useIgnoreList('ignoredModels');
 
     // Function to add a new model
     const addModel = (model: Model) => {
-        setModels(prev => dedupe([...prev, model]));
+        restore([model]);
+        setModels(prev => insertById(prev, [model], mergeRecords));
     };
 
     // Function to update a model
@@ -35,7 +39,12 @@ export function useModelCRUD(setModels: React.Dispatch<React.SetStateAction<Mode
     };
 
     const saveModelEdit = (editedModel: Model) => {
-        updateModel(editedModel);
+        const opened = selectedModelForEdit;
+        // Only the fields the user changed: a sync may have updated the rest while the editor was open.
+        setModels(prev => prev.map(model => {
+            if (model.id !== editedModel.id) return model;
+            return opened?.id === editedModel.id ? applyModelEdit(model, opened, editedModel) : editedModel;
+        }));
         closeModelEditor();
     };
 

@@ -8,7 +8,7 @@
  */
 
 import React from "react";
-import { Search, RefreshCw, Plus, Upload, Wrench } from "lucide-react";
+import { Search, RefreshCw, Plus, Upload, Wrench, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SearchSuggestion } from "../../utils/searchSuggestions";
 
@@ -24,6 +24,8 @@ export interface HeaderProps {
     isSyncing: boolean;
     /** Omit to hide the sync button (the hosted offline build has no sync). */
     onSync?: () => void;
+    /** Pass only while a sync is running that can be stopped: it shows the Cancel button. */
+    onCancelSync?: () => void;
     onAddModel: () => void;
     onImport: () => void;
     onSettings: () => void;
@@ -52,6 +54,7 @@ export function Header({
     searchSuggestions = [],
     isSyncing,
     onSync,
+    onCancelSync,
     onAddModel,
     onImport,
     onSettings,
@@ -125,6 +128,17 @@ export function Header({
                     >
                         <RefreshCw className={`size-4 ${isSyncing ? 'animate-spin' : ''}`} />
                         <span>{t('header.syncModels')}</span>
+                    </button>
+                    )}
+                    {onCancelSync && (
+                    <button
+                        type="button"
+                        onClick={onCancelSync}
+                        className="header-action-btn inline-flex items-center gap-1.5 rounded-xl px-3 h-10 text-sm font-medium border border-border bg-bg-card text-text"
+                        title={t('header.cancelSyncHint', { defaultValue: 'Stop the sync. Models that were already added stay.' })}
+                    >
+                        <X className="size-4" />
+                        <span>{t('header.cancelSync', { defaultValue: 'Cancel sync' })}</span>
                     </button>
                     )}
                     <button

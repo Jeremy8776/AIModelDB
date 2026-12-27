@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MCP_SOURCES, SKILL_SOURCES } from '../services/sources/entitySources';
+import type { SourceError } from '../services/syncService';
 
 /**
- * Sync error banner shared by the MCP and Skills tabs.
+ * Sync error banner shared by the Models, MCP and Skills tabs.
  *
- * The hooks record one string per failed source ("glama: Request failed: 401",
+ * A Models sync reports a list of `{ source, message }`. The MCP and Skills
+ * hooks record one string per failed source ("glama: Request failed: 401",
  * joined with " · " or " | "). Raw HTTP codes are not useful to read, so each
  * entry is turned into a sentence that says what happened and what to do, and
  * the banner can be dismissed or retried.
@@ -26,15 +28,27 @@ export function describeSyncError(entry: string): string {
     const key = match?.[1];
     const detail = match ? match[2] : entry;
     const label = (key && SOURCE_LABELS.get(key)) || key;
+    return describe(label, detail, 'Settings > Data Sources');
+}
+
+/** One failed source of a Models sync to one readable sentence. Exported for tests. */
+export function describeSourceError({ source, message }: SourceError): string {
+    // A full sentence was already written for people (see services/api/utils/source-http.ts).
+    if (/[.?!]$/.test(message)) return `${source}: ${message}`;
+    // Model providers keep their key under API Config, the other sources under Data Sources.
+    return describe(source, message, 'Settings');
+}
+
+function describe(label: string | undefined, detail: string, keyLocation: string): string {
     const prefix = label ? `${label}: ` : '';
 
     // Already written for people (e.g. the Glama key message).
     if (/Settings > /.test(detail)) return `${prefix}${detail}`;
     if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(detail)) {
-        return `${prefix}access was denied. Check the API key or token in Settings > Data Sources.`;
+        return `${prefix}access was denied. Check the API key or token in ${keyLocation}.`;
     }
     if (/\b429\b|rate.?limit|too many requests/i.test(detail)) {
-        return `${prefix}rate limited. Wait a few minutes, or add a token in Settings > Data Sources for a higher limit.`;
+        return `${prefix}rate limited. Wait a few minutes, or add a token in ${keyLocation} for a higher limit.`;
     }
     if (/\b5\d\d\b/.test(detail)) {
         return `${prefix}the service is having problems right now (${detail.match(/\b5\d\d\b/)![0]}). Try again later.`;
@@ -46,14 +60,19 @@ export function describeSyncError(entry: string): string {
 }
 
 interface SyncErrorBannerProps {
-    message: string;
+    /** One string per sync, from the MCP and Skills hooks. */
+    message?: string;
+    /** One entry per source, from a Models sync. */
+    errors?: SourceError[];
     theme: 'light' | 'dark';
     onRetry?: () => void;
     isSyncing?: boolean;
 }
 
-export function SyncErrorBanner({ message, theme, onRetry, isSyncing }: SyncErrorBannerProps) {
+export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetry, isSyncing }: SyncErrorBannerProps) {
     const { t } = useTranslation();
+    const entries = [...splitSyncErrors(text).map(describeSyncError), ...errors.map(describeSourceError)];
+    const message = entries.join('\n');
     const [dismissedMessage, setDismissedMessage] = useState<string | null>(null);
 
     // A new failure should show even if the previous one was dismissed.
@@ -61,13 +80,12 @@ export function SyncErrorBanner({ message, theme, onRetry, isSyncing }: SyncErro
         if (dismissedMessage !== null && dismissedMessage !== message) setDismissedMessage(null);
     }, [message, dismissedMessage]);
 
-    if (dismissedMessage === message) return null;
+    if (entries.length === 0 || dismissedMessage === message) return null;
 
-    const entries = splitSyncErrors(message).map(describeSyncError);
-    const text = theme === 'dark' ? 'text-red-300' : 'text-red-700';
+    const textColour = theme === 'dark' ? 'text-red-300' : 'text-red-700';
 
     return (
-        <div role="alert" className={`flex items-start gap-3 p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm ${text}`}>
+        <div role="alert" className={`flex items-start gap-3 p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm ${textColour}`}>
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0 space-y-0.5">
                 {entries.map((entry, index) => (

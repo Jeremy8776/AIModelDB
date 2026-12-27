@@ -21,8 +21,12 @@ vi.mock('../services/storage/entityStorage', () => ({
     saveEntityList: vi.fn(async () => undefined),
 }));
 
+const settingsContext = vi.hoisted(() => ({ settings: { ignoredModels: ['old'] } as Record<string, unknown>, saveSettings: vi.fn() }));
+vi.mock('../context/SettingsContext', () => ({ useSettings: () => settingsContext }));
+
 import { useMcpAgentBridge } from './useMcpAgentBridge';
-import { resetReviewStoreForTests } from '../services/mcp/agentReviewStore';
+import { addPending, resetReviewStoreForTests, resolveFlag } from '../services/mcp/agentReviewStore';
+import { buildFlagChange } from '../services/mcp/agentReview';
 import { EVIDENCE, model } from '../services/mcp/agentFixtures.test-utils';
 import { saveSnapshot } from '../services/storage/historyStorage';
 import type { Model } from '../types';
@@ -87,5 +91,36 @@ describe('agent bridge writes', () => {
         const updater = setModels.mock.calls[0][0] as (prev: Model[]) => Model[];
         const afterSync: Model[] = [model({ id: 'other' })]; // the record is gone, so the re-run throws
         expect(updater(afterSync)).toBe(afterSync);
+    });
+});
+
+describe('removing a record an agent flagged', () => {
+    const flag = (id: string, kind: 'model' | 'mcp_server' | 'skill', recordId: string) =>
+        addPending(buildFlagChange(id, { kind, id: recordId, name: recordId, reason: 'fake', evidence_url: EVIDENCE }));
+
+    beforeEach(() => settingsContext.saveSettings.mockClear());
+
+    it('adds it to the ignore list of its kind, without losing earlier ids', async () => {
+        const setModels = mount();
+        flag('f1', 'model', 'hf-llama');
+        flag('f2', 'model', 'second');
+        flag('f3', 'mcp_server', 'srv');
+        await resolveFlag('f1', false);
+        await resolveFlag('f2', false);
+        await resolveFlag('f3', false);
+        const remove = setModels.mock.calls[0][0] as (prev: Model[]) => Model[];
+        expect(remove(stored)).toEqual([]);
+        expect(settingsContext.saveSettings.mock.calls.map(call => call[0])).toEqual([
+            { ignoredModels: ['old', 'hf-llama'] },
+            { ignoredModels: ['old', 'hf-llama', 'second'] },
+            { ignoredMcpServers: ['srv'] },
+        ]);
+    });
+
+    it('ignores nothing when the user keeps the record', async () => {
+        mount();
+        flag('f1', 'model', 'hf-llama');
+        await resolveFlag('f1', true);
+        expect(settingsContext.saveSettings).not.toHaveBeenCalled();
     });
 });
