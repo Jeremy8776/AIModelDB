@@ -15,7 +15,7 @@ export function ValidationResultsModal({
     summary
 }: ValidationResultsModalProps) {
     const { t } = useTranslation();
-    const dialogProps = useDialog();
+    const dialogProps = useDialog(undefined, onClose);
 
     if (!isOpen || !summary) return null;
 

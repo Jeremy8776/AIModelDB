@@ -16,7 +16,7 @@ interface FlagReasonModalProps {
 export function FlagReasonModal({ isOpen, onClose, onConfirm, modelName }: FlagReasonModalProps) {
     const { theme } = useContext(ThemeContext);
     const { t } = useTranslation();
-    const dialogProps = useDialog();
+    const dialogProps = useDialog(undefined, onClose);
     const [reason, setReason] = useState('');
 
     if (!isOpen) return null;

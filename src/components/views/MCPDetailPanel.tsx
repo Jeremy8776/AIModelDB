@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { X, ExternalLink, Star, ShieldCheck, Box, Globe, Copy, Check, Terminal, Wrench, FileText, MessageSquare } from 'lucide-react';
+import { X, ExternalLink, Star, Trash2, ShieldCheck, Box, Globe, Copy, Check, Terminal, Wrench, FileText, MessageSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, MCPPackage } from '../../types';
 import { openExternalUrl } from '../../utils/electron';
 import { describeRuntimeArg, getInstallCommand } from '../../utils/mcpDisplay';
 import { SourceBadges } from '../detail/SourceBadges';
+import { confirmDelete } from '../detail/confirmDelete';
+import { fmtDate } from '../../utils/format';
 
 interface MCPDetailPanelProps {
     server: MCPServer | null;
@@ -24,6 +26,7 @@ export function MCPDetailPanel({
     server,
     onClose,
     onToggleFavorite,
+    onDelete,
     className = '',
 }: MCPDetailPanelProps) {
     const { t } = useTranslation();
@@ -66,13 +69,25 @@ export function MCPDetailPanel({
                         onClick={() => onToggleFavorite(server.id)}
                         className="p-2 rounded-lg hover:bg-bg-input text-text-secondary"
                         title={t('common.favorite', { defaultValue: 'Favorite' })}
+                        aria-label={t('common.favorite', { defaultValue: 'Favorite' })}
+                        aria-pressed={!!server.isFavorite}
                     >
                         <Star size={16} className={server.isFavorite ? 'fill-amber-500 text-amber-500' : ''} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => confirmDelete(t, t('mcpDetail.deleteTitle', { defaultValue: 'Delete MCP server' }), server.name, () => onDelete(server.id))}
+                        className="p-2 rounded-lg hover:bg-red-500/10 text-text-secondary hover:text-red-500"
+                        title={t('common.delete')}
+                        aria-label={t('common.delete')}
+                    >
+                        <Trash2 size={16} />
                     </button>
                     <button
                         onClick={onClose}
                         className="p-2 rounded-lg hover:bg-bg-input text-text-secondary"
                         title={t('common.close', { defaultValue: 'Close' })}
+                        aria-label={t('common.close', { defaultValue: 'Close' })}
                     >
                         <X size={16} />
                     </button>
@@ -241,12 +256,12 @@ export function MCPDetailPanel({
                         <div className="text-xs text-text-secondary space-y-0.5">
                             {server.publishedAt && (
                                 <div>
-                                    {t('mcpDetail.published', { defaultValue: 'Published' })}: {new Date(server.publishedAt).toLocaleString()}
+                                    {t('mcpDetail.published', { defaultValue: 'Published' })}: {fmtDate(server.publishedAt)}
                                 </div>
                             )}
                             {server.updatedAt && (
                                 <div>
-                                    {t('mcpDetail.updated', { defaultValue: 'Updated' })}: {new Date(server.updatedAt).toLocaleString()}
+                                    {t('mcpDetail.updated', { defaultValue: 'Updated' })}: {fmtDate(server.updatedAt)}
                                 </div>
                             )}
                         </div>

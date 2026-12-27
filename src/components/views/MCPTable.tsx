@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowUp } from 'lucide-react';
 import { MCPServer } from '../../types';
 import { MCPRow } from './MCPRow';
+import { useRowNavigation } from '../table/useRowNavigation';
 import { MCPTableHeader, MCPSortKey } from './MCPTableHeader';
 import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT } from '../../utils/mcpDisplay';
 
@@ -27,9 +28,6 @@ export interface MCPTableProps {
     onOpen: (server: MCPServer, element?: HTMLElement) => void;
     theme: 'light' | 'dark';
 
-    selectedIds?: Set<string>;
-    onSelect?: (server: MCPServer, selected: boolean) => void;
-    onSelectAll?: (selected: boolean) => void;
     activeServerId?: string | null;
     onToggleFavorite?: (id: string) => void;
 }
@@ -41,9 +39,6 @@ export function MCPTable({
     onSortChange,
     onOpen,
     theme,
-    selectedIds,
-    onSelect,
-    onSelectAll,
     activeServerId,
     onToggleFavorite,
 }: MCPTableProps) {
@@ -120,53 +115,12 @@ export function MCPTable({
     const virtualItems = rowVirtualizer.getVirtualItems();
 
     // Keyboard navigation
-    const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-    useEffect(() => { setFocusedIndex(-1); }, [sorted.length]);
+    const focusedIndex = useRowNavigation({
+        rowCount: sorted.length,
+        scrollToRow: index => rowVirtualizer.scrollToIndex(index, { align: 'auto' }),
+        onOpenRow: index => onOpen(sorted[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
+    });
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            const activeTag = document.activeElement?.tagName.toLowerCase();
-            if (['input', 'textarea', 'select'].includes(activeTag || '')) return;
-
-            if (e.key === 'ArrowDown' || e.key.toLowerCase() === 'j') {
-                e.preventDefault();
-                setFocusedIndex(curr => {
-                    const next = Math.min(curr + 1, sorted.length - 1);
-                    rowVirtualizer.scrollToIndex(next, { align: 'auto' });
-                    return next;
-                });
-            } else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                setFocusedIndex(curr => {
-                    const next = Math.max(curr - 1, 0);
-                    rowVirtualizer.scrollToIndex(next, { align: 'auto' });
-                    return next;
-                });
-            } else if (e.key === 'Enter') {
-                setFocusedIndex(curr => {
-                    if (curr >= 0 && curr < sorted.length) {
-                        e.preventDefault();
-                        const el = parentRef.current?.querySelector(`[data-index="${curr}"]`) as HTMLElement;
-                        onOpen(sorted[curr], el);
-                    }
-                    return curr;
-                });
-            } else if (e.key === ' ' || e.key.toLowerCase() === 'x') {
-                setFocusedIndex(curr => {
-                    if (curr >= 0 && curr < sorted.length && onSelect && selectedIds) {
-                        e.preventDefault();
-                        const s = sorted[curr];
-                        onSelect(s, !selectedIds.has(s.id));
-                    }
-                    return curr;
-                });
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [sorted, rowVirtualizer, onOpen, onSelect, selectedIds]);
-
-    const isAllSelected = sorted.length > 0 && selectedIds && sorted.every(s => selectedIds.has(s.id));
     const borderColor = 'border-border';
     const bgColor = 'bg-bg';
 
@@ -199,8 +153,6 @@ export function MCPTable({
                     sortDirection={sortDirection}
                     onSortChange={onSortChange}
                     theme={theme}
-                    isAllSelected={!!isAllSelected}
-                    onSelectAll={onSelectAll}
                 />
             </div>
 
@@ -215,7 +167,6 @@ export function MCPTable({
             >
                 {virtualItems.map((virtualRow) => {
                     const s = sorted[virtualRow.index];
-                    const isSelected = selectedIds?.has(s.id);
                     return (
                         <div
                             key={`${s.id}-${virtualRow.index}`}
@@ -235,9 +186,7 @@ export function MCPTable({
                                 <MCPRow
                                     server={s}
                                     onOpen={onOpen}
-                                    isSelected={isSelected}
                                     isActive={activeServerId === s.id}
-                                    onSelect={onSelect}
                                     isFocused={focusedIndex === virtualRow.index}
                                     onToggleFavorite={onToggleFavorite}
                                 />

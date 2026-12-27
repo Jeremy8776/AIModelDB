@@ -3,7 +3,8 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface Props {
     children: ReactNode;
-    fallback?: ReactNode;
+    /** Shown in place of the children. A function gets the reset, for a way out of the fallback. */
+    fallback?: ReactNode | ((reset: () => void) => ReactNode);
     name?: string;
     onReset?: () => void;
 }
@@ -38,8 +39,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
     render() {
         if (this.state.hasError) {
-            if (this.props.fallback) {
-                return this.props.fallback;
+            const { fallback } = this.props;
+            if (fallback) {
+                return typeof fallback === 'function' ? fallback(this.handleReset) : fallback;
             }
 
             return (

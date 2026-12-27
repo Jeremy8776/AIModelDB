@@ -11,6 +11,7 @@ import React from 'react';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { SortKey } from '../../hooks/useUIState';
 import { RoundCheckbox } from '../RoundCheckbox';
+import { ENTITY_GRID } from './entityGrid';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -48,12 +49,12 @@ export function TableHeader({
     };
 
     // Helper function to render sort button
-    const renderSortButton = (key: SortKey, label: string, colSpan: string) => {
+    const renderSortButton = (key: SortKey, label: string) => {
         const isActive = sortKey === key;
         return (
             <button
                 onClick={() => handleSortClick(key)}
-                className={`${colSpan} flex items-center gap-1 transition-colors cursor-pointer`}
+                className="flex min-w-0 items-center gap-1 transition-colors cursor-pointer"
                 style={{
                     color: isActive ? 'var(--accent)' : undefined,
                 }}
@@ -64,25 +65,25 @@ export function TableHeader({
                     if (!isActive) e.currentTarget.style.color = '';
                 }}
             >
-                {label}
+                <span className="truncate">{label}</span>
                 {isActive ? (
                     sortDirection === 'asc' ? (
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUp className="h-3 w-3 shrink-0" />
                     ) : (
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDown className="h-3 w-3 shrink-0" />
                     )
                 ) : (
-                    <ArrowUpDown className="h-3 w-3 opacity-50" />
+                    <ArrowUpDown className="h-3 w-3 shrink-0 opacity-50" />
                 )}
             </button>
         );
     };
 
     return (
-        <div className={`grid grid-cols-12 gap-3 px-3 py-2 text-xs ${textSubtle} border-b items-center`}>
+        <div className={`${ENTITY_GRID} px-5 py-2 text-xs ${textSubtle} border-b`}>
             {/* Checkbox Column — left-anchored (pl-6) so it sits at a stable x under
                 the leftmost entity tab, instead of drifting with the fluid column width. */}
-            <div className="col-span-1 flex justify-start pl-6">
+            <div className="flex justify-start pl-6">
                 <RoundCheckbox
                     checked={!!isAllSelected}
                     onChange={(checked) => onSelectAll && onSelectAll(checked)}
@@ -91,11 +92,11 @@ export function TableHeader({
                 />
             </div>
 
-            {renderSortButton('name', t('table.name'), 'col-span-3')}
-            {renderSortButton('release_date', t('table.releaseDate'), 'col-span-2')}
-            {renderSortButton('domain', t('table.domain'), 'col-span-2')}
-            {renderSortButton('pricing', t('modelDetail.pricing'), 'col-span-2')}
-            {renderSortButton('license', t('table.license'), 'col-span-2')}
+            {renderSortButton('name', t('table.name'))}
+            {renderSortButton('release_date', t('table.releaseDate'))}
+            {renderSortButton('domain', t('table.domain'))}
+            {renderSortButton('pricing', t('modelDetail.pricing'))}
+            {renderSortButton('license', t('table.license'))}
         </div>
     );
 }

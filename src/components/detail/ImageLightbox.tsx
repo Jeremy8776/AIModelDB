@@ -7,7 +7,7 @@
  *    empty, so `images[index]` always exists.
  *  - `useDialog` keys on the root element, so focus moves in on mount and goes
  *    back to the gallery when the lightbox unmounts.
- *  - Escape closes; Left and Right wrap around the list.
+ *  - Escape closes (useDialog); Left and Right wrap around the list.
  */
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,15 +29,13 @@ interface ImageLightboxProps {
 
 export function ImageLightbox({ images, index, setIndex, label, flaggedImageUrls, hideNSFW, onImageContextMenu }: ImageLightboxProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog(label);
+  const dialogProps = useDialog(label, () => setIndex(null));
 
   useEffect(() => {
     if (images.length === 0) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIndex(null);
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         setIndex((prev) =>
           prev === null ? null : (prev + 1) % images.length
         );

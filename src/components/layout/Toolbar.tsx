@@ -39,7 +39,6 @@ export interface ToolbarProps {
     onDeleteDatabase?: () => void;
     onValidateModels?: () => void;
     theme: "light" | "dark";
-    hasDetailOpen?: boolean;
 }
 
 /**
@@ -96,7 +95,6 @@ export function Toolbar({
     onExport,
     onDeleteDatabase,
     onValidateModels,
-    hasDetailOpen = false,
 }: ToolbarProps) {
     const { t } = useTranslation();
     const textSubtle = "text-text-secondary";
@@ -167,12 +165,12 @@ export function Toolbar({
             </div>
 
             {/* Middle Zone - Spacer (above table); entity tabs render inside MainLayout content */}
-            <div className={`flex-1 transition-all duration-300 ${hasDetailOpen ? 'lg:w-3/5' : 'w-full'}`}>
+            <div className="hidden lg:block flex-1 min-w-0">
                 {/* Intentionally empty - tabs sit flush atop the content card below */}
             </div>
 
             {/* Right Zone - Pagination + Action buttons */}
-            <div className={`flex items-center justify-end gap-2 ml-auto ${hasDetailOpen ? 'lg:w-2/5' : ''}`}>
+            <div className="flex flex-wrap lg:flex-nowrap lg:flex-shrink-0 items-center justify-end gap-2 ml-auto whitespace-nowrap">
                 {/* Pagination */}
                 <label className="text-xs text-text">{t('toolbar.pageSize')}</label>
                 <div className="min-w-[80px]">

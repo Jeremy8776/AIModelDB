@@ -16,6 +16,7 @@ import { ValidationToast, ValidationToastData } from './ValidationToast';
  */
 export interface ToastContainerProps {
     importToast: ImportToastData | null;
+    failedSources?: number;
     onDismissImport: () => void;
     validationToast: ValidationToastData | null;
     onDismissValidation: () => void;
@@ -35,6 +36,7 @@ export interface ToastContainerProps {
  */
 export function ToastContainer({
     importToast,
+    failedSources,
     onDismissImport,
     validationToast,
     onDismissValidation,
@@ -45,7 +47,7 @@ export function ToastContainer({
         <>
             {/* Import Toast */}
             {importToast && (
-                <ImportToast importToast={importToast} onDismiss={onDismissImport} theme={theme} />
+                <ImportToast importToast={importToast} failedSources={failedSources} onDismiss={onDismissImport} theme={theme} />
             )}
 
             {/* Validation Toast */}

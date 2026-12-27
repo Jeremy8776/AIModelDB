@@ -100,6 +100,7 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.transport', { defaultValue: 'Transport' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.transport', { defaultValue: 'Transport' })}
                         value={transport}
                         onChange={(v) => onTransportChange(v as MCPTransportFilter)}
                         options={[
@@ -118,6 +119,7 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.registry', { defaultValue: 'Package registry' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.registry', { defaultValue: 'Package registry' })}
                         value={registry}
                         onChange={(v) => onRegistryChange(v as MCPRegistryFilter)}
                         options={[
@@ -137,6 +139,7 @@ export function MCPFiltersSidebar({
                         {t('mcpFilters.verified', { defaultValue: 'Provenance' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('mcpFilters.verified', { defaultValue: 'Provenance' })}
                         value={verified}
                         onChange={(v) => onVerifiedChange(v as MCPVerifiedFilter)}
                         options={[

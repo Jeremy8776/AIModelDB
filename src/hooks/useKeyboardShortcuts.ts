@@ -1,21 +1,19 @@
 import { useEffect, RefObject } from 'react';
-
-interface KeyboardShortcutsOptions {
-    searchRef: RefObject<HTMLInputElement | null>;
-    onRefresh: () => void;
-    onShowShortcuts?: () => void;
-    onOpenSettings?: () => void;
-}
+import { isDialogOpen, shortcutBlocked } from './shortcutGuard';
 
 /**
  * Hook for managing keyboard shortcuts in the AIModelDB component.
  * 
  * Supported shortcuts:
  * - "/" or Ctrl+F - Focus the search input
- * - "r" or Ctrl+R - Trigger a refresh/sync operation
+ * - "r" - Trigger a refresh/sync operation
  * - "?" - Show keyboard shortcuts help
  * - Ctrl+, - Open settings
- * 
+ * - Escape - Leave the current field
+ *
+ * They do nothing while the user types or a dialog is open (see shortcutGuard),
+ * and a held key counts once.
+ *
  * @param searchRef - Reference to the search input element
  * @param onRefresh - Callback function to execute when refresh shortcut is triggered
  */
@@ -26,23 +24,22 @@ export function useKeyboardShortcuts(
 ): void {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            // Ignore shortcuts if user is typing in an input/textarea
-            const activeTag = document.activeElement?.tagName.toLowerCase();
-            const isInput = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+            if (e.repeat) return;
 
-            // "?" key - Show shortcuts help (works even in inputs with Shift held)
+            // Escape leaves the current field. In a dialog it closes the dialog instead (useDialog).
+            if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !isDialogOpen()) {
+                (document.activeElement as HTMLElement)?.blur?.();
+                return;
+            }
+
+            if (shortcutBlocked(e)) return;
+
+            // "?" key - Show shortcuts help
             if (e.key === "?" && !e.ctrlKey && !e.altKey) {
                 e.preventDefault();
                 options?.onShowShortcuts?.();
                 return;
             }
-
-            // Escape - blur current element
-            if (e.key === "Escape") {
-                (document.activeElement as HTMLElement)?.blur?.();
-            }
-
-            if (isInput) return;
 
             // "/" key or Ctrl+F - Focus search input
             if (e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) {
@@ -50,8 +47,8 @@ export function useKeyboardShortcuts(
                 searchRef.current?.focus();
             }
 
-            // "r" key or Ctrl+R - Trigger refresh
-            if (e.key.toLowerCase() === "r" && !e.ctrlKey) {
+            // "r" key - Trigger refresh
+            if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 e.preventDefault();
                 onRefresh();
             }

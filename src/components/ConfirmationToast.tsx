@@ -1,17 +1,19 @@
-import { useDialog } from '../hooks/useDialog';
-import React, { useContext } from 'react';
+/**
+ * The app's themed confirmation dialog. Open it with `showConfirmation`
+ * (utils/confirmation), not by rendering this component.
+ *
+ * Cancel comes first in the DOM, so it gets the focus when the dialog opens: a
+ * stray Enter or Space never deletes anything. Escape always cancels.
+ */
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import ThemeContext from '../context/ThemeContext';
+import { useDialog } from '../hooks/useDialog';
+import type { ConfirmationRequest } from '../utils/confirmation';
 
-interface ConfirmationToastProps {
+interface ConfirmationToastProps extends ConfirmationRequest {
   isOpen: boolean;
-  title: string;
-  message?: string;
-  type?: 'confirm' | 'alert' | 'success' | 'error';
-  confirmText?: string;
-  cancelText?: string;
-  onConfirm: () => void;
   onCancel: () => void;
 }
 
@@ -23,16 +25,16 @@ export function ConfirmationToast({
   confirmText,
   cancelText,
   onConfirm,
-  onCancel
+  onCancel,
+  alternative
 }: ConfirmationToastProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog(title);
+  const dialogProps = useDialog(title, onCancel);
   const { theme } = useContext(ThemeContext);
 
-  const finalConfirmText = confirmText || t('common.confirm');
-  const finalCancelText = cancelText || t('common.cancel');
-
   if (!isOpen) return null;
+
+  const asksFirst = type === 'confirm' || type === 'danger';
 
   const getIcon = () => {
     switch (type) {
@@ -40,8 +42,8 @@ export function ConfirmationToast({
         return <Check className="h-5 w-5 text-green-500" />;
       case 'error':
         return <X className="h-5 w-5 text-red-500" />;
-      case 'alert':
-      case 'confirm':
+      case 'danger':
+        return <AlertTriangle className="h-5 w-5 text-red-500" />;
       default:
         return <AlertTriangle className="h-5 w-5 text-violet-500" />;
     }
@@ -50,6 +52,7 @@ export function ConfirmationToast({
   const getConfirmButtonStyle = () => {
     switch (type) {
       case 'error':
+      case 'danger':
         return 'bg-red-600 hover:bg-red-700 text-white';
       case 'success':
         return 'bg-green-600 hover:bg-green-700 text-white';
@@ -60,14 +63,13 @@ export function ConfirmationToast({
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Above every other dialog (the highest is z-[60]): this one gets Escape and the focus. */}
       <div
-        className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40"
+        className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[65]"
         onClick={onCancel}
       />
 
-      {/* Toast */}
-      <div {...dialogProps} className={`fixed top-20 left-1/2 transform -translate-x-1/2 z-50 rounded-xl border px-4 py-3 shadow-lg max-w-md w-full mx-4 ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
+      <div {...dialogProps} className={`fixed top-20 left-1/2 transform -translate-x-1/2 z-[70] rounded-xl border px-4 py-3 shadow-lg max-w-md w-full mx-4 ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
         <div className="flex items-start gap-3">
           {getIcon()}
           <div className="flex-1 min-w-0">
@@ -78,20 +80,31 @@ export function ConfirmationToast({
           </div>
         </div>
 
-        <div className="flex gap-2 mt-3 justify-end">
-          {type === 'confirm' && (
+        <div className="flex flex-wrap gap-2 mt-3 justify-end">
+          {asksFirst && (
             <button
+              type="button"
               onClick={onCancel}
               className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${theme === 'dark' ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-zinc-100 text-zinc-600'}`}
             >
-              {finalCancelText}
+              {cancelText || t('common.cancel')}
+            </button>
+          )}
+          {alternative && (
+            <button
+              type="button"
+              onClick={alternative.onConfirm}
+              className="px-3 py-1.5 text-xs rounded-lg border border-border bg-bg-input text-text transition-colors hover:border-accent"
+            >
+              {alternative.text}
             </button>
           )}
           <button
+            type="button"
             onClick={onConfirm}
             className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${getConfirmButtonStyle()}`}
           >
-            {finalConfirmText}
+            {confirmText || t('common.confirm')}
           </button>
         </div>
       </div>

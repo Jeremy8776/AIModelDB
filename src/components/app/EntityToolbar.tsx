@@ -48,13 +48,12 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
         onDeleteDatabase={handleGlobalDeleteDatabase}
         onValidateModels={validateModels}
         theme={theme}
-        hasDetailOpen={!!uiState.open}
       />
     );
   }
 
   if (activeEntity === 'mcp') {
-    const { mcpPageSize, setMcpPageSize, mcpPage, setMcpPage, mcpTotalPages, mcpSelected } = mcpList;
+    const { mcpPageSize, setMcpPageSize, mcpPage, setMcpPage, mcpTotalPages } = mcpList;
     return (
       <Toolbar
         isSyncing={mcp.isSyncing}
@@ -76,12 +75,11 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
         onDeleteDatabase={handleGlobalDeleteDatabase}
         onValidateModels={validateModels}
         theme={theme}
-        hasDetailOpen={!!mcpSelected}
       />
     );
   }
 
-  const { skillPageSize, setSkillPageSize, skillPage, setSkillPage, skillTotalPages, skillSelected } = skillList;
+  const { skillPageSize, setSkillPageSize, skillPage, setSkillPage, skillTotalPages } = skillList;
   return (
     <Toolbar
       isSyncing={skills.isSyncing}
@@ -103,7 +101,6 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
       onDeleteDatabase={handleGlobalDeleteDatabase}
       onValidateModels={validateModels}
       theme={theme}
-      hasDetailOpen={!!skillSelected}
     />
   );
 }

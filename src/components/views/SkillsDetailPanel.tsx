@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { X, ExternalLink, Star, Copy, Check, Box, Wrench, FileText, MessageSquare, Zap, Key, Cpu, Plug } from 'lucide-react';
+import { X, ExternalLink, Star, Trash2, Copy, Check, Box, Wrench, FileText, MessageSquare, Zap, Key, Cpu, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { commercialUseOf } from '../../services/api/utils/license-utils';
 import { Skill } from '../../types';
 import { openExternalUrl } from '../../utils/electron';
 import { SourceBadges } from '../detail/SourceBadges';
+import { confirmDelete } from '../detail/confirmDelete';
+import { fmtDate } from '../../utils/format';
 
 interface SkillsDetailPanelProps {
     skill: Skill | null;
@@ -23,6 +25,7 @@ export function SkillsDetailPanel({
     skill,
     onClose,
     onToggleFavorite,
+    onDelete,
     className = '',
 }: SkillsDetailPanelProps) {
     const { t } = useTranslation();
@@ -63,10 +66,21 @@ export function SkillsDetailPanel({
                         onClick={() => onToggleFavorite(skill.id)}
                         className="p-2 rounded-lg hover:bg-bg-input text-text-secondary"
                         title={t('common.favorite', { defaultValue: 'Favorite' })}
+                        aria-label={t('common.favorite', { defaultValue: 'Favorite' })}
+                        aria-pressed={!!skill.isFavorite}
                     >
                         <Star size={16} className={skill.isFavorite ? 'fill-amber-500 text-amber-500' : ''} />
                     </button>
-                    <button onClick={onClose} className="p-2 rounded-lg hover:bg-bg-input text-text-secondary" title={t('common.close', { defaultValue: 'Close' })}>
+                    <button
+                        type="button"
+                        onClick={() => confirmDelete(t, t('skillsDetail.deleteTitle', { defaultValue: 'Delete skill' }), skill.name, () => onDelete(skill.id))}
+                        className="p-2 rounded-lg hover:bg-red-500/10 text-text-secondary hover:text-red-500"
+                        title={t('common.delete')}
+                        aria-label={t('common.delete')}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                    <button onClick={onClose} className="p-2 rounded-lg hover:bg-bg-input text-text-secondary" title={t('common.close', { defaultValue: 'Close' })} aria-label={t('common.close', { defaultValue: 'Close' })}>
                         <X size={16} />
                     </button>
                 </div>
@@ -206,7 +220,7 @@ export function SkillsDetailPanel({
                 {skill.updated_at && (
                     <Section title={t('skillsDetail.timestamps', { defaultValue: 'Updated' })}>
                         <div className="text-xs text-text-secondary">
-                            {new Date(skill.updated_at).toLocaleString()}
+                            {fmtDate(skill.updated_at)}
                         </div>
                     </Section>
                 )}

@@ -1,5 +1,6 @@
 import React, { ErrorInfo } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { ClearAppData } from "./ClearAppData";
 
 interface Props {
   children: React.ReactNode;
@@ -47,18 +48,6 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
   };
 
   handleReload = () => {
-    window.location.reload();
-  };
-
-  handleClearDataAndReload = () => {
-    // Clear potentially corrupted data and reload
-    try {
-      localStorage.removeItem('aiModelDB_models');
-      localStorage.removeItem('aiModelDB_settings');
-      // IndexedDB will be handled by the app on next load
-    } catch (e) {
-      console.error('Failed to clear localStorage:', e);
-    }
     window.location.reload();
   };
 
@@ -123,12 +112,7 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
               <p className="text-xs text-gray-500 mb-3">
                 If the error persists, you can reset the app data:
               </p>
-              <button
-                onClick={this.handleClearDataAndReload}
-                className="text-xs text-red-400 hover:text-red-300 underline"
-              >
-                Clear app data and restart
-              </button>
+              <ClearAppData />
             </div>
           </div>
         </div>

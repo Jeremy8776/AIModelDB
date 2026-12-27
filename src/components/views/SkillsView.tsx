@@ -23,9 +23,6 @@ export interface SkillsViewProps {
     activeSkillId: string | null;
     onOpen: (skill: Skill) => void;
     onToggleFavorite: (id: string) => void;
-    selectedIds?: Set<string>;
-    onSelect?: (skill: Skill, selected: boolean) => void;
-    onSelectAll?: (selected: boolean) => void;
     onSyncAll: () => void;
     onImportCustom: () => void;
     theme: 'light' | 'dark';
@@ -42,9 +39,6 @@ export function SkillsView({
     activeSkillId,
     onOpen,
     onToggleFavorite,
-    selectedIds,
-    onSelect,
-    onSelectAll,
     onSyncAll,
     onImportCustom,
     theme,
@@ -59,9 +53,6 @@ export function SkillsView({
             onSortChange={onSortChange}
             onOpen={(s) => onOpen(s)}
             theme={theme}
-            selectedIds={selectedIds}
-            onSelect={onSelect}
-            onSelectAll={onSelectAll}
             activeSkillId={activeSkillId}
             onToggleFavorite={onToggleFavorite}
         />

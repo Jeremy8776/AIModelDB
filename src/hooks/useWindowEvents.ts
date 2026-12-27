@@ -1,17 +1,6 @@
 import { useEffect } from 'react';
 import { Model } from '../types';
-
-/**
- * Configuration for confirmation toast
- */
-export interface ConfirmationToastConfig {
-    title: string;
-    message?: string;
-    type?: 'confirm' | 'alert' | 'success' | 'error';
-    confirmText?: string;
-    cancelText?: string;
-    onConfirm: () => void;
-}
+import type { ConfirmationRequest } from '../utils/confirmation';
 
 /**
  * Handler callbacks for window events
@@ -27,7 +16,7 @@ export interface WindowEventHandlers {
      * Handler for 'show-confirmation' event
      * Called when a confirmation dialog needs to be shown
      */
-    onShowConfirmation: (config: ConfirmationToastConfig) => void;
+    onShowConfirmation: (config: ConfirmationRequest) => void;
 
     /**
      * Handler for 'open-sync' event
@@ -61,16 +50,9 @@ export function useWindowEvents(handlers: WindowEventHandlers): void {
 
         const handleShowConfirmation = (e: Event) => {
             const customEvent = e as CustomEvent;
-            const { title, message, type, confirmText, cancelText, onConfirm } = customEvent.detail;
-            onShowConfirmation({
-                title,
-                message,
-                type: type || 'confirm',
-                // No English fallback here: ConfirmationToast supplies the translated default.
-                confirmText,
-                cancelText,
-                onConfirm
-            });
+            const request: ConfirmationRequest = customEvent.detail;
+            // No English fallback for the buttons: ConfirmationToast supplies the translated default.
+            onShowConfirmation({ ...request, type: request.type || 'confirm' });
         };
 
         // Add event listeners

@@ -33,7 +33,7 @@ export const RoundCheckbox = React.memo(({ checked, onChange, className = '', si
     return (
         <div
             onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
-            className={`rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 ${checked ? 'bg-accent border-accent' : inactiveColor
+            className={`shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 ${checked ? 'bg-accent border-accent' : inactiveColor
                 } ${sizeClasses[size]} ${className}`}
             role="checkbox"
             aria-checked={checked}

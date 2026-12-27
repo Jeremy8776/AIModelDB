@@ -1,11 +1,16 @@
-import { useDialog } from '../hooks/useDialog';
-import React, { useContext, useState } from 'react';
+/**
+ * "Add model": a form for one record by hand. The form state and the record it
+ * becomes live in `addModel/newModelDraft`.
+ */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlusCircle } from 'lucide-react';
-import ThemeContext from '../context/ThemeContext';
-import { Domain, Hosting, LicenseInfo, Model } from '../types';
-import { cleanId } from '../utils/format';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useDialog } from '../hooks/useDialog';
+import { Domain, LicenseInfo, Model } from '../types';
+import { CheckField, Field, FIELD_CLASS, FormCard, TextField } from './addModel/FormFields';
+import { draftToModel, emptyDraft, NewModelDraft, withLicenseName, withLicenseTerms } from './addModel/newModelDraft';
+import { TagInput } from './TagInput';
 
 interface AddModelModalProps {
   isOpen: boolean;
@@ -17,97 +22,25 @@ interface AddModelModalProps {
 
 export function AddModelModal({ isOpen, onClose, onAddModel, domains, addConsoleLog }: AddModelModalProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog();
-  const { theme } = useContext(ThemeContext);
+  const dialogProps = useDialog(undefined, onClose);
+  const [draft, setDraft] = useState(() => emptyDraft());
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
 
-  const [newModel, setNewModel] = useState<Partial<Model>>({
-    id: "",
-    name: "",
-    provider: "",
-    domain: "LLM" as Domain,
-    source: "Manual",
-    license: {
-      name: "Unknown",
-      type: "OSI",
-      commercial_use: true,
-      attribution_required: false,
-      share_alike: false,
-      copyleft: false
-    },
-    hosting: {
-      weights_available: true,
-      api_available: false,
-      on_premise_friendly: true
-    },
-    updated_at: new Date().toISOString().split('T')[0],
-    downloads: 0
-  });
-
   if (!isOpen) return null;
 
-  const bgInput = "border border-border bg-bg-input text-text";
+  const { license, hosting } = draft;
+  const patch = (changes: Partial<NewModelDraft>) => setDraft(prev => ({ ...prev, ...changes }));
+  const setTerms = (terms: Partial<LicenseInfo>) => setDraft(prev => withLicenseTerms(prev, terms));
+  const secondaryButton = 'rounded-xl border border-border bg-bg-input text-text';
 
-  function handleAddModel() {
-    const modelToAdd: Model = {
-      id: newModel.id || cleanId(newModel.name || `manual-${Date.now()}`),
-      name: newModel.name || `Model ${Date.now()}`,
-      provider: newModel.provider || null,
-      domain: newModel.domain as Domain || "Other" as Domain,
-      source: "Manual",
-      url: newModel.url || null,
-      repo: newModel.repo || null,
-      license: newModel.license as LicenseInfo || {
-        name: "Unknown",
-        type: "Custom",
-        commercial_use: true,
-        attribution_required: false,
-        share_alike: false,
-        copyleft: false
-      },
-      pricing: newModel.pricing || [],
-      updated_at: newModel.updated_at || new Date().toISOString(),
-      release_date: newModel.release_date || null,
-      tags: newModel.tags || [],
-      parameters: newModel.parameters || null,
-      context_window: newModel.context_window || null,
-      indemnity: newModel.indemnity as "None" | "VendorProgram" | "EnterpriseOnly" | "Unknown" || "None",
-      data_provenance: newModel.data_provenance || null,
-      usage_restrictions: newModel.usage_restrictions || [],
-      hosting: newModel.hosting as Hosting || {
-        weights_available: true,
-        api_available: false,
-        on_premise_friendly: true
-      },
-      downloads: newModel.downloads || 0
-    };
-    addConsoleLog(`AddModelModal: Added model ${modelToAdd.name}`);
-    onAddModel(modelToAdd);
-    setNewModel({
-      id: "",
-      name: "",
-      provider: "",
-      domain: "LLM" as Domain,
-      source: "Manual",
-      license: {
-        name: "Unknown",
-        type: "OSI",
-        commercial_use: true,
-        attribution_required: false,
-        share_alike: false,
-        copyleft: false
-      },
-      hosting: {
-        weights_available: true,
-        api_available: false,
-        on_premise_friendly: true
-      },
-      updated_at: new Date().toISOString().split('T')[0],
-      downloads: 0
-    });
-  }
+  const handleAddModel = () => {
+    const model = draftToModel(draft);
+    addConsoleLog(`AddModelModal: Added model ${model.name}`);
+    onAddModel(model);
+    setDraft(emptyDraft());
+  };
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
@@ -117,380 +50,84 @@ export function AddModelModal({ isOpen, onClose, onAddModel, domains, addConsole
             <PlusCircle className="size-5" />
             <h3 className="text-base font-semibold">{t('addModel.title')}</h3>
           </div>
-          <button onClick={onClose} className={`rounded-xl ${bgInput} px-3 py-1 text-xs`}>{t('common.close')}</button>
+          <button type="button" onClick={onClose} className={`${secondaryButton} px-3 py-1 text-xs`}>{t('common.close')}</button>
         </div>
 
         <div className="space-y-4">
-          {/* Basic Information */}
-          <div className="rounded-xl border p-4 border-border bg-bg-card">
-            <h4 className="mb-3 font-medium">{t('addModel.basicInfo')}</h4>
+          <FormCard title={t('addModel.basicInfo')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.modelName')} <span className="text-rose-500">*</span></label>
-                <input
-                  value={newModel.name || ''}
-                  onChange={e => setNewModel({ ...newModel, name: e.target.value })}
-                  placeholder={t('addModel.modelNamePlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.provider')}</label>
-                <input
-                  value={newModel.provider || ''}
-                  onChange={e => setNewModel({ ...newModel, provider: e.target.value })}
-                  placeholder={t('addModel.providerPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.domain')} <span className="text-rose-500">*</span></label>
-                <select
-                  value={newModel.domain || 'LLM'}
-                  onChange={e => setNewModel({ ...newModel, domain: e.target.value as Domain })}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                >
-                  {domains.filter(d => d !== 'All').map(domain => (
-                    <option key={domain} value={domain}>{t(`domains.${domain}`, domain)}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.parameters')}</label>
-                <input
-                  value={newModel.parameters || ''}
-                  onChange={e => setNewModel({ ...newModel, parameters: e.target.value })}
-                  placeholder={t('addModel.parametersPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
+              <TextField label={t('addModel.modelName')} required value={draft.name} onChange={name => patch({ name })} placeholder={t('addModel.modelNamePlaceholder')} />
+              <TextField label={t('addModel.provider')} value={draft.provider} onChange={provider => patch({ provider })} placeholder={t('addModel.providerPlaceholder')} />
+              <Field label={t('addModel.domain')} required>
+                {id => (
+                  <select id={id} value={draft.domain} onChange={e => patch({ domain: e.target.value as Domain })} className={FIELD_CLASS}>
+                    {domains.filter(d => d !== 'All').map(domain => (
+                      <option key={domain} value={domain}>{t(`domains.${domain}`, { defaultValue: domain })}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <TextField label={t('addModel.parameters')} value={draft.parameters} onChange={parameters => patch({ parameters })} placeholder={t('addModel.parametersPlaceholder')} />
             </div>
-          </div>
+          </FormCard>
 
-          {/* URLs & Resources */}
-          <div className="rounded-xl border p-4 border-border bg-card">
-            <h4 className="mb-3 font-medium">{t('addModel.urlsAndResources')}</h4>
+          <FormCard title={t('addModel.urlsAndResources')}>
             <div className="grid grid-cols-1 gap-4">
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.modelUrl')}</label>
-                <input
-                  value={newModel.url || ''}
-                  onChange={e => setNewModel({ ...newModel, url: e.target.value })}
-                  placeholder={t('addModel.modelUrlPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.repoUrl')}</label>
-                <input
-                  value={newModel.repo || ''}
-                  onChange={e => setNewModel({ ...newModel, repo: e.target.value })}
-                  placeholder={t('addModel.repoUrlPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
+              <TextField label={t('addModel.modelUrl')} value={draft.url} onChange={url => patch({ url })} placeholder={t('addModel.modelUrlPlaceholder')} />
+              <TextField label={t('addModel.repoUrl')} value={draft.repo} onChange={repo => patch({ repo })} placeholder={t('addModel.repoUrlPlaceholder')} />
             </div>
-          </div>
+          </FormCard>
 
-          {/* License Information */}
-          <div className="rounded-xl border p-4 border-border bg-card">
-            <h4 className="mb-3 font-medium">{t('addModel.licenseInfo')}</h4>
+          <FormCard title={t('addModel.licenseInfo')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.licenseName')} <span className="text-rose-500">*</span></label>
-                <input
-                  value={newModel.license?.name || ''}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        name: e.target.value || "Unknown"
-                      }
-                    });
-                  }}
-                  placeholder={t('addModel.licenseNamePlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.licenseType')}</label>
-                <select
-                  value={newModel.license?.type || 'OSI'}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        type: e.target.value as LicenseInfo['type']
-                      }
-                    });
-                  }}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                >
-                  <option value="OSI">{t('addModel.licenseTypeOSI')}</option>
-                  <option value="Copyleft">{t('licenses.Copyleft')}</option>
-                  <option value="Non-Commercial">{t('licenses.Non-Commercial')}</option>
-                  <option value="Custom">{t('licenses.Custom')}</option>
-                  <option value="Proprietary">{t('licenses.Proprietary')}</option>
-                </select>
-              </div>
+              <TextField label={t('addModel.licenseName')} value={license.name} onChange={name => setDraft(prev => withLicenseName(prev, name))} placeholder={t('addModel.licenseNamePlaceholder')} />
+              <Field label={t('addModel.licenseType')}>
+                {id => (
+                  <select id={id} value={license.type} onChange={e => setTerms({ type: e.target.value as LicenseInfo['type'] })} className={FIELD_CLASS}>
+                    <option value="OSI">{t('addModel.licenseTypeOSI')}</option>
+                    <option value="Copyleft">{t('licenses.Copyleft')}</option>
+                    <option value="Non-Commercial">{t('licenses.Non-Commercial')}</option>
+                    <option value="Custom">{t('licenses.Custom')}</option>
+                    <option value="Proprietary">{t('licenses.Proprietary')}</option>
+                  </select>
+                )}
+              </Field>
             </div>
-
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.license?.commercial_use}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        commercial_use: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2"
-                />
-                {t('filters.commercialUse')}
-              </label>
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.license?.attribution_required}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        attribution_required: e.target.checked
-                      }
-                    });
-                  }}
-                />
-                {t('comparison.attributes.attributionRequired')}
-              </label>
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.license?.share_alike}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        share_alike: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2"
-                />
-                Share-Alike
-              </label>
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.license?.copyleft}
-                  onChange={e => {
-                    const currentLicense = newModel.license || {
-                      name: "Unknown",
-                      type: "OSI",
-                      commercial_use: true,
-                      attribution_required: false,
-                      share_alike: false,
-                      copyleft: false
-                    };
-                    setNewModel({
-                      ...newModel,
-                      license: {
-                        ...currentLicense,
-                        copyleft: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2 accent-accent"
-                />
-                {t('licenses.Copyleft')}
-              </label>
+              <CheckField label={t('filters.commercialUse')} checked={license.commercial_use} onChange={commercial_use => setTerms({ commercial_use })} />
+              <CheckField label={t('comparison.attributes.attributionRequired')} checked={license.attribution_required} onChange={attribution_required => setTerms({ attribution_required })} />
+              <CheckField label={t('detailPanel.shareAlike')} checked={license.share_alike} onChange={share_alike => setTerms({ share_alike })} />
+              <CheckField label={t('licenses.Copyleft')} checked={license.copyleft} onChange={copyleft => setTerms({ copyleft })} />
             </div>
-          </div>
+          </FormCard>
 
-          {/* Hosting & Availability */}
-          <div className="rounded-xl border p-4 border-border bg-card">
-            <h4 className="mb-3 font-medium">{t('addModel.additionalInfo')}</h4>
+          <FormCard title={t('addModel.hosting', { defaultValue: 'Hosting and availability' })}>
             <div className="grid grid-cols-1 gap-2">
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.hosting?.weights_available}
-                  onChange={e => {
-                    const currentHosting = newModel.hosting || {
-                      weights_available: true,
-                      api_available: false,
-                      on_premise_friendly: true
-                    };
-                    setNewModel({
-                      ...newModel,
-                      hosting: {
-                        ...currentHosting,
-                        weights_available: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2"
-                />
-                {t('modelDetail.weightsAvailable')}
-              </label>
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.hosting?.api_available}
-                  onChange={e => {
-                    const currentHosting = newModel.hosting || {
-                      weights_available: true,
-                      api_available: false,
-                      on_premise_friendly: true
-                    };
-                    setNewModel({
-                      ...newModel,
-                      hosting: {
-                        ...currentHosting,
-                        api_available: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2"
-                />
-                {t('modelDetail.apiAvailable')}
-              </label>
-              <label className="flex items-center text-xs">
-                <input
-                  type="checkbox"
-                  checked={!!newModel.hosting?.on_premise_friendly}
-                  onChange={e => {
-                    const currentHosting = newModel.hosting || {
-                      weights_available: true,
-                      api_available: false,
-                      on_premise_friendly: true
-                    };
-                    setNewModel({
-                      ...newModel,
-                      hosting: {
-                        ...currentHosting,
-                        on_premise_friendly: e.target.checked
-                      }
-                    });
-                  }}
-                  className="mr-2 accent-accent"
-                />
-                {t('modelDetail.onPremiseFriendly')}
-              </label>
+              <CheckField label={t('modelDetail.weightsAvailable')} checked={hosting.weights_available} onChange={weights_available => patch({ hosting: { ...hosting, weights_available } })} />
+              <CheckField label={t('modelDetail.apiAvailable')} checked={hosting.api_available} onChange={api_available => patch({ hosting: { ...hosting, api_available } })} />
+              <CheckField label={t('modelDetail.onPremiseFriendly')} checked={hosting.on_premise_friendly} onChange={on_premise_friendly => patch({ hosting: { ...hosting, on_premise_friendly } })} />
             </div>
-          </div>
+          </FormCard>
 
-          {/* Dates & Additional Info */}
-          <div className="rounded-xl border p-4 border-border bg-bg-card">
-            <h4 className="mb-3 font-medium">{t('addModel.additionalInfo')}</h4>
+          <FormCard title={t('addModel.additionalInfo')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.updatedDate')}</label>
-                <input
-                  type="date"
-                  value={newModel.updated_at?.split('T')[0] || ''}
-                  onChange={e => setNewModel({ ...newModel, updated_at: e.target.value })}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.releaseDate')}</label>
-                <input
-                  type="date"
-                  value={newModel.release_date?.split('T')[0] || ''}
-                  onChange={e => setNewModel({ ...newModel, release_date: e.target.value })}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.contextWindow')}</label>
-                <input
-                  value={newModel.context_window || ''}
-                  onChange={e => setNewModel({ ...newModel, context_window: e.target.value })}
-                  placeholder={t('addModel.contextWindowPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs mb-1">{t('addModel.downloads')}</label>
-                <input
-                  type="number"
-                  value={newModel.downloads || 0}
-                  onChange={e => setNewModel({ ...newModel, downloads: Number(e.target.value) })}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs mb-1">{t('addModel.tags')}</label>
-                <input
-                  value={(newModel.tags || []).join(', ')}
-                  onChange={e => setNewModel({
-                    ...newModel,
-                    tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean)
-                  })}
-                  placeholder={t('addModel.tagsPlaceholder')}
-                  className={`w-full rounded-lg ${bgInput} px-2 py-1.5 text-sm`}
-                />
-              </div>
+              <TextField label={t('addModel.updatedDate')} type="date" value={draft.updated_at} onChange={updated_at => patch({ updated_at })} />
+              <TextField label={t('addModel.releaseDate')} type="date" value={draft.release_date} onChange={release_date => patch({ release_date })} />
+              <TextField label={t('addModel.contextWindow')} value={draft.context_window} onChange={context_window => patch({ context_window })} placeholder={t('addModel.contextWindowPlaceholder')} />
+              <TextField label={t('addModel.downloads')} type="number" min={0} value={draft.downloads ?? ''} onChange={text => patch({ downloads: text === '' ? null : Math.max(0, Number(text) || 0) })} />
+              <Field label={t('addModel.tags')} className="md:col-span-2">
+                {id => <TagInput id={id} value={draft.tags} onChange={tags => patch({ tags })} placeholder={t('addModel.tagsPlaceholder')} className={FIELD_CLASS} />}
+              </Field>
             </div>
-          </div>
+          </FormCard>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={onClose} className={`rounded-xl ${bgInput} px-4 py-2 text-sm`}>{t('common.cancel')}</button>
+            <button type="button" onClick={onClose} className={`${secondaryButton} px-4 py-2 text-sm`}>{t('common.cancel')}</button>
             <button
+              type="button"
               onClick={handleAddModel}
-              disabled={!newModel.name}
-              className={`rounded-xl ${bgInput} px-4 py-2 text-sm ${!newModel.name ? 'opacity-50' : 'hover:bg-bg-elevated'}`}
+              disabled={!draft.name.trim()}
+              className={`${secondaryButton} px-4 py-2 text-sm ${!draft.name.trim() ? 'opacity-50' : 'hover:bg-bg-elevated'}`}
             >
               {t('addModel.addModelButton')}
             </button>

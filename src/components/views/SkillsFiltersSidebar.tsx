@@ -65,6 +65,7 @@ export function SkillsFiltersSidebar({
                         {t('skillsFilters.type', { defaultValue: 'Type' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('skillsFilters.type', { defaultValue: 'Type' })}
                         value={type}
                         onChange={(v) => onTypeChange(v as SkillTypeFilter)}
                         options={[
@@ -84,6 +85,7 @@ export function SkillsFiltersSidebar({
                         {t('skillsFilters.origin', { defaultValue: 'Origin' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('skillsFilters.origin', { defaultValue: 'Origin' })}
                         value={origin}
                         onChange={(v) => onOriginChange(v as SkillOriginFilter)}
                         options={[
@@ -103,6 +105,7 @@ export function SkillsFiltersSidebar({
                         {t('skillsFilters.family', { defaultValue: 'Category' })}
                     </label>
                     <ThemedSelect
+                        ariaLabel={t('skillsFilters.family', { defaultValue: 'Category' })}
                         value={family}
                         onChange={(v) => onFamilyChange(v as string)}
                         options={[

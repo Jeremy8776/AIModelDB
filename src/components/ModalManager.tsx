@@ -7,7 +7,7 @@
 
 import { useModal } from '../context/ModalContext';
 
-import React, { lazy, Suspense } from 'react';
+import React, { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, Model, SELECTABLE_DOMAINS, Skill } from '../types';
 
@@ -42,6 +42,7 @@ const KeyboardShortcutsModal = lazy(() => import('./KeyboardShortcutsModal').the
 
 // Always-visible UI stays eager
 import { ConfirmationToast } from './ConfirmationToast';
+import { DialogBoundary } from './app/DialogBoundary';
 import { ToastContainer } from './toasts/ToastContainer';
 import { UndoToast } from './toasts/UndoToast';
 import { ConsoleButton } from './console/ConsoleButton';
@@ -86,7 +87,7 @@ interface ModalManagerProps {
     onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
     /** Saves models, MCP servers and skills as one JSON file. */
     onExportDatabase: () => void;
-    onLiveSync: (options: any) => Promise<void>;
+    onLiveSync: () => Promise<void>;
     syncAll: (showSpinner?: boolean, options?: { fullRefresh?: boolean }) => Promise<void>;
     /** Full re-pull of every enabled source across models, MCP and skills. */
     onFullSync?: () => void;
@@ -99,6 +100,8 @@ interface ModalManagerProps {
 
     // API State
     hasApiProvider: boolean;
+    /** Sources that failed in the sync the toast reports on. */
+    failedSources: number;
 
     // Shortcuts
     showShortcutsModal: boolean;
@@ -143,6 +146,7 @@ export function ModalManager({
     onCloseModelEditor,
     onSaveModelEdit,
     hasApiProvider,
+    failedSources,
     showShortcutsModal,
     setShowShortcutsModal,
     handleViewValidationDetails
@@ -180,151 +184,186 @@ export function ModalManager({
         modalState.setFlaggedModels(modalState.flaggedModels.map((m: Model) => m.id === model.id ? model : m));
     };
 
+    const confirmation = modalState.confirmationToast;
+    // Close first, so an answer that opens the next question is not closed with this one.
+    const answerConfirmation = (answer?: () => void) => {
+        modalState.setConfirmationToast(null);
+        answer?.();
+    };
+    const cancelConfirmation = () => answerConfirmation(confirmation?.onCancel);
+    const closeFlagReason = () => {
+        setFlagModalOpen(false);
+        setModelToFlag(null);
+    };
+
     return (
-        <Suspense fallback={null}>
-            <OnboardingWizard
-                isOpen={modalState.showOnboarding && !isHostedBuild()}
-                onClose={() => modalState.setShowOnboarding(false)}
-                onComplete={() => {
-                    modalState.setShowOnboarding(false);
-                    syncAll(true);
-                }}
-                initialStep={modalState.onboardingStartStep}
-            />
+        <>
+            <DialogBoundary name="OnboardingWizard" onClose={() => modalState.setShowOnboarding(false)}>
+                <OnboardingWizard
+                    isOpen={modalState.showOnboarding && !isHostedBuild()}
+                    onClose={() => modalState.setShowOnboarding(false)}
+                    onComplete={() => {
+                        modalState.setShowOnboarding(false);
+                        syncAll(true);
+                    }}
+                    initialStep={modalState.onboardingStartStep}
+                />
+            </DialogBoundary>
 
-            <AddModelModal
-                isOpen={modalState.showAddModel}
-                onClose={() => modalState.setShowAddModel(false)}
-                onAddModel={onAddModel}
-                domains={ADD_MODEL_DOMAINS}
-                addConsoleLog={consoleLogging.addConsoleLog}
-            />
+            <DialogBoundary name="AddModelModal" onClose={() => modalState.setShowAddModel(false)}>
+                <AddModelModal
+                    isOpen={modalState.showAddModel}
+                    onClose={() => modalState.setShowAddModel(false)}
+                    onAddModel={onAddModel}
+                    domains={ADD_MODEL_DOMAINS}
+                    addConsoleLog={consoleLogging.addConsoleLog}
+                />
+            </DialogBoundary>
 
-            <ImportModal
-                isOpen={modalState.showImport}
-                onClose={() => modalState.setShowImport(false)}
-                onImport={onImport}
-                onImportEntities={onImportEntities}
-                addConsoleLog={consoleLogging.addConsoleLog}
-            />
+            <DialogBoundary name="ImportModal" onClose={() => modalState.setShowImport(false)}>
+                <ImportModal
+                    isOpen={modalState.showImport}
+                    onClose={() => modalState.setShowImport(false)}
+                    onImport={onImport}
+                    onImportEntities={onImportEntities}
+                    addConsoleLog={consoleLogging.addConsoleLog}
+                />
+            </DialogBoundary>
 
-            <SettingsModal
-                isOpen={modalState.showSync}
-                onClose={() => modalState.setShowSync(false)}
-                onSync={onLiveSync}
-                addConsoleLog={consoleLogging.addConsoleLog}
-                currentModels={models}
-                onRestore={(restored) => {
-                    setModels(restored);
-                    consoleLogging.addConsoleLog(`Restored ${restored.length} models from snapshot`);
-                }}
-            />
+            <DialogBoundary name="SettingsModal" onClose={() => modalState.setShowSync(false)}>
+                <SettingsModal
+                    isOpen={modalState.showSync}
+                    onClose={() => modalState.setShowSync(false)}
+                    onSync={onLiveSync}
+                    addConsoleLog={consoleLogging.addConsoleLog}
+                    currentModels={models}
+                    onRestore={(restored) => {
+                        setModels(restored);
+                        consoleLogging.addConsoleLog(`Restored ${restored.length} models from snapshot`);
+                    }}
+                />
+            </DialogBoundary>
 
-            <FlaggedModelsModal
-                flagged={modalState.flaggedModels}
-                isOpen={modalState.showFlaggedModal}
-                onApprove={onApproveFlagged}
-                onDeny={onDenyFlagged}
-                onApproveAll={onApproveAllFlagged}
-                onDenyAll={onDenyAllFlagged}
-                onEdit={onEditFlagged}
-                onClose={() => modalState.setShowFlaggedModal(false)}
-                addConsoleLog={consoleLogging.addConsoleLog}
-            />
+            <DialogBoundary name="FlaggedModelsModal" onClose={() => modalState.setShowFlaggedModal(false)}>
+                <FlaggedModelsModal
+                    flagged={modalState.flaggedModels}
+                    isOpen={modalState.showFlaggedModal}
+                    onApprove={onApproveFlagged}
+                    onDeny={onDenyFlagged}
+                    onApproveAll={onApproveAllFlagged}
+                    onDenyAll={onDenyAllFlagged}
+                    onEdit={onEditFlagged}
+                    onClose={() => modalState.setShowFlaggedModal(false)}
+                    addConsoleLog={consoleLogging.addConsoleLog}
+                />
+            </DialogBoundary>
 
-            <AgentReviewModal
-                isOpen={modalState.showAgentReview}
-                onClose={() => modalState.setShowAgentReview(false)}
-            />
+            <DialogBoundary name="AgentReviewModal" onClose={() => modalState.setShowAgentReview(false)}>
+                <AgentReviewModal
+                    isOpen={modalState.showAgentReview}
+                    onClose={() => modalState.setShowAgentReview(false)}
+                />
+            </DialogBoundary>
 
-            <ModelEditor
-                model={selectedModelForEdit}
-                isOpen={showModelEditor}
-                onClose={onCloseModelEditor}
-                onSave={onSaveModelEdit}
-            />
+            <DialogBoundary name="ModelEditor" onClose={onCloseModelEditor}>
+                <ModelEditor
+                    model={selectedModelForEdit}
+                    isOpen={showModelEditor}
+                    onClose={onCloseModelEditor}
+                    onSave={onSaveModelEdit}
+                />
+            </DialogBoundary>
 
-            <ExportModal
-                isOpen={modalState.showExportModal}
-                onClose={() => modalState.setShowExportModal(false)}
-                onExport={(format, scope, customCriteria) => {
-                    if (scope === 'custom' && customCriteria) {
-                        const fullCriteria: FilterOptions = {
-                            query: '',
-                            domainPick: 'All',
-                            sortKey: 'recent',
-                            sortDirection: 'asc',
-                            minDownloads: 0,
-                            pageSize: null,
-                            ...customCriteria
-                        };
+            <DialogBoundary name="ExportModal" onClose={() => modalState.setShowExportModal(false)}>
+                <ExportModal
+                    isOpen={modalState.showExportModal}
+                    onClose={() => modalState.setShowExportModal(false)}
+                    onExport={(format, scope, customCriteria) => {
+                        if (scope === 'custom' && customCriteria) {
+                            const fullCriteria: FilterOptions = {
+                                query: '',
+                                domainPick: 'All',
+                                sortKey: 'recent',
+                                sortDirection: 'asc',
+                                minDownloads: 0,
+                                pageSize: null,
+                                ...customCriteria
+                            };
 
-                        const customFiltered = filterModels(models, fullCriteria);
-                        exportModels({ format, models: customFiltered });
-                        consoleLogging.addConsoleLog(`Exported ${customFiltered.length} models (Custom Filter).`);
-                    } else {
-                        exportModels({ format, models: models });
-                        consoleLogging.addConsoleLog(`Exported ${models.length} models (Entire DB).`);
-                    }
-                }}
-                onExportDatabase={onExportDatabase}
-                totalModels={models.length}
-                currentFilters={{
-                    query: uiState.query,
-                    hideNSFW: uiState.hideNSFW,
-                    domainPick: uiState.domainPick,
-                    favoritesOnly: uiState.favoritesOnly,
-                    minDownloads: uiState.minDownloads,
-                    licenseTypes: uiState.licenseTypes,
-                    commercialAllowed: uiState.commercialAllowed,
-                    includeTags: uiState.includeTags,
-                    excludeTags: uiState.excludeTags
-                }}
-                theme={theme}
-            />
+                            const customFiltered = filterModels(models, fullCriteria);
+                            exportModels({ format, models: customFiltered });
+                            consoleLogging.addConsoleLog(`Exported ${customFiltered.length} models (Custom Filter).`);
+                        } else {
+                            exportModels({ format, models: models });
+                            consoleLogging.addConsoleLog(`Exported ${models.length} models (Entire DB).`);
+                        }
+                    }}
+                    onExportDatabase={onExportDatabase}
+                    totalModels={models.length}
+                    currentFilters={{
+                        query: uiState.query,
+                        hideNSFW: uiState.hideNSFW,
+                        domainPick: uiState.domainPick,
+                        favoritesOnly: uiState.favoritesOnly,
+                        minDownloads: uiState.minDownloads,
+                        licenseTypes: uiState.licenseTypes,
+                        commercialAllowed: uiState.commercialAllowed,
+                        includeTags: uiState.includeTags,
+                        excludeTags: uiState.excludeTags
+                    }}
+                    theme={theme}
+                />
+            </DialogBoundary>
 
-            <ValidationResultsModal
-                isOpen={showComponentValidationResults}
-                onClose={() => setShowComponentValidationResults(false)}
-                summary={validationSummary}
-            />
+            <DialogBoundary name="ValidationResultsModal" onClose={() => setShowComponentValidationResults(false)}>
+                <ValidationResultsModal
+                    isOpen={showComponentValidationResults}
+                    onClose={() => setShowComponentValidationResults(false)}
+                    summary={validationSummary}
+                />
+            </DialogBoundary>
 
-            <SimpleValidationModal
-                isOpen={showValidationModal}
-                onClose={closeValidationModal}
-                onFullSync={onFullSync}
-                onCancel={stopValidation}
-                isBusy={isValidating}
-                onValidateAll={async opts => {
-                    // The run merges each batch into the records itself (applyValidation).
-                    const result = await validateEntireDatabase({
-                        ...opts,
-                        apiConfig: settings.apiConfig,
-                        preferredModelProvider: settings.preferredModelProvider
-                    });
-                    if (result.success && result.summary) {
-                        setValidationToast({
-                            completed: result.summary.modelsUpdated,
-                            failed: result.summary.errors,
-                            summary: result.summary
+            <DialogBoundary name="SimpleValidationModal" onClose={closeValidationModal}>
+                <SimpleValidationModal
+                    isOpen={showValidationModal}
+                    onClose={closeValidationModal}
+                    onFullSync={onFullSync}
+                    onCancel={stopValidation}
+                    isBusy={isValidating}
+                    onValidateAll={async opts => {
+                        // The run merges each batch into the records itself (applyValidation).
+                        const result = await validateEntireDatabase({
+                            ...opts,
+                            apiConfig: settings.apiConfig,
+                            preferredModelProvider: settings.preferredModelProvider
                         });
-                    }
-                    return result;
-                }}
-                models={models}
-                hasApiProvider={hasApiProvider}
-            />
+                        if (result.success && result.summary) {
+                            setValidationToast({
+                                completed: result.summary.modelsUpdated,
+                                failed: result.summary.errors,
+                                summary: result.summary
+                            });
+                        }
+                        return result;
+                    }}
+                    models={models}
+                    hasApiProvider={hasApiProvider}
+                />
+            </DialogBoundary>
 
             {consoleLogging.showConsole && (
-                <TerminalConsole
-                    logs={consoleLogging.consoleLogs}
-                    onClose={() => consoleLogging.setShowConsole(false)}
-                    onClear={consoleLogging.clearConsoleLogs}
-                />
+                <DialogBoundary name="TerminalConsole" onClose={() => consoleLogging.setShowConsole(false)}>
+                    <TerminalConsole
+                        logs={consoleLogging.consoleLogs}
+                        onClose={() => consoleLogging.setShowConsole(false)}
+                        onClear={consoleLogging.clearConsoleLogs}
+                    />
+                </DialogBoundary>
             )}
 
             <ToastContainer
                 importToast={modalState.importToast}
+                failedSources={failedSources}
                 onDismissImport={() => modalState.setImportToast(null)}
                 validationToast={validationState.validationToast}
                 onDismissValidation={() => setValidationToast(null)}
@@ -337,50 +376,45 @@ export function ModalManager({
                 onClose={() => modalState.setUndoToast(null)}
             />
 
-            <ConfirmationToast
-                isOpen={!!modalState.confirmationToast}
-                title={modalState.confirmationToast?.title || ''}
-                message={modalState.confirmationToast?.message}
-                type={modalState.confirmationToast?.type}
-                confirmText={modalState.confirmationToast?.confirmText}
-                cancelText={modalState.confirmationToast?.cancelText}
-                onConfirm={() => {
-                    modalState.confirmationToast?.onConfirm();
-                    modalState.setConfirmationToast(null);
-                }}
-                onCancel={() => {
-                    if (modalState.confirmationToast?.onCancel) {
-                        modalState.confirmationToast.onCancel();
-                    } else {
-                        modalState.setConfirmationToast(null);
-                    }
-                }}
-            />
+            <DialogBoundary name="ConfirmationToast" onClose={cancelConfirmation}>
+                <ConfirmationToast
+                    isOpen={!!modalState.confirmationToast}
+                    title={confirmation?.title || ''}
+                    message={confirmation?.message}
+                    type={confirmation?.type}
+                    confirmText={confirmation?.confirmText}
+                    cancelText={confirmation?.cancelText}
+                    alternative={confirmation?.alternative && {
+                        text: confirmation.alternative.text,
+                        onConfirm: () => answerConfirmation(confirmation.alternative?.onConfirm),
+                    }}
+                    onConfirm={() => answerConfirmation(confirmation?.onConfirm)}
+                    onCancel={cancelConfirmation}
+                />
+            </DialogBoundary>
 
-            <FlagReasonModal
-                isOpen={flagModalOpen}
-                onClose={() => {
-                    setFlagModalOpen(false);
-                    setModelToFlag(null);
-                }}
-                modelName={modelToFlag?.name || ''}
-                onConfirm={(reason) => {
-                    if (modelToFlag) {
-                        setModels(prev => prev.map(m => m.id === modelToFlag.id ? flagByHand(m) : m));
-                        const keyword = reason.trim().toLowerCase();
-                        consoleLogging.addConsoleLog(`Flagged model: ${modelToFlag.name}${keyword ? `. Keyword: ${keyword}` : ''}`);
+            <DialogBoundary name="FlagReasonModal" onClose={closeFlagReason}>
+                <FlagReasonModal
+                    isOpen={flagModalOpen}
+                    onClose={closeFlagReason}
+                    modelName={modelToFlag?.name || ''}
+                    onConfirm={(reason) => {
+                        if (modelToFlag) {
+                            setModels(prev => prev.map(m => m.id === modelToFlag.id ? flagByHand(m) : m));
+                            const keyword = reason.trim().toLowerCase();
+                            consoleLogging.addConsoleLog(`Flagged model: ${modelToFlag.name}${keyword ? `. Keyword: ${keyword}` : ''}`);
 
-                        // An optional keyword also joins the custom blocklist in settings.
-                        const currentKeywords = cleanNsfwKeywords(settings.customNSFWKeywords);
-                        if (keyword && !currentKeywords.includes(keyword)) {
-                            saveSettings({ customNSFWKeywords: [...currentKeywords, keyword] });
-                            consoleLogging.addConsoleLog(`Added "${keyword}" to custom blocklist`);
+                            // An optional keyword also joins the custom blocklist in settings.
+                            const currentKeywords = cleanNsfwKeywords(settings.customNSFWKeywords);
+                            if (keyword && !currentKeywords.includes(keyword)) {
+                                saveSettings({ customNSFWKeywords: [...currentKeywords, keyword] });
+                                consoleLogging.addConsoleLog(`Added "${keyword}" to custom blocklist`);
+                            }
                         }
-                    }
-                    setFlagModalOpen(false);
-                    setModelToFlag(null);
-                }}
-            />
+                        closeFlagReason();
+                    }}
+                />
+            </DialogBoundary>
 
             {validationProgress && (
                 <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 rounded-lg border px-3 py-2 shadow-lg ${theme === 'dark' ? 'border-zinc-800 bg-black text-zinc-100' : 'border-zinc-200 bg-white text-zinc-900'}`}>
@@ -401,10 +435,12 @@ export function ModalManager({
                 </div>
             )}
 
-            <KeyboardShortcutsModal
-                isOpen={showShortcutsModal}
-                onClose={() => setShowShortcutsModal(false)}
-            />
+            <DialogBoundary name="KeyboardShortcutsModal" onClose={() => setShowShortcutsModal(false)}>
+                <KeyboardShortcutsModal
+                    isOpen={showShortcutsModal}
+                    onClose={() => setShowShortcutsModal(false)}
+                />
+            </DialogBoundary>
 
             {settings.showConsoleButton && (
                 <ConsoleButton
@@ -413,6 +449,6 @@ export function ModalManager({
                     theme={theme}
                 />
             )}
-        </Suspense>
+        </>
     );
 }

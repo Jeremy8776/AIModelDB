@@ -40,7 +40,7 @@ function ExportDialog({
     theme
 }: Omit<ExportModalProps, 'isOpen'>) {
     const { t } = useTranslation();
-    const dialogProps = useDialog();
+    const dialogProps = useDialog(undefined, onClose);
     const [scope, setScope] = useState<ExportScope>(onExportDatabase ? 'database' : 'custom');
     const [pickedFormat, setFormat] = useState<ExportFormat>('json');
     // Only JSON can hold all three lists, and Import reads it back.
@@ -191,6 +191,7 @@ function ExportDialog({
                             <div>
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.domain')}</label>
                                 <ThemedSelect
+                                    ariaLabel={t('filters.domain')}
                                     value={customFilters.domainPick ?? 'All'}
                                     onChange={(v) => updateCustomFilter('domainPick', v as FilterOptions['domainPick'])}
                                     options={DOMAIN_OPTIONS.map(domain => ({ value: domain, label: t(`domains.${domain}`, { defaultValue: domain }) }))}
@@ -201,6 +202,7 @@ function ExportDialog({
                             <div>
                                 <label className="flex items-center gap-3 cursor-pointer select-none group">
                                     <RoundCheckbox
+                                        ariaLabel={t('filters.favoritesOnly')}
                                         checked={customFilters.favoritesOnly || false}
                                         onChange={(checked) => updateCustomFilter('favoritesOnly', checked)}
                                     />
@@ -226,6 +228,7 @@ function ExportDialog({
                             <div>
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.licenseType')}</label>
                                 <ThemedSelect
+                                    ariaLabel={t('filters.licenseType')}
                                     value={customFilters.licenseTypes && customFilters.licenseTypes.length === 1 ? customFilters.licenseTypes[0] : ""}
                                     onChange={(v) => updateCustomFilter('licenseTypes', LICENSE_OPTIONS.filter(type => type === v))}
                                     options={[
@@ -239,6 +242,7 @@ function ExportDialog({
                             <div>
                                 <label className={`block text-xs font-medium mb-1 ${textSecondary}`}>{t('filters.commercialUse')}</label>
                                 <ThemedSelect
+                                    ariaLabel={t('filters.commercialUse')}
                                     value={customFilters.commercialAllowed == null ? "" : String(customFilters.commercialAllowed)}
                                     onChange={(v) => updateCustomFilter('commercialAllowed', v === "" ? null : v === "true")}
                                     options={[

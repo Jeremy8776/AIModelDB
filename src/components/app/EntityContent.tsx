@@ -100,7 +100,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
   if (activeEntity === 'mcp') {
     const {
       mcpPageItems, mcpSortKey, mcpSortDirection, setMcpSortKey, setMcpSortDirection,
-      mcpSelected, setMcpSelected, mcpSelectedIds, setMcpSelectedIds,
+      mcpSelected, setMcpSelected,
     } = mcpList;
     return (
       <ErrorBoundary name="MCP Table">
@@ -120,22 +120,6 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           onToggleFavorite={mcp.toggleFavorite}
           onSyncAll={handleSync}
           onImportCustom={() => modalState.setShowImport(true)}
-          selectedIds={mcpSelectedIds}
-          onSelect={(server, selected) => {
-            setMcpSelectedIds(prev => {
-              const next = new Set(prev);
-              if (selected) next.add(server.id);
-              else next.delete(server.id);
-              return next;
-            });
-          }}
-          onSelectAll={(selected) => {
-            if (selected) {
-              setMcpSelectedIds(new Set(mcpPageItems.map(s => s.id)));
-            } else {
-              setMcpSelectedIds(new Set());
-            }
-          }}
           theme={theme}
         />
       </ErrorBoundary>
@@ -144,7 +128,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
 
   const {
     skillPageItems, skillSortKey, skillSortDirection, setSkillSortKey, setSkillSortDirection,
-    skillSelected, setSkillSelected, skillSelectedIds, setSkillSelectedIds,
+    skillSelected, setSkillSelected,
   } = skillList;
   return (
     <ErrorBoundary name="Skills Table">
@@ -164,19 +148,6 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
         onToggleFavorite={skills.toggleFavorite}
         onSyncAll={handleSync}
         onImportCustom={() => modalState.setShowImport(true)}
-        selectedIds={skillSelectedIds}
-        onSelect={(skill, selected) => {
-          setSkillSelectedIds(prev => {
-            const next = new Set(prev);
-            if (selected) next.add(skill.id);
-            else next.delete(skill.id);
-            return next;
-          });
-        }}
-        onSelectAll={(selected) => {
-          if (selected) setSkillSelectedIds(new Set(skillPageItems.map(s => s.id)));
-          else setSkillSelectedIds(new Set());
-        }}
         theme={theme}
       />
     </ErrorBoundary>

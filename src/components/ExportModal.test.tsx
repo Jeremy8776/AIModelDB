@@ -54,8 +54,8 @@ describe('ExportModal', () => {
     it('filters by the licence type, not by its translated label', () => {
         render(<ExportModal {...props()} />);
         pick(/export\.customFilter/);
-        fireEvent.click(screen.getByRole('button', { name: 'filters.allLicenses' }));
-        fireEvent.click(screen.getByRole('button', { name: 'licenses.Copyleft' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'filters.licenseType' }));
+        fireEvent.click(screen.getByRole('option', { name: 'licenses.Copyleft' }));
         run();
         expect(onExport).toHaveBeenCalledWith('json', 'custom', expect.objectContaining({ licenseTypes: ['Copyleft'] }));
     });

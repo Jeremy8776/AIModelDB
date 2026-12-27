@@ -67,7 +67,7 @@ export function ImportModal({ isOpen, ...props }: ImportModalProps) {
 
 function ImportDialog({ onClose, onImport, onImportEntities, addConsoleLog }: Omit<ImportModalProps, 'isOpen'>) {
   const { t } = useTranslation();
-  const dialogProps = useDialog();
+  const dialogProps = useDialog(undefined, onClose);
   const { theme } = useTheme();
   const { activeEntity } = useEntityType();
   useBodyScrollLock(true);

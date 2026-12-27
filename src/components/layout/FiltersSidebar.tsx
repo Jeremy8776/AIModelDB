@@ -8,6 +8,7 @@
  */
 
 import { ThemedSelect } from "../ThemedSelect";
+import { TagInput } from "../TagInput";
 import { RoundCheckbox } from "../RoundCheckbox";
 import { Domain, SELECTABLE_DOMAINS } from "../../types";
 import { useTranslation } from 'react-i18next';
@@ -110,6 +111,7 @@ export function FiltersSidebar({
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.domain')}</label>
                     <ThemedSelect
+                        ariaLabel={t('filters.domain')}
                         value={domainPick as any}
                         onChange={(v: any) => onDomainChange(v)}
                         options={DOMAINS as any}
@@ -142,7 +144,7 @@ export function FiltersSidebar({
                             "Proprietary",
                             "Custom"
                         ]}
-                        ariaLabel="License type"
+                        ariaLabel={t('filters.licenseType')}
                     />
                 </div>
 
@@ -157,16 +159,17 @@ export function FiltersSidebar({
                             { value: "true", label: t('filters.allowed') },
                             { value: "false", label: t('filters.notAllowed') }
                         ]}
-                        ariaLabel="Commercial use"
+                        ariaLabel={t('filters.commercialUse')}
                     />
                 </div>
 
                 {/* Tags Filter */}
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.includeTags')}</label>
-                    <input
-                        value={includeTags.join(", ")}
-                        onChange={e => onIncludeTagsChange(e.target.value.split(",").map(t => t.trim()).filter(Boolean))}
+                    <TagInput
+                        value={includeTags}
+                        onChange={onIncludeTagsChange}
+                        aria-label={t('filters.includeTags')}
                         placeholder="e.g. transformers, diffusion"
                         className={`w-full rounded-xl border ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
                     />
@@ -174,9 +177,10 @@ export function FiltersSidebar({
 
                 <div className="mb-4">
                     <label className="block text-sm font-medium mb-2 text-text">{t('filters.excludeTags')}</label>
-                    <input
-                        value={excludeTags.join(", ")}
-                        onChange={e => onExcludeTagsChange(e.target.value.split(",").map(t => t.trim()).filter(Boolean))}
+                    <TagInput
+                        value={excludeTags}
+                        onChange={onExcludeTagsChange}
+                        aria-label={t('filters.excludeTags')}
                         placeholder="e.g. deprecated, beta"
                         className={`w-full rounded-xl border ${bgInput} px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent text-text`}
                     />

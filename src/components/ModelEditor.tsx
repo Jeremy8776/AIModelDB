@@ -1,4 +1,7 @@
 import { useDialog } from '../hooks/useDialog';
+import { isUnknownLicense } from '../services/api/utils/license-utils';
+import { toDateInput } from '../utils/dateInput';
+import { TagInput } from './TagInput';
 import React, { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Model, Domain, DOMAINS } from '../types';
@@ -11,10 +14,25 @@ interface ModelEditorProps {
   isOpen: boolean;
 }
 
+/** Number and date boxes give text, and an empty one means "not known". */
+function fieldValue(name: string, value: string): string | number | null {
+  if (name === 'downloads') return value === '' || !Number.isFinite(Number(value)) ? null : Math.max(0, Number(value));
+  if (name === 'release_date' || name === 'updated_at') return value || null;
+  return value;
+}
+
+/**
+ * A licence the app does not know carries a note that says so, and the note makes the
+ * app ignore the terms. Once the user has set a term, the note no longer holds.
+ */
+function termsKnown(license?: Model['license']): { notes?: null } {
+  return license && isUnknownLicense(license) && !isUnknownLicense({ name: license.name }) ? { notes: null } : {};
+}
+
 export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
-  const dialogProps = useDialog();
+  const dialogProps = useDialog(undefined, onClose);
   const [editedModel, setEditedModel] = useState<Model | null>(null);
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +83,12 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
     } else {
       setEditedModel(prev => {
         if (!prev) return prev;
-        return { ...prev, [name]: value };
+        return { ...prev, [name]: fieldValue(name, value) };
       });
     }
   };
 
-  // Handle checkbox changes
+  // Handle checkbox changes. The only ones are the licence terms.
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
     markTouched(name);
@@ -84,6 +102,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
           ...prev,
           [parent]: {
             ...prev[parent as keyof Model] as any,
+            ...termsKnown(prev.license),
             [child]: checked
           }
         };
@@ -97,14 +116,12 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
   };
 
   // Handle tags input
-  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const tagsString = e.target.value;
-    const tagsArray = tagsString.split(',').map(tag => tag.trim()).filter(Boolean);
+  const handleTagsChange = (tags: string[]) => {
     markTouched('tags');
 
     setEditedModel(prev => {
       if (!prev) return prev;
-      return { ...prev, tags: tagsArray };
+      return { ...prev, tags };
     });
   };
 
@@ -210,10 +227,10 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
 
                 <div className="flex flex-col">
                   <label className="text-sm text-text-secondary">{t('modelEditor.tags')}</label>
-                  <input
-                    type="text"
+                  <TagInput
                     name="tags"
-                    value={editedModel.tags?.join(', ') || ''}
+                    aria-label={t('modelEditor.tags')}
+                    value={editedModel.tags ?? []}
                     onChange={handleTagsChange}
                     className="w-full rounded-lg border px-2 py-1.5 text-sm border-border bg-input text-text"
                     placeholder={t('modelEditor.placeholders.tags')}
@@ -338,7 +355,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                   <input
                     type="date"
                     name="release_date"
-                    value={editedModel.release_date ? new Date(editedModel.release_date).toISOString().split('T')[0] : ''}
+                    value={toDateInput(editedModel.release_date)}
                     onChange={handleChange}
                     className="w-full rounded-lg border px-2 py-1.5 text-sm border-border bg-input text-text"
                   />
@@ -349,7 +366,7 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                   <input
                     type="date"
                     name="updated_at"
-                    value={editedModel.updated_at ? new Date(editedModel.updated_at).toISOString().split('T')[0] : ''}
+                    value={toDateInput(editedModel.updated_at)}
                     onChange={handleChange}
                     className="w-full rounded-lg border px-2 py-1.5 text-sm border-border bg-input text-text"
                   />
@@ -360,7 +377,8 @@ export function ModelEditor({ model, onSave, onClose, isOpen }: ModelEditorProps
                   <input
                     type="number"
                     name="downloads"
-                    value={editedModel.downloads || ''}
+                    min={0}
+                    value={editedModel.downloads ?? ''}
                     onChange={handleChange}
                     className="w-full rounded-lg border px-2 py-1.5 text-sm border-border bg-input text-text"
                   />

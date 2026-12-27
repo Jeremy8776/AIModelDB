@@ -22,6 +22,9 @@ import { EntityContent } from "./components/app/EntityContent";
 import { EntityToolbar } from "./components/app/EntityToolbar";
 import { EntityDetailPanel, hasOpenDetail } from "./components/app/EntityDetailPanel";
 import { useEntityImport } from "./components/app/useEntityImport";
+import { useOpenModel } from "./components/app/useOpenModel";
+import { countFailedSources } from "./components/toasts/failedSources";
+import { requestDatabaseDelete, useDatabaseDelete } from "./hooks/useDatabaseDelete";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
@@ -71,6 +74,14 @@ function AIModelDBContent() {
     setImportToast: controller.modalState.setImportToast,
     log: controller.consoleLogging.addConsoleLog,
   });
+
+  useDatabaseDelete({
+    stopSyncs: handleCancelSync,
+    clearServers: mcp.clearAll,
+    clearSkills: skills.clearAll,
+    log: controller.consoleLogging.addConsoleLog,
+  });
+  const openModel = useOpenModel(controller.models, controller.uiState);
 
   const {
     t,
@@ -159,21 +170,6 @@ function AIModelDBContent() {
     );
   }
 
-  const handleGlobalDeleteDatabase = () => {
-    modalState.setConfirmationToast({
-      title: t('confirmations.deleteDatabaseTitle'),
-      message: t('confirmations.deleteDatabaseMessage'),
-      type: 'error',
-      confirmText: t('confirmations.deleteDatabaseConfirm'),
-      onConfirm: () => {
-        window.dispatchEvent(new CustomEvent('hard-reset'));
-        mcp.clearAll();
-        skills.clearAll();
-        consoleLogging.addConsoleLog('Deleted all local database data.');
-      }
-    });
-  };
-
   // Tabs sit directly above the content's own card; the active tab's bottom
   // edge overlaps (and effectively paints over) the table's top border so it
   // appears merged with the workspace beneath. No outer wrapper card: that
@@ -201,9 +197,10 @@ function AIModelDBContent() {
 
   // The layout widens the table when this slot is null, so pass null (not a
   // component that renders nothing) when no item is open.
-  const detailPanelNode = hasOpenDetail(activeEntity, uiState.open, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
+  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
     <EntityDetailPanel
       activeEntity={activeEntity}
+      openModel={openModel}
       controller={controller}
       mcp={mcp}
       skills={skills}
@@ -218,7 +215,7 @@ function AIModelDBContent() {
       selectedIds={selectedIds}
       models={visibleItems}
       theme={theme}
-      onBulkDelete={handleBulkDelete}
+      onBulkDelete={() => handleBulkDelete(filtered)}
       onBulkExport={handleBulkExport}
       onSelectAll={handleSelectAll}
     />
@@ -285,7 +282,7 @@ function AIModelDBContent() {
             mcpList={mcpList}
             skillList={skillList}
             handleGlobalExport={() => modalState.setShowExportModal(true)}
-            handleGlobalDeleteDatabase={handleGlobalDeleteDatabase}
+            handleGlobalDeleteDatabase={requestDatabaseDelete}
           />
         </div>
         )}
@@ -335,6 +332,11 @@ function AIModelDBContent() {
           onCloseModelEditor={closeModelEditor}
           onSaveModelEdit={saveModelEdit}
           hasApiProvider={hasApiProvider}
+          failedSources={countFailedSources(modalState.importToast, {
+            models: syncState.sourceErrors,
+            mcp: mcp.meta.lastError,
+            skills: skills.meta.lastError,
+          })}
           showShortcutsModal={showShortcutsModal}
           setShowShortcutsModal={setShowShortcutsModal}
           handleViewValidationDetails={handleViewValidationDetails}

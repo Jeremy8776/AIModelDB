@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { nextTrappedFocus, useDialog } from './useDialog';
 
@@ -64,5 +64,67 @@ describe('useDialog', () => {
         const [a, b] = Array.from(root.querySelectorAll('button'));
         expect(nextTrappedFocus(root, b, false)).toBeNull();
         expect(nextTrappedFocus(root, null, false)).toBe(a);
+    });
+});
+
+function Dialog({ onClose, children }: { onClose?: () => void; children?: React.ReactNode }) {
+    return <div {...useDialog('Test', onClose)}><button>inside</button>{children}</div>;
+}
+
+describe('Escape in useDialog', () => {
+    const escape = (target: Element = document.body, init = {}) => fireEvent.keyDown(target, { key: 'Escape', ...init });
+
+    it('closes the dialog, also when the focus is not in it', () => {
+        const onClose = vi.fn();
+        render(<Dialog onClose={onClose} />);
+        escape(screen.getByText('inside'));
+        (document.activeElement as HTMLElement).blur();
+        escape();
+        expect(onClose).toHaveBeenCalledTimes(2);
+    });
+
+    it('closes only the topmost of two dialogs', () => {
+        const under = vi.fn();
+        const over = vi.fn();
+        const { rerender } = render(<><Dialog onClose={under} /></>);
+        rerender(<><Dialog onClose={under} /><Dialog onClose={over} /></>);
+        escape();
+        expect(over).toHaveBeenCalledTimes(1);
+        expect(under).not.toHaveBeenCalled();
+    });
+
+    it('closes only the inner one when a dialog opens together with the one around it', () => {
+        const outer = vi.fn();
+        const inner = vi.fn();
+        render(<Dialog onClose={outer}><Dialog onClose={inner} /></Dialog>);
+        escape();
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
+    });
+
+    it('leaves the dialog below alone when the topmost has no way to close', () => {
+        const under = vi.fn();
+        const { rerender } = render(<><Dialog onClose={under} /></>);
+        rerender(<><Dialog onClose={under} /><Dialog /></>);
+        escape();
+        expect(under).not.toHaveBeenCalled();
+    });
+
+    it('stays open when something inside used the key, and when the key is held', () => {
+        const onClose = vi.fn();
+        render(<Dialog onClose={onClose}><input aria-label="menu" onKeyDown={e => e.preventDefault()} /></Dialog>);
+        escape(screen.getByLabelText('menu'));
+        escape(document.body, { repeat: true });
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('uses the newest handler', () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        const { rerender } = render(<Dialog onClose={first} />);
+        rerender(<Dialog onClose={second} />);
+        escape();
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
     });
 });

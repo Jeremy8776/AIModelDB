@@ -90,18 +90,38 @@ export function useModelSelection({
     }, [setModels, setUndoToast, ignore, restore]);
 
     /**
-     * Bulk delete selected models, after the user confirms in the themed dialog
+     * Bulk delete selected models, after the user confirms in the themed dialog.
+     *
+     * `shown` is the filtered list. Selected models outside it cannot be seen, so
+     * the dialog says how many there are and offers to leave them alone.
      */
-    const handleBulkDelete = useCallback(() => {
+    const handleBulkDelete = useCallback((shown: Model[]) => {
+        const selected = models.filter(m => selectedIds.has(m.id));
+        if (selected.length === 0) return;
+        const shownIds = new Set(shown.map(m => m.id));
+        const visible = selected.filter(m => shownIds.has(m.id));
+        const hidden = selected.length - visible.length;
+
+        const remove = (modelsToDelete: Model[]) => {
+            handleUndoableDelete(modelsToDelete);
+            addConsoleLog(`Bulk deleted ${modelsToDelete.length} models.`);
+        };
         showConfirmation({
-            title: t('confirmations.deleteSelected', { count: selectedIds.size }),
-            confirmText: t('common.delete'),
-            cancelText: t('common.cancel'),
-            onConfirm: () => {
-                const modelsToDelete = models.filter(m => selectedIds.has(m.id));
-                handleUndoableDelete(modelsToDelete);
-                addConsoleLog(`Bulk deleted ${selectedIds.size} models.`);
-            },
+            title: t('confirmations.deleteSelected', { count: selected.length }),
+            message: hidden > 0
+                ? t('confirmations.deleteSelectedHidden', { defaultValue: 'Your filters hide {{hidden}} of them. They would be deleted too.', hidden })
+                : undefined,
+            type: 'danger',
+            confirmText: hidden > 0
+                ? t('confirmations.deleteAllSelected', { defaultValue: 'Delete all {{total}}', total: selected.length })
+                : t('common.delete'),
+            alternative: hidden > 0 && visible.length > 0
+                ? {
+                    text: t('confirmations.deleteVisibleOnly', { defaultValue: 'Delete only the {{visible}} shown', visible: visible.length }),
+                    onConfirm: () => remove(visible),
+                }
+                : undefined,
+            onConfirm: () => remove(selected),
         });
     }, [models, selectedIds, handleUndoableDelete, addConsoleLog, t]);
 

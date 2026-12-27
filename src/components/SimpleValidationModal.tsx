@@ -48,7 +48,7 @@ export function SimpleValidationModal({
   onFullSync
 }: SimpleValidationModalProps) {
   const { t } = useTranslation();
-  const dialogProps = useDialog();
+  const dialogProps = useDialog(undefined, onClose);
   const { settings } = useSettings();
   // This modal stays mounted while closed, and every sync changes `models`. Without this the
   // filters below (and a CSV of the whole database) were recomputed for every update, which

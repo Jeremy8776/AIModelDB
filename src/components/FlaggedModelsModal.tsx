@@ -32,8 +32,11 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	const { theme } = useContext(ThemeContext);
 	const { settings } = useSettings();
 	const { t } = useTranslation();
-	const dialogProps = useDialog();
 	const [editingModel, setEditingModel] = useState<Model | null>(null);
+	const closeEditor = () => { setEditingModel(null); setEditData({}); };
+	// Escape leaves the open edit panel first, then the dialog.
+	const dialogProps = useDialog(undefined, editingModel ? closeEditor : onClose);
+	const [editData, setEditData] = useState<Partial<Model>>({});
 	// A sync can flag thousands of models. Each card is heavy (about 15 translated labels), so render in pages.
 	const [visibleCount, setVisibleCount] = useState(FLAGGED_PAGE_SIZE);
 	useEffect(() => {
@@ -67,7 +70,6 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 
 	// Lock body scroll when modal is open
 	useBodyScrollLock(isOpen);
-	const [editData, setEditData] = useState<Partial<Model>>({});
 
 	if (!isOpen) return null;
 
@@ -84,8 +86,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 	const handleEditSave = () => {
 		if (editingModel) {
 			onEdit({ ...editingModel, ...editData });
-			setEditingModel(null);
-			setEditData({});
+			closeEditor();
 		}
 	};
 
@@ -143,7 +144,8 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 						<button
 							onClick={onClose}
 							className={`rounded-xl ${bgInput} p-2 hover:opacity-80 transition-opacity`}
-							title="Close"
+							title={t('common.close')}
+							aria-label={t('common.close')}
 						>
 							<X className="size-5" />
 						</button>
@@ -359,7 +361,7 @@ export const FlaggedModelsModal: React.FC<FlaggedModelsModalProps> = ({ flagged,
 								{t('common.saveAndApprove')}
 							</button>
 							<button
-								onClick={() => { setEditingModel(null); setEditData({}); }}
+								onClick={closeEditor}
 								className={`rounded-xl ${bgInput} hover:opacity-80 px-6 py-2 font-medium transition-opacity`}
 							>
 								{t('common.cancel')}

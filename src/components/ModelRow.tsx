@@ -4,6 +4,7 @@ import ThemeContext from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { Model } from '../types';
 import { RoundCheckbox } from './RoundCheckbox';
+import { ENTITY_GRID } from './table/entityGrid';
 import { kfmt } from '../utils/format';
 import { detectCurrency, validateModelCost, factCheckModelCost } from '../utils/currency';
 import { formatReleaseDate } from '../utils/pricing';
@@ -143,9 +144,9 @@ export const ModelRow = memo(function ModelRow({
         if (target.closest('button') || target.closest('input') || target.closest('[role="checkbox"]')) return;
         onOpen(m, e.currentTarget);
       }}
-      className={`group/row relative grid w-full grid-cols-12 items-center gap-3 rounded-xl border ${rowBg} px-3 py-2 text-left transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
+      className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-left transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
     >
-      <div className="col-span-1 flex justify-start items-center h-full pl-6">
+      <div className="flex justify-start items-center h-full pl-6">
         <RoundCheckbox
           checked={!!isSelected}
           onChange={(checked) => onSelect && onSelect(m, checked)}
@@ -154,7 +155,7 @@ export const ModelRow = memo(function ModelRow({
         />
       </div>
 
-      <div className="col-span-3 flex min-w-0 items-center gap-2 overflow-hidden text-left">
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden text-left">
         <div className="flex min-w-0 flex-col">
           <span className={`truncate text-sm ${textMain}`} title={m.name || 'Unknown Model'}>{(m.name || 'Unknown Model').replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
@@ -163,29 +164,29 @@ export const ModelRow = memo(function ModelRow({
         </div>
       </div>
 
-      <div className={`col-span-2 truncate text-sm ${textSecondary}`}>
+      <div className={`truncate text-sm ${textSecondary}`}>
         {formatReleaseDate(m)}
       </div>
-      <div className={`col-span-2 flex items-center gap-2 text-sm ${textSecondary} overflow-hidden`}>
+      <div className={`flex items-center gap-2 text-sm ${textSecondary} overflow-hidden`}>
         <span className="truncate">{m.domain}</span>
       </div>
-      <div className={`col-span-2 text-sm ${textSecondary}`} title={getCostSummary(m)}>
+      <div className={`min-w-0 overflow-hidden text-sm ${textSecondary}`} title={getCostSummary(m)}>
         {getCostDisplay(m)}
       </div>
-      <div className={`col-span-2 truncate text-sm ${textSecondary}`} title={m.license?.name || 'Unknown'}>{m.license?.name || 'Unknown'}</div>
+      <div className={`truncate text-sm ${textSecondary}`} title={m.license?.name || 'Unknown'}>{m.license?.name || 'Unknown'}</div>
     </div>
   );
 });
 
 export function SkeletonRow() {
   return (
-    <div className="grid w-full grid-cols-12 items-center gap-3 rounded-xl border border-border bg-bg-card px-3 py-3">
-      <div className="col-span-1 h-4 rounded w-4 ml-6 bg-bg-input animate-pulse" />
-      <div className="col-span-3 h-4 rounded bg-bg-input animate-pulse" />
-      <div className="col-span-2 h-4 rounded bg-bg-input animate-pulse" />
-      <div className="col-span-2 h-4 rounded bg-bg-input animate-pulse" />
-      <div className="col-span-2 h-4 rounded bg-bg-input animate-pulse" />
-      <div className="col-span-2 h-4 rounded bg-bg-input animate-pulse" />
+    <div className={`${ENTITY_GRID} w-full rounded-xl border border-border bg-bg-card px-3 py-3`}>
+      <div className="h-4 rounded w-4 ml-6 bg-bg-input animate-pulse" />
+      <div className="h-4 rounded bg-bg-input animate-pulse" />
+      <div className="h-4 rounded bg-bg-input animate-pulse" />
+      <div className="h-4 rounded bg-bg-input animate-pulse" />
+      <div className="h-4 rounded bg-bg-input animate-pulse" />
+      <div className="h-4 rounded bg-bg-input animate-pulse" />
     </div>
   );
 }

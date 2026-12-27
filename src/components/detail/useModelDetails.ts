@@ -4,7 +4,8 @@
  *
  * Only CivitasBay and HuggingFace models have a details fetcher; for any other
  * source the hook stays at `null` and never reports loading. Details reset
- * whenever the model id, source or url changes.
+ * whenever the model id, source or url changes, and a reply that arrives after
+ * that change is dropped: it belongs to another model.
  */
 import { useEffect, useState } from 'react';
 import { Model } from '../../types';
@@ -18,22 +19,23 @@ export function useModelDetails(model: Model | null) {
   const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
-    if (!model) return;
-
     // Reset details when model changes
     setModelDetails(null);
     setLoadingDetails(false);
+    if (!model) return;
+
+    let current = true;
 
     const loadDetails = async () => {
       setLoadingDetails(true);
       try {
         if (hasSource(model, 'CivitasBay') && model.url) {
           const details = await fetchCivitasBayDetails(model.url);
-          setModelDetails(details);
+          if (current) setModelDetails(details);
         } else if (hasSource(model, 'HuggingFace')) {
           const details = await fetchHuggingFaceDetails(model.id);
           // Adapt to shared interface
-          if (details) {
+          if (current && details) {
             setModelDetails({
               images: details.images,
               fullDescription: details.description
@@ -43,7 +45,7 @@ export function useModelDetails(model: Model | null) {
       } catch (err) {
         console.error('[DetailPanel] Failed to fetch details:', err);
       } finally {
-        setLoadingDetails(false);
+        if (current) setLoadingDetails(false);
       }
     };
 
@@ -51,6 +53,7 @@ export function useModelDetails(model: Model | null) {
     if (!isHostedBuild() && (hasSource(model, 'CivitasBay') || hasSource(model, 'HuggingFace'))) {
       loadDetails();
     }
+    return () => { current = false; };
   }, [model?.id, model?.source, model?.url]);
 
   return { modelDetails, loadingDetails };

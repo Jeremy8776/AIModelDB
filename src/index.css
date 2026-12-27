@@ -158,6 +158,22 @@ textarea {
   color: white !important;
 }
 
+/* The option the keyboard is on. The selected option already has the accent background. */
+.themed-select-item-active {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.themed-select-item-active.themed-select-item-selected {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+/* Columns of the entity tables: checkbox, name, date, then three more.
+   The checkbox and the date have a fixed least width, so they stay whole when the
+   detail panel makes the table narrow. The other columns share what is left. */
+.grid.entity-grid {
+  grid-template-columns: 2.5rem minmax(0, 3fr) minmax(7rem, 2fr) repeat(3, minmax(0, 2fr));
+}
+
 /* Model Row Hover Styling - Per Theme */
 /* Dark theme row hover */
 .group\/row:hover,
@@ -403,9 +419,16 @@ a:not([class*='text-']):hover {
   outline: none !important;
 }
 
-/* For elements that need visible focus but don't have Tailwind ring classes */
+/* For elements that need visible focus but don't have Tailwind ring classes.
+   Text fields are left out: they show the caret. */
 button:focus-visible:not([class*='ring-']),
-a:focus-visible:not([class*='ring-']) {
+a:focus-visible:not([class*='ring-']),
+summary:focus-visible,
+select:focus-visible:not([class*='ring-']),
+input[type='checkbox']:focus-visible:not([class*='ring-']),
+input[type='radio']:focus-visible:not([class*='ring-']),
+input[type='range']:focus-visible:not([class*='ring-']),
+[tabindex='0']:focus-visible:not([class*='ring-']) {
   box-shadow: 0 0 0 2px var(--accent) !important;
 }
 

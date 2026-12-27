@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { isElectron, getAppVersion, getPlatform, openExternalUrl, RELEASES_URL } from '../../utils/electron';
 import { describeUpdateError } from '../updateErrorText';
 import { useUpdate } from '../../context/UpdateContext';
+import { requestDatabaseDelete } from '../../hooks/useDatabaseDelete';
 
 export function SystemSection() {
   const { t } = useTranslation();
@@ -51,24 +52,6 @@ export function SystemSection() {
 
     setDiagResults(results);
     setDiagRunning(false);
-  };
-
-  const handleDatabaseReset = () => {
-    window.dispatchEvent(new CustomEvent('show-confirmation', {
-      detail: {
-        title: t('settings.system.maintenance.deleteDb'),
-        message: t('settings.system.maintenance.deleteDbDesc'),
-        type: 'error',
-        confirmText: t('settings.system.maintenance.deleteDb'),
-        onConfirm: () => {
-          // Trigger selective hard reset (preserves settings) via global event
-          window.dispatchEvent(new CustomEvent('hard-reset'));
-
-          // Reload page after short delay to allow cleanup
-          setTimeout(() => window.location.reload(), 200);
-        }
-      }
-    }));
   };
 
   return (
@@ -205,7 +188,7 @@ export function SystemSection() {
               {t('settings.system.maintenance.deleteDbDesc')}
             </p>
             <button
-              onClick={handleDatabaseReset}
+              onClick={requestDatabaseDelete}
               className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm rounded-lg transition-colors"
             >
               {t('settings.system.maintenance.deleteDb')}

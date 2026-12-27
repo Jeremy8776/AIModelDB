@@ -13,6 +13,7 @@ import { kfmt } from '../../utils/format';
 import { handleExternalLink, safeHref } from '../../utils/external-links';
 import { CivitasBayDetails } from '../../services/api/fetchers/image-platforms/civitas-bay-details';
 import { hasSource } from '../../utils/sourceHelpers';
+import { confirmDelete } from './confirmDelete';
 import { TEXT_SUBTLE as textSubtle, BG_INPUT as bgInput } from './styles';
 
 interface DetailHeaderProps {
@@ -94,19 +95,10 @@ export function DetailHeader({ model, modelDetails, loadingDetails, onClose, onD
           {t('common.edit')}
         </button>
         <button
-          onClick={() => {
-            if (!model?.id) return;
-            window.dispatchEvent(new CustomEvent('show-confirmation', {
-              detail: {
-                title: t('detailPanel.deleteTitle'),
-                message: t('detailPanel.deleteMessage', { name: model.name }),
-                onConfirm: () => {
-                  onDelete(model.id);
-                  onClose();
-                }
-              }
-            }));
-          }}
+          onClick={() => confirmDelete(t, t('detailPanel.deleteTitle'), model.name, () => {
+            onDelete(model.id);
+            onClose();
+          })}
           className={`rounded-xl ${bgInput} px-3 py-1 text-xs whitespace-nowrap`}
         >
           {t('common.delete')}

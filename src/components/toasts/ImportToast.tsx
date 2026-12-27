@@ -7,7 +7,8 @@
  * @module ImportToast
  */
 
-import { Check } from 'lucide-react';
+import { AlertTriangle, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ImportToastData } from '../../hooks/useModalState';
 
 /**
@@ -15,6 +16,8 @@ import { ImportToastData } from '../../hooks/useModalState';
  */
 export interface ImportToastProps {
     importToast: ImportToastData;
+    /** Sources that failed in this sync. The banner above the table says which and why. */
+    failedSources?: number;
     onDismiss: () => void;
     theme: 'light' | 'dark';
 }
@@ -22,7 +25,7 @@ export interface ImportToastProps {
 /**
  * Import toast notification component.
  * 
- * Displays a success message with import statistics:
+ * Displays a success message, or a warning when sources failed, with import statistics:
  * - Total models found
  * - Models updated
  * - New models added
@@ -31,7 +34,8 @@ export interface ImportToastProps {
  * @param props - ImportToast component props
  * @returns JSX.Element
  */
-export function ImportToast({ importToast, onDismiss, theme }: ImportToastProps) {
+export function ImportToast({ importToast, failedSources = 0, onDismiss, theme }: ImportToastProps) {
+    const { t } = useTranslation();
     const isSync = importToast.scope === 'sync';
     const breakdown = importToast.entityBreakdown;
 
@@ -42,10 +46,16 @@ export function ImportToast({ importToast, onDismiss, theme }: ImportToastProps)
                 : 'border-zinc-200 bg-white text-zinc-900'
                 }`}
         >
-            <Check className="h-4 w-4 text-green-500 mt-0.5" />
+            {failedSources > 0
+                ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+                : <Check className="h-4 w-4 shrink-0 text-green-500 mt-0.5" />}
             <div className="text-sm leading-tight w-56">
                 <div className="mb-2">
-                    <span className="font-medium">{isSync ? 'Source sync complete' : 'Import complete'}</span>
+                    <span className="font-medium">
+                        {failedSources > 0
+                            ? t('toast.syncIncomplete', { defaultValue: 'Sync finished with errors. Failed sources: {{failed}}', failed: failedSources })
+                            : isSync ? 'Source sync complete' : 'Import complete'}
+                    </span>
                 </div>
                 <div className="space-y-1.5 text-xs opacity-90">
                     <div className="flex items-center justify-between">

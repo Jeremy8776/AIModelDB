@@ -1,8 +1,8 @@
 import { useDialog } from '../hooks/useDialog';
-import React, { useContext, useEffect } from 'react';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Brain, Box, Route, Shapes, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Wrench, X } from 'lucide-react';
 import { Domain } from '../types';
-import ThemeContext from '../context/ThemeContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 export function DomainIcon({ d, className }: { d: Domain, className?: string }) {
@@ -66,16 +66,8 @@ export const Modal: React.FC<ModalProps> = ({
   className = '',
 }) => {
   useBodyScrollLock(open);
-  const dialogProps = useDialog(typeof title === 'string' ? title : undefined);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  const { t } = useTranslation();
+  const dialogProps = useDialog(title, onClose);
 
   if (!open) return null;
 
@@ -106,7 +98,9 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-card/30">
           {title ? <h3 className="text-xl font-bold text-text truncate">{title}</h3> : <div />}
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t('common.close')}
             className="p-2 rounded-full hover:bg-bg-input text-text-secondary transition-colors"
           >
             <X size={20} />

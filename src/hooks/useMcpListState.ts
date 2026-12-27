@@ -1,6 +1,6 @@
 /**
- * View state for the MCP servers tab: sidebar filters, sort, pagination, row
- * selection and the open server. The data itself comes from `useMCPServers`.
+ * View state for the MCP servers tab: sidebar filters, sort, pagination
+ * and the open server. The data itself comes from `useMCPServers`.
  *
  * Invariants:
  *  - A page size of null means "show all" (same as the Models tab).
@@ -26,7 +26,6 @@ export function useMcpListState(servers: MCPServer[], query: string) {
   const [mcpSelected, setMcpSelected] = useState<MCPServer | null>(null);
   const [mcpSortKey, setMcpSortKey] = useState<MCPSortKey>('updatedAt');
   const [mcpSortDirection, setMcpSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [mcpSelectedIds, setMcpSelectedIds] = useState<Set<string>>(new Set());
   const [mcpPage, setMcpPage] = useState(1);
   const [mcpPageSize, setMcpPageSize] = useState<number | null>(100);
 
@@ -72,7 +71,6 @@ export function useMcpListState(servers: MCPServer[], query: string) {
     currentMcpSelected,
     mcpSortKey, setMcpSortKey,
     mcpSortDirection, setMcpSortDirection,
-    mcpSelectedIds, setMcpSelectedIds,
     mcpPage, setMcpPage,
     mcpPageSize, setMcpPageSize,
     mcpTotalPages,

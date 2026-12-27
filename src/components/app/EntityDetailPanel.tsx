@@ -5,6 +5,8 @@
  * caller must pass null to the layout when it is false: the layout sizes its
  * columns on whether the panel slot is filled, not on what the panel renders.
  */
+import { useTranslation } from 'react-i18next';
+import type { Model } from '../../types';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { DetailPanel } from '../DetailPanel';
 import { MCPDetailPanel } from '../views/MCPDetailPanel';
@@ -15,6 +17,8 @@ import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types
 
 interface EntityDetailPanelProps {
   activeEntity: ActiveEntity;
+  /** The live record of the open model (see useOpenModel). */
+  openModel: Model | null;
   controller: DashboardController;
   mcp: McpStore;
   skills: SkillStore;
@@ -33,19 +37,27 @@ export function hasOpenDetail(
   return activeEntity === 'skills' && !!openSkill;
 }
 
-export function EntityDetailPanel({ activeEntity, controller, mcp, skills, mcpList, skillList }: EntityDetailPanelProps) {
-  const { uiState, visibleItems, models, handleUndoableDelete, handleToggleFavorite, handleToggleNSFWFlag, handleToggleImageNSFW } = controller;
+export function EntityDetailPanel({ activeEntity, openModel, controller, mcp, skills, mcpList, skillList }: EntityDetailPanelProps) {
+  const { t } = useTranslation();
+  const { uiState, modalState, models, handleUndoableDelete, handleToggleFavorite, handleToggleNSFWFlag, handleToggleImageNSFW } = controller;
   const { currentMcpSelected, setMcpSelected } = mcpList;
   const { currentSkillSelected, setSkillSelected } = skillList;
 
-  if (activeEntity === 'models' && uiState.open) {
+  /** The same undo toast as for models, for a list without a hook of its own for it. */
+  const offerUndo = (name: string, onUndo: () => void) => modalState.setUndoToast({
+    message: t('detailPanel.deletedNamed', { defaultValue: 'Deleted "{{name}}"', name }),
+    onUndo,
+    duration: 5000,
+  });
+
+  if (activeEntity === 'models' && openModel) {
     return (
       <ErrorBoundary name="Detail Panel" onReset={() => {
         uiState.setOpen(null);
         uiState.setTriggerElement(null);
       }}>
         <DetailPanel
-          model={visibleItems.find(m => m.id === uiState.open?.id) || uiState.open}
+          model={openModel}
           onClose={() => {
             uiState.setOpen(null);
             uiState.setTriggerElement(null);
@@ -72,7 +84,11 @@ export function EntityDetailPanel({ activeEntity, controller, mcp, skills, mcpLi
           server={currentMcpSelected}
           onClose={() => setMcpSelected(null)}
           onToggleFavorite={mcp.toggleFavorite}
-          onDelete={mcp.deleteServer}
+          onDelete={(id) => {
+            mcp.deleteServer(id);
+            setMcpSelected(null);
+            offerUndo(currentMcpSelected.name, () => mcp.restoreServer(currentMcpSelected));
+          }}
           className="lg:max-h-[calc(100vh-100px)]"
         />
       </ErrorBoundary>
@@ -86,7 +102,11 @@ export function EntityDetailPanel({ activeEntity, controller, mcp, skills, mcpLi
           skill={currentSkillSelected}
           onClose={() => setSkillSelected(null)}
           onToggleFavorite={skills.toggleFavorite}
-          onDelete={skills.deleteSkill}
+          onDelete={(id) => {
+            skills.deleteSkill(id);
+            setSkillSelected(null);
+            offerUndo(currentSkillSelected.name, () => skills.restoreSkill(currentSkillSelected));
+          }}
           className="lg:max-h-[calc(100vh-100px)]"
         />
       </ErrorBoundary>
