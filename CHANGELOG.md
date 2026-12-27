@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - Kaggle, Replicate, Azure AI Foundry, Skills Directory and AgentSkills.to keep the pages they already read when a later page has an unexpected format.
 - Azure AI Foundry stopped reading at a page with no new models, which could cut the list short.
 - Placeholders such as `<GITHUB_TOKEN>` and `<owner/repo>` disappeared from the descriptions of Cloudflare and Microsoft MCP servers.
+- The safety check held many ordinary models for review because of words such as "open" (OpenAI, OpenMed), "tiny", "paddle" (PaddleOCR), "amazon" and "seed". These words now count only next to another listed term. In a test with 14,036 models, the number held went from 2,648 to 1,437. Names with "uncensored", "nsfw" or "decensored" are still held. Civitai models are checked as strictly as before.
 
 ### Security
 - Updated `semver`, which the app updater and the build tools use, to 7.8.6. Older versions could become very slow on a specially made version number (ReDoS).

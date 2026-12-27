@@ -199,3 +199,20 @@ export const EXPLICIT_NAME_TERMS = [
 ];
 
 export const EXPLICIT_TAGS = [...EXPLICIT_NAME_TERMS];
+
+/**
+ * Listed words that are mostly ordinary or technical in model names: OpenAI,
+ * TinyLlama, PaddleOCR, Amazon Nova, ByteDance Seed. Alone, or only with each
+ * other, they do not flag a model. They still count on sites that host a lot of
+ * adult content (see NSFW_PROVIDERS), and when the user adds one as a keyword.
+ *
+ * Chosen from a real sync of 14,036 models (27/12/2026), where these words held
+ * about 1,200 models and none of those was explicit. Check a word the same way
+ * before you add it. Lower case, one word each.
+ */
+export const ORDINARY_WORDS: ReadonlySet<string> = new Set([
+    'amazon', 'cd', 'crop', 'degradation', 'forced', 'harness', 'horse', 'hourglass',
+    'kitten', 'lotus', 'master', 'mesh', 'mosaic', 'open', 'outdoor', 'paddle', 'public',
+    'reward', 'rope', 'seed', 'sir', 'sub', 'switch', 'tiny', 'train', 'training',
+    'uniform', 'vibe', 'weights',
+]);
