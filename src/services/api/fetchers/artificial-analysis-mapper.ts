@@ -7,6 +7,7 @@
  */
 
 import { BenchmarkEntry, Domain, Model, Pricing } from '../../../types';
+import { normalizeNameForMatch } from '../../../utils/format';
 import { normalizeDate } from '../utils';
 import { classifyImageInput } from '../utils/domain-utils';
 import { UNKNOWN_LICENSE } from '../utils/license-utils';
@@ -156,8 +157,27 @@ export function mapAaLanguageModel(row: AaLanguageRow): Model {
             ...benchmark('Time to first token', row.performance_v3?.mean_time_to_first_token_seconds, 's'),
             ...benchmark('Intelligence Index cost per task', row.artificial_analysis_intelligence_index_cost?.cost_per_task, 'USD'),
         ],
-        ...(row.huggingface_url ? { links: [{ label: 'Hugging Face', url: row.huggingface_url }] } : {}),
+        repo: row.huggingface_url || null,
     };
+}
+
+/** The headline score of a record: the Intelligence Index, or the Elo of its arena. */
+const headlineScore = (model: Model): number =>
+    Number(model.benchmarks?.find(b => b.name === 'Intelligence Index' || b.name.endsWith(' Elo'))?.score ?? -Infinity);
+
+/**
+ * One list holds a model once per reasoning setting: "GPT-6 (low)", "GPT-6 (high)".
+ * They are one model, so the best scoring row stands for it. Without this the merge would
+ * mix the scores of several settings.
+ */
+export function bestRowPerModel(models: Model[]): Model[] {
+    const best = new Map<string, Model>();
+    for (const model of models) {
+        const key = `${model.provider}|${normalizeNameForMatch(model.name) || model.id}`;
+        const kept = best.get(key);
+        if (!kept || headlineScore(model) > headlineScore(kept)) best.set(key, model);
+    }
+    return Array.from(best.values());
 }
 
 export function mapAaMediaModel(row: AaMediaRow, kind: AaMediaKind): Model {

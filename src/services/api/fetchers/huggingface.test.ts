@@ -4,10 +4,13 @@ import { fetchHuggingFaceModels, huggingFaceListUrl, mapHuggingFaceModel } from 
 const NEXT = 'https://huggingface.co/api/models?cursor=';
 const rows = (page: number, count = 2) => Array.from({ length: count }, (_, i) => ({ id: `org/m${page}-${i}`, tags: [] }));
 
-function electron(answer: (call: number, url: string) => object) {
-    const proxyRequest = vi.fn(async ({ url }: { url: string }) => answer(proxyRequest.mock.calls.length, url));
+/** Answers the main list with `answer`. The separate decision model list gives `decisions`. */
+function electron(answer: (call: number, url: string) => object, decisions: object[] = []) {
+    const main = vi.fn((url: string) => answer(main.mock.calls.length, url));
+    const proxyRequest = async ({ url }: { url: string }) =>
+        (url.includes('filter=decision-model') ? { success: true, data: decisions } : main(url));
     window.electronAPI = { isElectron: true, proxyRequest, proxyCancel: vi.fn() } as unknown as Window['electronAPI'];
-    return proxyRequest;
+    return main;
 }
 
 afterEach(() => {
@@ -46,8 +49,17 @@ describe('fetchHuggingFaceModels', () => {
     it('follows the Link header in a browser', async () => {
         vi.stubGlobal('fetch', vi.fn()
             .mockResolvedValueOnce(new Response(JSON.stringify(rows(1)), { headers: { link: `<${NEXT}2>; rel="next"` } }))
-            .mockResolvedValueOnce(new Response(JSON.stringify(rows(2)))));
+            .mockResolvedValueOnce(new Response(JSON.stringify(rows(2))))
+            .mockResolvedValueOnce(new Response('[]')));
         expect((await fetchHuggingFaceModels()).complete).toHaveLength(4);
+    });
+
+    it('adds the decision models that are not in the main list', async () => {
+        const tagged = { tags: ['image-text-to-text', 'decision-model'] };
+        electron(call => ({ success: true, data: rows(call) }), [{ id: 'org/m1-0', ...tagged }, { id: 'org/decider', ...tagged }]);
+        const { complete } = await fetchHuggingFaceModels();
+        expect(complete.map(m => m.id)).toEqual(['org/m1-0', 'org/m1-1', 'org/decider']);
+        expect(complete[2].domain).toBe('Decision');
     });
 
     it('stops at the cap and never asks for the same page twice', async () => {

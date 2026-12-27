@@ -86,12 +86,23 @@ export const parseRelativeDate = (text: string): Date | null => {
 
 export const cleanId = (s: string) => s.replace(/[^a-zA-Z0-9._-]/g, '_');
 
+/** Words that name how hard a model is asked to think, not which model it is. */
+const RUN_SETTINGS = new Set([
+  'max', 'xhigh', 'high', 'medium', 'low', 'minimal', 'none',
+  'reasoning', 'non-reasoning', 'thinking', 'non-thinking', 'default fallback',
+]);
+
+/** "GLM-5.3 (Max)" -> "GLM-5.3". Artificial Analysis lists one model once per setting. */
+const dropRunSetting = (name: string): string =>
+  name.replace(/\s*\(([^()]*)\)\s*$/, (suffix, inside: string) =>
+    inside.split(',').every(part => RUN_SETTINGS.has(part.trim())) ? '' : suffix);
+
 // Normalize model names for matching across small formatting differences
 export function normalizeNameForMatch(name?: string | null): string {
   if (!name) return '';
 
   // 1. Convert to string and lowercase
-  let s = String(name).toLowerCase();
+  let s = dropRunSetting(String(name).toLowerCase());
 
   // 2. Take only the tail of any path/scoped name (e.g. "org/model" -> "model")
   if (s.includes('/')) {

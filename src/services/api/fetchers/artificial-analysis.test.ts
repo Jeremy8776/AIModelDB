@@ -1,7 +1,7 @@
 /** Payloads follow the examples in the Artificial Analysis V2 OpenAPI spec. Not checked with a live key. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AA_MEDIA_KINDS, fetchArtificialAnalysisIndex } from './artificial-analysis';
-import { mapAaLanguageModel, mapAaMediaModel } from './artificial-analysis-mapper';
+import { bestRowPerModel, mapAaLanguageModel, mapAaMediaModel } from './artificial-analysis-mapper';
 import { commercialUseOf } from '../utils/license-utils';
 
 const FREE_LLM = {
@@ -52,7 +52,17 @@ describe('mapAaLanguageModel', () => {
         const model = mapAaLanguageModel(PRO_LLM);
         expect(model).toMatchObject({ parameters: '744B', context_window: '200000', hosting: { weights_available: true } });
         expect(commercialUseOf(model.license)).toBeNull();
-        expect(model.links?.[0].url).toBe(PRO_LLM.huggingface_url);
+        expect(model.repo).toBe(PRO_LLM.huggingface_url);
+    });
+
+    it('keeps the best scoring row of a model listed once per setting', () => {
+        const row = (id: string, name: string, score: number | null) => mapAaLanguageModel({
+            id, name, model_creator: { name: 'OpenAI' }, evaluations: { artificial_analysis_intelligence_index: score },
+        });
+        const kept = bestRowPerModel([
+            row('1', 'GPT-6 (low)', 30), row('2', 'GPT-6 (Max)', 54), row('3', 'GPT-6 (Non-reasoning)', null), row('4', 'GPT-6 Mini (high)', 20),
+        ]);
+        expect(kept.map(m => m.name)).toEqual(['GPT-6 (Max)', 'GPT-6 Mini (high)']);
     });
 
     it('invents nothing when values are missing', () => {
@@ -88,7 +98,7 @@ describe('fetchArtificialAnalysisIndex', () => {
             paths.push(path);
             const special = override(path);
             if (special) return special;
-            const row = path.startsWith('/language') ? { ...(path.includes('/free') ? FREE_LLM : PRO_LLM), id: path } : { ...FREE_IMAGE, id: path };
+            const row = path.startsWith('/language') ? { ...(path.includes('/free') ? FREE_LLM : PRO_LLM), id: path, name: `Model ${path}` } : { ...FREE_IMAGE, id: path };
             return new Response(JSON.stringify({ tier, data: [row], pagination: { has_more: path.endsWith('page=1') } }));
         }));
         return paths;

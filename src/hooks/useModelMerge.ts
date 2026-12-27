@@ -40,13 +40,17 @@ export function useModelMerge(
         if (!incomingList || incomingList.length === 0) return;
         try {
             const base = modelsRef.current;
-            // A full sync also collapses duplicates that earlier syncs left in the
-            // stored list (the same model saved once per source).
-            const prepare = (list: Model[]) => (collapseStored ? dedupe(list) : list);
-            const result = performMergeBatch(prepare(base), incomingList, matchByName);
+            // A full sync also collapses duplicates that earlier syncs left in the stored
+            // list (the same model saved once per source). It does so again after the merge:
+            // the fresh records can bring the repository that shows two rows are one model.
+            const mergeInto = (list: Model[]) => {
+                const merged = performMergeBatch(collapseStored ? dedupe(list) : list, incomingList, matchByName);
+                return collapseStored ? { ...merged, models: dedupe(merged.models) } : merged;
+            };
+            const result = mergeInto(base);
             // Usually nothing else touched the list, so the merge result is final. If a queued
             // update changed it meanwhile, redo the merge against the latest list instead.
-            setModels(prev => (prev === base ? result.models : performMergeBatch(prepare(prev), incomingList, matchByName).models));
+            setModels(prev => (prev === base ? result.models : mergeInto(prev).models));
             setLastMergeStats({ added: result.added, updated: result.updated, duplicates: result.duplicates });
             if (saveCallbackRef.current) void saveCallbackRef.current(result.models);
         } catch (err) {

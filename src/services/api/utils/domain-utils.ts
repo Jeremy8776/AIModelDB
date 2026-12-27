@@ -7,7 +7,8 @@
  *   models (LLaVA, Pixtral, Qwen-VL). Image input alone does not make a VLM.
  * - "Decision" is a model whose output is a decision, action or prediction, not
  *   content: reinforcement learning, robot policies, tabular and time-series
- *   predictors, recommenders, and guard / moderation classifiers.
+ *   predictors, recommenders, guard / moderation classifiers, and language models
+ *   built to pick an answer (tag "decision-model", OpenRouter output "decisions").
  * - Exact task tags (Hugging Face pipeline tags) win over substring guesses.
  */
 
@@ -26,7 +27,7 @@ const MULTIMODAL_NAME_PATTERN =
     /(multimodal|multi-modal|\bomni\b|-omni|gpt-4o|gpt-4\.1|gpt-5|gemini|claude-(3|4|opus|sonnet|haiku)|llama-?4|gemma-?3n?\b|phi-[34](\.5)?-multimodal|nova-(lite|pro|premier)|any-to-any)/;
 
 const DECISION_NAME_PATTERN =
-    /(decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|shieldgemma|guard\b|content-safety|moderation|classifier)/;
+    /(\bdecisions?\b|\bdecider\b|decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|shieldgemma|guard\b|content-safety|moderation|classifier)/;
 
 const MULTIMODAL_TASKS = new Set(['any-to-any', 'audio-text-to-text', 'multimodal']);
 const VLM_TASKS = new Set([
@@ -35,7 +36,7 @@ const VLM_TASKS = new Set([
 ]);
 const DECISION_TASKS = new Set([
     'reinforcement-learning', 'robotics', 'tabular-classification', 'tabular-regression',
-    'time-series-forecasting', 'decision-transformer', 'recommender-system', 'recommendation',
+    'time-series-forecasting', 'decision-transformer', 'decision-model', 'recommender-system', 'recommendation',
 ]);
 
 export function isDedicatedVlmName(name: string): boolean {

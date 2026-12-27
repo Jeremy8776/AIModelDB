@@ -46,22 +46,9 @@ export function handleExternalLink(e: React.MouseEvent, url: string) {
     openExternal(url);
 }
 
-/**
- * Source names that have no link button of the same name. The detail panel shows
- * these as plain chips; a source that already has a link is not shown twice.
- * Names match ignoring case, spaces and punctuation ("Hugging Face" = "HuggingFace").
- */
-export function unlinkedSources(source: string | null | undefined, links: { label: string }[]): string[] {
-    const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const linked = new Set(links.map((link) => key(link.label || '')));
-    const seen = new Set<string>();
-    return (source || '').split(',').map((s) => s.trim()).filter((name) => {
-        const k = key(name);
-        if (!name || linked.has(k) || seen.has(k)) return false;
-        seen.add(k);
-        return true;
-    });
-}
+/** A repository on Hugging Face goes by that name; "Repository" suggests source code. */
+const repoLabel = (url: string): string =>
+    /^https?:\/\/huggingface\.co\//i.test(url) ? 'Hugging Face' : safeText('mcpDetail.repository', 'Repository');
 
 /**
  * Link buttons for the detail panel. A model's own `links` win; without them
@@ -74,9 +61,12 @@ export function resolveDisplayLinks(model: {
     source: string;
 }): { label: string; url: string }[] {
     const allLinks = model.links || [];
-    if (allLinks.length > 0) return allLinks;
+    if (allLinks.length > 0) {
+        // The merge stores every repo link under this fixed label.
+        return allLinks.map(link => (link.label === 'Repository' ? { ...link, label: repoLabel(link.url) } : link));
+    }
     return [
         ...(model.url ? [{ label: model.source.split(',')[0].trim(), url: model.url }] : []),
-        ...(model.repo ? [{ label: safeText('mcpDetail.repository', 'Repository'), url: model.repo }] : []),
+        ...(model.repo && model.repo !== model.url ? [{ label: repoLabel(model.repo), url: model.repo }] : []),
     ];
 }

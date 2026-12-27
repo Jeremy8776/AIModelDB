@@ -14,7 +14,7 @@ import type { SyncResult } from '../../sync/SyncTypes';
 import { fetchSourceJson, SourceHttpError } from '../utils/source-http';
 import { requireList, skipWithoutKey, toSyncResult, trackParts } from '../utils/source-result';
 import {
-    AA_SOURCE, mapAaLanguageModel, mapAaMediaModel,
+    AA_SOURCE, bestRowPerModel, mapAaLanguageModel, mapAaMediaModel,
     type AaLanguageRow, type AaMediaKind, type AaMediaRow,
 } from './artificial-analysis-mapper';
 
@@ -70,12 +70,12 @@ export async function fetchArtificialAnalysisIndex(apiKey?: string, abortSignal?
     const models: Model[] = [];
     if (first) {
         const detailed = paid ? await languagePages('') : [];
-        models.push(...(detailed.length ? detailed : await languagePages('/free', first)));
+        models.push(...bestRowPerModel(detailed.length ? detailed : await languagePages('/free', first)));
     }
     for (const kind of AA_MEDIA_KINDS) {
         const rows = await parts.attempt(async () =>
             requireList<AaMediaRow>((await get(`${kind.path}${paid ? '' : '/free'}`)).data, AA_SOURCE));
-        models.push(...usable(rows || []).map(row => mapAaMediaModel(row, kind)));
+        models.push(...bestRowPerModel(usable(rows || []).map(row => mapAaMediaModel(row, kind))));
     }
     return toSyncResult(models, parts.finish(models.length));
 }

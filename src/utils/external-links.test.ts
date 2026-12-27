@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isHttpUrl, safeHref, unlinkedSources, resolveDisplayLinks } from './external-links';
+import { isHttpUrl, safeHref, resolveDisplayLinks } from './external-links';
 
 describe('isHttpUrl', () => {
     it('accepts http and https', () => {
@@ -30,22 +30,17 @@ describe('safeHref', () => {
     });
 });
 
-describe('unlinkedSources', () => {
-    it('drops a source that already has a link of the same name', () => {
-        expect(unlinkedSources('HuggingFace', [{ label: 'HuggingFace' }])).toEqual([]);
-        expect(unlinkedSources('Hugging Face, OpenRouter', [{ label: 'huggingface' }])).toEqual(['OpenRouter']);
-    });
-
-    it('keeps sources with no link and removes repeats', () => {
-        expect(unlinkedSources('Civitai, civitai , Ollama,', [{ label: 'Repository' }])).toEqual(['Civitai', 'Ollama']);
-        expect(unlinkedSources(undefined, [])).toEqual([]);
-    });
-});
-
 describe('resolveDisplayLinks', () => {
     it('uses the model links when there are any', () => {
         const links = [{ label: 'Docs', url: 'https://example.com/docs' }];
-        expect(resolveDisplayLinks({ links, url: 'https://example.com', repo: 'https://example.com/repo', source: 'HuggingFace' })).toBe(links);
+        expect(resolveDisplayLinks({ links, url: 'https://example.com', repo: 'https://example.com/repo', source: 'HuggingFace' })).toEqual(links);
+    });
+
+    it('names a Hugging Face repository as such, once', () => {
+        const repo = 'https://huggingface.co/zai-org/GLM-5.3';
+        expect(resolveDisplayLinks({ links: [{ label: 'Repository', url: repo }], source: 'OpenRouter' })).toEqual([{ label: 'Hugging Face', url: repo }]);
+        expect(resolveDisplayLinks({ url: 'https://openrouter.ai/z-ai/glm-5.3', repo, source: 'OpenRouter' })[1]).toEqual({ label: 'Hugging Face', url: repo });
+        expect(resolveDisplayLinks({ url: repo, repo, source: 'HuggingFace' })).toEqual([{ label: 'HuggingFace', url: repo }]);
     });
 
     it('falls back to the primary url, labelled with the first source, then the repo', () => {

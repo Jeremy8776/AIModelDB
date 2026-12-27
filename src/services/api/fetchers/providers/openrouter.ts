@@ -27,6 +27,7 @@ const SOURCE = 'OpenRouter';
 interface RawOpenRouterModel {
     id: string;                       // e.g. "anthropic/claude-3.5-sonnet"
     canonical_slug?: string;
+    hugging_face_id?: string | null;  // e.g. "zai-org/GLM-5.3", for models with open weights
     name?: string;                    // e.g. "Anthropic: Claude 3.5 Sonnet"
     created?: number;                 // unix seconds
     description?: string;
@@ -110,7 +111,8 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
         domain: domainFromArchitecture(raw),
         source: SOURCE,
         url,
-        repo: null,
+        // The same repository Hugging Face reports, so the merge joins the two records exactly.
+        repo: raw.hugging_face_id ? `https://huggingface.co/${raw.hugging_face_id}` : null,
         license: COMMERCIAL_API_LICENSE,
         pricing,
         updated_at: null,
@@ -127,9 +129,18 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
     };
 }
 
+/**
+ * Puts "vendor/model" before "vendor/model:free", ":batch" and ":tee". They share one
+ * repository, and the first record is the one that joins the other sources.
+ */
+const baseModelsFirst = (rows: RawOpenRouterModel[]): RawOpenRouterModel[] => [
+    ...rows.filter(row => !row.id.includes(':')),
+    ...rows.filter(row => row.id.includes(':')),
+];
+
 export async function fetchOpenRouterModels(abortSignal?: AbortSignal): Promise<SyncResult> {
     const data = await fetchProviderJson<{ data?: unknown }>(OPENROUTER_MODELS_URL, {}, abortSignal);
-    return toSyncResult(requireList<RawOpenRouterModel>(data?.data, SOURCE).map(mapOpenRouterModel));
+    return toSyncResult(baseModelsFirst(requireList<RawOpenRouterModel>(data?.data, SOURCE)).map(mapOpenRouterModel));
 }
 
 export const openRouterFetcher: Fetcher = {

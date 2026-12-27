@@ -8,7 +8,11 @@ import { ENTITY_GRID } from './table/entityGrid';
 import { kfmt } from '../utils/format';
 import { detectCurrency, validateModelCost, factCheckModelCost } from '../utils/currency';
 import { formatReleaseDate } from '../utils/pricing';
+import { realSources } from '../utils/agentSource';
 import { formatPrice, mainApiPrice, mainSubscription, readPrice } from '../utils/priceFormat';
+
+/** Sources named in a row. The tooltip and the detail panel have the full list. */
+const ROW_SOURCES = 3;
 
 interface ModelRowProps {
   m: Model;
@@ -140,6 +144,8 @@ export const ModelRow = memo(function ModelRow({
   const name = m.name || t('table.unknownModel', { defaultValue: 'Unknown Model' });
   const license = m.license?.name || t('common.unknown', { defaultValue: 'Unknown' });
 
+  const sources = realSources(m.source);
+
   return (
     <div
       onClick={(e) => {
@@ -163,6 +169,11 @@ export const ModelRow = memo(function ModelRow({
           <span className={`truncate text-sm ${textMain}`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
             <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads)}
+            {sources.length > 0 && (
+              <span className="truncate" title={sources.join(', ')}>
+                · {sources.slice(0, ROW_SOURCES).join(', ')}{sources.length > ROW_SOURCES ? ` +${sources.length - ROW_SOURCES}` : ''}
+              </span>
+            )}
           </span>
         </div>
       </div>

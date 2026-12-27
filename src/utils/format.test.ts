@@ -338,6 +338,16 @@ describe('riskScore', () => {
     });
 });
 
+describe('normalizeNameForMatch run settings', () => {
+    it('drops a reasoning setting, and nothing else in brackets', () => {
+        expect(normalizeNameForMatch('GLM-5.3 (Max)')).toBe('glm53');
+        expect(normalizeNameForMatch('Claude Opus 5.6 (Max, Default Fallback)')).toBe('claudeopus56');
+        expect(normalizeNameForMatch('Qwen3.5 9B (Non-reasoning)')).toBe('qwen359b');
+        expect(normalizeNameForMatch('Tencent: Hy4.1 flash (TEE)')).toBe('hy41flashtee');
+        expect(normalizeNameForMatch('Quasar 438B (Max, Based on GLM-5.2)')).toBe('quasar438bmaxbasedonglm52');
+    });
+});
+
 describe('normalizeNameForMatch vendor prefix', () => {
     it('drops a "Vendor: " prefix so OpenRouter names match other sources', () => {
         expect(normalizeNameForMatch('Anthropic: Claude Sonnet 4')).toBe(normalizeNameForMatch('Claude Sonnet 4'));

@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 - **Delete MCP servers and skills**, with undo. A deleted entry does not come back with the next sync.
 - **"Needs a key" badge** on sources that a sync skips until you add their API key, with a link to the right setting.
 - Sort by price on the Models tab.
+- **More decision models.** A sync also asks Hugging Face for its 1,000 most downloaded decision models. Few of them reach the main list.
+- **Every source is shown.** Each row on the Models tab names its sources, and the detail panel lists all of them.
 - A sync, a validation or a restore asks first when no backup could be saved.
 - Bulk delete says how many of the selected rows a filter hides, and offers to delete only the rows you can see.
 - Settings can delete a custom AI provider or a saved key, and can save a key without checking it.
@@ -24,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - **AI providers.** The lists of models and prices are up to date. When a provider has retired your saved model, the app tells you and names the one it uses instead. Long answers get more time, and Cancel stops them.
 - **Artificial Analysis** uses the provider's new API and needs a free key. Without one, a sync skips it.
 - **Civitai** uses the public API and needs no key. Civitai is not available in some countries, and the sync says so there.
+- **Artificial Analysis** lists a model once for each reasoning setting. The app keeps one row for each model, with its best scores.
 - **Hugging Face** pages through the whole list (up to 10,000 models) and includes the last update date. **OpenRouter** includes models with other outputs than text. **Ollama Library** has context size and parameters. **PyPI** reads the next part of its list at each sync.
 - **The official MCP registry list is partial.** The app reads the latest version of up to 10,000 servers and says that the list is not complete.
 - **Unknown licences say "Unknown"** in the detail panel, filters, exports and agent results, not a yes or a no. Stored records are corrected at the next start.
@@ -38,6 +41,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Models you deleted, and models the safety filter blocked, came back with the next sync. "Deny" in the flagged list now removes the model. A flag you set by hand stays.
+- One model from OpenRouter, Hugging Face and Artificial Analysis often stayed in separate rows with one source each. OpenRouter names the exact Hugging Face repository, and the app now uses it. Run a full sync once to join rows that are already stored.
+- Decision models from Hugging Face were filed as language or vision models.
 - Different models from Anthropic, Cohere and Mistral were merged into one row, and so were different MCP servers from one repository.
 - Failed sources looked like a success. The sync summary now names each source that failed or returned only part of its list, and why.
 - Importing the app's own JSON export changed licences, hosting and domains. Excel files, pasted CSV and accents from a URL import are read correctly.

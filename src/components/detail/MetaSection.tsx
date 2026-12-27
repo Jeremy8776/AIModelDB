@@ -2,8 +2,8 @@
  * Metadata card of the model detail panel: dates, parameters, benchmarks,
  * per-source stats, analytics, tags and the credited source links.
  *
- * Tags only show when there is at least one link to show (existing behaviour:
- * both live in the same block).
+ * Every source is named, also one that has a link button below: the links can point
+ * to pages that are not a source.
  */
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,8 +12,9 @@ import ThemeContext from '../../context/ThemeContext';
 import { Model } from '../../types';
 import { Badge } from '../UI';
 import { fmtDate, kfmt } from '../../utils/format';
-import { handleExternalLink, safeHref, unlinkedSources, resolveDisplayLinks } from '../../utils/external-links';
+import { handleExternalLink, safeHref, resolveDisplayLinks } from '../../utils/external-links';
 import { formatReleaseDate } from '../../utils/pricing';
+import { SourceBadges } from './SourceBadges';
 import { TEXT_SUBTLE as textSubtle } from './styles';
 
 export function MetaSection({ model }: { model: Model }) {
@@ -104,7 +105,7 @@ export function MetaSection({ model }: { model: Model }) {
       {(() => {
         const displayLinks = resolveDisplayLinks(model);
 
-        if (displayLinks.length === 0) return null;
+        if (displayLinks.length === 0 && !model.source && !model.tags?.length) return null;
 
         return (
           <div className="mt-6 space-y-5">
@@ -125,12 +126,7 @@ export function MetaSection({ model }: { model: Model }) {
               <div className={`text-[10px] font-bold uppercase tracking-widest mb-3 ${textSubtle} opacity-60`}>
                 {t('detailPanel.links.sources', 'Sources & External Links')}
               </div>
-              {/* Sources that reported this model but have no link below. A linked source is not repeated. */}
-              {unlinkedSources(model.source, displayLinks).length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {unlinkedSources(model.source, displayLinks).map(s => <Badge key={s}>{s}</Badge>)}
-                </div>
-              )}
+              <SourceBadges entity={model} className="mb-3" />
               <div className="flex flex-wrap gap-2">
                 {displayLinks.map((btn, i) => (
                   <a

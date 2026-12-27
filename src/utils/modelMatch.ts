@@ -11,12 +11,15 @@
  *  3. the same repo, then the same url, unless the stored record already
  *     stands for another record of the same source. Sources reuse one docs page
  *     or one repository for many models, so an equal link is then no proof;
- *  4. the same normalised name, only when auto-merge is on.
+ *  4. the same normalised name, only when auto-merge is on, and never when the
+ *     two records name different Hugging Face repositories. For equal vendors the
+ *     other names a record goes by count too (see otherNames).
  */
 import { Domain, Model, isLanguageDomain } from '../types';
 import { realSources } from './agentSource';
 import { normalizeNameForMatch } from './format';
 import { isAnotherRecordOfSameSource, knownIds } from './recordIds';
+import { normalizeRepoUrl } from './sourceHelpers';
 
 /**
  * Can two records with these domains be the same model? Exact match, or both
@@ -38,6 +41,11 @@ const fromUserUploadHub = (m: Model): boolean =>
 const VENDOR_ALIASES: Record<string, string> = {
     metallama: 'meta', facebook: 'meta', mistralai: 'mistral', deepseekai: 'deepseek',
     googledeepmind: 'google', qwen: 'alibaba', alibabanlp: 'alibaba', stabilityai: 'stability',
+    metamodels: 'meta', zaiorg: 'zai', minimaxai: 'minimax', xiaomimimo: 'xiaomi', stepfunai: 'stepfun',
+    perplexityai: 'perplexity', coherelabs: 'cohere', cohereforai: 'cohere', ibmgranite: 'ibm',
+    spacexai: 'xai', spacexsi: 'xai', xaiorg: 'xai', instituteoffoundationmodels: 'ifm', lgairesearch: 'lgaiexaone',
+    koreatelecom: 'kt', rekaai: 'reka', moonshotai: 'moonshot', kimi: 'moonshot', alleninstituteforai: 'allenai',
+    antdigitalai: 'antdigital', baselabs: 'baseten', amazonfmr: 'amazon', bytedanceseed: 'bytedance',
 };
 
 export const canonicalVendor = (provider?: string | null): string => {
@@ -64,6 +72,48 @@ export const providersAllowNameMerge = (inc: Model, existing: Model, nameLength:
     return nameLength > 8;
 };
 
+/** Repo as a lookup key. Hugging Face ids ignore case, and sources do not agree on it. */
+const repoKey = (repo?: string | null): string =>
+    /^https?:\/\/huggingface\.co\//i.test(repo || '') ? normalizeRepoUrl(repo) : repo || '';
+
+/** Two different Hugging Face repositories are two models, however alike the names are. */
+const reposDisagree = (a: Model, b: Model): boolean => {
+    const [first, second] = [repoKey(a.repo), repoKey(b.repo)];
+    return first !== second && first.startsWith('huggingface.co/') && second.startsWith('huggingface.co/');
+};
+
+// Shorter names ("r1") are too generic to join two records on.
+const MIN_NAME_LENGTH = 3;
+
+/**
+ * Other normalised names a record goes by: the ones inside the ids merged into it
+ * ("openrouter:meta/muse-glimmer-1.5" on a row named "Muse-Glimmer-1.5-30B"), and its
+ * own name without the vendor in front ("Amazon Ergo" is "Ergo" elsewhere).
+ */
+const otherNames = (model: Model): string[] => {
+    const name = normalizeNameForMatch(model.name);
+    const vendor = (model.provider || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return [
+        ...knownIds(model).filter(id => id.includes('/')).map(normalizeNameForMatch),
+        ...(vendor && name.startsWith(vendor) ? [name.slice(vendor.length)] : []),
+    ].filter(other => other.length >= MIN_NAME_LENGTH);
+};
+
+const allNames = (model: Model): string[] =>
+    Array.from(new Set([normalizeNameForMatch(model.name), ...otherNames(model)])).filter(name => name.length >= MIN_NAME_LENGTH);
+
+/** Rule 4. `names` is allNames(inc), passed in so that a scan works it out once. */
+const sameByName = (inc: Model, names: string[], existing: Model): boolean => {
+    // Same domain family (don't merge ImageGen 'Llama' with LLM 'Llama').
+    if (!domainsCompatible(inc.domain, existing.domain) || reposDisagree(inc, existing)) return false;
+    const name = normalizeNameForMatch(inc.name);
+    if (names.includes(name) && name === normalizeNameForMatch(existing.name)
+        && providersAllowNameMerge(inc, existing, name.length)) return true;
+    const vendor = canonicalVendor(inc.provider);
+    return !!vendor && vendor === canonicalVendor(existing.provider)
+        && allNames(existing).some(other => names.includes(other));
+};
+
 const modelSources = (model: Model): string[] => realSources(model.source).map(s => s.toLowerCase());
 
 /** May an equal repo or url join these two records? */
@@ -82,7 +132,7 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
     }
     // 3) Match by repo, then by url
     if (inc.repo) {
-        idx = arr.findIndex(e => e.repo && e.repo === inc.repo && linkIsIdentity(e, inc));
+        idx = arr.findIndex(e => e.repo && repoKey(e.repo) === repoKey(inc.repo) && linkIsIdentity(e, inc));
         if (idx !== -1) return idx;
     }
     if (inc.url) {
@@ -91,19 +141,8 @@ export const matchExistingIndex = (arr: Model[], inc: Model, autoMergeDuplicates
     }
     // 4) Optional fuzzy name matching
     if (autoMergeDuplicates) {
-        const incBase = normalizeNameForMatch(inc.name);
-        if (incBase) {
-            // Require a minimum name length to avoid merging generic names like "chat"
-            if (incBase.length < 3) return -1;
-
-            idx = arr.findIndex(e =>
-                // Same domain family (don't merge ImageGen 'Llama' with LLM 'Llama'),
-                // same normalised name, and a provider check that suits the sources.
-                domainsCompatible(inc.domain, e.domain)
-                && normalizeNameForMatch(e.name) === incBase
-                && providersAllowNameMerge(inc, e, incBase.length));
-            if (idx !== -1) return idx;
-        }
+        const names = allNames(inc);
+        if (names.length > 0) return arr.findIndex(e => sameByName(inc, names, e));
     }
     return -1;
 };
@@ -161,14 +200,14 @@ export class ModelMatchIndex {
 
     add(model: Model, index: number) {
         setFirst(this.byId, model.id, index);
-        addToBucket(this.byName, normalizeNameForMatch(model.name), index);
         this.refresh(model, index);
     }
 
-    /** Re-register what a merge may have filled in (name and id never change). */
+    /** Re-register what a merge may have filled in (its own name and id never change). */
     refresh(model: Model, index: number) {
+        allNames(model).forEach(name => addToBucket(this.byName, name, index));
         knownIds(model).forEach(id => setFirst(this.byKnownId, id, index));
-        addToBucket(this.byRepo, model.repo, index);
+        addToBucket(this.byRepo, repoKey(model.repo), index);
         addToBucket(this.byUrl, model.url, index);
     }
 
@@ -182,16 +221,16 @@ export class ModelMatchIndex {
             .filter((index): index is number => index !== undefined);
         if (merged.length > 0) return Math.min(...merged);
 
-        for (const [buckets, key] of [[this.byRepo, inc.repo], [this.byUrl, inc.url]] as const) {
+        for (const [buckets, key] of [[this.byRepo, repoKey(inc.repo)], [this.byUrl, inc.url]] as const) {
             const hit = key ? buckets.get(key)?.find(index => linkIsIdentity(arr[index], inc)) : undefined;
             if (hit !== undefined) return hit;
         }
         if (!autoMergeDuplicates) return -1;
 
-        const incBase = normalizeNameForMatch(inc.name);
-        if (!incBase || incBase.length < 3) return -1;
-        return this.byName.get(incBase)?.find(index =>
-            domainsCompatible(inc.domain, arr[index].domain)
-            && providersAllowNameMerge(inc, arr[index], incBase.length)) ?? -1;
+        const names = allNames(inc);
+        const hits = names
+            .map(name => this.byName.get(name)?.find(index => sameByName(inc, names, arr[index])))
+            .filter((index): index is number => index !== undefined);
+        return hits.length > 0 ? Math.min(...hits) : -1;
     }
 }
