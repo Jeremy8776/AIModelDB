@@ -86,7 +86,8 @@ Ordered by value for effort.
 - AWS Bedrock, Azure AI Foundry, Vertex Model Garden: need cloud credentials and signed requests. Poor fit for a desktop key field.
 - Marketplaces with no public API (Tensor.art, LiblibAI, Shakker, PromptBase, FlowGPT, GPT Store): scraping only, and terms are unclear.
 - ModelScope and RunComfy: disabled by product scope (see `CONTRIBUTING.md`). ModelScope has a working public API.
-- Closed or gone: AgentSkillHub (shut down), mcp.run, Mage.space and AgentSkills Wiki (address gone), Pipedream (paused).
+- Removed from the list on 27/12/2026, because the service is gone: AgentSkillHub (shut down 23/11/2026), Agent Skills Wiki (domain expired), MCP.run (its address now leads to another product, Turbo MCP) and Continue Hub (Continue was bought by Cursor, and the hub address no longer exists).
+- Running, but with no usable list found: Mage.space, DevKit Market, Pipedream (its MCP address answers 503).
 - Blocks automated requests: MCP Market, Cursor Directory. MCP Store has an API, but its `robots.txt` excludes it.
 - Not a fit: Semantic Scholar (papers), Pinokio (apps), ACI.dev (app integrations), ClaudSkills (one 158 MB file), LangChain Hub (cannot be sorted by quality).
 
