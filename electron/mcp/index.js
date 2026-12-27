@@ -11,6 +11,8 @@
  *   A stored token is never replaced because it cannot be read right now (a
  *   locked keychain): the encrypted copy is kept and the panel says so. Only a
  *   file with no token at all, or the user's Regenerate, mints a new one.
+ * - The settings file is replaced atomically. A corrupt one is kept as <file>.corrupt; one
+ *   that exists but cannot be read is never saved over (it holds every sign-in).
  * - Only the main window's own webContents may answer a tool call.
  * - OAuth clients (one-click SSO, ./oauth.js) need the user to click Allow in
  *   a dialog the app shows; their state is persisted as token hashes only.
@@ -32,6 +34,7 @@ const { OUTPUT_FIELDS } = require('./output-schemas');
 const { STATIC_CALLER } = require('./http-server');
 const { createOAuthServer } = require('./oauth');
 const { createHarnessManager } = require('./harnesses');
+const { readJsonStore, writeJsonStore } = require('../json-store');
 
 const DEFAULT_PORT = 47821;
 const TOOL_CALL_TIMEOUT_MS = 30000;
@@ -76,9 +79,17 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     const configPath = path.join(app.getPath('userData'), CONFIG_FILE);
     const canEncrypt = () => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } };
 
+    let loadError = null;
+
     function loadConfig() {
-        let raw = {};
-        try { raw = JSON.parse(fs.readFileSync(configPath, 'utf8')); } catch { /* first run */ }
+        const stored = readJsonStore(configPath);
+        const raw = stored.value;
+        if (stored.status === 'blocked') {
+            loadError = 'The Agent Access settings file could not be read. Restart the app to try again. Changes made now are not saved.';
+            console.error('[MCP] Could not read settings:', stored.error);
+        } else if (stored.status === 'corrupt') {
+            console.error(`[MCP] The settings file was damaged. Kept as ${CONFIG_FILE}.corrupt; starting with new settings.`);
+        }
         let token = null;
         let lockedToken = null;
         if (typeof raw.tokenEncrypted === 'string') {
@@ -92,8 +103,9 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return {
             enabled: raw.enabled === true,
             port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
-            // null while lockedToken holds a token the keychain cannot read yet.
-            token: token || (lockedToken ? null : newToken()),
+            // null while lockedToken holds a token the keychain cannot read yet, or while the
+            // file itself cannot be read: agents hold the old token, so a new one helps nobody.
+            token: token || (lockedToken || loadError ? null : newToken()),
             lockedToken,
             oauth: raw.oauth && typeof raw.oauth === 'object' ? raw.oauth : {},
             writeMode: WRITE_MODES.includes(raw.writeMode) ? raw.writeMode : 'direct',
@@ -103,6 +115,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     }
 
     function saveConfig() {
+        if (loadError) return false;
         const out = {
             enabled: config.enabled, port: config.port, oauth: config.oauth,
             writeMode: config.writeMode, access: config.access, output: config.output,
@@ -122,7 +135,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             out.token = config.token;
         }
         try {
-            fs.writeFileSync(configPath, JSON.stringify(out, null, 2), { mode: 0o600 });
+            writeJsonStore(configPath, out);
             return true;
         } catch (error) {
             console.error('[MCP] Could not save settings:', error);
@@ -136,7 +149,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         onChange: (state) => { config.oauth = state; saveConfig(); },
     });
     const requireToken = () => {
-        if (!config.token) throw new Error('The access token is locked in the system keychain. Unlock it and restart, or regenerate the token.');
+        if (!config.token) throw new Error(loadError || 'The access token is locked in the system keychain. Unlock it and restart, or regenerate the token.');
         return config.token;
     };
     const harnesses = createHarnessManager({
@@ -298,7 +311,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             token: config.token || '',
             tokenLocked: !config.token,
             tokenEncrypted: canEncrypt(),
-            error: lastError,
+            error: lastError || loadError,
             authorisedApps: oauth.authorisedClients().map(c => c.clientName),
             writeMode: config.writeMode,
             output: config.output,

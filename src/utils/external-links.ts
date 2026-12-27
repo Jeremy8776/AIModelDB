@@ -2,7 +2,7 @@
  * True only for http(s) URLs. Guards the non-Electron `window.open` fallback
  * against `javascript:` / `data:` / `file:` schemes in untrusted source
  * metadata (repo / homepage / website URLs). In Electron the main process
- * already enforces this via validateExternalUrl before shell.openExternal.
+ * enforces the same rule via validateExternalUrl before shell.openExternal.
  */
 export function isHttpUrl(url: string): boolean {
     try {

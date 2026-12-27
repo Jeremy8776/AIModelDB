@@ -144,6 +144,38 @@ describe('MCP server settings', () => {
         expect(readConfig(dir)).toEqual({ token: 'plain', port: 50000 });
     });
 
+    it('keeps a damaged settings file aside instead of overwriting it', () => {
+        for (const damaged of ['{"token": "tok", "por', '', 'null', '[]']) {
+            const dir = tempDir();
+            fs.writeFileSync(path.join(dir, 'mcp-server.json'), damaged);
+            registerMcpServer(fakeElectron({ dir, encrypt: false }).deps);
+            expect(fs.readFileSync(path.join(dir, 'mcp-server.json.corrupt'), 'utf8')).toBe(damaged);
+            expect(readConfig(dir).token).toBeTruthy();
+        }
+    });
+
+    it('does not reset settings it could not read', async () => {
+        const dir = tempDir();
+        // A folder in place of the file: reading fails with something other than ENOENT.
+        fs.mkdirSync(path.join(dir, 'mcp-server.json'));
+        const { deps, handlers } = fakeElectron({ dir, encrypt: false });
+        registerMcpServer(deps);
+        const status = await handlers.get('mcp-regenerate-token')({});
+        expect(status.error).toMatch(/could not be read/);
+        expect(fs.readdirSync(dir)).toEqual(['mcp-server.json']);
+        expect(fs.statSync(path.join(dir, 'mcp-server.json')).isDirectory()).toBe(true);
+    });
+
+    it('replaces the settings file in one step, so a failed write keeps the old one', async () => {
+        const dir = tempDir();
+        fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ token: 'tok', port: 50000 }));
+        const { deps, handlers } = fakeElectron({ dir, encrypt: false });
+        registerMcpServer(deps);
+        fs.mkdirSync(path.join(dir, 'mcp-server.json.tmp')); // the temp file cannot be written
+        await handlers.get('mcp-set-write-mode')({}, 'review');
+        expect(readConfig(dir)).toMatchObject({ token: 'tok', port: 50000, writeMode: 'direct' });
+    });
+
     it('reports when the token is stored without encryption', async () => {
         const { deps, handlers } = fakeElectron({ dir: tempDir(), encrypt: false });
         registerMcpServer(deps);

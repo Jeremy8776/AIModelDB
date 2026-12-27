@@ -69,6 +69,26 @@ interface McpToolResult {
     error?: string;
 }
 
+/** Sent by electron/updates.js. The fields that are set depend on `status`. */
+interface UpdateStatusEvent {
+    status: 'checking-for-update' | 'update-available' | 'update-not-available' | 'download-progress' | 'update-downloaded' | 'update-error';
+    version?: string;
+    releaseDate?: string;
+    path?: string;
+    percent?: number;
+    bytesPerSecond?: number;
+    transferred?: number;
+    total?: number;
+    /** update-available: this platform cannot update itself, so link to the release instead. */
+    manualDownload?: boolean;
+    /** update-error */
+    message?: string;
+    /** update-error: a code from electron/updates.js or electron/update-verify.js. */
+    reason?: string;
+    /** update-error: nobody asked and no file is bad (offline at start), so do not show it. */
+    background?: boolean;
+}
+
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
@@ -76,8 +96,8 @@ interface ElectronAPI {
     checkForUpdates: () => void;
     downloadUpdate: () => void;
     installUpdate: () => void;
-    onUpdateStatus: (callback: (data: any) => void) => void;
-    removeUpdateListener: () => void;
+    /** Returns an unsubscribe function for this listener only. */
+    onUpdateStatus: (callback: (data: UpdateStatusEvent) => void) => () => void;
     isElectron: boolean;
     signalReady: () => void;
     encryptString: (text: string) => Promise<string | null>;

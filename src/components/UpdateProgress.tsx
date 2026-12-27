@@ -9,9 +9,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Download, RefreshCw, CheckCircle, AlertCircle, X, Loader2, Sparkles } from 'lucide-react';
+import { Download, RefreshCw, CheckCircle, AlertCircle, ShieldAlert, ExternalLink, X, Loader2, Sparkles } from 'lucide-react';
 import { useUpdate } from '../context/UpdateContext';
 import { useTranslation } from 'react-i18next';
+import { RELEASES_URL, openExternalUrl } from '../utils/electron';
+import { describeUpdateError } from './updateErrorText';
 
 interface UpdateProgressProps {
     /** Whether to show the component */
@@ -31,6 +33,9 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
         downloadProgress,
         updateDownloaded,
         error,
+        errorReason,
+        manualDownload,
+        checkForUpdates,
         downloadUpdate,
         installUpdate,
     } = useUpdate();
@@ -122,11 +127,11 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                             <p className="text-xs text-zinc-400">Version {updateVersion} is ready to download</p>
                         </div>
                         <button
-                            onClick={handleDownload}
+                            onClick={manualDownload ? () => openExternalUrl(RELEASES_URL) : handleDownload}
                             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white transition-colors flex items-center gap-1.5"
                         >
-                            <Download className="w-3.5 h-3.5" />
-                            Download
+                            {manualDownload ? <ExternalLink className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                            {manualDownload ? t('settings.system.updates.openRelease', { defaultValue: 'Open download page' }) : 'Download'}
                         </button>
                     </div>
                 );
@@ -175,54 +180,32 @@ export function UpdateProgress({ show, onDismiss }: UpdateProgressProps) {
                     </div>
                 );
 
-            case 'error':
-                // Check for signature errors which require manual update
-                const isSignatureError = error && (
-                    error.includes('signed') ||
-                    error.includes('signature') ||
-                    error.includes('Code signature')
-                );
-
-                if (isSignatureError) {
-                    return (
-                        <div className="flex flex-col gap-3">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 rounded-full bg-amber-500/20">
-                                    <AlertCircle className="w-5 h-5 text-amber-400" />
-                                </div>
-                                <div className="flex-1">
-                                    <p className="font-medium text-sm">Action Required</p>
-                                    <p className="text-xs text-zinc-400">
-                                        Signature change detected. You must update manually this one time.
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => {
-                                    window.electronAPI?.openExternal('https://github.com/Jeremy8776/AIModelDB/releases/latest');
-                                }}
-                                className="w-full px-3 py-2 rounded-lg text-xs font-medium bg-amber-500 hover:bg-amber-600 text-black transition-colors flex items-center justify-center gap-2"
-                            >
-                                <Download className="w-3.5 h-3.5" />
-                                Download Installer Manually
-                            </button>
-                        </div>
-                    );
-                }
-
+            case 'error': {
+                const { title, detail, tampered, canRetry } = describeUpdateError(t, errorReason, error ?? '');
+                const Icon = tampered ? ShieldAlert : AlertCircle;
                 return (
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-full bg-red-500/20">
-                            <AlertCircle className="w-5 h-5 text-red-400" />
+                    <div className="flex flex-col gap-3" role="alert">
+                        <div className="flex items-start gap-3 pr-6">
+                            <div className="p-2 rounded-full bg-red-500/20">
+                                <Icon className="w-5 h-5 text-red-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm">{title}</p>
+                                <p className="text-xs text-zinc-400 break-words line-clamp-6">{detail}</p>
+                            </div>
                         </div>
-                        <div className="flex-1">
-                            <p className="font-medium text-sm">Update failed</p>
-                            <p className="text-xs text-zinc-400 truncate max-w-[200px]" title={error || undefined}>
-                                {error || 'An error occurred'}
-                            </p>
-                        </div>
+                        {canRetry && (
+                            <button
+                                onClick={updateAvailable ? downloadUpdate : checkForUpdates}
+                                className="w-full px-3 py-2 rounded-lg text-xs font-medium bg-zinc-700 hover:bg-zinc-600 text-white transition-colors flex items-center justify-center gap-2"
+                            >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                                {t('common.retry')}
+                            </button>
+                        )}
                     </div>
                 );
+            }
 
             default:
                 return null;

@@ -1,9 +1,10 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Settings, Activity, Database, RefreshCw, Trash2, Info, Download, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Settings, Activity, Database, RefreshCw, Trash2, Info, Download, CheckCircle, AlertCircle, ExternalLink, Loader2 } from 'lucide-react';
 import ThemeContext from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
-import { isElectron, getAppVersion, getPlatform, checkForUpdates, onUpdateStatus, removeUpdateListener, UpdateStatus } from '../../utils/electron';
+import { isElectron, getAppVersion, getPlatform, openExternalUrl, RELEASES_URL } from '../../utils/electron';
+import { describeUpdateError } from '../updateErrorText';
 import { useUpdate } from '../../context/UpdateContext';
 
 export function SystemSection() {
@@ -15,8 +16,6 @@ export function SystemSection() {
 
   const [appVersion, setAppVersion] = useState<string>('Loading...');
   const [platform, setPlatform] = useState<string>('Loading...');
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [isElectronApp, setIsElectronApp] = useState(false);
 
   useEffect(() => {
@@ -26,22 +25,6 @@ export function SystemSection() {
       setPlatform(await getPlatform());
     };
     loadInfo();
-
-    // Subscribe to update status if in Electron
-    if (isElectron()) {
-      onUpdateStatus((status) => {
-        setUpdateStatus(status);
-        if (status.status !== 'checking-for-update') {
-          setIsCheckingUpdate(false);
-        }
-      });
-    }
-
-    return () => {
-      if (isElectron()) {
-        removeUpdateListener();
-      }
-    };
   }, []);
 
   const bgCard = 'border-border bg-bg-card';
@@ -69,35 +52,6 @@ export function SystemSection() {
     setDiagResults(results);
     setDiagRunning(false);
   };
-
-  const handleCheckForUpdates = () => {
-    setIsCheckingUpdate(true);
-    setUpdateStatus(null);
-    checkForUpdates();
-  };
-
-  const getStatusMessage = () => {
-    if (!updateStatus) return null;
-
-    switch (updateStatus.status) {
-      case 'checking-for-update':
-        return { icon: Loader2, message: t('settings.system.updates.checking'), color: 'text-zinc-400', spin: true };
-      case 'update-available':
-        return { icon: Download, message: t('settings.system.updates.available', { version: updateStatus.version, current: appVersion }), color: 'text-accent' };
-      case 'update-not-available':
-        return { icon: CheckCircle, message: t('settings.system.updates.latest'), color: 'text-green-500' };
-      case 'download-progress':
-        return { icon: Loader2, message: t('settings.system.updates.downloading', { percent: Math.round(updateStatus.percent || 0) }), color: 'text-accent', spin: true };
-      case 'update-downloaded':
-        return { icon: CheckCircle, message: t('settings.system.updates.ready'), color: 'text-green-500' };
-      case 'update-error':
-        return { icon: AlertCircle, message: t('settings.system.updates.error', { message: updateStatus.message }), color: 'text-red-500' };
-      default:
-        return null;
-    }
-  };
-
-  const statusInfo = getStatusMessage();
 
   const handleDatabaseReset = () => {
     window.dispatchEvent(new CustomEvent('show-confirmation', {
@@ -262,27 +216,27 @@ export function SystemSection() {
 
       {/* Updates Section - Only show in Electron */}
       {isElectronApp && (
-        <UpdatesCard
-          appVersion={appVersion}
-          isCheckingUpdate={isCheckingUpdate}
-          onCheckForUpdates={handleCheckForUpdates}
-        />
+        <UpdatesCard appVersion={appVersion} />
       )}
     </div>
   );
 }
 
-// Updates Card Component using UpdateContext
-function UpdatesCard({ appVersion, isCheckingUpdate, onCheckForUpdates }: {
-  appVersion: string;
-  isCheckingUpdate: boolean;
-  onCheckForUpdates: () => void;
-}) {
+// Everything here comes from UpdateContext, the only subscriber to update events.
+function UpdatesCard({ appVersion }: { appVersion: string }) {
   const { t } = useTranslation();
-  const { updateAvailable, updateVersion, updateDownloaded, downloadProgress, downloadUpdate, installUpdate, checking, error, simulateUpdate } = useUpdate();
+  const { updateAvailable, updateVersion, updateDownloaded, downloadProgress, checkForUpdates, downloadUpdate, installUpdate,
+    checking, upToDate, manualDownload, error, errorReason, simulateUpdate } = useUpdate();
   const isDev = import.meta.env.DEV;
 
   const bgCard = 'border-border bg-bg-card';
+  const failure = error ? describeUpdateError(t, errorReason, error) : null;
+  const errorNotice = failure && (
+    <div className="flex items-start gap-2 text-sm text-red-500" role="alert">
+      <AlertCircle size={16} className="mt-0.5 shrink-0" />
+      <span><strong>{failure.title}.</strong> {failure.detail}</span>
+    </div>
+  );
 
   // If update is available but not downloaded
   if (updateAvailable && !updateDownloaded) {
@@ -300,7 +254,17 @@ function UpdatesCard({ appVersion, isCheckingUpdate, onCheckForUpdates }: {
               {t('settings.system.updates.available', { version: updateVersion, current: appVersion })}
             </p>
 
-            {downloadProgress !== null ? (
+            {errorNotice && <div className="mb-3">{errorNotice}</div>}
+
+            {manualDownload ? (
+              <button
+                onClick={() => openExternalUrl(RELEASES_URL)}
+                className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium transition-colors"
+              >
+                <ExternalLink size={16} />
+                {t('settings.system.updates.openRelease', { defaultValue: 'Open download page' })}
+              </button>
+            ) : downloadProgress !== null ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-text-secondary">
                   <Loader2 size={14} className="animate-spin" />
@@ -368,25 +332,26 @@ function UpdatesCard({ appVersion, isCheckingUpdate, onCheckForUpdates }: {
           {t('settings.system.updates.description')}
         </p>
 
-        {error && (
-          <div className="flex items-center gap-2 text-sm text-red-500">
-            <AlertCircle size={16} />
-            <span>{error}</span>
+        {errorNotice}
+
+        {upToDate && !error && (
+          <div className="flex items-center gap-2 text-sm text-green-500" role="status">
+            <CheckCircle size={16} />
+            <span>{t('settings.system.updates.latest')}</span>
           </div>
         )}
 
-
         <div className="flex items-center gap-2">
           <button
-            onClick={onCheckForUpdates}
-            disabled={isCheckingUpdate || checking}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${isCheckingUpdate || checking
+            onClick={checkForUpdates}
+            disabled={checking}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${checking
               ? 'opacity-60 cursor-not-allowed bg-zinc-700'
               : 'bg-accent hover:bg-accent-dark text-white'
               }`}
           >
-            <RefreshCw size={16} className={isCheckingUpdate || checking ? 'animate-spin' : ''} />
-            {isCheckingUpdate || checking ? t('settings.system.updates.checking') : t('settings.system.updates.check')}
+            <RefreshCw size={16} className={checking ? 'animate-spin' : ''} />
+            {checking ? t('settings.system.updates.checking') : t('settings.system.updates.check')}
           </button>
 
           {isDev && (

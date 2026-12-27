@@ -77,6 +77,40 @@ describe('OAuth server', () => {
         expect(createOAuthServer({ state: saved }).verifyAccessToken(tokens.access_token)).toBe(true);
     });
 
+    it('lets stale clients go, so 50 old sign-ins do not block a new one', () => {
+        let clock = 0;
+        let saved = null;
+        const server = createOAuthServer({ now: () => clock, onChange: (state) => { saved = state; } });
+        for (let i = 0; i < 50; i++) {
+            const { client_id, code } = authorised(server);
+            server.token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id, redirect_uri: REDIRECT });
+        }
+        const register = (target) => target.register({ redirect_uris: [REDIRECT], client_name: 'New' });
+        expect(() => register(server)).toThrow(/Too many/); // all 50 are live
+        const before = structuredClone(saved);
+        clock = 91 * 24 * 60 * 60 * 1000;
+        expect(register(server).client_name).toBe('New');
+        expect(Object.keys(saved.grants)).toHaveLength(0);
+        expect(register(createOAuthServer({ state: before, now: () => clock })).client_name).toBe('New'); // also after a restart
+    });
+
+    it('drops expired grants when it issues a new one, and keeps live ones', () => {
+        let clock = 0;
+        let saved = null;
+        const server = createOAuthServer({ now: () => clock, onChange: (state) => { saved = state; } });
+        const signIn = () => {
+            const { client_id, code } = authorised(server);
+            return server.token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id, redirect_uri: REDIRECT });
+        };
+        signIn();
+        clock = 60 * 24 * 60 * 60 * 1000;
+        const live = signIn();
+        clock = 91 * 24 * 60 * 60 * 1000;
+        signIn();
+        expect(Object.keys(saved.grants)).toHaveLength(2);
+        expect(server.token({ grant_type: 'refresh_token', refresh_token: live.refresh_token }).token_type).toBe('Bearer');
+    });
+
     it('revokeAll drops every grant', () => {
         const server = createOAuthServer();
         const { client_id, code } = authorised(server);
@@ -148,7 +182,7 @@ describe('harness manager file I/O', () => {
     function fakeFs(files) {
         return {
             existsSync: (p) => p in files || Object.keys(files).some(f => f.startsWith(p + path.sep)),
-            readFileSync: (p) => { if (!(p in files)) throw new Error('ENOENT'); return files[p]; },
+            readFileSync: (p) => { if (!(p in files)) throw Object.assign(new Error('no such file'), { code: 'ENOENT' }); return files[p]; },
             writeFileSync: (p, text) => { files[p] = text; },
             renameSync: (from, to) => { files[to] = files[from]; delete files[from]; },
             copyFileSync: (from, to) => { files[to] = files[from]; },
@@ -166,6 +200,26 @@ describe('harness manager file I/O', () => {
         expect(JSON.parse(files[real]).mcpServers['ai-model-db']).toBeTruthy();
         expect(files[link]).toBeUndefined();
         expect(files[`${real}.aimodeldb-backup`]).toBe('{"mcpServers":{}}');
+    });
+
+    it('never writes a config it could not read', () => {
+        const file = def('cursor').configPath;
+        const original = '{"mcpServers":{"other":{}},"theme":"dark"}';
+        for (const code of ['EBUSY', 'EPERM', 'EACCES', undefined]) {
+            const files = { [file]: original };
+            const fs = { ...fakeFs(files), readFileSync: () => { throw Object.assign(new Error('locked'), { code }); } };
+            const manager = createHarnessManager({ fs, env });
+            expect(() => manager.connect('cursor', URL_, 't')).toThrow(/nothing was changed/);
+            expect(() => manager.disconnect('cursor')).toThrow(/nothing was changed/);
+            expect(files).toEqual({ [file]: original });
+            expect(manager.list(URL_, 't').find(a => a.id === 'cursor').status).toBe('unreadable');
+        }
+    });
+
+    it('creates the config when there is none', () => {
+        const files = {};
+        createHarnessManager({ fs: fakeFs(files), env }).connect('cursor', URL_, 't');
+        expect(JSON.parse(files[def('cursor').configPath]).mcpServers['ai-model-db']).toBeTruthy();
     });
 
     it('detects installed agents, backs up once, and writes atomically', () => {

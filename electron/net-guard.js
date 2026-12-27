@@ -83,6 +83,54 @@ function isPrivateIPv6(address) {
     return (g[0] & 0xff00) === 0xff00; // multicast
 }
 
+/** The IPv4 address inside a mapped, compatible, NAT64 or 6to4 IPv6 address, or null. */
+function embeddedIPv4(g) {
+    const octets = (hi, lo) => [hi >> 8, hi & 255, lo >> 8, lo & 255];
+    const leadingZeros = g.slice(0, 5).every((x) => x === 0);
+    const loopback = g[6] === 0 && g[7] <= 1; // :: and ::1 are not IPv4-compatible
+    if (leadingZeros && (g[5] === 0xffff || (g[5] === 0 && !loopback))) return octets(g[6], g[7]);
+    if (g[0] === 0x64 && g[1] === 0xff9b) return octets(g[6], g[7]);
+    if (g[0] === 0x2002) return octets(g[1], g[2]);
+    return null;
+}
+
+// Cloud instance metadata and platform services outside 169.254.0.0/16.
+const METADATA_IPV4 = new Set(['100.100.100.200', '192.0.0.192', '168.63.129.16']);
+const METADATA_HOSTS = new Set([
+    'metadata', 'metadata.google.internal', 'metadata.goog', 'instance-data', 'instance-data.ec2.internal',
+]);
+
+/**
+ * Addresses the user cannot approve as an AI host, not even by hand: link-local (which holds
+ * the cloud metadata services), other known metadata addresses, unspecified, multicast and
+ * reserved. Loopback and private LAN addresses are not in this set: those are what the
+ * approval prompt is for. Takes an IP; anything it cannot parse counts as blocked.
+ */
+function isNeverApprovableAddress(address) {
+    const host = normaliseHost(address);
+    const version = net.isIP(host);
+    if (version === 4) {
+        const [a, b] = host.split('.').map(Number);
+        return a === 0 || a >= 224 || (a === 169 && b === 254) || METADATA_IPV4.has(host);
+    }
+    const g = version === 6 ? parseIPv6(host) : null;
+    if (!g) return true;
+    const v4 = embeddedIPv4(g);
+    if (v4) return isNeverApprovableAddress(v4.join('.'));
+    if (g.every((x) => x === 0)) return true; // ::
+    if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if (g[0] === 0xfd00 && g[1] === 0xec2) return true; // fd00:ec2::/32, AWS services
+    if (g[0] === 0xfd20 && g[1] === 0xce) return true; // fd20:ce::/32, Google Cloud metadata
+    return (g[0] & 0xff00) === 0xff00; // multicast
+}
+
+/** The same rule for a URL hostname. Names are also checked after DNS, on every request. */
+function isNeverApprovableHost(hostname) {
+    const host = normaliseHost(hostname);
+    if (!host) return true;
+    return net.isIP(host) ? isNeverApprovableAddress(host) : METADATA_HOSTS.has(host);
+}
+
 /** True when an IP address (as returned by DNS or a URL host) is non-public. */
 function isPrivateAddress(address) {
     const host = normaliseHost(address);
@@ -104,4 +152,4 @@ function isPrivateHost(hostname) {
     return PRIVATE_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
-module.exports = { normaliseHost, isPrivateAddress, isPrivateHost };
+module.exports = { normaliseHost, isPrivateAddress, isPrivateHost, isNeverApprovableAddress, isNeverApprovableHost };
