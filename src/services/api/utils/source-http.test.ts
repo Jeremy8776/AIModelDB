@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchSourceJson, fetchSourcePage, isAbortError, nextFromLinkHeader, sleep, SourceHttpError } from './source-http';
+import { fetchSourceJson, fetchSourcePage, isAbortError, nextFromLinkHeader, sleep, SourceHttpError, withStallRetry } from './source-http';
 import { requireList, skipWithoutKey, toSyncResult, trackParts } from './source-result';
 import type { Model } from '../../../types';
 
@@ -65,6 +65,33 @@ describe('fetchSourcePage', () => {
         const pending = sleep(60_000, controller.signal).catch(e => e);
         controller.abort();
         expect(isAbortError(await pending)).toBe(true);
+    });
+});
+
+describe('withStallRetry', () => {
+    /** Never answers, and stops when its signal does, like a real request. */
+    const stall = (signal: AbortSignal) => new Promise<string>((_, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')), { once: true });
+    });
+
+    it('asks again when a request hangs, and gives up after the last try', async () => {
+        const once = vi.fn().mockImplementationOnce(stall).mockResolvedValueOnce('ok');
+        expect(await withStallRetry(once, 'h.test', undefined, 5)).toBe('ok');
+        const never = vi.fn(stall);
+        await expect(withStallRetry(never, 'h.test', undefined, 5)).rejects.toThrow('h.test did not answer in time.');
+        expect(never).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not repeat a real error or a cancel', async () => {
+        const broken = vi.fn().mockRejectedValue(new Error('down'));
+        await expect(withStallRetry(broken, 'h.test')).rejects.toThrow('down');
+        expect(broken).toHaveBeenCalledOnce();
+        const controller = new AbortController();
+        const run = vi.fn(stall);
+        const pending = withStallRetry(run, 'h.test', controller.signal).catch(e => e);
+        controller.abort();
+        expect(isAbortError(await pending)).toBe(true);
+        expect(run).toHaveBeenCalledOnce();
     });
 });
 

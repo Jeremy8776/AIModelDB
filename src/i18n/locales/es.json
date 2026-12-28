@@ -1324,6 +1324,8 @@
         "denied": "acceso denegado. Comprueba la clave de API o el token en {{place}}.",
         "noConnection": "no se pudo conectar. Comprueba tu conexión a internet.",
         "rateLimited": "límite de solicitudes alcanzado. Espera unos minutos o añade un token en {{place}} para tener un límite mayor.",
+        "timedOut": "no respondió a tiempo. Inténtalo más tarde.",
+        "turnOff": "Desactivar {{source}}",
         "unavailable": "el servicio tiene problemas en este momento ({{status}}). Inténtalo más tarde."
     },
     "titleBar": {

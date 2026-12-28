@@ -99,7 +99,7 @@ export async function fetchMCPServersFromPulse(
         }
     }
     if (unread > 0 || leftOut) {
-        parts.note(`PulseMCP lists more than the ${servers.size.toLocaleString('en-GB')} servers read in one sync, so the list is not complete.`);
+        parts.limit(`PulseMCP lists more than the ${servers.size.toLocaleString('en-GB')} servers read in one sync, so the list is not complete.`);
     }
     parts.finish(servers.size).forEach(warning => options.onWarning?.(warning));
     return Array.from(servers.values());

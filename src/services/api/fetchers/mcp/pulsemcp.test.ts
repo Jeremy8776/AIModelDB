@@ -70,20 +70,23 @@ describe('fetchMCPServersFromPulse', () => {
         expect(onWarning).toHaveBeenCalledWith('2 entries could not be read and were left out.');
     });
 
-    it('says that the list is partial at the cap, and only then', async () => {
+    it('logs that the list is partial at the cap, and only then', async () => {
         const many = (from: number, count: number) => Array.from({ length: count }, (_, i) => entry(`x/s${from + i}`));
         const onWarning = vi.fn();
+        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
         stubCatalogue(many(0, 5000), [], [], many(5000, 1));
         expect(await fetchMCPServersFromPulse({ onWarning })).toHaveLength(5000);
-        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/more than the 5,000 servers/));
-        onWarning.mockClear();
+        expect(info).toHaveBeenCalledWith(expect.stringMatching(/more than the 5,000 servers/));
+        info.mockClear();
         stubCatalogue(many(0, 5001));
         expect(await fetchMCPServersFromPulse({ onWarning })).toHaveLength(5000);
-        expect(onWarning).toHaveBeenCalledOnce();
-        onWarning.mockClear();
+        expect(info).toHaveBeenCalledOnce();
+        info.mockClear();
         stubCatalogue(many(0, 5000));
         await fetchMCPServersFromPulse({ onWarning });
+        expect(info).not.toHaveBeenCalled();
         expect(onWarning).not.toHaveBeenCalled();
+        info.mockRestore();
     });
 
     it('reads only the parts on its own address, and reports one that fails', async () => {

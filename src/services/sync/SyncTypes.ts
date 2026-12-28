@@ -59,6 +59,8 @@ export interface SourceError {
     /** Display name of the source */
     source: string;
     message: string;
+    /** Settings key of a source that refuses this region (HTTP 451). A retry cannot help, so the banner offers to turn it off. */
+    blockedSourceId?: string;
 }
 
 /**

@@ -1324,6 +1324,8 @@
         "denied": "accès refusé. Vérifiez la clé d'API ou le jeton dans {{place}}.",
         "noConnection": "connexion impossible. Vérifiez votre connexion internet.",
         "rateLimited": "limite de requêtes atteinte. Patientez quelques minutes, ou ajoutez un jeton dans {{place}} pour une limite plus élevée.",
+        "timedOut": "pas de réponse dans le délai prévu. Réessayez plus tard.",
+        "turnOff": "Désactiver {{source}}",
         "unavailable": "le service rencontre actuellement des problèmes ({{status}}). Réessayez plus tard."
     },
     "titleBar": {

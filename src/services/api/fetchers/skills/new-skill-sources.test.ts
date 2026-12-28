@@ -91,20 +91,31 @@ describe('paging', () => {
         return new Response(JSON.stringify({ skills }));
     });
 
-    it('says that the list is partial at the cap, and only then', async () => {
+    it('logs that the list is partial at the cap, and only then', async () => {
         const onWarning = vi.fn();
+        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
         vi.stubGlobal('fetch', directory(5000));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
-        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
-        onWarning.mockClear();
-        // Exactly the cap: every page is full, so the app cannot know, and must not say that some are missing.
+        expect(info).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
+        info.mockClear();
+        // Exactly the cap: every page is full, so the app cannot know, and says only that there may be more.
         vi.stubGlobal('fetch', directory(1000));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
-        expect(onWarning).not.toHaveBeenCalledWith(expect.stringMatching(/is not complete/));
-        onWarning.mockClear();
+        expect(info).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/may list more than the 1,000 .* may not be complete/));
+        info.mockClear();
+        // Entries that move between pages come twice. The app still stopped at its own limit.
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            const offset = Number(new URL(url).searchParams.get('offset'));
+            return new Response(JSON.stringify({ skills: Array.from({ length: 100 }, (_, i) => ({ slug: `s${Math.max(0, offset - 5) + i}` })) }));
+        }));
+        expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(995);
+        expect(info).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/more than the 995 skills/));
+        info.mockClear();
         vi.stubGlobal('fetch', directory(250));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(250);
+        expect(info).not.toHaveBeenCalled();
         expect(onWarning).not.toHaveBeenCalled();
+        info.mockRestore();
     });
 
     it('leaves out an entry it cannot read, and keeps one with odd tags', async () => {

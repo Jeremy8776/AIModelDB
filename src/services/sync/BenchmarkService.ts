@@ -11,6 +11,7 @@ import type { BenchmarkEntry, Model } from '../../types';
 import { benchmarkSources, type BenchmarkSource, type ModelScores } from '../api/fetchers/benchmarks';
 import { UNKNOWN_LICENSE } from '../api/utils/license-utils';
 import { createModelMatcher } from './modelMatcher';
+import { toSourceError } from './sourceError';
 import type { SourceError, SyncCallbacks, SyncOptions } from './SyncTypes';
 
 export interface BenchmarkResult {
@@ -74,9 +75,9 @@ export async function runBenchmarks(models: Model[], options: SyncOptions, callb
             found.warnings.forEach(message => errors.push({ source: source.name, message }));
         } catch (error) {
             if (callbacks.abortSignal?.aborted) return;
-            const message = error instanceof Error ? error.message : String(error);
-            callbacks.onLog?.(`${source.name}: Failed - ${message}`);
-            errors.push({ source: source.name, message });
+            const entry = toSourceError(source, error);
+            callbacks.onLog?.(`${source.name}: Failed - ${entry.message}`);
+            errors.push(entry);
         }
     }));
     return { models: applyScores(scores, models, stored).changed, errors };

@@ -17,6 +17,8 @@ export interface SkillsViewProps {
     totalCount: number;
     isSyncing: boolean;
     lastError?: string | null;
+    /** Turns off a source that refuses this region. */
+    onTurnOffSource: (sourceId: string) => void;
     sortKey: SkillSortKey;
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: SkillSortKey, direction: 'asc' | 'desc') => void;
@@ -33,6 +35,7 @@ export function SkillsView({
     totalCount,
     isSyncing,
     lastError,
+    onTurnOffSource,
     sortKey,
     sortDirection,
     onSortChange,
@@ -61,7 +64,7 @@ export function SkillsView({
     if (lastError) {
         return (
             <div className="space-y-2">
-                <SyncErrorBanner message={lastError} theme={theme} onRetry={onSyncAll} isSyncing={isSyncing} />
+                <SyncErrorBanner message={lastError} theme={theme} onRetry={onSyncAll} isSyncing={isSyncing} onTurnOff={onTurnOffSource} />
                 {skills.length > 0 && table}
                 {totalCount === 0 && !isSyncing && (
                     <SectionEmptyState

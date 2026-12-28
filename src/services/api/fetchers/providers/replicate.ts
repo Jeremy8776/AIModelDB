@@ -75,7 +75,7 @@ export const replicateFetcher: Fetcher = {
         const token = options.replicateApiKey?.trim();
         if (!token) return skipWithoutKey(SOURCE);
         const signal = callbacks?.abortSignal;
-        const parts = trackParts();
+        const parts = trackParts(callbacks?.onLog);
         const models = new Map<string, Model>();
         const visited = new Set<string>();
         let url: string | undefined = MODELS_URL;
@@ -95,7 +95,7 @@ export const replicateFetcher: Fetcher = {
         }
         const found = Array.from(models.values()).slice(0, CAP);
         if (models.size > CAP || (models.size === CAP && url && !visited.has(url))) {
-            parts.note(`${SOURCE} lists more than the ${CAP.toLocaleString('en-GB')} models read in one sync, so the list is not complete.`);
+            parts.limit(`${SOURCE} lists more than the ${CAP.toLocaleString('en-GB')} models read in one sync, so the list is not complete.`);
         }
         return toSyncResult(found, parts.finish(found.length));
     },

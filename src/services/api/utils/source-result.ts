@@ -3,6 +3,8 @@
  *
  * - Nothing because of an error: throw, so the sync names the source as failed.
  * - Part of the data: return it with `warnings`, so the sync shows what is missing.
+ * - The app's own limit, reached on every sync: a log line. The source's description in
+ *   Settings gives the number. It is not a problem, and a retry does not change it.
  * - No key: a quiet skip with a log line. That is a setting, not a failure.
  */
 
@@ -42,6 +44,8 @@ export interface PartialFetch {
     mapEach<Row, T>(rows: Row[], map: (row: Row) => T | null): T[];
     /** Notes something that is missing for another reason, such as a page cap. */
     note(message: string): void;
+    /** Logs that the list goes on past the app's own limit. Not a warning, see the top of this file. */
+    limit(message: string): void;
     readonly failed: number;
     /**
      * Call once at the end. Throws the first error when the source got nothing, otherwise
@@ -50,8 +54,8 @@ export interface PartialFetch {
     finish(obtained: number): string[];
 }
 
-/** Bookkeeping for a source that needs several requests, where some may fail. */
-export function trackParts(): PartialFetch {
+/** Bookkeeping for a source that needs several requests, where some may fail. `log` is the sync's own log, when it has one. */
+export function trackParts(log: (message: string) => void = message => console.info(`[Sync] ${message}`)): PartialFetch {
     let attempts = 0;
     let failed = 0;
     let unreadable = 0;
@@ -81,6 +85,7 @@ export function trackParts(): PartialFetch {
             });
         },
         note: (message) => { notes.push(message); },
+        limit: (message) => { log(message); },
         finish(obtained) {
             if (failed > 0 && obtained === 0) throw firstError;
             if (unreadable > 0 && obtained === 0) throw new Error('No entry in the list could be read. Its format may have changed.');

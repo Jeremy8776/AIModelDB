@@ -1,5 +1,5 @@
 /** How many sources failed in the sync that a toast reports on. */
-import { splitSyncErrors } from '../SyncErrorBanner';
+import { splitSyncErrors } from '../../services/sync/sourceError';
 import type { ImportToastData } from '../../hooks/useModalState';
 
 interface SyncErrors {

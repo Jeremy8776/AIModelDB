@@ -1312,6 +1312,8 @@
         "denied": "Zugriff verweigert. Prüfen Sie den API-Schlüssel oder das Token unter {{place}}.",
         "noConnection": "Keine Verbindung möglich. Prüfen Sie Ihre Internetverbindung.",
         "rateLimited": "Anfragelimit erreicht. Warten Sie einige Minuten oder fügen Sie unter {{place}} ein Token für ein höheres Limit hinzu.",
+        "timedOut": "keine Antwort innerhalb der Wartezeit. Versuchen Sie es später erneut.",
+        "turnOff": "{{source}} ausschalten",
         "unavailable": "Der Dienst hat gerade Probleme ({{status}}). Versuchen Sie es später erneut."
     },
     "titleBar": {

@@ -1,7 +1,8 @@
 /** Reads rows from the Hugging Face dataset viewer (datasets-server, public, 100 rows a page). */
-import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
+import { fetchSourceJson, withRateLimitRetry, withStallRetry } from '../../utils/source-http';
 import { PartialFetch, requireList } from '../../utils/source-result';
 
+const HOST = 'datasets-server.huggingface.co';
 const PAGE = 100;
 /** Requests at a time. A page takes over a second, and the largest table has 46. */
 const BATCH = 5;
@@ -20,8 +21,10 @@ export async function readDatasetRows<T>(
     const { where } = dataset;
     const readPage = (offset: number) => {
         const params = new URLSearchParams({ ...dataset, offset: String(offset), length: String(PAGE) });
-        const url = `https://datasets-server.huggingface.co/${where ? 'filter' : 'rows'}?${params}`;
-        return parts.attempt(() => withRateLimitRetry(() => fetchSourceJson<RowsResponse<T>>(url, { signal }), signal));
+        const url = `https://${HOST}/${where ? 'filter' : 'rows'}?${params}`;
+        // A page takes up to seven seconds, but now and then the viewer never answers one.
+        return parts.attempt(() => withRateLimitRetry(() => withStallRetry(
+            attemptSignal => fetchSourceJson<RowsResponse<T>>(url, { signal: attemptSignal }), HOST, signal), signal));
     };
     const rowsOf = (page: RowsResponse<T>): T[] =>
         requireList<{ row: T }>(page.rows, 'The Hugging Face dataset viewer').map(entry => entry?.row).filter(Boolean);

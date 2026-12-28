@@ -1304,6 +1304,8 @@
         "denied": "访问被拒绝。请在 {{place}} 中检查 API 密钥或令牌。",
         "noConnection": "无法连接。请检查您的网络连接。",
         "rateLimited": "已达到请求上限。请等待几分钟，或在 {{place}} 中添加令牌以提高上限。",
+        "timedOut": "未在规定时间内响应。请稍后重试。",
+        "turnOff": "关闭 {{source}}",
         "unavailable": "服务目前出现问题（{{status}}）。请稍后重试。"
     },
     "titleBar": {

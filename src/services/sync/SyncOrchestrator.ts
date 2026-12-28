@@ -13,6 +13,7 @@
 import { Model } from "../../types";
 import { SyncOptions, SyncCallbacks, SyncResult, SourceError, Fetcher } from "./SyncTypes";
 import { createModelSources } from "./modelSources";
+import { toSourceError } from "./sourceError";
 import { createSourceGate } from "./sourceGate";
 import { createModelMatcher } from "./modelMatcher";
 import { runBenchmarks } from "./BenchmarkService";
@@ -79,10 +80,10 @@ export async function orchestrateSync(
             }
         } catch (error) {
             if (isAborted()) return;
-            const message = error instanceof Error ? error.message : String(error);
+            const entry = toSourceError(fetcher, error);
             console.error(`Error fetching from ${name}:`, error);
-            log(`${name}: Failed - ${message}`);
-            sourceErrors.push({ source: name, message });
+            log(`${name}: Failed - ${entry.message}`);
+            sourceErrors.push(entry);
         } finally {
             activeSources.delete(name);
             completedSources++;

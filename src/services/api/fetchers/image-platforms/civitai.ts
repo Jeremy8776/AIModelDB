@@ -2,14 +2,14 @@
  * Civitai fetcher, on the public REST API (no key).
  *
  * Docs: https://developer.civitai.com/site/reference/models. Pages follow `metadata.nextCursor`;
- * page numbers stop at 1000 items. Civitai answers 451 in some countries, which is reported as
- * such. There is no fallback list: a sync that got nothing must say so.
+ * page numbers stop at 1000 items. Civitai answers 451 in some countries. The sync message
+ * then offers to turn the source off. There is no fallback list: a sync that got nothing must say so.
  */
 
 import { Domain, LicenseInfo, Model } from '../../../../types';
 import type { SyncResult } from '../../../sync/SyncTypes';
 import { normalizeDate } from '../../utils';
-import { fetchSourceJson, SourceHttpError, withRateLimitRetry } from '../../utils/source-http';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
 import { requireList, toSyncResult, trackParts } from '../../utils/source-result';
 
 const API_URL = 'https://civitai.com/api/v1/models';
@@ -149,14 +149,7 @@ export async function fetchCivitai(abortSignal?: AbortSignal, cap = MODEL_CAP): 
         seenCursors.add(cursor);
     }
 
-    try {
-        return toSyncResult(Array.from(models.values()).slice(0, cap), parts.finish(models.size));
-    } catch (err) {
-        if (err instanceof SourceHttpError && err.status === 451) {
-            throw new SourceHttpError('Civitai is blocked in your region (451). You can switch this source off in Settings.', { status: 451 });
-        }
-        throw err;
-    }
+    return toSyncResult(Array.from(models.values()).slice(0, cap), parts.finish(models.size));
 }
 
 /**
