@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - **Turn off a blocked source from the sync message.** When a source is not available in your country, as Civitai is in the UK, the message has a button that turns it off.
-- The sync message no longer lists Kaggle, TensorFlow Hub, Replicate, PulseMCP, Skills Directory and AgentSkills.to only because they hold more than the app reads. Settings > Data Sources gives the limit of each one, and the sync log still says when it is reached.
+- The sync message no longer lists Kaggle, TensorFlow Hub, Replicate, PulseMCP, Skills Directory and AgentSkills.to only because they hold more than the app reads. Settings > Data Sources gives the limit of each one, and the log of a Models sync still says when one is reached.
 
 ### Fixed
 - Leaderboard scores from Hugging Face (MTEB, LMArena, Open LLM Leaderboard) could go missing when the server left one request open. The app now asks again after 15 seconds, up to three times.

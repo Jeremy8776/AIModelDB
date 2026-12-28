@@ -18,6 +18,8 @@ export interface MCPViewProps {
     totalCount: number;
     isSyncing: boolean;
     lastError?: string | null;
+    /** Turns off a source that refuses this region. */
+    onTurnOffSource: (sourceId: string) => void;
     sortKey: MCPSortKey;
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: MCPSortKey, direction: 'asc' | 'desc') => void;
@@ -34,6 +36,7 @@ export function MCPView({
     totalCount,
     isSyncing,
     lastError,
+    onTurnOffSource,
     sortKey,
     sortDirection,
     onSortChange,
@@ -49,7 +52,7 @@ export function MCPView({
     if (lastError) {
         return (
             <div className="space-y-2">
-                <SyncErrorBanner message={lastError} theme={theme} onRetry={onSyncAll} isSyncing={isSyncing} />
+                <SyncErrorBanner message={lastError} theme={theme} onRetry={onSyncAll} isSyncing={isSyncing} onTurnOff={onTurnOffSource} />
                 {servers.length > 0 && (
                     <MCPTable
                         servers={servers}

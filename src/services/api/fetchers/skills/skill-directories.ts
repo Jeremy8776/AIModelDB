@@ -123,6 +123,7 @@ async function readPages<T extends { slug: string }>(
     // No short page was seen, so the end is not known: a directory that holds exactly the cap looks the
     // same as a larger one. The note says "may" for that reason. A failed request is reported apart.
     let mayHoldMore = true;
+    let repeats = false;
     for (let offset = 0; offset < cap; offset += pageSize) {
         const rows = await parts.attempt(async () => requireList<T>((await withRateLimitRetry(
             () => fetchSourceJson<{ skills?: unknown }>(urlFor(offset), { signal }), signal))?.skills, label));
@@ -135,11 +136,15 @@ async function readPages<T extends { slug: string }>(
             break;
         }
         // A page with nothing new means the directory ignores the offset.
-        if (found.size === before) break;
+        if (found.size === before) {
+            repeats = true;
+            break;
+        }
     }
     if (mayHoldMore) {
-        // Short of the cap, the directory stopped giving new entries. That is a fault, not the app's limit.
-        const report = found.size >= cap ? parts.limit : parts.note;
+        // A directory that repeats itself is a fault. Otherwise the app stopped at its own limit, also when
+        // a few entries came twice and fewer than `cap` are left.
+        const report = repeats ? parts.note : parts.limit;
         report(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list may not be complete.`);
     }
     parts.finish(found.size).forEach(message => options.onWarning?.(message));

@@ -13,7 +13,7 @@ import { MCPView } from '../views/MCPView';
 import { SkillsView } from '../views/SkillsView';
 import { McpListState } from '../../hooks/useMcpListState';
 import { SkillListState } from '../../hooks/useSkillListState';
-import { withoutTurnedOff } from '../../services/sync/sourceError';
+import { textWithoutTurnedOff, withoutTurnedOff } from '../../services/sync/sourceError';
 import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types';
 
 interface EntityContentProps {
@@ -28,14 +28,16 @@ interface EntityContentProps {
 }
 
 export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, handleSync }: EntityContentProps) {
-  const { theme, modalState } = controller;
+  const { theme, modalState, settings, saveSettings } = controller;
   const { t } = useTranslation();
+  const turnOffIn = (field: 'dataSources' | 'mcpSources' | 'skillSources') => (id: string) => {
+    void saveSettings(current => ({ [field]: { ...current[field], [id]: false } }));
+  };
 
   if (activeEntity === 'models') {
     const {
       syncState, filtered, models, visibleItems, uiState, hasMore, sentinelRef, displayCount, totalCount,
       selectedIds, handleSelect, handleSelectAll, handleToggleFavorite, handleToggleNSFWFlag,
-      settings, saveSettings,
     } = controller;
     const sourceErrors = withoutTurnedOff(syncState.sourceErrors, settings.dataSources);
     return (
@@ -47,7 +49,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
               theme={theme === 'dark' ? 'dark' : 'light'}
               onRetry={handleSync}
               isSyncing={syncState.isSyncing}
-              onTurnOff={id => void saveSettings({ dataSources: { ...settings.dataSources, [id]: false } })}
+              onTurnOff={turnOffIn('dataSources')}
             />
           </div>
         )}
@@ -114,7 +116,8 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           servers={mcpPageItems}
           totalCount={mcp.servers.length}
           isSyncing={mcp.isSyncing || mcp.isLoading}
-          lastError={mcp.meta.lastError}
+          lastError={textWithoutTurnedOff(mcp.meta.lastError, settings.mcpSources)}
+          onTurnOffSource={turnOffIn('mcpSources')}
           sortKey={mcpSortKey}
           sortDirection={mcpSortDirection}
           onSortChange={(key, dir) => {
@@ -142,7 +145,8 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
         skills={skillPageItems}
         totalCount={skills.skills.length}
         isSyncing={skills.isSyncing || skills.isLoading}
-        lastError={skills.meta.lastError}
+        lastError={textWithoutTurnedOff(skills.meta.lastError, settings.skillSources)}
+        onTurnOffSource={turnOffIn('skillSources')}
         sortKey={skillSortKey}
         sortDirection={skillSortDirection}
         onSortChange={(key, dir) => {

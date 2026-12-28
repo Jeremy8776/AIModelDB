@@ -22,18 +22,17 @@ describe('replicateFetcher', () => {
     });
 
     it('logs that the list is partial at the cap, and only then', async () => {
-        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+        const onLog = vi.fn();
         const rows = Array.from({ length: 1000 }, (_, i) => ({ owner: 'a', name: `m${i}` }));
         const logFor = async (body: object) => {
-            info.mockClear();
+            onLog.mockClear();
             vi.stubGlobal('fetch', vi.fn(async () => reply(body)));
-            const { warnings } = await replicateFetcher.fetch({ dataSources: { replicate: true }, replicateApiKey: 'k' });
+            const { warnings } = await replicateFetcher.fetch({ dataSources: { replicate: true }, replicateApiKey: 'k' }, { onLog });
             expect(warnings).toBeUndefined();
-            return info.mock.calls.join(' ');
+            return onLog.mock.calls.join(' ');
         };
         expect(await logFor({ results: rows, next: 'https://api.replicate.com/v1/models?cursor=2' })).toMatch(/more than the 1,000 models/);
         expect(await logFor({ results: rows, next: null })).toBe('');
-        info.mockRestore();
     });
 
     it('keeps the pages it has when a later one has another format', async () => {

@@ -114,6 +114,9 @@ export async function withStallRetry<T>(
     }
 }
 
+/** The whole message for a 451, for code that has only the text of an error. Keep in step with httpError. */
+export const REGION_BLOCK_MESSAGE = /^\S+ is not available in your region \(451\)\.$/;
+
 function httpError(url: string, status: number, sentKey: boolean, retryAfter?: number): SourceHttpError {
     const host = new URL(url).host;
     const wait = retryAfter ? ` Try again in ${retryAfter < 120 ? `${retryAfter} s` : `${Math.ceil(retryAfter / 60)} min`}.` : '';

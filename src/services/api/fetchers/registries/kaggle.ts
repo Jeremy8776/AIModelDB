@@ -138,7 +138,7 @@ export const kaggleFetcher: Fetcher = {
     name: 'Kaggle Models',
     isEnabled: (options: SyncOptions) => options.dataSources?.kaggle === true,
     async fetch(_options, callbacks): Promise<SyncResult> {
-        const parts = trackParts();
+        const parts = trackParts(callbacks?.onLog);
         const { rows, capped } = await listKaggle(KAGGLE_CAP, parts, callbacks?.abortSignal);
         const models = parts.mapEach(rows, mapKaggleModel);
         if (capped) parts.limit(`${SOURCE} lists more than the ${KAGGLE_CAP} models read in one sync, so the list is not complete.`);
@@ -151,7 +151,7 @@ export const tensorFlowHubFetcher: Fetcher = {
     name: 'TensorFlow Hub',
     isEnabled: (options: SyncOptions) => options.dataSources?.['tensorflow-hub'] === true,
     async fetch(_options, callbacks): Promise<SyncResult> {
-        const parts = trackParts();
+        const parts = trackParts(callbacks?.onLog);
         const rows: KaggleModel[] = [];
         const cappedOwners: string[] = [];
         for (const owner of TF_HUB_OWNERS) {

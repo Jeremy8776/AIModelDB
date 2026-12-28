@@ -56,19 +56,18 @@ describe('fetching', () => {
             return reply({ models, nextPageToken: start + 50 < total ? String(start + 50) : '' });
         });
         // The app's own limit is normal on every sync: a log line, not a warning.
-        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+        const onLog = vi.fn();
         const run = async (fetcher: typeof kaggleFetcher, total: number) => {
             vi.stubGlobal('fetch', catalogue(total));
-            info.mockClear();
-            const { complete, warnings } = await fetcher.fetch({ dataSources: {} });
+            onLog.mockClear();
+            const { complete, warnings } = await fetcher.fetch({ dataSources: {} }, { onLog });
             expect(warnings).toBeUndefined();
-            return [complete.length, info.mock.calls.join(' ')];
+            return [complete.length, onLog.mock.calls.join(' ')];
         };
         expect(await run(kaggleFetcher, 550)).toEqual([500, expect.stringMatching(/more than the 500 models/)]);
         expect(await run(kaggleFetcher, 500)).toEqual([500, '']);
         expect(await run(tensorFlowHubFetcher, 300)).toEqual([500, expect.stringMatching(/250 models read for google and tensorflow/)]);
         expect(await run(tensorFlowHubFetcher, 250)).toEqual([500, '']);
-        info.mockRestore();
     });
 
     it('says so when an organisation has more models than one page', async () => {

@@ -54,8 +54,8 @@ export interface PartialFetch {
     finish(obtained: number): string[];
 }
 
-/** Bookkeeping for a source that needs several requests, where some may fail. */
-export function trackParts(): PartialFetch {
+/** Bookkeeping for a source that needs several requests, where some may fail. `log` is the sync's own log, when it has one. */
+export function trackParts(log: (message: string) => void = message => console.info(`[Sync] ${message}`)): PartialFetch {
     let attempts = 0;
     let failed = 0;
     let unreadable = 0;
@@ -85,7 +85,7 @@ export function trackParts(): PartialFetch {
             });
         },
         note: (message) => { notes.push(message); },
-        limit: (message) => { console.info(`[Sync] ${message}`); },
+        limit: (message) => { log(message); },
         finish(obtained) {
             if (failed > 0 && obtained === 0) throw firstError;
             if (unreadable > 0 && obtained === 0) throw new Error('No entry in the list could be read. Its format may have changed.');

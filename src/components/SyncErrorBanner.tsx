@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, X } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { MCP_SOURCES, SKILL_SOURCES } from '../services/sources/entitySources';
+import { blockedSourceIn, splitSyncErrors } from '../services/sync/sourceError';
 import type { SourceError } from '../services/syncService';
 
 /**
@@ -18,10 +19,6 @@ import type { SourceError } from '../services/syncService';
 const SOURCE_LABELS = new Map<string, string>(
     [...MCP_SOURCES, ...SKILL_SOURCES].map(source => [source.key, source.label] as const)
 );
-
-export function splitSyncErrors(message: string): string[] {
-    return message.split(/\s[·|]\s/).map(part => part.trim()).filter(Boolean);
-}
 
 /** One recorded error to one readable sentence. Exported for tests. */
 export function describeSyncError(t: TFunction, entry: string): string {
@@ -83,7 +80,10 @@ interface SyncErrorBannerProps {
 export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetry, isSyncing, onTurnOff }: SyncErrorBannerProps) {
     const { t } = useTranslation();
     const entries: { text: string; source?: string; blockedSourceId?: string }[] = [
-        ...splitSyncErrors(text).map(entry => ({ text: describeSyncError(t, entry) })),
+        ...splitSyncErrors(text).map(entry => {
+            const blockedSourceId = blockedSourceIn(entry);
+            return { text: describeSyncError(t, entry), blockedSourceId, source: blockedSourceId && (SOURCE_LABELS.get(blockedSourceId) ?? blockedSourceId) };
+        }),
         ...errors.map(error => ({ ...error, text: describeSourceError(t, error) })),
     ];
     const message = entries.map(entry => entry.text).join('\n');

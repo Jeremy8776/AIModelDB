@@ -1,16 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeT as t } from '../test/fakeTranslation';
-import { describeSourceError, describeSyncError, splitSyncErrors, SyncErrorBanner } from './SyncErrorBanner';
+import { describeSourceError, describeSyncError, SyncErrorBanner } from './SyncErrorBanner';
 
 vi.mock('react-i18next', () => import('../test/fakeTranslation'));
-
-describe('splitSyncErrors', () => {
-    it('splits the separators both hooks use', () => {
-        expect(splitSyncErrors('npm: a \u00b7 pypi: b')).toEqual(['npm: a', 'pypi: b']);
-        expect(splitSyncErrors('x: a | y: b')).toEqual(['x: a', 'y: b']);
-    });
-});
 
 describe('describeSyncError', () => {
     it('explains auth failures with the source name and where to fix it', () => {
@@ -58,6 +51,15 @@ describe('Models sync errors', () => {
         fireEvent.click(screen.getByRole('button', { name: /^Turn off/ }));
         expect(screen.getByRole('button', { name: 'Turn off Civitai' })).toBeInTheDocument();
         expect(onTurnOff).toHaveBeenCalledExactlyOnceWith('civitai');
+    });
+
+    it('offers the same for the text of an MCP or Skills sync', () => {
+        const onTurnOff = vi.fn();
+        render(<SyncErrorBanner theme="dark" onTurnOff={onTurnOff}
+            message={'glama: Request failed: 503 \u00b7 pulsemcp: api.pulsemcp.com is not available in your region (451).'} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Turn off PulseMCP' }));
+        expect(screen.getAllByRole('button', { name: /^Turn off/ })).toHaveLength(1);
+        expect(onTurnOff).toHaveBeenCalledExactlyOnceWith('pulsemcp');
     });
 
     it('lists every failed source, and shows nothing when there is none', () => {
