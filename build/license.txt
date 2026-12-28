@@ -1,23 +1,136 @@
-End-User License Agreement (EULA) for AI Model DB Pro
+MIT License
 
-This End-User License Agreement ("EULA") is a legal agreement between you (either an individual or a single entity) and AI Model DB Pro ("Author") for the AI Model DB Pro software product, which includes computer software and may include associated media, printed materials, and "online" or electronic documentation ("SOFTWARE PRODUCT").
+Copyright (c) 2024 Jeremy8776
 
-By installing, copying, or otherwise using the SOFTWARE PRODUCT, you agree to be bound by the terms of this EULA. If you do not agree to the terms of this EULA, do not install or use the SOFTWARE PRODUCT.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-1. GRANT OF LICENSE
-The SOFTWARE PRODUCT is licensed, not sold. This EULA grants you the following rights:
-   - Installation and Use: You may install and use an unlimited number of copies of the SOFTWARE PRODUCT.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-2. DESCRIPTION OF OTHER RIGHTS AND LIMITATIONS
-   - Limitations on Reverse Engineering, Decompilation, and Disassembly: You may not reverse engineer, decompile, or disassemble the SOFTWARE PRODUCT, except and only to the extent that such activity is expressly permitted by applicable law notwithstanding this limitation.
-   - Separation of Components: The SOFTWARE PRODUCT is licensed as a single product. Its component parts may not be separated for use on more than one computer.
-   - Termination: Without prejudice to any other rights, the Author may terminate this EULA if you fail to comply with the terms and conditions of this EULA. In such event, you must destroy all copies of the SOFTWARE PRODUCT and all of its component parts.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-3. COPYRIGHT
-All title and copyrights in and to the SOFTWARE PRODUCT (including but not limited to any images, photographs, animations, video, audio, music, text, and "applets" incorporated into the SOFTWARE PRODUCT), the accompanying printed materials, and any copies of the SOFTWARE PRODUCT are owned by the Author or its suppliers. The SOFTWARE PRODUCT is protected by copyright laws and international treaty provisions. Therefore, you must treat the SOFTWARE PRODUCT like any other copyrighted material.
+================================================================================
+                              ADDITIONAL TERMS
+================================================================================
 
-4. NO WARRANTIES
-The Author of this Software expressly disclaims any warranty for the SOFTWARE PRODUCT. The SOFTWARE PRODUCT and any related documentation is provided "as is" without warranty of any kind, either express or implied, including, without limitation, the implied warranties or merchantability, fitness for a particular purpose, or noninfringement. The entire risk arising out of use or performance of the SOFTWARE PRODUCT remains with you.
+IMPORTANT: READ BEFORE USE
 
+By using AI Model DB Pro, you acknowledge and agree to the following additional
+terms and conditions:
+
+--------------------------------------------------------------------------------
+1. DATA SOURCES AND TERMS OF SERVICE
+--------------------------------------------------------------------------------
+
+AI Model DB Pro is a tool that facilitates access to publicly available APIs
+and data sources. The software itself does not host, store, or redistribute
+any model data on behalf of users.
+
+USERS ARE SOLELY RESPONSIBLE FOR:
+
+  * Reviewing and complying with the Terms of Service of each data source
+    they choose to enable
+  * Ensuring their use of aggregated data complies with applicable laws
+    and regulations
+  * Obtaining any necessary permissions or licenses for their intended
+    use of the data
+  * Respecting rate limits and fair usage policies of third-party services
+
+THE DEVELOPERS OF AI MODEL DB PRO:
+
+  * Do not guarantee the accuracy, completeness, or availability of any
+    third-party data
+  * Are not responsible for any changes to third-party APIs or Terms of Service
+  * Do not endorse or verify any models, content, or information retrieved
+    through this software
+  * Accept no liability for any damages arising from the use or inability
+    to use this software
+
+--------------------------------------------------------------------------------
+2. THIRD-PARTY SERVICES
+--------------------------------------------------------------------------------
+
+This software connects to third-party services including but not limited to
+Hugging Face, Civitai, OpenModelDB, and Artificial Analysis. These services
+are owned and operated by their respective companies and are subject to their
+own terms, privacy policies, and usage restrictions.
+
+Each data source may have different terms regarding:
+
+  * Commercial vs. non-commercial use
+  * Data aggregation and redistribution
+  * API usage limits and authentication requirements
+  * Geographic restrictions
+
+Users must independently verify compliance with each service's current terms
+before enabling data synchronization.
+
+--------------------------------------------------------------------------------
+3. NO LEGAL ADVICE
+--------------------------------------------------------------------------------
+
+Nothing in this software or documentation constitutes legal advice. If you
+have questions about the legality of your intended use, consult with a
+qualified legal professional.
+
+--------------------------------------------------------------------------------
+4. INDEMNIFICATION
+--------------------------------------------------------------------------------
+
+By using this software, you agree to indemnify and hold harmless the
+developers, contributors, and maintainers from any claims, damages, losses,
+liabilities, costs, or expenses (including reasonable attorneys' fees)
+arising from:
+
+  * Your use of the software
+  * Your violation of any third-party terms of service
+  * Your violation of any applicable laws or regulations
+  * Any content or data you access, store, or distribute using this software
+  * Any claims by third parties related to your use of the software
+
+--------------------------------------------------------------------------------
 5. LIMITATION OF LIABILITY
-In no event shall the Author be liable for any special, incidental, indirect, or consequential damages whatsoever (including, without limitation, damages for loss of business profits, business interruption, loss of business information, or any other pecuniary loss) arising out of the use of or inability to use this product, even if the Author has been advised of the possibility of such damages.
+--------------------------------------------------------------------------------
+
+IN NO EVENT SHALL THE DEVELOPERS BE LIABLE FOR ANY INDIRECT, INCIDENTAL,
+SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO
+LOSS OF PROFITS, DATA, USE, GOODWILL, OR OTHER INTANGIBLE LOSSES, RESULTING
+FROM:
+
+  * YOUR ACCESS TO OR USE OF OR INABILITY TO ACCESS OR USE THE SOFTWARE
+  * ANY CONDUCT OR CONTENT OF ANY THIRD PARTY ON OR THROUGH THE SOFTWARE
+  * ANY CONTENT OBTAINED FROM THIRD-PARTY SERVICES
+  * UNAUTHORIZED ACCESS, USE, OR ALTERATION OF YOUR DATA
+
+--------------------------------------------------------------------------------
+6. CHANGES TO TERMS
+--------------------------------------------------------------------------------
+
+These terms may be updated from time to time. Continued use of the software
+after any such changes constitutes your acceptance of the new terms.
+
+--------------------------------------------------------------------------------
+7. GOVERNING LAW
+--------------------------------------------------------------------------------
+
+These terms shall be governed by and construed in accordance with applicable
+laws, without regard to conflict of law principles.
+
+================================================================================
+
+By downloading, installing, or using AI Model DB Pro, you acknowledge that
+you have read, understood, and agree to be bound by both the MIT License
+above and these Additional Terms.
+
+If you do not agree to these terms, do not use this software.
