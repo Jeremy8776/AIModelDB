@@ -13,10 +13,10 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 </p>
 
 <p align="center">
-  <img src="docs/art/models.png" alt="The list of models, newest first, with release date, domain, price and licence for each. Filters for domain, downloads, licence and tags are on the left." width="100%">
+  <img src="docs/art/demo.gif" alt="Animation of the app. Someone searches for language models with an MIT licence from OpenRouter, and 16 of 12,167 models stay in the list. They open DeepSeek V4 Pro and see its licence and scores. An edit from an agent appears in a review list: parameters, now none, proposed 1.6T, with a link to the evidence. They approve it, and the model shows 1.6T." width="100%">
 </p>
 
-<p align="center"><sub>The real app with 8,510 models, in February 2026. The current version looks a little different, and has tabs for MCP servers and skills.</sub></p>
+<p align="center"><sub>The real app, with real records. The mouse, the timing and the agent's edit are staged. The fact in the edit is real, and comes from the model's own page.</sub></p>
 
 ## Your first sync
 
@@ -24,6 +24,12 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 2. Skip the API keys if you have none. 47 of the 63 sources work without one.
 3. Press **Sync**, or the `R` key. You can cancel at any time, and what was already added stays.
 4. Press `/` and search. For example: `domain:ImageGen license:MIT downloads:>500`
+
+<p align="center">
+  <img src="docs/art/models.png" alt="The Models tab, searched for models from OpenRouter with at least 500,000 downloads. Each row has the name, the sources, the release date, the domain, the price and the licence. More filters are on the left." width="100%">
+</p>
+
+<p align="center"><sub>One sync on 28/12/2026, with no API keys and no Civitai or CivitasBay: 12,167 models, 21,860 MCP servers and 8,523 skills.</sub></p>
 
 > [!IMPORTANT]
 > **Your system will warn you**, because the installers have no commercial code signing certificate.
@@ -41,6 +47,12 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 | **MCP servers** | 15 sources | The official MCP registry, npm, PyPI, Docker, Smithery, Glama and PulseMCP |
 | **Skills and rules** | 14 sources | Anthropic and Hugging Face skills, Cursor and Cline rules, Goose extensions and prompt collections |
 
+<p align="center">
+  <img src="docs/art/tabs.gif" alt="Animation. One search for the word speech, seen in the three tabs: 800 models with prices and licences, 106 MCP servers with how to run them and what they need, and 21 skills with their type and origin." width="80%">
+</p>
+
+<p align="center"><sub>One search looks in all three lists. Here it is the word "speech".</sub></p>
+
 Four of the model sources are leaderboards: LMArena, Open LLM Leaderboard, LiveBench and MTEB. They add scores to models you already have, and
 never add a model.
 
@@ -53,11 +65,15 @@ The [roadmap](docs/ROADMAP.md) says what comes next, and which sources are left 
 
 ## Make it yours
 
+<img src="docs/art/details.png" alt="The facts of DeepSeek V4 Pro in one record: dates, context size, six LiveBench scores, downloads, tags, and buttons that open it at Azure AI Foundry, Hugging Face and OpenRouter." width="300" align="right">
+
 - **Your edits stay.** A sync fills in the fields you did not touch, and never replaces what you changed by hand.
 - **One model, one row.** The same model from several sources becomes one record, with a link to each source.
 - **Deleted means deleted.** What you delete does not come back with the next sync, and History can roll the models back.
 - **In and out.** Export JSON, CSV, TSV, YAML, XML or Markdown. A full export holds everything in one file, and an import restores it.
 - **In your language.** The app comes in ten languages. Model texts in Chinese, Japanese or Korean are translated into English during a sync.
+
+<br clear="both">
 
 ## Let your agents use it
 
@@ -72,6 +88,12 @@ Turn on **Settings > Agent Access**, and Claude Code, Cursor, Codex and other ag
 **Connect** sets up the agents it finds on your computer. They share one connection, so they also share one access level, such as read
 only. An agent that signs in by itself gets its own. You also choose whether edits apply at once or wait for your review. The server is off by
 default and listens on this computer only.
+
+<p align="center">
+  <img src="docs/art/review.png" alt="The review list with one edit from Claude Code to DeepSeek V4 Pro. The field parameters goes from none to 1.6T, with a link to the evidence, and buttons to approve or reject it." width="80%">
+</p>
+
+<p align="center"><sub>An edit that waits for your review. This one is staged: no agent was connected.</sub></p>
 
 [Agent Access](docs/AGENT-ACCESS.md) has every tool, access level and way to connect.
 
@@ -153,6 +175,8 @@ The app is TypeScript and React in Electron, built with Vite and styled with Tai
 send a pull request.
 
 The banner is drawn by `node docs/art/pictures.mjs`. It needs Microsoft Edge, and the free Figtree and Inter fonts installed.
+The pictures of the app are made by `node docs/art/records.mjs`, which runs a sync, and then `node docs/art/screens.mjs`. They need Microsoft Edge
+and [ffmpeg](https://ffmpeg.org), and do not touch the data of an installed app.
 
 </details>
 
