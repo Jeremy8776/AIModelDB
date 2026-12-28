@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/art/banner.png" alt="AI Model DB. Models, MCP servers and skills. One app, on your own computer." width="100%">
+  <img src="docs/art/banner.svg" alt="AI Model DB. AI models, MCP servers and skills, in one list. The list runs past, stops, and one row opens into the name." width="100%">
 </p>
 
 AI Model DB collects AI models, MCP servers and agent skills from more than 60 sources into one database on your computer. Search it, compare
@@ -174,7 +174,7 @@ Run the unit tests with `npm test`. To build an installer, use `npm run electron
 The app is TypeScript and React in Electron, built with Vite and styled with Tailwind CSS. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you
 send a pull request.
 
-The banner is drawn by `node docs/art/pictures.mjs`. It needs Microsoft Edge, and the free Figtree and Inter fonts installed.
+The banner is made by `tools/scene_aimodeldb.py` in [Jeremy8776/Jeremy8776](https://github.com/Jeremy8776/Jeremy8776/tree/main/tools).
 The pictures of the app are made by `node docs/art/records.mjs`, which runs a sync, and then `node docs/art/screens.mjs`. They need Microsoft Edge
 and [ffmpeg](https://ffmpeg.org), and do not touch the data of an installed app.
 
