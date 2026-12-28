@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  The banner of the README, drawn as rows of the app's own table.
+  The logo is the app's icon file. The other rows are real records from the sources.
+  To make banner.png again: node docs/art/pictures.mjs (needs the free Figtree and Inter fonts installed).
+-->
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1600px; height: 600px; overflow: hidden; background: #000; color: #fff; font-family: Inter; }
+  .list { position: absolute; left: 56px; right: 56px; top: -42px; display: grid; gap: 16px; }
+  .row { height: 92px; border: 2px solid #26262b; border-radius: 22px; background: #0a0a0b; padding: 0 40px;
+         display: grid; grid-template-columns: 1fr 260px 200px; align-items: center; font-size: 28px; color: #a1a1aa; }
+  .row b { font-weight: 500; color: #e4e4e7; }
+  .name { height: 316px; border: 0; border-radius: 36px; background: #8b5cf6; padding: 0 56px;
+          display: flex; align-items: center; gap: 48px; }
+  .name img { width: 204px; height: 204px; }
+  h1 { font: 800 158px/1 Figtree; letter-spacing: -5px; color: #0a0a0b; white-space: nowrap; }
+  p { font: 600 37px/1 Figtree; color: #fff; margin-top: 22px; white-space: nowrap; }
+</style>
+<div class="list">
+  <div class="row"><b>Qwen/Qwen3-8B</b><span>Model</span><span>Apache-2.0</span></div>
+  <div class="row name">
+    <img src="../../public/icon-source.png" alt="">
+    <div><h1>AI Model DB</h1><p>Models, MCP servers and skills. One app, on your own computer.</p></div>
+  </div>
+  <div class="row"><b>microsoft/playwright-mcp</b><span>MCP server</span><span>Apache-2.0</span></div>
+  <div class="row"><b>anthropics/skills/frontend-design</b><span>Skill</span><span></span></div>
+</div>
