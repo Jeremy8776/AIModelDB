@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - Leaderboard scores from Hugging Face (MTEB, LMArena, Open LLM Leaderboard) could go missing when the server left one request open. The app now asks again after 15 seconds, up to three times.
 - A source that was slow to answer was reported as "Check your internet connection". The message now says that it did not answer in time, and says so when only part of the list is missing.
+- The description and pictures from Hugging Face did not load for a model that another source, such as OpenRouter, had listed first.
+- In the review of agent changes, the headings Field, Now and Proposed did not line up with their columns.
 
 ## [0.11.1] - 2026-12-27
 

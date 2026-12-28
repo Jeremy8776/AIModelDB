@@ -1,9 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSourceLinks } from './sourceLinks';
+import { huggingFaceRepoId, resolveSourceLinks } from './sourceLinks';
 
 const HF = 'https://huggingface.co/zai-org/GLM-5.3';
 const OR = 'https://openrouter.ai/z-ai/glm-5.3';
 const AA = 'https://artificialanalysis.ai/models/glm-5-3';
+
+describe('huggingFaceRepoId', () => {
+    const id = 'openrouter:z-ai/glm-5.3';
+
+    it('reads the repository from the repo, the url or a link', () => {
+        expect(huggingFaceRepoId({ id, url: OR, repo: HF })).toBe('zai-org/GLM-5.3');
+        expect(huggingFaceRepoId({ id, url: `${HF}/tree/main?x=1` })).toBe('zai-org/GLM-5.3');
+        expect(huggingFaceRepoId({ id, url: OR, links: [{ label: 'Repository', url: HF }] })).toBe('zai-org/GLM-5.3');
+    });
+
+    it('falls back to an id that looks like a repository', () => {
+        expect(huggingFaceRepoId({ id: 'zai-org/GLM-5.3' })).toBe('zai-org/GLM-5.3');
+        expect(huggingFaceRepoId({ id, url: OR, mergedIds: ['aa-123', 'zai-org/GLM-5.3'] })).toBe('zai-org/GLM-5.3');
+    });
+
+    it('keeps an old repository without an owner, but not a profile page', () => {
+        expect(huggingFaceRepoId({ id: 'gpt2', url: 'https://huggingface.co/gpt2' })).toBe('gpt2');
+        expect(huggingFaceRepoId({ id, url: 'https://huggingface.co/zai-org' })).toBeNull();
+    });
+
+    it('gives null when nothing names a model on Hugging Face', () => {
+        expect(huggingFaceRepoId({ id, url: OR, repo: 'https://github.com/zai-org/GLM-5' })).toBeNull();
+        expect(huggingFaceRepoId({ id, links: [{ label: 'Data', url: 'https://huggingface.co/datasets/zai-org/bench' }] })).toBeNull();
+    });
+});
 
 describe('resolveSourceLinks', () => {
     it('shows a single source once, as a link', () => {
