@@ -26,7 +26,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ### Prerequisites
 
-- Node.js 18 or higher
+- Node.js 22 or higher (CI uses 22)
 - npm (comes with Node.js)
 - Git
 - A code editor (VS Code recommended)

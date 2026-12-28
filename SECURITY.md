@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.10.x  | :white_check_mark: |
-| < 0.10  | :x:                |
+| 0.11.x  | :white_check_mark: |
+| < 0.11  | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -45,6 +45,7 @@ AI Model DB stores all data locally on your machine:
 - The AI providers you set up, when you start a validation or switch on an AI feature for syncs (see "AI Features")
 - Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean
 - GitHub, to check for app updates
+- Google Fonts (fonts.googleapis.com and fonts.gstatic.com), to load the app's fonts when it starts. The request holds none of your models, settings or keys, but Google sees your IP address, as with any web request
 - An agent you connect yourself, if you turn on Agent Access. It is off by default and listens on this computer only
 
 ### AI Features

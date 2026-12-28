@@ -19,10 +19,10 @@ AI Model DB is a cross-platform desktop application built with Electron and Reac
 
 | Technology | Purpose |
 |------------|---------|
-| Electron 28 | Desktop application framework |
-| React 18 | UI framework with hooks-based architecture |
+| Electron 44 | Desktop application framework |
+| React 19 | UI framework with hooks-based architecture |
 | TypeScript | Type safety throughout the codebase |
-| Vite 7 | Fast development and build tool |
+| Vite 8 | Fast development and build tool |
 | TailwindCSS | Utility-first CSS framework |
 | i18next | Internationalization (8+ languages) |
 | electron-updater | Automatic update functionality |
@@ -128,8 +128,8 @@ All data persisted with `aiModelDB_` prefix:
 
 ### Security Considerations
 
-- All API keys stored encrypted in localStorage
-- Credentials never transmitted to external servers (except their respective APIs)
+- API keys are stored in localStorage. The desktop app encrypts them with the operating system's key store. They are plain text in the web version, and on a system with no key store
+- Each key is sent only to the service it belongs to, or to an address you approved for it
 - Electron's context isolation enabled
 - CSP (Content Security Policy) configured
 

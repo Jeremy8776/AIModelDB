@@ -12,7 +12,7 @@ AI Model DB is a cross-platform Electron desktop application that aggregates AI 
 - **LLM-Powered Validation**: Use OpenAI, Anthropic, Google, or DeepSeek to validate and enrich model metadata
 - **Advanced Filtering**: Filter by domain (LLM, ImageGen, Audio), license type, commercial usage, tags
 - **Auto-Updates**: Built-in update notifications with one-click install
-- **Secure Storage**: All API keys are encrypted locally; credentials never leave your machine
+- **Secure Storage**: The desktop app encrypts API keys with the operating system's key store, when there is one. Each key is sent only to the service it belongs to, or to an address you approved for it
 - **Beautiful UI**: Dark mode by default with customizable themes
 
 ## Installation
@@ -26,7 +26,7 @@ Download from: https://github.com/Jeremy8776/AIModelDB/releases
 ## Technology Stack
 
 - Electron (Desktop framework)
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite (Build tool)
 - TailwindCSS (Styling)
 
