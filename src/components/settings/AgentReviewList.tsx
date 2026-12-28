@@ -49,10 +49,11 @@ function ChangeRow({ change }: { change: PendingChange }) {
             {change.changes.length > 0 && (
                 <table className="w-full text-xs">
                     <thead>
-                        <tr className="text-text-secondary text-start">
-                            <th scope="col" className="font-medium pe-2">{t('settings.agentAccess.review.field')}</th>
-                            <th scope="col" className="font-medium pe-2">{t('settings.agentAccess.review.before')}</th>
-                            <th scope="col" className="font-medium">{t('settings.agentAccess.review.after')}</th>
+                        {/* text-start goes on each th: the browser centres them even when the row says start. */}
+                        <tr className="text-text-secondary">
+                            <th scope="col" className="font-medium text-start pe-2">{t('settings.agentAccess.review.field')}</th>
+                            <th scope="col" className="font-medium text-start pe-2">{t('settings.agentAccess.review.before')}</th>
+                            <th scope="col" className="font-medium text-start">{t('settings.agentAccess.review.after')}</th>
                         </tr>
                     </thead>
                     <tbody>

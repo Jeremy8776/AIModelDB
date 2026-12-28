@@ -1,6 +1,7 @@
 /**
  * The "Links to sources" list of a model: every source once, as a link to the
- * model's page there when the record has one.
+ * model's page there when the record has one. `huggingFaceRepoId` reads the
+ * same pages to find the model's repository on Hugging Face.
  *
  * Invariants:
  * - A source is never named twice, and never linked to another source's page.
@@ -11,6 +12,7 @@
 import { safeText } from '../i18n/safeText';
 import { primarySource } from './agentSource';
 import { isHttpUrl } from './external-links';
+import { knownIds } from './recordIds';
 import { parseSources } from './sourceHelpers';
 
 export interface SourceLink {
@@ -66,6 +68,29 @@ function collectPages(model: LinkedModel): { label: string; url: string }[] {
     add(model.repo, REPOSITORY);
     (model.links || []).forEach(link => add(link.url, link.label));
     return [...pages.values()];
+}
+
+/** "owner/name", the form of every current Hugging Face repository id. */
+const HUB_REPO_ID = /^\w[\w.-]*\/\w[\w.-]*$/;
+/** First path parts at huggingface.co that are not the owner of a model. */
+const HUB_SECTIONS = new Set(['api', 'blog', 'collections', 'datasets', 'docs', 'learn', 'organizations', 'papers', 'posts', 'spaces', 'tasks']);
+
+/**
+ * The model's repository id on Hugging Face, or null when the record names none.
+ * The id of a merged record can come from another source ("openrouter:vendor/model"),
+ * so the pages decide first. Only then an id counts, and only one that looks like a repository.
+ */
+export function huggingFaceRepoId(model: LinkedModel & { id: string; mergedIds?: string[] }): string | null {
+    const ids = knownIds(model);
+    for (const { url } of collectPages(model)) {
+        if (!isUnder(url, SOURCE_PAGES.huggingface)) continue;
+        const [owner, name] = address(url).split(/[?#]/)[0].split('/').slice(1);
+        if (!owner || HUB_SECTIONS.has(owner.toLowerCase())) continue;
+        // Old repositories such as "gpt2" have no owner. Their id tells them from a profile page.
+        if (!name && ids.includes(owner)) return owner;
+        if (HUB_REPO_ID.test(`${owner}/${name ?? ''}`)) return `${owner}/${name}`;
+    }
+    return ids.find(id => HUB_REPO_ID.test(id)) ?? null;
 }
 
 export function resolveSourceLinks(model: LinkedModel): SourceLink[] {

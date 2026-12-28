@@ -108,10 +108,10 @@ export function ValidationResultsModal({
                                 <table className="w-full text-start text-xs">
                                     <thead className="sticky top-0 bg-zinc-100 dark:bg-zinc-800/80 backdrop-blur z-10 border-b border-border shadow-sm">
                                         <tr>
-                                            <th className="p-3 font-semibold w-[200px]">{t('validationResults.model')}</th>
-                                            <th className="p-3 font-semibold w-[120px]">{t('validationResults.field')}</th>
-                                            <th className="p-3 font-semibold">{t('validationResults.oldValue')}</th>
-                                            <th className="p-3 font-semibold">{t('validationResults.newValue')}</th>
+                                            <th className="p-3 font-semibold text-start w-[200px]">{t('validationResults.model')}</th>
+                                            <th className="p-3 font-semibold text-start w-[120px]">{t('validationResults.field')}</th>
+                                            <th className="p-3 font-semibold text-start">{t('validationResults.oldValue')}</th>
+                                            <th className="p-3 font-semibold text-start">{t('validationResults.newValue')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border/50">
