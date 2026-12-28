@@ -69,8 +69,9 @@ Turn on **Settings > Agent Access**, and Claude Code, Cursor, Codex and other ag
 | Fill the gaps | It looks for records with missing facts and adds them, each with a link to the evidence |
 | Check the facts | It works through a queue of doubtful records, and confirms, corrects or flags each one |
 
-**Connect** sets up the agents it finds on your computer. You choose for each one whether it can only read. You also choose whether
-edits apply at once or wait for your review. The server is off by default and listens on this computer only.
+**Connect** sets up the agents it finds on your computer. They share one connection, so they also share one access level, such as read
+only. An agent that signs in by itself gets its own. You also choose whether edits apply at once or wait for your review. The server is off by
+default and listens on this computer only.
 
 [Agent Access](docs/AGENT-ACCESS.md) has every tool, access level and way to connect.
 
@@ -151,7 +152,7 @@ Run the unit tests with `npm test`. To build an installer, use `npm run electron
 The app is TypeScript and React in Electron, built with Vite and styled with Tailwind CSS. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you
 send a pull request.
 
-The banner is drawn by `node docs/art/pictures.mjs`.
+The banner is drawn by `node docs/art/pictures.mjs`. It needs Microsoft Edge, and the free Figtree and Inter fonts installed.
 
 </details>
 

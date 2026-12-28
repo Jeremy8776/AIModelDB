@@ -48,7 +48,8 @@ When an edit or flag arrives, the app opens its review pop-up. Close it to deal 
 
 ### Access levels
 
-Each connection has one.
+Each connection has one. Agents that you set up with **Connect** or by hand all use the static token, so they are one connection and share one
+level. A change for one of them is a change for all. An agent that signs in has a connection of its own.
 
 | Level | What it can do |
 |---|---|
