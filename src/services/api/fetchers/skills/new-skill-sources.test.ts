@@ -91,20 +91,23 @@ describe('paging', () => {
         return new Response(JSON.stringify({ skills }));
     });
 
-    it('says that the list is partial at the cap, and only then', async () => {
+    it('logs that the list is partial at the cap, and only then', async () => {
         const onWarning = vi.fn();
+        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
         vi.stubGlobal('fetch', directory(5000));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
-        expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
-        onWarning.mockClear();
+        expect(info).toHaveBeenCalledWith(expect.stringMatching(/Skills Directory may list more than the 1,000 .* may not be complete/));
+        info.mockClear();
         // Exactly the cap: every page is full, so the app cannot know, and must not say that some are missing.
         vi.stubGlobal('fetch', directory(1000));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(1000);
-        expect(onWarning).not.toHaveBeenCalledWith(expect.stringMatching(/is not complete/));
-        onWarning.mockClear();
+        expect(info).not.toHaveBeenCalledWith(expect.stringMatching(/is not complete/));
+        info.mockClear();
         vi.stubGlobal('fetch', directory(250));
         expect(await fetchSkillsDirectory({ onWarning })).toHaveLength(250);
+        expect(info).not.toHaveBeenCalled();
         expect(onWarning).not.toHaveBeenCalled();
+        info.mockRestore();
     });
 
     it('leaves out an entry it cannot read, and keeps one with odd tags', async () => {

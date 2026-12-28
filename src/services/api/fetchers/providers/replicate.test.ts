@@ -21,14 +21,19 @@ describe('replicateFetcher', () => {
         expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer k');
     });
 
-    it('says that the list is partial at the cap, and only then', async () => {
+    it('logs that the list is partial at the cap, and only then', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
         const rows = Array.from({ length: 1000 }, (_, i) => ({ owner: 'a', name: `m${i}` }));
-        const warningsFor = async (body: object) => {
+        const logFor = async (body: object) => {
+            info.mockClear();
             vi.stubGlobal('fetch', vi.fn(async () => reply(body)));
-            return (await replicateFetcher.fetch({ dataSources: { replicate: true }, replicateApiKey: 'k' })).warnings;
+            const { warnings } = await replicateFetcher.fetch({ dataSources: { replicate: true }, replicateApiKey: 'k' });
+            expect(warnings).toBeUndefined();
+            return info.mock.calls.join(' ');
         };
-        expect((await warningsFor({ results: rows, next: 'https://api.replicate.com/v1/models?cursor=2' }))?.[0]).toMatch(/more than the 1,000 models/);
-        expect(await warningsFor({ results: rows, next: null })).toBeUndefined();
+        expect(await logFor({ results: rows, next: 'https://api.replicate.com/v1/models?cursor=2' })).toMatch(/more than the 1,000 models/);
+        expect(await logFor({ results: rows, next: null })).toBe('');
+        info.mockRestore();
     });
 
     it('keeps the pages it has when a later one has another format', async () => {

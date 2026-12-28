@@ -87,6 +87,33 @@ export async function withRateLimitRetry<T>(run: () => Promise<T>, signal?: Abor
     }
 }
 
+/**
+ * Runs a read again when the server does not answer in time. For servers that now and then
+ * leave one request open for ever and answer the next one at once. `run` must use the signal
+ * it is given. Keep withRateLimitRetry outside this, because its wait is not a stall.
+ */
+export async function withStallRetry<T>(
+    run: (signal: AbortSignal) => Promise<T>, host: string, signal?: AbortSignal, limitMs = 15_000, tries = 3
+): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+        throwIfAborted(signal);
+        const controller = new AbortController();
+        let stalled = false;
+        const cancel = () => controller.abort();
+        const timer = setTimeout(() => { stalled = true; controller.abort(); }, limitMs);
+        signal?.addEventListener('abort', cancel, { once: true });
+        try {
+            return await run(controller.signal);
+        } catch (err) {
+            if (!stalled || signal?.aborted) throw err;
+            if (attempt >= tries) throw new SourceHttpError(`${host} did not answer in time.`);
+        } finally {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', cancel);
+        }
+    }
+}
+
 function httpError(url: string, status: number, sentKey: boolean, retryAfter?: number): SourceHttpError {
     const host = new URL(url).host;
     const wait = retryAfter ? ` Try again in ${retryAfter < 120 ? `${retryAfter} s` : `${Math.ceil(retryAfter / 60)} min`}.` : '';

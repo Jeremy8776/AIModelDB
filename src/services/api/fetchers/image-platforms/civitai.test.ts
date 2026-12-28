@@ -59,7 +59,7 @@ describe('fetchCivitai', () => {
 
     it('reports a region block plainly and returns no made-up records', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"code":"REGION_BLOCKED"}', { status: 451 })));
-        await expect(fetchCivitai()).rejects.toThrow(/blocked in your region/);
+        await expect(fetchCivitai()).rejects.toMatchObject({ status: 451, message: expect.stringMatching(/not available in your region/) });
     });
 
     it('keeps the first page with a warning when a later one fails', async () => {

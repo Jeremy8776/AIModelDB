@@ -56,7 +56,7 @@ export const MODEL_SOURCES: EntitySource[] = [
     { key: 'open-llm-leaderboard', label: 'Open LLM Leaderboard', description: 'Final scores of the closed Hugging Face leaderboard. Adds scores to models you already have.', status: 'available' },
     { key: 'mteb', label: 'MTEB', description: 'Embedding scores on seven well-known tasks. Adds scores to models you already have.', status: 'available' },
     { key: 'livebench', label: 'LiveBench', description: 'Latest LiveBench release by category. Adds scores to models you already have.', status: 'available' },
-    { key: 'tensorflow-hub', label: 'TensorFlow Hub', description: 'TensorFlow Hub models, which now live on Kaggle under Google and TensorFlow.', status: 'available' },
+    { key: 'tensorflow-hub', label: 'TensorFlow Hub', description: 'TensorFlow Hub models, which now live on Kaggle under Google and TensorFlow. Pulls the 250 most-downloaded of each.', status: 'available' },
     { key: 'onnx-model-zoo', label: 'ONNX Model Zoo', description: 'GitHub-hosted hub manifest of ONNX-ready vision and text models, one record per model.', status: 'available' },
     { key: 'torch-hub', label: 'PyTorch Hub', description: 'PyTorch Hub model pages with authors, tasks and code links.', status: 'available' },
     { key: 'apple-coreml', label: 'Apple Core ML Models', description: 'Core ML models Apple publishes on Hugging Face for on-device use.', status: 'available' },

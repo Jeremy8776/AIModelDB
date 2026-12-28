@@ -47,8 +47,8 @@ function describe(t: TFunction, label: string | undefined, detail: string, tab?:
         tab && t('settings.tabs.dataSources', { defaultValue: 'Data Sources' }),
     ].filter(Boolean).join(' > ');
 
-    // Already written for people (e.g. the Glama key message).
-    if (/Settings > /.test(detail)) return `${prefix}${detail}`;
+    // Already written for people (e.g. the Glama key message, or a source that got part of its list).
+    if (/Settings > |^\d+ of \d+ requests failed/.test(detail)) return `${prefix}${detail}`;
     if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(detail)) {
         return prefix + t('syncErrors.denied', { defaultValue: 'access was denied. Check the API key or token in {{place}}.', place });
     }
@@ -59,7 +59,10 @@ function describe(t: TFunction, label: string | undefined, detail: string, tab?:
     if (status) {
         return prefix + t('syncErrors.unavailable', { defaultValue: 'the service is having problems right now ({{status}}). Try again later.', status });
     }
-    if (/failed to fetch|fetch failed|network|econn|enotfound|timed? ?out|abort/i.test(detail)) {
+    if (/timed? ?out/i.test(detail)) {
+        return prefix + t('syncErrors.timedOut', { defaultValue: 'did not answer in time. Try again later.' });
+    }
+    if (/failed to fetch|fetch failed|network|econn|enotfound|abort/i.test(detail)) {
         return prefix + t('syncErrors.noConnection', { defaultValue: 'could not connect. Check your internet connection.' });
     }
     return `${prefix}${detail}`;
@@ -73,12 +76,17 @@ interface SyncErrorBannerProps {
     theme: 'light' | 'dark';
     onRetry?: () => void;
     isSyncing?: boolean;
+    /** Turns off a source that refuses this region. Gets its settings key. */
+    onTurnOff?: (sourceId: string) => void;
 }
 
-export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetry, isSyncing }: SyncErrorBannerProps) {
+export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetry, isSyncing, onTurnOff }: SyncErrorBannerProps) {
     const { t } = useTranslation();
-    const entries = [...splitSyncErrors(text).map(entry => describeSyncError(t, entry)), ...errors.map(error => describeSourceError(t, error))];
-    const message = entries.join('\n');
+    const entries: { text: string; source?: string; blockedSourceId?: string }[] = [
+        ...splitSyncErrors(text).map(entry => ({ text: describeSyncError(t, entry) })),
+        ...errors.map(error => ({ ...error, text: describeSourceError(t, error) })),
+    ];
+    const message = entries.map(entry => entry.text).join('\n');
     const [dismissedMessage, setDismissedMessage] = useState<string | null>(null);
 
     // A new failure should show even if the previous one was dismissed.
@@ -95,7 +103,19 @@ export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetr
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0 space-y-0.5">
                 {entries.map((entry, index) => (
-                    <div key={index}>{entry}</div>
+                    <div key={index}>
+                        {entry.text}
+                        {onTurnOff && entry.blockedSourceId && (
+                            <button
+                                type="button"
+                                onClick={() => onTurnOff(entry.blockedSourceId!)}
+                                disabled={isSyncing}
+                                className="ms-2 font-medium underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {t('syncErrors.turnOff', { defaultValue: 'Turn off {{source}}', source: entry.source })}
+                            </button>
+                        )}
+                    </div>
                 ))}
             </div>
             {onRetry && (

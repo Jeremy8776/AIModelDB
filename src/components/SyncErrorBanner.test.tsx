@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeT as t } from '../test/fakeTranslation';
 import { describeSourceError, describeSyncError, splitSyncErrors, SyncErrorBanner } from './SyncErrorBanner';
@@ -30,6 +30,12 @@ describe('describeSyncError', () => {
         expect(describeSyncError(t, 'pypi: fetch failed')).toMatch(/could not connect/);
     });
 
+    it('does not blame the connection for a slow server', () => {
+        expect(describeSyncError(t, 'pypi: Request timed out after 45s')).toMatch(/did not answer in time/);
+        const partial = '1 of 7 requests failed, so some records are missing. Request timed out after 45s';
+        expect(describeSourceError(t, { source: 'MTEB', message: partial })).toBe(`MTEB: ${partial}`);
+    });
+
     it('passes unknown errors through, labelled with the source', () => {
         expect(describeSyncError(t, 'mcp-registry: schema mismatch')).toMatch(/: schema mismatch$/);
     });
@@ -41,6 +47,17 @@ describe('Models sync errors', () => {
             .toBe('Hugging Face: access was denied. Check the API key or token in Settings.');
         expect(describeSourceError(t, { source: 'Local Ollama', message: 'Ollama did not answer at http://127.0.0.1:11434. Is it running?' }))
             .toBe('Local Ollama: Ollama did not answer at http://127.0.0.1:11434. Is it running?');
+    });
+
+    it('offers to turn off a source that refuses the region, and no other', () => {
+        const onTurnOff = vi.fn();
+        render(<SyncErrorBanner theme="dark" onTurnOff={onTurnOff} errors={[
+            { source: 'Civitai', message: 'civitai.com is not available in your region (451).', blockedSourceId: 'civitai' },
+            { source: 'GitHub', message: 'Request failed: 503' },
+        ]} />);
+        fireEvent.click(screen.getByRole('button', { name: /^Turn off/ }));
+        expect(screen.getByRole('button', { name: 'Turn off Civitai' })).toBeInTheDocument();
+        expect(onTurnOff).toHaveBeenCalledExactlyOnceWith('civitai');
     });
 
     it('lists every failed source, and shows nothing when there is none', () => {

@@ -141,7 +141,7 @@ export const kaggleFetcher: Fetcher = {
         const parts = trackParts();
         const { rows, capped } = await listKaggle(KAGGLE_CAP, parts, callbacks?.abortSignal);
         const models = parts.mapEach(rows, mapKaggleModel);
-        if (capped) parts.note(`${SOURCE} lists more than the ${KAGGLE_CAP} models read in one sync, so the list is not complete.`);
+        if (capped) parts.limit(`${SOURCE} lists more than the ${KAGGLE_CAP} models read in one sync, so the list is not complete.`);
         return toSyncResult(models, parts.finish(models.length));
     },
 };
@@ -161,7 +161,7 @@ export const tensorFlowHubFetcher: Fetcher = {
         }
         const models = parts.mapEach(rows, row => (isTensorFlowModel(row) ? mapKaggleModel(row) : null));
         if (cappedOwners.length > 0) {
-            parts.note(`Kaggle lists more than the ${TF_HUB_CAP_PER_OWNER} models read for ${cappedOwners.join(' and ')}, so the list is not complete.`);
+            parts.limit(`Kaggle lists more than the ${TF_HUB_CAP_PER_OWNER} models read for ${cappedOwners.join(' and ')}, so the list is not complete.`);
         }
         return toSyncResult(models, parts.finish(models.length));
     },

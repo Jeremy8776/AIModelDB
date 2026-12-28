@@ -138,7 +138,9 @@ async function readPages<T extends { slug: string }>(
         if (found.size === before) break;
     }
     if (mayHoldMore) {
-        parts.note(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list may not be complete.`);
+        // Short of the cap, the directory stopped giving new entries. That is a fault, not the app's limit.
+        const report = found.size >= cap ? parts.limit : parts.note;
+        report(`${label} may list more than the ${found.size.toLocaleString('en-GB')} skills read in one sync, so the list may not be complete.`);
     }
     parts.finish(found.size).forEach(message => options.onWarning?.(message));
     return Array.from(found.values());

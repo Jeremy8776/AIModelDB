@@ -1314,6 +1314,8 @@
         "denied": "access was denied. Check the API key or token in {{place}}.",
         "noConnection": "could not connect. Check your internet connection.",
         "rateLimited": "rate limited. Wait a few minutes, or add a token in {{place}} for a higher limit.",
+        "timedOut": "did not answer in time. Try again later.",
+        "turnOff": "Turn off {{source}}",
         "unavailable": "the service is having problems right now ({{status}}). Try again later."
     },
     "titleBar": {

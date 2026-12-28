@@ -13,6 +13,7 @@ import { MCPView } from '../views/MCPView';
 import { SkillsView } from '../views/SkillsView';
 import { McpListState } from '../../hooks/useMcpListState';
 import { SkillListState } from '../../hooks/useSkillListState';
+import { withoutTurnedOff } from '../../services/sync/sourceError';
 import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types';
 
 interface EntityContentProps {
@@ -34,16 +35,19 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
     const {
       syncState, filtered, models, visibleItems, uiState, hasMore, sentinelRef, displayCount, totalCount,
       selectedIds, handleSelect, handleSelectAll, handleToggleFavorite, handleToggleNSFWFlag,
+      settings, saveSettings,
     } = controller;
+    const sourceErrors = withoutTurnedOff(syncState.sourceErrors, settings.dataSources);
     return (
       <ErrorBoundary name="Model Table">
-        {syncState.sourceErrors.length > 0 && (
+        {sourceErrors.length > 0 && (
           <div className="mb-3">
             <SyncErrorBanner
-              errors={syncState.sourceErrors}
+              errors={sourceErrors}
               theme={theme === 'dark' ? 'dark' : 'light'}
               onRetry={handleSync}
               isSyncing={syncState.isSyncing}
+              onTurnOff={id => void saveSettings({ dataSources: { ...settings.dataSources, [id]: false } })}
             />
           </div>
         )}
