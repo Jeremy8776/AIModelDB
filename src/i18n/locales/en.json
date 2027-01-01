@@ -306,7 +306,9 @@
             "presets": {
                 "default": "Default",
                 "sketch": "Sketch",
-                "retro": "Retro"
+                "retro": "Retro",
+                "light": "Light",
+                "system": "Light or dark, same as the system"
             },
             "customSuffix": " (Custom)",
             "stylePresetHint": "Choose a pre-defined visual style for the application.",
@@ -1084,20 +1086,11 @@
     },
     "comparison": {
         "title": "Compare Models",
-        "comparing_count": "Comparing {{count}} models",
-        "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
-        },
         "downloads": "Downloads",
         "license": "License",
-        "capability": "Capability",
         "capabilities": {
             "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "api": "API Access"
         },
         "specification": "Specification",
         "technical": {
@@ -1105,13 +1098,28 @@
             "context": "Context Window",
             "domain": "Domain"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
         "free": "Free",
         "done": "Done",
         "attributes": {
             "attributionRequired": "Attribution Required"
+        },
+        "best": "Best",
+        "hint": "A tick marks the best value in a row. A dash means that no source gives a value.",
+        "copyMarkdown": "Copy as Markdown",
+        "copyFailed": "Could not copy",
+        "perMillion": "per 1M tokens",
+        "inputPrice": "Input",
+        "outputPrice": "Output",
+        "cachedPrice": "Cached input",
+        "otherPrice": "Other prices",
+        "commercialUse": "Commercial use",
+        "retirement": "Retirement",
+        "groups": {
+            "price": "Price",
+            "limits": "Size and limits",
+            "scores": "Scores",
+            "use": "Use",
+            "about": "About"
         }
     },
     "entityTabs": {
@@ -1351,7 +1359,8 @@
         "compare": "Compare ({{total}})",
         "delete": "Delete selected",
         "export": "Export selected",
-        "selected": "{{total}} selected"
+        "selected": "{{total}} selected",
+        "compareLimit": "Select {{min}} to {{max}} models to compare them"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills spec",

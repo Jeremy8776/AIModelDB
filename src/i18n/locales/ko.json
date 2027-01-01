@@ -306,7 +306,9 @@
             "presets": {
                 "default": "기본",
                 "sketch": "스케치",
-                "retro": "레트로"
+                "retro": "레트로",
+                "light": "밝게",
+                "system": "시스템 설정에 맞춤"
             },
             "customSuffix": " (사용자 정의)",
             "stylePresetHint": "애플리케이션의 미리 정의된 시각적 스타일을 선택합니다.",
@@ -1075,20 +1077,11 @@
     },
     "comparison": {
         "title": "모델 비교",
-        "comparing_count": "모델 {{count}}개 비교",
-        "tabs": {
-            "overview": "개요",
-            "capabilities": "기능",
-            "technical": "기술 사양",
-            "pricing": "가격 및 비용"
-        },
         "downloads": "다운로드",
         "license": "라이센스",
-        "capability": "기능",
         "capabilities": {
             "weights": "모델 가중치",
-            "api": "API 액세스",
-            "on_prem": "온프레미스 지원"
+            "api": "API 액세스"
         },
         "specification": "사양",
         "technical": {
@@ -1096,13 +1089,28 @@
             "context": "컨텍스트 윈도우",
             "domain": "도메인"
         },
-        "estimated_cost": "예상 비용",
-        "currency": "통화",
-        "license_type": "라이센스 유형",
         "free": "무료",
         "done": "완료",
         "attributes": {
             "attributionRequired": "저작자 표시 필수"
+        },
+        "best": "최고",
+        "hint": "체크 표시는 행에서 가장 좋은 값입니다. 줄표는 값을 주는 출처가 없다는 뜻입니다.",
+        "copyMarkdown": "Markdown으로 복사",
+        "copyFailed": "복사할 수 없음",
+        "perMillion": "100만 토큰당",
+        "inputPrice": "입력",
+        "outputPrice": "출력",
+        "cachedPrice": "캐시된 입력",
+        "otherPrice": "기타 가격",
+        "commercialUse": "상업적 사용",
+        "retirement": "종료",
+        "groups": {
+            "price": "가격",
+            "limits": "크기와 한도",
+            "scores": "점수",
+            "use": "사용",
+            "about": "정보"
         }
     },
     "entityTabs": {
@@ -1341,7 +1349,8 @@
         "compare": "비교 ({{total}})",
         "delete": "선택 항목 삭제",
         "export": "선택 항목 내보내기",
-        "selected": "{{total}}개 선택됨"
+        "selected": "{{total}}개 선택됨",
+        "compareLimit": "비교하려면 모델 {{min}}~{{max}}개를 선택하세요"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 사양",

@@ -7,16 +7,15 @@
  * @module ModelTable
  */
 
-import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useRef, useState, useLayoutEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Model } from '../../types';
 import type { ModelSortKey } from '../../utils/filterLogic';
 import { ModelRow } from '../ModelRow';
 import { TableHeader } from './TableHeader';
 import { LazyLoadSentinel } from './LazyLoadSentinel';
+import { ScrollToTop } from './ScrollToTop';
 import { useRowNavigation } from './useRowNavigation';
-import { ArrowUp } from 'lucide-react';
 
 /**
  * Props for the ModelTable component
@@ -60,7 +59,6 @@ export function ModelTable({
     onToggleNSFWFlag,
     activeModelId
 }: ModelTableProps) {
-    const { t } = useTranslation();
     // Styling based on theme
     const bgCard = 'border-border bg-bg-card';
 
@@ -112,39 +110,13 @@ export function ModelTable({
     const borderColor = 'border-border';
     const bgColor = 'bg-bg';
 
-    // Scroll to top visibility
-    const [showBackToTop, setShowBackToTop] = useState(false);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const root = document.getElementById('root');
-            if (root) {
-                setShowBackToTop(root.scrollTop > 500);
-            }
-        };
-
-        const root = document.getElementById('root');
-        if (root) {
-            root.addEventListener('scroll', handleScroll);
-            // Initial check
-            handleScroll();
-        }
-
-        return () => {
-            const root = document.getElementById('root');
-            if (root) {
-                root.removeEventListener('scroll', handleScroll);
-            }
-        };
-    }, []);
-
     return (
         <div className="w-full">
             {/* Table Header - Sticky. Offset = title-bar height + 4rem toolbar, so
                 it butts exactly against the toolbar in both Electron (--titlebar-h:2rem)
                 and browser (--titlebar-h:0). No gap for rows to bleed through. Flat top
                 edge merges with the active entity tab. */}
-            <div className={`sticky top-[calc(var(--titlebar-h)_+_4rem)] z-20 ${bgColor} ${borderColor} border-t border-x`}>
+            <div className={`entity-table sticky top-[calc(var(--titlebar-h)_+_4rem)] z-20 ${bgColor} ${borderColor} border-t border-x`}>
                 <TableHeader
                     sortKey={sortKey}
                     sortDirection={sortDirection}
@@ -161,7 +133,7 @@ export function ModelTable({
             {/* Table Body - Virtualized */}
             <div
                 ref={parentRef}
-                className={`p-2 relative ${borderColor} border-x ${bgColor}`}
+                className={`entity-table p-2 relative ${borderColor} border-x ${bgColor}`}
                 style={{
                     height: `${totalSize}px`,
                     minHeight: '200px',
@@ -218,26 +190,7 @@ export function ModelTable({
                 {!hasMore && <div className="h-2"></div>}
             </div>
 
-            {/* Scroll to Top Button */}
-            {/* Scroll-to-top — fixed overlay that mirrors the sidebar|table|detail
-                columns so the button stays centered over the TABLE in every state
-                (auto-recenters when the detail panel opens). */}
-            <div className="fixed bottom-8 inset-x-0 z-50 px-4 pointer-events-none">
-                <div className="flex gap-5">
-                    <div className="hidden lg:block lg:w-72 flex-shrink-0" />
-                    <div className={`flex-1 flex justify-center ${activeModelId ? 'lg:w-3/5' : 'w-full'}`}>
-                        <button
-                            onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}
-                            className={`pointer-events-auto p-3 rounded-full shadow-lg transition-all duration-300 transform border border-white/20 bg-accent text-white hover:opacity-90 ${showBackToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
-                            title={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
-                            aria-label={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
-                        >
-                            <ArrowUp size={20} />
-                        </button>
-                    </div>
-                    {activeModelId && <div className="hidden lg:block lg:w-2/5 flex-shrink-0" />}
-                </div>
-            </div>
+            <ScrollToTop />
         </div>
     );
 }

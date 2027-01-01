@@ -1,9 +1,8 @@
-import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import React, { useRef, useState, useLayoutEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useTranslation } from 'react-i18next';
-import { ArrowUp } from 'lucide-react';
 import { Skill } from '../../types';
 import { SkillsRow } from './SkillsRow';
+import { ScrollToTop } from '../table/ScrollToTop';
 import { useRowNavigation } from '../table/useRowNavigation';
 import { SkillsTableHeader, SkillSortKey } from './SkillsTableHeader';
 
@@ -73,26 +72,11 @@ export function SkillsTable({
     const borderColor = 'border-border';
     const bgColor = 'bg-bg';
 
-    const { t } = useTranslation();
-    const [showBackToTop, setShowBackToTop] = useState(false);
-    useEffect(() => {
-        const handleScroll = () => {
-            const root = document.getElementById('root');
-            if (root) setShowBackToTop(root.scrollTop > 500);
-        };
-        const root = document.getElementById('root');
-        if (root) { root.addEventListener('scroll', handleScroll); handleScroll(); }
-        return () => {
-            const root = document.getElementById('root');
-            if (root) root.removeEventListener('scroll', handleScroll);
-        };
-    }, []);
-
     return (
         <div className="w-full">
             {/* Sticky header offset = title-bar height + 4rem toolbar (parity with
                 Models/MCP, works in Electron + browser). Flat top merges with the tab. */}
-            <div className={`sticky top-[calc(var(--titlebar-h)_+_4rem)] z-20 ${bgColor} ${borderColor} border-t border-x`}>
+            <div className={`entity-table sticky top-[calc(var(--titlebar-h)_+_4rem)] z-20 ${bgColor} ${borderColor} border-t border-x`}>
                 <SkillsTableHeader
                     sortKey={sortKey}
                     sortDirection={sortDirection}
@@ -105,7 +89,7 @@ export function SkillsTable({
 
             <div
                 ref={parentRef}
-                className={`p-2 relative ${borderColor} border-x ${bgColor}`}
+                className={`entity-table p-2 relative ${borderColor} border-x ${bgColor}`}
                 style={{ height: `${totalSize}px`, minHeight: '200px' }}
             >
                 {virtualItems.map((virtualRow) => {
@@ -143,24 +127,7 @@ export function SkillsTable({
                 <div className="h-2" />
             </div>
 
-            {/* Scroll-to-top — fixed overlay mirroring the sidebar|table|detail
-                columns so the button stays centered over the table. */}
-            <div className="fixed bottom-8 inset-x-0 z-50 px-4 pointer-events-none">
-                <div className="flex gap-5">
-                    <div className="hidden lg:block lg:w-72 flex-shrink-0" />
-                    <div className={`flex-1 flex justify-center ${activeSkillId ? 'lg:w-3/5' : 'w-full'}`}>
-                        <button
-                            onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}
-                            className={`pointer-events-auto p-3 rounded-full shadow-lg transition-all duration-300 transform border border-white/20 bg-accent text-white hover:opacity-90 ${showBackToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
-                            title={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
-                            aria-label={t('table.scrollToTop', { defaultValue: 'Scroll to top' })}
-                        >
-                            <ArrowUp size={20} />
-                        </button>
-                    </div>
-                    {activeSkillId && <div className="hidden lg:block lg:w-2/5 flex-shrink-0" />}
-                </div>
-            </div>
+            <ScrollToTop />
         </div>
     );
 }

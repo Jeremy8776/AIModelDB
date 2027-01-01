@@ -306,7 +306,9 @@
             "presets": {
                 "default": "Défaut",
                 "sketch": "Croquis",
-                "retro": "Rétro"
+                "retro": "Rétro",
+                "light": "Clair",
+                "system": "Clair ou sombre, comme le système"
             },
             "customSuffix": " (Personnalisé)",
             "stylePresetHint": "Choisissez un style visuel prédéfini pour l'application.",
@@ -1093,20 +1095,11 @@
     },
     "comparison": {
         "title": "Comparer les Modèles",
-        "comparing_count": "Comparaison de {{count}} modèles",
-        "tabs": {
-            "overview": "Vue d'ensemble",
-            "capabilities": "Capacités",
-            "technical": "Caractéristiques techniques",
-            "pricing": "Tarifs et coûts"
-        },
         "downloads": "Téléchargements",
         "license": "Licence",
-        "capability": "Capacité",
         "capabilities": {
             "weights": "Poids du modèle",
-            "api": "Accès API",
-            "on_prem": "Adapté à un hébergement sur site"
+            "api": "Accès API"
         },
         "specification": "Caractéristique",
         "technical": {
@@ -1114,13 +1107,28 @@
             "context": "Fenêtre de Contexte",
             "domain": "Domaine"
         },
-        "estimated_cost": "Coût estimé",
-        "currency": "Devise",
-        "license_type": "Type de licence",
         "free": "Gratuit",
         "done": "Terminé",
         "attributes": {
             "attributionRequired": "Attribution Requise"
+        },
+        "best": "Meilleur",
+        "hint": "Une coche signale la meilleure valeur de la ligne. Un tiret signifie qu’aucune source ne donne de valeur.",
+        "copyMarkdown": "Copier en Markdown",
+        "copyFailed": "Copie impossible",
+        "perMillion": "pour 1 M de jetons",
+        "inputPrice": "Entrée",
+        "outputPrice": "Sortie",
+        "cachedPrice": "Entrée en cache",
+        "otherPrice": "Autres prix",
+        "commercialUse": "Usage commercial",
+        "retirement": "Retrait",
+        "groups": {
+            "price": "Prix",
+            "limits": "Taille et limites",
+            "scores": "Scores",
+            "use": "Utilisation",
+            "about": "À propos"
         }
     },
     "entityTabs": {
@@ -1361,7 +1369,8 @@
         "compare": "Comparer ({{total}})",
         "delete": "Supprimer la sélection",
         "export": "Exporter la sélection",
-        "selected": "Sélection : {{total}}"
+        "selected": "Sélection : {{total}}",
+        "compareLimit": "Sélectionnez de {{min}} à {{max}} modèles à comparer"
     },
     "skillOrigins": {
         "agentskillsSpec": "Spécification AgentSkills",

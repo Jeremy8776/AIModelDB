@@ -3,9 +3,11 @@ import { Model } from '../../types';
 import { Trash2, Download, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ModelComparison } from '../ModelComparison';
+import { MAX_COMPARE, MIN_COMPARE } from '../../utils/compareModels';
 
 interface FloatingToolbarProps {
     selectedIds: Set<string>;
+    /** The whole list, so a selection made on several pages stays together. */
     models: Model[];
     theme: 'light' | 'dark';
     onBulkDelete: () => void;
@@ -27,13 +29,15 @@ export function FloatingToolbar({
     const hasSelection = selectedIds && selectedIds.size > 0;
     const floatingBarBg = theme === 'dark' ? 'bg-zinc-900 border-zinc-700 text-zinc-100' : 'bg-white border-gray-200 text-gray-800 shadow-lg';
 
-    // Get full model objects for selection - Memoization handled by parent usually, but valid here too if models change often
+    // In the order in which the user picked them.
     const selectedModels = React.useMemo(() => {
-        if (!selectedIds) return [];
-        return models.filter(m => selectedIds.has(m.id));
-    }, [models, selectedIds]);
+        if (!hasSelection) return [];
+        const byId = new Map(models.map(m => [m.id, m]));
+        return [...selectedIds].flatMap(id => byId.get(id) ?? []);
+    }, [models, selectedIds, hasSelection]);
 
-    const canCompare = selectedModels.length >= 2 && selectedModels.length <= 4;
+    const canCompare = selectedModels.length >= MIN_COMPARE && selectedModels.length <= MAX_COMPARE;
+    const compareHint = canCompare ? undefined : t('selectionBar.compareLimit', { defaultValue: 'Select {{min}} to {{max}} models to compare them', min: MIN_COMPARE, max: MAX_COMPARE });
 
     return (
         <>
@@ -43,17 +47,18 @@ export function FloatingToolbar({
                         {t('selectionBar.selected', { defaultValue: '{{total}} selected', total: selectedIds?.size ?? 0 })}
                     </span>
 
-                    {canCompare && (
-                        <>
-                            <div className="h-4 w-px bg-current opacity-20"></div>
-                            <button
-                                onClick={() => setIsComparing(true)}
-                                className="px-3 py-1.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-colors shadow-lg shadow-violet-500/20"
-                            >
-                                {t('selectionBar.compare', { defaultValue: 'Compare ({{total}})', total: selectedModels.length })}
-                            </button>
-                        </>
-                    )}
+                    <div className="h-4 w-px bg-current opacity-20"></div>
+                    {/* Not `disabled`: the keyboard and a screen reader must still reach the reason. */}
+                    <button
+                        type="button"
+                        onClick={() => canCompare && setIsComparing(true)}
+                        aria-disabled={!canCompare}
+                        title={compareHint}
+                        aria-description={compareHint}
+                        className={`px-3 py-1.5 rounded-full bg-accent text-white text-xs font-bold whitespace-nowrap ${canCompare ? 'hover:opacity-90' : 'cursor-not-allowed opacity-50'}`}
+                    >
+                        {t('selectionBar.compare', { defaultValue: 'Compare ({{total}})', total: selectedModels.length })}
+                    </button>
 
                     <div className="h-4 w-px bg-current opacity-20"></div>
                     <button

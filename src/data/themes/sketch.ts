@@ -282,9 +282,9 @@ svg:not(.no-sketch) {
 
 /* ELIMINATE PURE WHITE - Force all white backgrounds to match Cream Paper */
 .bg-white,
-.bg-white/95,
-.bg-white/90,
-.bg-white/80,
+.bg-white\\/95,
+.bg-white\\/90,
+.bg-white\\/80,
 .bg-slate-50,
 .bg-gray-50,
 .bg-gray-100,
@@ -341,7 +341,7 @@ nav button:hover {
 /* Modal backdrop - keep dark overlay */
 .fixed.inset-0.bg-black\\/50,
 .fixed.inset-0[class*='bg-black'],
-[class*='backdrop'] {
+.inset-0[class*='backdrop'] {
   background-color: rgba(0, 0, 0, 0.5) !important;
   background-image: none !important;
   box-shadow: none !important;
@@ -377,6 +377,5 @@ nav button:hover {
     text: '#1c1917',
     border: '#a8a29e'
   },
-  isSystem: true,
-  mode: 'light'
+  isSystem: true
 };

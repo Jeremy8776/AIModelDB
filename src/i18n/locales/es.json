@@ -306,7 +306,9 @@
             "presets": {
                 "default": "Predeterminado",
                 "sketch": "Boceto",
-                "retro": "Retro"
+                "retro": "Retro",
+                "light": "Claro",
+                "system": "Claro u oscuro, según el sistema"
             },
             "customSuffix": " (Personalizado)",
             "stylePresetHint": "Elige un estilo visual predefinido para la aplicación.",
@@ -1093,20 +1095,11 @@
     },
     "comparison": {
         "title": "Comparar Modelos",
-        "comparing_count": "Comparando {{count}} modelos",
-        "tabs": {
-            "overview": "Resumen",
-            "capabilities": "Capacidades",
-            "technical": "Especificaciones técnicas",
-            "pricing": "Precios y costes"
-        },
         "downloads": "Descargas",
         "license": "Licencia",
-        "capability": "Capacidad",
         "capabilities": {
             "weights": "Pesos del modelo",
-            "api": "Acceso a la API",
-            "on_prem": "Apto para servidores propios"
+            "api": "Acceso a la API"
         },
         "specification": "Especificación",
         "technical": {
@@ -1114,13 +1107,28 @@
             "context": "Ventana de Contexto",
             "domain": "Dominio"
         },
-        "estimated_cost": "Coste estimado",
-        "currency": "Moneda",
-        "license_type": "Tipo de licencia",
         "free": "Gratis",
         "done": "Hecho",
         "attributes": {
             "attributionRequired": "Atribución Requerida"
+        },
+        "best": "Mejor",
+        "hint": "Una marca señala el mejor valor de la fila. Un guion significa que ninguna fuente da un valor.",
+        "copyMarkdown": "Copiar como Markdown",
+        "copyFailed": "No se pudo copiar",
+        "perMillion": "por 1M de tokens",
+        "inputPrice": "Entrada",
+        "outputPrice": "Salida",
+        "cachedPrice": "Entrada en caché",
+        "otherPrice": "Otros precios",
+        "commercialUse": "Uso comercial",
+        "retirement": "Retirada",
+        "groups": {
+            "price": "Precio",
+            "limits": "Tamaño y límites",
+            "scores": "Puntuaciones",
+            "use": "Uso",
+            "about": "Información"
         }
     },
     "entityTabs": {
@@ -1361,7 +1369,8 @@
         "compare": "Comparar ({{total}})",
         "delete": "Eliminar seleccionados",
         "export": "Exportar seleccionados",
-        "selected": "Seleccionados: {{total}}"
+        "selected": "Seleccionados: {{total}}",
+        "compareLimit": "Seleccione de {{min}} a {{max}} modelos para compararlos"
     },
     "skillOrigins": {
         "agentskillsSpec": "Especificación AgentSkills",

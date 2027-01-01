@@ -306,7 +306,9 @@
             "presets": {
                 "default": "افتراضي",
                 "sketch": "رسم",
-                "retro": "ريترو"
+                "retro": "ريترو",
+                "light": "فاتح",
+                "system": "فاتح أو داكن حسب النظام"
             },
             "customSuffix": " (مخصص)",
             "stylePresetHint": "اختر نمطاً مرئياً محدداً مسبقاً للتطبيق.",
@@ -1090,20 +1092,11 @@
     },
     "comparison": {
         "title": "مقارنة النماذج",
-        "comparing_count": "مقارنة النماذج: {{count}}",
-        "tabs": {
-            "overview": "نظرة عامة",
-            "capabilities": "القدرات",
-            "technical": "المواصفات التقنية",
-            "pricing": "التسعير والتكاليف"
-        },
         "downloads": "التحميلات",
         "license": "الترخيص",
-        "capability": "القدرة",
         "capabilities": {
             "weights": "أوزان النموذج",
-            "api": "الوصول عبر API",
-            "on_prem": "يناسب التشغيل المحلي"
+            "api": "الوصول عبر API"
         },
         "specification": "المواصفة",
         "technical": {
@@ -1111,13 +1104,28 @@
             "context": "نافذة السياق",
             "domain": "المجال"
         },
-        "estimated_cost": "التكلفة التقديرية",
-        "currency": "العملة",
-        "license_type": "نوع الترخيص",
         "free": "مجاني",
         "done": "تم",
         "attributes": {
             "attributionRequired": "الإسناد مطلوب"
+        },
+        "best": "الأفضل",
+        "hint": "تشير العلامة إلى أفضل قيمة في الصف. وتعني الشرطة أنه لا يوجد مصدر يقدم قيمة.",
+        "copyMarkdown": "نسخ بتنسيق Markdown",
+        "copyFailed": "تعذر النسخ",
+        "perMillion": "لكل مليون رمز",
+        "inputPrice": "الإدخال",
+        "outputPrice": "الإخراج",
+        "cachedPrice": "الإدخال المخزن مؤقتًا",
+        "otherPrice": "أسعار أخرى",
+        "commercialUse": "الاستخدام التجاري",
+        "retirement": "الإيقاف",
+        "groups": {
+            "price": "السعر",
+            "limits": "الحجم والحدود",
+            "scores": "النتائج",
+            "use": "الاستخدام",
+            "about": "نبذة"
         }
     },
     "entityTabs": {
@@ -1356,7 +1364,8 @@
         "compare": "مقارنة ({{total}})",
         "delete": "حذف المحدد",
         "export": "تصدير المحدد",
-        "selected": "المحدد: {{total}}"
+        "selected": "المحدد: {{total}}",
+        "compareLimit": "حدد من {{min}} إلى {{max}} نماذج لمقارنتها"
     },
     "skillOrigins": {
         "agentskillsSpec": "مواصفة AgentSkills",

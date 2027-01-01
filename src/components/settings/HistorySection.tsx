@@ -78,7 +78,7 @@ export function HistorySection({ currentModels, onRestore, addConsoleLog }: Hist
             </div>
 
             <div className="border border-border rounded-lg overflow-hidden bg-bg-card">
-                <div className="bg-muted/50 px-4 py-3 border-b border-border flex justify-between items-center">
+                <div className="bg-bg-input px-4 py-3 border-b border-border flex justify-between items-center">
                     <span className="text-xs font-semibold uppercase tracking-wider text-text-subtle">{t('settings.history.recentSnapshots')}</span>
                     {history.length > 0 && (
                         <button

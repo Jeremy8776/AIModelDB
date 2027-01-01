@@ -306,7 +306,9 @@
             "presets": {
                 "default": "Standard",
                 "sketch": "Skizze",
-                "retro": "Retro"
+                "retro": "Retro",
+                "light": "Hell",
+                "system": "Hell oder dunkel, wie das System"
             },
             "customSuffix": " (Benutzerdefiniert)",
             "stylePresetHint": "Wählen Sie einen vordefinierten visuellen Stil für die Anwendung.",
@@ -1083,20 +1085,11 @@
     },
     "comparison": {
         "title": "Modelle vergleichen",
-        "comparing_count": "{{count}} Modelle im Vergleich",
-        "tabs": {
-            "overview": "Übersicht",
-            "capabilities": "Fähigkeiten",
-            "technical": "Technische Daten",
-            "pricing": "Preise und Kosten"
-        },
         "downloads": "Downloads",
         "license": "Lizenz",
-        "capability": "Fähigkeit",
         "capabilities": {
             "weights": "Modellgewichte",
-            "api": "API-Zugriff",
-            "on_prem": "Für On-Premise geeignet"
+            "api": "API-Zugriff"
         },
         "specification": "Angabe",
         "technical": {
@@ -1104,13 +1097,28 @@
             "context": "Kontextfenster",
             "domain": "Domäne"
         },
-        "estimated_cost": "Geschätzte Kosten",
-        "currency": "Währung",
-        "license_type": "Lizenztyp",
         "free": "Kostenlos",
         "done": "Fertig",
         "attributes": {
             "attributionRequired": "Attributierung erforderlich"
+        },
+        "best": "Bester Wert",
+        "hint": "Ein Häkchen markiert den besten Wert einer Zeile. Ein Strich heißt, dass keine Quelle einen Wert nennt.",
+        "copyMarkdown": "Als Markdown kopieren",
+        "copyFailed": "Kopieren nicht möglich",
+        "perMillion": "pro 1 Mio. Tokens",
+        "inputPrice": "Eingabe",
+        "outputPrice": "Ausgabe",
+        "cachedPrice": "Gecachte Eingabe",
+        "otherPrice": "Andere Preise",
+        "commercialUse": "Kommerzielle Nutzung",
+        "retirement": "Abschaltung",
+        "groups": {
+            "price": "Preis",
+            "limits": "Größe und Grenzen",
+            "scores": "Bewertungen",
+            "use": "Nutzung",
+            "about": "Übersicht"
         }
     },
     "entityTabs": {
@@ -1349,7 +1357,8 @@
         "compare": "Vergleichen ({{total}})",
         "delete": "Auswahl löschen",
         "export": "Auswahl exportieren",
-        "selected": "{{total}} ausgewählt"
+        "selected": "{{total}} ausgewählt",
+        "compareLimit": "{{min}} bis {{max}} Modelle zum Vergleichen auswählen"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills-Spezifikation",

@@ -47,7 +47,7 @@ export function SkillsDetailPanel({
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <h2 className="text-lg font-semibold truncate">{skill.name}</h2>
+                        <h2 dir="auto" className="min-w-0 break-words text-lg font-semibold">{skill.name}</h2>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono">{skillTypeLabel(t, skill)}</span>
                         {meta.version && <span className="text-xs text-text-secondary">v{meta.version}</span>}
                         {meta.author?.name && (

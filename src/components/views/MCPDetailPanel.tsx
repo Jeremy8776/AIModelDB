@@ -46,7 +46,7 @@ export function MCPDetailPanel({
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <h2 className="text-lg font-semibold truncate">{server.name}</h2>
+                        <h2 dir="auto" className="min-w-0 break-words text-lg font-semibold">{server.name}</h2>
                         {server.namespaceVerified && (
                             <span title={t('mcpDetail.namespaceVerified', { defaultValue: 'Publisher namespace ownership signal. Not a security audit.' })} className="text-emerald-600">
                                 <ShieldCheck size={16} />

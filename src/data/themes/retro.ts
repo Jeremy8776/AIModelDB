@@ -22,7 +22,7 @@ export const RETRO_THEME: ThemePreset = {
 
 /* Set base size on html to scale detailed rem units (Tailwind) */
 html {
-  font-size: 20px !important; /* Bump base size to 20px (125% of normal) */
+  font-size: 18px !important; /* The pixel font is small. Larger than this leaves no room for the table. */
 }
 
 /* CRT Scanline Overlay */
@@ -167,7 +167,7 @@ button {
   border: 1px solid var(--accent) !important;
   color: var(--text) !important;
   text-transform: uppercase !important;
-  letter-spacing: 1px !important;
+  letter-spacing: 0 !important;
 }
 
 /* Model row hover - grid divs (table rows) */
@@ -297,7 +297,7 @@ tr.bg-zinc-800, tr[class*='bg-zinc-8'],
 /* Modal backdrop */
 .fixed.inset-0.bg-black\\/50,
 .fixed.inset-0[class*='bg-black'],
-[class*='backdrop'] {
+.inset-0[class*='backdrop'] {
   background-color: rgba(0, 0, 0, 0.85) !important;
   background-image: none !important;
 }
@@ -323,6 +323,5 @@ tr.bg-zinc-800, tr[class*='bg-zinc-8'],
     text: '#4ade80',
     border: '#4ade80'
   },
-  isSystem: true,
-  mode: 'dark'
+  isSystem: true
 };

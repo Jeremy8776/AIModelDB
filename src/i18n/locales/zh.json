@@ -306,7 +306,9 @@
             "presets": {
                 "default": "默认",
                 "sketch": "手绘",
-                "retro": "复古"
+                "retro": "复古",
+                "light": "浅色",
+                "system": "跟随系统"
             },
             "customSuffix": "（自定义）",
             "stylePresetHint": "选择应用程序的预定义视觉风格。",
@@ -1075,20 +1077,11 @@
     },
     "comparison": {
         "title": "比较模型",
-        "comparing_count": "正在比较 {{count}} 个模型",
-        "tabs": {
-            "overview": "概览",
-            "capabilities": "能力",
-            "technical": "技术规格",
-            "pricing": "价格与费用"
-        },
         "downloads": "下载量",
         "license": "许可证",
-        "capability": "能力",
         "capabilities": {
             "weights": "模型权重",
-            "api": "API 访问",
-            "on_prem": "支持本地部署"
+            "api": "API 访问"
         },
         "specification": "规格",
         "technical": {
@@ -1096,13 +1089,28 @@
             "context": "上下文窗口",
             "domain": "领域"
         },
-        "estimated_cost": "预估费用",
-        "currency": "货币",
-        "license_type": "许可证类型",
         "free": "免费",
         "done": "完成",
         "attributes": {
             "attributionRequired": "需署名"
+        },
+        "best": "最佳",
+        "hint": "勾号表示该行最佳值。短横线表示没有来源提供该值。",
+        "copyMarkdown": "复制为 Markdown",
+        "copyFailed": "无法复制",
+        "perMillion": "每百万词元",
+        "inputPrice": "输入",
+        "outputPrice": "输出",
+        "cachedPrice": "缓存输入",
+        "otherPrice": "其他价格",
+        "commercialUse": "商业用途",
+        "retirement": "停用",
+        "groups": {
+            "price": "价格",
+            "limits": "规模与限制",
+            "scores": "评分",
+            "use": "使用",
+            "about": "概况"
         }
     },
     "entityTabs": {
@@ -1341,7 +1349,8 @@
         "compare": "比较（{{total}}）",
         "delete": "删除所选项",
         "export": "导出所选项",
-        "selected": "已选择 {{total}} 个"
+        "selected": "已选择 {{total}} 个",
+        "compareLimit": "选择 {{min}} 到 {{max}} 个模型进行比较"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 规范",

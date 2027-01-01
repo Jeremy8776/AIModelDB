@@ -1,16 +1,23 @@
 /** The five colours of the interface. Changes to a saved (not built-in) preset are stored in it. */
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
-import { useTheme, type CustomColors, type ThemePreset } from '../../../context/ThemeContext';
+import { FOLLOW_SYSTEM, useTheme, type CustomColors, type ThemePreset } from '../../../context/ThemeContext';
+import { DEFAULT_THEME } from '../../../data/themes/default';
+import { LIGHT_THEME } from '../../../data/themes/light';
 
 const HEX_PART = /^[0-9a-fA-F]{0,6}$/;
 
 export function ThemeColorsCard({ activePreset }: { activePreset: ThemePreset }) {
   const { t } = useTranslation();
-  const { customColors, setCustomColors, resetColors, updatePreset } = useTheme();
+  const { theme, customColors, setCustomColors, resetColors, updatePreset, applyPreset } = useTheme();
 
   const updateColor = (key: keyof CustomColors, value: string) => {
     const colors = { ...customColors, [key]: value };
+    if (activePreset.id === FOLLOW_SYSTEM) {
+      // A colour of your own ends the following, or the next change of the system would take it away.
+      applyPreset({ ...(theme === 'light' ? LIGHT_THEME : DEFAULT_THEME), colors });
+      return;
+    }
     setCustomColors(colors);
     if (!activePreset.isSystem) updatePreset(activePreset.id, { colors });
   };
@@ -36,7 +43,7 @@ export function ThemeColorsCard({ activePreset }: { activePreset: ThemePreset })
           <button
             type="button"
             // Back to the colours of the active preset, not to the global defaults
-            onClick={() => (activePreset.colors ? setCustomColors(activePreset.colors) : resetColors())}
+            onClick={() => (activePreset.id === FOLLOW_SYSTEM ? applyPreset(activePreset) : activePreset.colors ? setCustomColors(activePreset.colors) : resetColors())}
             className="text-xs flex items-center gap-1 px-3 py-1.5 rounded border border-border text-text-secondary hover:text-text transition-colors"
             title={`${t('common.reset')} ${activePreset.name}`}
           >

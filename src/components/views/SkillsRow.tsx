@@ -49,8 +49,8 @@ export const SkillsRow = memo(function SkillsRow({
 
             <div className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
                 <div className="flex min-w-0 flex-col">
-                    <span className={`truncate text-sm ${textMain}`} title={skill.name}>{skill.name}</span>
-                    <span className={`truncate text-xs ${subtleText}`} title={skill.id}>{skill.id}</span>
+                    <span dir="auto" className={`max-w-full self-start truncate text-sm ${textMain}`} title={skill.name}>{skill.name}</span>
+                    <span dir="ltr" className={`max-w-full self-start truncate text-xs ${subtleText}`} title={skill.id}>{skill.id}</span>
                 </div>
             </div>
 

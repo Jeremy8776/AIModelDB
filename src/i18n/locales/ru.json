@@ -306,7 +306,9 @@
             "presets": {
                 "default": "По умолчанию",
                 "sketch": "Набросок",
-                "retro": "Ретро"
+                "retro": "Ретро",
+                "light": "Светлая",
+                "system": "Светлая или тёмная, как в системе"
             },
             "customSuffix": " (Пользовательский)",
             "stylePresetHint": "Выберите готовый стиль оформления приложения.",
@@ -1087,20 +1089,11 @@
     },
     "comparison": {
         "title": "Сравнить модели",
-        "comparing_count": "Сравнение моделей: {{count}}",
-        "tabs": {
-            "overview": "Обзор",
-            "capabilities": "Возможности",
-            "technical": "Технические характеристики",
-            "pricing": "Цены и расходы"
-        },
         "downloads": "Загрузки",
         "license": "Лицензия",
-        "capability": "Возможность",
         "capabilities": {
             "weights": "Веса модели",
-            "api": "Доступ к API",
-            "on_prem": "Подходит для своих серверов"
+            "api": "Доступ к API"
         },
         "specification": "Характеристика",
         "technical": {
@@ -1108,13 +1101,28 @@
             "context": "Окно контекста",
             "domain": "Домен"
         },
-        "estimated_cost": "Примерная стоимость",
-        "currency": "Валюта",
-        "license_type": "Тип лицензии",
         "free": "Бесплатно",
         "done": "Готово",
         "attributes": {
             "attributionRequired": "Атрибуция требуется"
+        },
+        "best": "Лучшее",
+        "hint": "Галочка отмечает лучшее значение в строке. Прочерк означает, что ни один источник не даёт значения.",
+        "copyMarkdown": "Копировать как Markdown",
+        "copyFailed": "Не удалось скопировать",
+        "perMillion": "за 1 млн токенов",
+        "inputPrice": "Ввод",
+        "outputPrice": "Вывод",
+        "cachedPrice": "Ввод из кэша",
+        "otherPrice": "Другие цены",
+        "commercialUse": "Коммерческое использование",
+        "retirement": "Отключение",
+        "groups": {
+            "price": "Цена",
+            "limits": "Размер и пределы",
+            "scores": "Оценки",
+            "use": "Использование",
+            "about": "Сведения"
         }
     },
     "entityTabs": {
@@ -1356,7 +1364,8 @@
         "compare": "Сравнить ({{total}})",
         "delete": "Удалить выбранное",
         "export": "Экспортировать выбранное",
-        "selected": "Выбрано: {{total}}"
+        "selected": "Выбрано: {{total}}",
+        "compareLimit": "Выберите от {{min}} до {{max}} моделей для сравнения"
     },
     "skillOrigins": {
         "agentskillsSpec": "Спецификация AgentSkills",

@@ -306,7 +306,9 @@
             "presets": {
                 "default": "Padrão",
                 "sketch": "Esboço",
-                "retro": "Retrô"
+                "retro": "Retrô",
+                "light": "Claro",
+                "system": "Claro ou escuro, conforme o sistema"
             },
             "customSuffix": " (Personalizado)",
             "stylePresetHint": "Escolha um estilo visual predefinido para o aplicativo.",
@@ -1093,20 +1095,11 @@
     },
     "comparison": {
         "title": "Comparar Modelos",
-        "comparing_count": "Comparando {{count}} modelos",
-        "tabs": {
-            "overview": "Visão geral",
-            "capabilities": "Recursos",
-            "technical": "Especificações técnicas",
-            "pricing": "Preços e custos"
-        },
         "downloads": "Downloads",
         "license": "Licença",
-        "capability": "Recurso",
         "capabilities": {
             "weights": "Pesos do modelo",
-            "api": "Acesso à API",
-            "on_prem": "Adequado para on-premise"
+            "api": "Acesso à API"
         },
         "specification": "Especificação",
         "technical": {
@@ -1114,13 +1107,28 @@
             "context": "Janela de Contexto",
             "domain": "Domínio"
         },
-        "estimated_cost": "Custo estimado",
-        "currency": "Moeda",
-        "license_type": "Tipo de licença",
         "free": "Grátis",
         "done": "Concluído",
         "attributes": {
             "attributionRequired": "Atribuição Obrigatória"
+        },
+        "best": "Melhor",
+        "hint": "Um visto marca o melhor valor da linha. Um traço significa que nenhuma fonte dá um valor.",
+        "copyMarkdown": "Copiar como Markdown",
+        "copyFailed": "Não foi possível copiar",
+        "perMillion": "por 1M de tokens",
+        "inputPrice": "Entrada",
+        "outputPrice": "Saída",
+        "cachedPrice": "Entrada em cache",
+        "otherPrice": "Outros preços",
+        "commercialUse": "Uso comercial",
+        "retirement": "Retirada",
+        "groups": {
+            "price": "Preço",
+            "limits": "Tamanho e limites",
+            "scores": "Pontuações",
+            "use": "Uso",
+            "about": "Sobre"
         }
     },
     "entityTabs": {
@@ -1361,7 +1369,8 @@
         "compare": "Comparar ({{total}})",
         "delete": "Excluir selecionados",
         "export": "Exportar selecionados",
-        "selected": "Selecionados: {{total}}"
+        "selected": "Selecionados: {{total}}",
+        "compareLimit": "Selecione de {{min}} a {{max}} modelos para comparar"
     },
     "skillOrigins": {
         "agentskillsSpec": "Especificação AgentSkills",

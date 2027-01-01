@@ -12,6 +12,5 @@ export const DEFAULT_THEME: ThemePreset = {
         text: '#fafafa',
         border: '#27272a'
     },
-    isSystem: true,
-    mode: 'dark'
+    isSystem: true
 };

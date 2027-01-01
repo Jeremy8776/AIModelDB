@@ -22,11 +22,18 @@ function downloadTemplate() {
 
 export function ThemePresetsCard({ activePreset }: { activePreset: ThemePreset }) {
   const { t } = useTranslation();
-  const { theme, customColors, savedPresets, addPreset, deletePreset, updatePreset, applyPreset } = useTheme();
+  const { customColors, savedPresets, addPreset, deletePreset, updatePreset, applyPreset } = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [renameValue, setRenameValue] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'warning'; message: string } | null>(null);
   const presets = [...SYSTEM_PRESETS, ...savedPresets];
+  const systemNames: Record<string, string> = {
+    none: t('settings.display.presets.default'),
+    light: t('settings.display.presets.light', { defaultValue: 'Light' }),
+    system: t('settings.display.presets.system', { defaultValue: 'Light or dark, same as the system' }),
+    sketch: t('settings.display.presets.sketch'),
+    retro: t('settings.display.presets.retro'),
+  };
 
   const choose = (id: string) => {
     const preset = presets.find(p => p.id === id);
@@ -47,7 +54,6 @@ export function ThemePresetsCard({ activePreset }: { activePreset: ThemePreset }
         name: file.name.replace(/\.css$/i, '') || t('settings.display.upload.defaultName', { defaultValue: 'My style' }),
         css,
         colors: customColors,
-        mode: theme,
         isSystem: false,
       };
       const stored = addPreset(preset);
@@ -124,7 +130,7 @@ export function ThemePresetsCard({ activePreset }: { activePreset: ThemePreset }
             options={presets.map(p => ({
               value: p.id,
               label: p.isSystem
-                ? t(`settings.display.presets.${p.id === 'none' ? 'default' : p.id}`)
+                ? systemNames[p.id]
                 : p.name + t('settings.display.customSuffix')
             }))}
             ariaLabel={t('settings.display.stylePreset')}

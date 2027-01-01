@@ -154,7 +154,7 @@ export const ModelRow = memo(function ModelRow({
 
       <div className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
         <div className="flex min-w-0 flex-col">
-          <span className={`truncate text-sm ${textMain}`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
+          <span dir="auto" className={`max-w-full self-start truncate text-sm ${textMain}`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
             <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads)}
             {sources.length > 0 && (

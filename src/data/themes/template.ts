@@ -166,7 +166,7 @@ input::placeholder {
  * ============================================ */
 .fixed.inset-0.bg-black\\/50,
 .fixed.inset-0[class*='bg-black'],
-[class*='backdrop'] {
+.inset-0[class*='backdrop'] {
   background-color: rgba(0, 0, 0, 0.5) !important;
   background-image: none !important;
 }

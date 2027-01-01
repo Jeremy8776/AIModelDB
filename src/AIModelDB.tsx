@@ -138,7 +138,6 @@ function AIModelDBContent() {
     isLoading,
     validationProgress,
     filtered,
-    visibleItems,
     handleLiveSync,
     selectedIds,
     handleSelectAll,
@@ -264,10 +263,10 @@ function AIModelDBContent() {
   ) : null;
 
   // Floating bulk-action toolbar is Models-specific (multi-select). Only render on Models.
-  const floatingToolbarNode = activeEntity === 'models' && filtered.length > 0 ? (
+  const floatingToolbarNode = activeEntity === 'models' ? (
     <FloatingToolbar
       selectedIds={selectedIds}
-      models={visibleItems}
+      models={models}
       theme={theme}
       onBulkDelete={() => handleBulkDelete(filtered)}
       onBulkExport={handleBulkExport}

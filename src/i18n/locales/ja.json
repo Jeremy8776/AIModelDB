@@ -306,7 +306,9 @@
             "presets": {
                 "default": "デフォルト",
                 "sketch": "スケッチ",
-                "retro": "レトロ"
+                "retro": "レトロ",
+                "light": "ライト",
+                "system": "システムに合わせる"
             },
             "customSuffix": " (カスタム)",
             "stylePresetHint": "アプリケーションの定義済みビジュアルスタイルを選択します。",
@@ -1075,20 +1077,11 @@
     },
     "comparison": {
         "title": "モデル比較",
-        "comparing_count": "{{count}} 件のモデルを比較中",
-        "tabs": {
-            "overview": "概要",
-            "capabilities": "機能",
-            "technical": "技術仕様",
-            "pricing": "料金とコスト"
-        },
         "downloads": "ダウンロード数",
         "license": "ライセンス",
-        "capability": "機能",
         "capabilities": {
             "weights": "モデルのウェイト",
-            "api": "API アクセス",
-            "on_prem": "オンプレミス対応"
+            "api": "API アクセス"
         },
         "specification": "仕様",
         "technical": {
@@ -1096,13 +1089,28 @@
             "context": "コンテキストウィンドウ",
             "domain": "ドメイン"
         },
-        "estimated_cost": "推定コスト",
-        "currency": "通貨",
-        "license_type": "ライセンスの種類",
         "free": "無料",
         "done": "完了",
         "attributes": {
             "attributionRequired": "帰属表示必須"
+        },
+        "best": "最良",
+        "hint": "チェックは行の中で最良の値です。ダッシュは、どの情報源にも値がないことを示します。",
+        "copyMarkdown": "Markdownとしてコピー",
+        "copyFailed": "コピーできませんでした",
+        "perMillion": "100万トークンあたり",
+        "inputPrice": "入力",
+        "outputPrice": "出力",
+        "cachedPrice": "キャッシュ済み入力",
+        "otherPrice": "その他の価格",
+        "commercialUse": "商用利用",
+        "retirement": "提供終了",
+        "groups": {
+            "price": "価格",
+            "limits": "サイズと上限",
+            "scores": "スコア",
+            "use": "利用",
+            "about": "概要"
         }
     },
     "entityTabs": {
@@ -1341,7 +1349,8 @@
         "compare": "比較 ({{total}})",
         "delete": "選択した項目を削除",
         "export": "選択した項目をエクスポート",
-        "selected": "{{total}} 件を選択中"
+        "selected": "{{total}} 件を選択中",
+        "compareLimit": "比較するには{{min}}～{{max}}件のモデルを選択してください"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 仕様",

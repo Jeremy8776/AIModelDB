@@ -92,22 +92,6 @@ body,
   overflow-y: auto;
 }
 
-/* Ensure common elements use theme text color */
-body,
-#root,
-div,
-span,
-label,
-p,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--text);
-}
-
 /* Input backgrounds */
 input[type="text"],
 input[type="number"],
@@ -155,7 +139,7 @@ textarea {
 .themed-select-item:hover,
 .themed-select-item-selected {
   background-color: var(--accent) !important;
-  color: white !important;
+  color: var(--onAccent, #ffffff) !important;
 }
 
 /* The option the keyboard is on. The selected option already has the accent background. */
@@ -168,10 +152,36 @@ textarea {
 }
 
 /* Columns of the entity tables: checkbox, name, date, then three more.
-   The checkbox and the date have a fixed least width, so they stay whole when the
-   detail panel makes the table narrow. The other columns share what is left. */
+   The checkbox and the date have a fixed least width. The other columns share what is left.
+   When the detail panel or a small window makes the table narrow, whole columns go away,
+   so the name stays readable. Mark the parent of the grid with .entity-table. */
+.entity-table {
+  container-type: inline-size;
+}
+
 .grid.entity-grid {
   grid-template-columns: 2.5rem minmax(0, 3fr) minmax(7rem, 2fr) repeat(3, minmax(0, 2fr));
+}
+
+@container (max-width: 50rem) {
+  .grid.entity-grid {
+    grid-template-columns: 2.5rem minmax(0, 3fr) repeat(2, minmax(0, 2fr));
+  }
+
+  .entity-grid > :nth-child(3),
+  .entity-grid > :nth-child(6) {
+    display: none;
+  }
+}
+
+@container (max-width: 34rem) {
+  .grid.entity-grid {
+    grid-template-columns: 2.5rem minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .entity-grid > :nth-child(4) {
+    display: none;
+  }
 }
 
 /* Model Row Hover Styling - Per Theme */
@@ -262,8 +272,7 @@ button[style*="--bgCard"] svg {
 
 /* Dark theme text overrides */
 .text-zinc-100,
-.text-zinc-200,
-.text-white {
+.text-zinc-200 {
   color: var(--text) !important;
 }
 
@@ -280,9 +289,27 @@ button[style*="--bgCard"] svg {
   color: var(--textSubtle) !important;
 }
 
-/* Ensure labels always use theme text color */
-label {
-  color: var(--text);
+/* White text only stands on a filled colour. On an accent that is too pale for it, it turns black. */
+.bg-accent.text-white,
+.bg-accent .text-white {
+  color: var(--onAccent, #ffffff);
+}
+
+/* Status colours that were picked on black are too pale on a light background. */
+[data-theme='light'] :is(.text-green-300, .text-green-400, .text-green-500, .text-emerald-400, .text-emerald-500) {
+  color: #15803d;
+}
+
+[data-theme='light'] :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-yellow-200, .text-yellow-500) {
+  color: #b45309;
+}
+
+[data-theme='light'] :is(.text-red-300, .text-red-400, .text-red-500) {
+  color: #b91c1c;
+}
+
+[data-theme='light'] :is(.text-blue-400, .text-blue-500) {
+  color: #1d4ed8;
 }
 
 /* Override header and card backgrounds */
@@ -291,9 +318,14 @@ header {
   border-color: var(--border);
 }
 
-/* Ensure all borders use theme color */
-.border,
-[class*='border-'] {
+/* Plain grey borders use the theme colour. Other borders keep the colour of their own class. */
+.border-zinc-200,
+.border-zinc-300,
+.border-zinc-700,
+.border-zinc-800,
+.border-gray-200,
+.border-gray-300,
+.border-gray-700 {
   border-color: var(--border);
 }
 
@@ -457,7 +489,7 @@ progress::-moz-progress-bar {
 [class*='bg-violet-'],
 [class*='bg-purple-'] {
   background-color: var(--accent) !important;
-  color: white !important;
+  color: var(--onAccent, #ffffff) !important;
 }
 
 /* Glow effect for important elements */

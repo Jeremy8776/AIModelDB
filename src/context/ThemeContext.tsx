@@ -4,10 +4,16 @@
  * Kept apart from the settings, each part under its own localStorage key, so the look is
  * there before the settings are decrypted. A write that fails (disk full) never breaks the
  * page: the change works until the app closes, and the preset functions answer false.
+ *
+ * Invariant: light or dark is worked out from the background colour. Nothing else sets it, so
+ * the `dark:` styles always suit the colours that are on the screen.
  */
 import React, { createContext, useState, ReactNode, useCallback, useContext, useEffect, useRef } from 'react';
+import { DEFAULT_THEME } from '../data/themes/default';
+import { LIGHT_THEME } from '../data/themes/light';
+import { modeOf, shade, textOn, withAlpha, type ThemeType } from '../utils/themeColors';
 
-export type ThemeType = 'dark' | 'light';
+export type { ThemeType };
 
 // Define the structure for custom colors
 export interface CustomColors {
@@ -19,38 +25,12 @@ export interface CustomColors {
   border: string; // Added border
 }
 
-export const DEFAULT_COLORS: CustomColors = {
-  primary: '#8b5cf6', // violet-500
-  accent: '#8b5cf6',  // violet-500
-  background: '#000000', // pure black
-  card: '#000000', // pure black
-  text: '#fafafa', // white
-  border: '#27272a' // zinc-800
-};
+export const DEFAULT_COLORS: CustomColors = DEFAULT_THEME.colors!;
 
-const adjustColor = (color: string, amount: number) => {
-  const clamp = (val: number) => Math.min(Math.max(val, 0), 255);
-  const removeHash = color.replace('#', '');
-  const num = parseInt(removeHash, 16);
-  const r = (num >> 16) + amount;
-  const g = ((num >> 8) & 0x00FF) + amount;
-  const b = (num & 0x0000FF) + amount;
-  return `#${(1 << 24 | clamp(r) << 16 | clamp(g) << 8 | clamp(b)).toString(16).slice(1)}`;
-};
-
-const hexToRgba = (hex: string, alpha: number) => {
-  let r = 0, g = 0, b = 0;
-  if (hex.length === 4) {
-    r = parseInt('0x' + hex[1] + hex[1]);
-    g = parseInt('0x' + hex[2] + hex[2]);
-    b = parseInt('0x' + hex[3] + hex[3]);
-  } else if (hex.length === 7) {
-    r = parseInt('0x' + hex[1] + hex[2]);
-    g = parseInt('0x' + hex[3] + hex[4]);
-    b = parseInt('0x' + hex[5] + hex[6]);
-  }
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+/** Id of the preset that is light or dark with the operating system. */
+export const FOLLOW_SYSTEM = 'system';
+const systemQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
+const systemColors = (): CustomColors => (systemQuery()?.matches ? LIGHT_THEME.colors! : DEFAULT_COLORS);
 
 export interface ThemePreset {
   id: string;
@@ -58,13 +38,10 @@ export interface ThemePreset {
   css: string;
   colors?: CustomColors;
   isSystem?: boolean;
-  mode?: ThemeType;
 }
 
 interface ThemeContextType {
   theme: ThemeType;
-  setTheme: (theme: ThemeType) => void;
-  toggleTheme: () => void;
 
   customCss: string;
   setCustomCss: (css: string) => void;
@@ -79,14 +56,12 @@ interface ThemeContextType {
   updatePreset: (id: string, updates: Partial<ThemePreset>) => boolean;
   deletePreset: (id: string) => boolean;
   activePresetId: string | null;
-  /** Makes a preset the active one: its CSS, colours and mode. Takes the preset itself, so one that was just added works too. */
+  /** Makes a preset the active one: its CSS and colours. Takes the preset itself, so one that was just added works too. */
   applyPreset: (preset: ThemePreset) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'dark',
-  setTheme: () => { },
-  toggleTheme: () => { },
   customCss: '',
   setCustomCss: () => { },
   customColors: DEFAULT_COLORS,
@@ -100,7 +75,6 @@ const ThemeContext = createContext<ThemeContextType>({
   applyPreset: () => { }
 });
 
-const THEME_STORAGE_KEY = 'aiModelDB_theme';
 const CSS_STORAGE_KEY = 'aiModelDB_customCss';
 const COLORS_STORAGE_KEY = 'aiModelDB_customColors';
 const PRESETS_STORAGE_KEY = 'aiModelDB_savedPresets';
@@ -117,14 +91,6 @@ function store(key: string, value: string): boolean {
 }
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Theme State
-  const [theme, setThemeState] = useState<ThemeType>(() => {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return (saved === 'light' || saved === 'dark') ? saved : 'dark';
-    } catch { return 'dark'; }
-  });
-
   // Custom CSS State
   const [customCss, setCustomCssState] = useState<string>(() => {
     return localStorage.getItem(CSS_STORAGE_KEY) || '';
@@ -133,6 +99,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Custom Colors State
   const [customColors, setCustomColorsState] = useState<CustomColors>(() => {
     try {
+      if (localStorage.getItem(ACTIVE_PRESET_KEY) === FOLLOW_SYSTEM) return systemColors();
       const saved = localStorage.getItem(COLORS_STORAGE_KEY);
       return saved ? { ...DEFAULT_COLORS, ...JSON.parse(saved) } : DEFAULT_COLORS;
     } catch { return DEFAULT_COLORS; }
@@ -149,6 +116,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [activePresetId, setActivePresetId] = useState<string | null>(() => {
     return localStorage.getItem(ACTIVE_PRESET_KEY) || null;
   });
+
+  // A colour that is being typed is not a colour yet: then the last mode stays.
+  const lastMode = useRef<ThemeType>('dark');
+  const theme = modeOf(customColors.background) ?? lastMode.current;
+  useEffect(() => { lastMode.current = theme; }, [theme]);
 
   // Apply basic theme class
   useEffect(() => {
@@ -180,34 +152,28 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     root.style.setProperty('--border', border);
     root.style.setProperty('--borderInput', border); // Make inputs match generic border
 
-    // Derived Accent Variations
-    try {
-      root.style.setProperty('--accentHover', adjustColor(accent, 20));
-      root.style.setProperty('--accentLight', adjustColor(accent, 40));
-      root.style.setProperty('--accentDark', adjustColor(accent, -20));
-      root.style.setProperty('--accentGlow', hexToRgba(accent, 0.3));
+    const isLight = theme === 'light';
+    root.style.setProperty('--accentHover', shade(accent, 20));
+    root.style.setProperty('--accentLight', shade(accent, 40));
+    root.style.setProperty('--accentDark', shade(accent, -20));
+    root.style.setProperty('--accentGlow', withAlpha(accent, 0.3));
+    root.style.setProperty('--accentFaint', withAlpha(accent, 0.15));
+    root.style.setProperty('--accentMuted', withAlpha(accent, 0.25));
+    root.style.setProperty('--accentSoft', withAlpha(accent, 0.4));
+    root.style.setProperty('--onAccent', textOn(accent));
 
-      // Semi-transparent accent variations for subtle effects
-      root.style.setProperty('--accentFaint', hexToRgba(accent, 0.15));
-      root.style.setProperty('--accentMuted', hexToRgba(accent, 0.25));
-      root.style.setProperty('--accentSoft', hexToRgba(accent, 0.4));
+    // Away from the background: lighter on a dark page, darker on a light one.
+    root.style.setProperty('--bgInput', shade(background, isLight ? -8 : 10));
+    root.style.setProperty('--bgElevated', shade(background, isLight ? -14 : 15));
 
-      // Derived UI Colors
-      root.style.setProperty('--bgInput', adjustColor(background, 10));
-      root.style.setProperty('--bgElevated', adjustColor(background, 15));
+    // The weakest text still has a contrast of 4.5:1 in the built-in light and dark colours.
+    root.style.setProperty('--textSecondary', withAlpha(text, isLight ? 0.75 : 0.7));
+    root.style.setProperty('--textSubtle', withAlpha(text, isLight ? 0.66 : 0.52));
+    root.style.setProperty('--textMuted', withAlpha(text, isLight ? 0.66 : 0.52));
 
-      // Secondary text derived from main text
-      root.style.setProperty('--textSecondary', hexToRgba(text, 0.7));
-      root.style.setProperty('--textSubtle', hexToRgba(text, 0.45));
-      root.style.setProperty('--textMuted', hexToRgba(text, 0.5));
-
-      // Semi-transparent border variations
-      root.style.setProperty('--borderSubtle', hexToRgba(border, 0.5));
-      root.style.setProperty('--borderFaint', hexToRgba(border, 0.25));
-    } catch (e) {
-      console.warn('Invalid color string in theme context');
-    }
-  }, [customColors]);
+    root.style.setProperty('--borderSubtle', withAlpha(border, 0.5));
+    root.style.setProperty('--borderFaint', withAlpha(border, 0.25));
+  }, [customColors, theme]);
 
   const setCustomCss = useCallback((css: string) => {
     setCustomCssState(css);
@@ -219,18 +185,22 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     store(COLORS_STORAGE_KEY, JSON.stringify(colors));
   }, []);
 
-  const setTheme = useCallback((newTheme: ThemeType) => {
-    setThemeState(newTheme);
-    store(THEME_STORAGE_KEY, newTheme);
-  }, []);
-
   const applyPreset = useCallback((preset: ThemePreset) => {
     setActivePresetId(preset.id);
     store(ACTIVE_PRESET_KEY, preset.id);
     setCustomCss(preset.css);
-    if (preset.colors) setCustomColors(preset.colors);
-    if (preset.mode) setTheme(preset.mode);
-  }, [setCustomCss, setCustomColors, setTheme]);
+    if (preset.id === FOLLOW_SYSTEM) setCustomColors(systemColors());
+    else if (preset.colors) setCustomColors(preset.colors);
+  }, [setCustomCss, setCustomColors]);
+
+  // The system can change between light and dark while the app runs.
+  useEffect(() => {
+    if (activePresetId !== FOLLOW_SYSTEM) return;
+    const query = systemQuery();
+    const follow = () => setCustomColors(systemColors());
+    query?.addEventListener('change', follow);
+    return () => query?.removeEventListener('change', follow);
+  }, [activePresetId, setCustomColors]);
 
   // The ref holds the newest list, so two changes in one event do not lose the first.
   const presetsRef = useRef(savedPresets);
@@ -251,11 +221,10 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   ), [changePresets]);
 
   const resetColors = () => setCustomColors(DEFAULT_COLORS);
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   return (
     <ThemeContext.Provider value={{
-      theme, setTheme, toggleTheme,
+      theme,
       customCss, setCustomCss,
       customColors, setCustomColors, resetColors,
       savedPresets, addPreset, updatePreset, deletePreset,
