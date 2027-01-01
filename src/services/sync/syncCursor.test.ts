@@ -34,9 +34,12 @@ describe('planSourceSync', () => {
     it('goes back to a full pull when asked, or when the last full pull is too old', () => {
         commitSourceSync('s', planSourceSync('s', { now: NOW }), NOW - 20 * DAY); // full, 20 days ago
         commitSourceSync('s', planSourceSync('s', { now: NOW - 19 * DAY }), NOW - DAY); // incremental yesterday
-        expect(planSourceSync('s', { now: NOW, fullRefresh: true }).mode).toBe('full');
+        // A full pull still knows when the last one was: what changed since then must be read.
+        const lastPullIso = new Date(NOW - DAY - MARGIN_MS).toISOString();
+        expect(planSourceSync('s', { now: NOW, fullRefresh: true })).toMatchObject({ mode: 'full', cutoffIso: null, lastPullIso });
+        expect(planSourceSync('new', { now: NOW, fullRefresh: true }).lastPullIso).toBeNull();
         const stale = planSourceSync('s', { now: NOW });
-        expect(stale.mode).toBe('full');
+        expect(stale).toMatchObject({ mode: 'full', lastPullIso });
         expect(stale.reason).toContain(`${FULL_REFRESH_DAYS} days`);
     });
 

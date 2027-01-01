@@ -276,7 +276,7 @@ only shows it in Settings.
 
 | Source | ID | Notes |
 |--------|-----|-------|
-| **Official MCP Registry** | `mcp-registry` | The main vendors, changes of the last three days, and up to 1,000 new servers a sync (5 for each publisher). The search box can look in the whole registry (`registry-pull.ts`) |
+| **Official MCP Registry** | `mcp-registry` | The main vendors, changes since the last sync (three days on a first one), and up to 1,000 new servers a sync (5 for each publisher). The search box can look in the whole registry (`registry-pull.ts`) |
 | **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI gives the MCP servers among its 15,000 most downloaded packages |
 | **Glama** | `glama` | Needs a free API key |
 | **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key. GitHub Topics reads the most starred repositories with ten stars or more, and a token raises the limits |

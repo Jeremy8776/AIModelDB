@@ -14,6 +14,11 @@ describe('withoutDeleted', () => {
         expect(left.map(s => [s.id, isDeprecated(s)])).toEqual([['live', false], ['fav', true], ['edited', true], ['listed', true]]);
         expect(verifiedBy(left[1])).toEqual([]);
     });
+
+    it('finds a server that was stored from another source first, by its registry id', () => {
+        const [left] = withoutDeleted([server({ id: 'npm:@acme/fs', mergedIds: ['io.github.acme/fs'], source: 'npm, mcp-registry' })], ['io.github.Acme/fs']);
+        expect(isDeprecated(left)).toBe(true);
+    });
 });
 
 describe('withTellingName', () => {

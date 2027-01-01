@@ -44,7 +44,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - **MCP servers are in order of trust**: servers from their own vendor first, then those that several sources list. Retired servers are hidden, with a filter to show them.
-- **The MCP registry is read by usefulness.** The app reads the main vendors, the changes of the last three days and up to 1,000 new servers, and not the first 10,000 names.
+- **The MCP registry is read by usefulness.** The app reads the main vendors, the changes since the last sync (three days on a first one) and up to 1,000 new servers, and not the first 10,000 names.
 - **Syncs are faster.** MCP servers and skills are read from four sources at a time. In a test, all MCP sources took 11 seconds and not 28. Ollama models show at once, and their context sizes and licences follow.
 - OpenModelDB and the closed Open LLM Leaderboard are read again only where something changed.
 - PyPI now gives the most downloaded MCP servers, with their downloads, and GitHub the most starred ones. Before, they came in the order of the alphabet or of the last change.

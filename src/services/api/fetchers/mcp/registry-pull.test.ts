@@ -42,12 +42,27 @@ describe('pullOfficialRegistry', () => {
         expect(asked.map(query => query.get('search'))).toEqual([null]);
     });
 
-    it('reads every page of changes, but not more than three days back', async () => {
+    it('reads the whole gap since the last pull, and three days on a first one', async () => {
+        registry(() => reply([]));
+        const since = async (options: Parameters<typeof pull>[0]) => {
+            asked = [];
+            await pull({ updatedSince: undefined, ...options });
+            return asked.find(query => query.has('updated_since'))!.get('updated_since');
+        };
+        expect(await since({})).toBe('2027-01-07T00:00:00.000Z');
+        expect(await since({ lastPull: '2026-12-20T00:00:00.000Z' })).toBe('2026-12-20T00:00:00.000Z');
+        expect(await since({ lastPull: '2027-01-09T00:00:00.000Z' })).toBe('2027-01-07T00:00:00.000Z');
+        // A restored backup: the newest date the registry gave, less a day.
+        const backup = [server({ source: 'npm', updatedAt: '2027-01-06T00:00:00Z' }), server({ updatedAt: '2027-01-06T00:00:00Z', _meta: { [OFFICIAL]: { updatedAt: '2026-11-02T00:00:00Z' } } })];
+        expect(await since({ stored: backup })).toBe('2026-11-01T00:00:00.000Z');
+    });
+
+    it('reads every page of changes', async () => {
         registry(query => (query.get('cursor') ? reply([entry('b/two')]) : reply([entry('a/one')], 'next')));
         const result = await pull({ updatedSince: '2026-12-01T00:00:00.000Z' });
         expect(result).toMatchObject({ complete: true, warnings: [] });
         expect(result.got.sort()).toEqual(['a/one', 'b/two']);
-        expect(asked.map(query => query.get('updated_since'))).toEqual(['2027-01-07T00:00:00.000Z', '2027-01-07T00:00:00.000Z']);
+        expect(asked.map(query => query.get('updated_since'))).toEqual(['2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z']);
         expect(asked.every(query => query.get('version') === 'latest')).toBe(true);
     });
 

@@ -4,7 +4,7 @@
  * The registry holds more than 110,000 servers in name order, so reading "the first 10,000" gave only
  * names from "ac." to "ch.". A sync reads instead:
  *  1. on a full pull, every entry of the main vendors;
- *  2. what changed in the last days. Servers already in the list are brought up to date, also
+ *  2. what changed since the last complete pull, and in the last days on a first one. Servers already in the list are brought up to date, also
  *     those that another source lists with the same repository. New ones are limited in number, and for
  *     each publisher, because some accounts publish thousands of near-identical entries.
  * Everything else is found with the live search.
@@ -13,7 +13,7 @@
  * cursor must stay where it is, or the rest is never fetched.
  */
 import type { MCPServer } from '../../../../types';
-import { isDeprecated, isInstallable } from '../../../../utils/mcpStatus';
+import { isDeprecated, isInstallable, registryUpdatedAt } from '../../../../utils/mcpStatus';
 import { dateValue } from '../../../../utils/compare';
 import { compileSearch, sortByMatch } from '../../../../utils/searchMatch';
 import { parseSearch } from '../../../../utils/searchQuery';
@@ -25,10 +25,10 @@ import { mapRegistryEntryToMCPServer, RawRegistryEntry } from './official-regist
 
 const REGISTRY_BASE = 'https://registry.modelcontextprotocol.io';
 const DAY_MS = 24 * 60 * 60 * 1000;
-// shortcut: a longer gap between syncs misses changes to stored servers, until the full filtered read is built.
-// Three days are about 80 requests and 50 seconds.
+// For new servers on a first or full pull. Three days are about 80 requests and 50 seconds.
 const RECENT_DAYS = 3;
-const MAX_PAGES = 400;
+/** Against an endless list only: the whole registry is about 1,100 pages, and a gap is never more than that. */
+const MAX_PAGES = 3_000;
 const MAX_NEW = 1_000;
 const MAX_PER_PUBLISHER = 5;
 const VENDORS_AT_ONCE = 4;
@@ -66,6 +66,8 @@ export interface PullOptions {
     stored: MCPServer[];
     /** ISO date of the last pull. Without it this is a full pull, which also reads the main vendors. */
     updatedSince?: string;
+    /** ISO date of the last pull, also on a full one. Changes to stored servers are read from there. */
+    lastPull?: string;
     onPage?: (servers: MCPServer[], requests: number) => void;
     abortSignal?: AbortSignal;
 }
@@ -110,7 +112,21 @@ function pickNew(candidates: MCPServer[], stored: MCPServer[]): MCPServer[] {
         .slice(0, MAX_NEW);
 }
 
-export async function pullOfficialRegistry({ stored, updatedSince, onPage, abortSignal }: PullOptions): Promise<PullResult> {
+/**
+ * From when the changes are read. Never later than the last pull, or a server that was deleted or
+ * deprecated in between would stay in the list as healthy.
+ * shortcut: without a known pull (a restored backup) the newest registry date in the list stands in for it, which
+ * is too late when a live search added a newer server. Store the time of the pull in the backup when that is reported.
+ */
+function changesSince(stored: MCPServer[], updatedSince?: string, lastPull?: string): string {
+    if (updatedSince) return updatedSince;
+    const now = Date.now();
+    const newest = stored.reduce((latest, server) => Math.max(latest, dateValue(registryUpdatedAt(server)) ?? 0), 0);
+    const known = Date.parse(lastPull ?? '') || (newest > 0 ? newest - DAY_MS : now);
+    return new Date(Math.min(known, now - RECENT_DAYS * DAY_MS)).toISOString();
+}
+
+export async function pullOfficialRegistry({ stored, updatedSince, lastPull, onPage, abortSignal }: PullOptions): Promise<PullResult> {
     const ids = new Set(stored.map(server => server.id.toLowerCase()));
     const repos = new Set(stored
         .filter(server => parseSources(server).some(source => source !== 'mcp-registry'))
@@ -126,8 +142,7 @@ export async function pullOfficialRegistry({ stored, updatedSince, onPage, abort
         if (failed.length > 0) warnings.push(`The MCP registry did not answer for ${failed.length} of ${MAIN_VENDORS.length} main vendors.`);
     }
 
-    const earliest = Date.now() - RECENT_DAYS * DAY_MS;
-    const since = new Date(Math.max(earliest, Date.parse(updatedSince ?? '') || 0)).toISOString();
+    const since = changesSince(stored, updatedSince, lastPull);
     const candidates: MCPServer[] = [];
     const deleted: string[] = [];
     let cursor: string | undefined;

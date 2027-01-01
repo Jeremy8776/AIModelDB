@@ -40,7 +40,7 @@ export function mcpSourceJobs({ stored, fullRefresh, gitHubToken, glamaApiKey, s
         // Only what changed since the last successful pull, unless a full one is due (syncCursor.ts).
         const plan = planSourceSync('mcp-registry', { fullRefresh });
         const startedAt = Date.now();
-        const result = await pullOfficialRegistry({ stored, updatedSince: plan.cutoffIso ?? undefined, abortSignal: signal, onPage: add });
+        const result = await pullOfficialRegistry({ stored, updatedSince: plan.cutoffIso ?? undefined, lastPull: plan.lastPullIso ?? undefined, abortSignal: signal, onPage: add });
         if (signal.aborted) return;
         deleted = result.deleted;
         if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, signal);
