@@ -13,7 +13,7 @@
  *   which the main process turns into JSON-RPC error -32602.
  */
 import { MCPServer, Model, Skill } from '../../types';
-import { missingModelFields } from './agentRows';
+import { missingModelFields } from '../../utils/missingFields';
 import { RecordKind, validationKey, ValidationMap } from './agentValidation';
 
 export const RESOURCE_PAGE = 100;

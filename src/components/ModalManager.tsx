@@ -7,7 +7,7 @@
 
 import { useModal } from '../context/ModalContext';
 
-import React, { lazy } from 'react';
+import React, { lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, Model, SELECTABLE_DOMAINS, Skill } from '../types';
 
@@ -87,9 +87,11 @@ interface ModalManagerProps {
     onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
     /** Saves models, MCP servers and skills as one JSON file. */
     onExportDatabase: () => void;
-    onLiveSync: () => Promise<void>;
-    /** Syncs models, MCP servers and skills when the setup wizard is finished. */
-    onFirstSync: () => void;
+    /** Syncs models, MCP servers and skills, from Settings and when the setup wizard is finished. */
+    onSyncNow: () => void;
+    /** Given while a sync runs that can be cancelled. */
+    onCancelSync?: () => void;
+    isSyncing: boolean;
     /** Full re-pull of every enabled source across models, MCP and skills. */
     onFullSync?: () => void;
 
@@ -139,8 +141,9 @@ export function ModalManager({
     onImport,
     onImportEntities,
     onExportDatabase,
-    onLiveSync,
-    onFirstSync,
+    onSyncNow,
+    onCancelSync,
+    isSyncing,
     onFullSync,
     selectedModelForEdit,
     showModelEditor,
@@ -154,6 +157,8 @@ export function ModalManager({
 }: ModalManagerProps) {
     const modalState = useModal();
     const { t } = useTranslation();
+    /** The Settings page another dialog sent the user to. */
+    const [settingsTab, setSettingsTab] = useState<string>();
 
     // Agent edits and flags (MCP) have their own pop-up, which opens when one arrives.
     useAgentReviewPopup(() => modalState.setShowAgentReview(true));
@@ -192,6 +197,10 @@ export function ModalManager({
         answer?.();
     };
     const cancelConfirmation = () => answerConfirmation(confirmation?.onCancel);
+    const closeSettings = () => {
+        modalState.setShowSync(false);
+        setSettingsTab(undefined);
+    };
     const closeFlagReason = () => {
         setFlagModalOpen(false);
         setModelToFlag(null);
@@ -205,7 +214,7 @@ export function ModalManager({
                     onClose={() => modalState.setShowOnboarding(false)}
                     onComplete={() => {
                         modalState.setShowOnboarding(false);
-                        onFirstSync();
+                        onSyncNow();
                     }}
                     initialStep={modalState.onboardingStartStep}
                 />
@@ -231,11 +240,14 @@ export function ModalManager({
                 />
             </DialogBoundary>
 
-            <DialogBoundary name="SettingsModal" onClose={() => modalState.setShowSync(false)}>
+            <DialogBoundary name="SettingsModal" onClose={closeSettings}>
                 <SettingsModal
                     isOpen={modalState.showSync}
-                    onClose={() => modalState.setShowSync(false)}
-                    onSync={onLiveSync}
+                    onClose={closeSettings}
+                    onSync={onSyncNow}
+                    onCancelSync={onCancelSync}
+                    isSyncing={isSyncing}
+                    initialTab={settingsTab}
                     addConsoleLog={consoleLogging.addConsoleLog}
                     currentModels={models}
                     onRestore={(restored) => {
@@ -322,6 +334,11 @@ export function ModalManager({
                     isOpen={showValidationModal}
                     onClose={closeValidationModal}
                     onFullSync={onFullSync}
+                    onOpenApiConfig={() => {
+                        closeValidationModal();
+                        setSettingsTab('api-config');
+                        modalState.setShowSync(true);
+                    }}
                     onCancel={stopValidation}
                     isBusy={isValidating}
                     onValidateAll={async opts => {

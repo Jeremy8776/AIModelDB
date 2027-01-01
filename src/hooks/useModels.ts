@@ -1,21 +1,9 @@
 import { useState } from 'react';
-import { Model } from '../types';
 import { useModelPersistence } from './useModelPersistence';
 import { useModelCRUD } from './useModelCRUD';
 import { useModelMerge } from './useModelMerge';
 import { useModelValidation } from './useModelValidation';
 import { isHostedBuild } from '../utils/hosted';
-
-// Function to check if a model has missing or incomplete data
-export function isModelIncomplete(model: Model): boolean {
-  if (!model.name || !model.provider || !model.domain) return true;
-  if (!model.parameters && (model.domain === 'LLM' || model.domain === 'ImageGen')) return true;
-  if (!model.context_window && model.domain === 'LLM') return true;
-  if (!model.license || !model.license.name) return true;
-  if (!model.updated_at && !model.release_date) return true;
-  if (!model.tags || model.tags.length === 0) return true;
-  return false;
-}
 
 export function useModels() {
   // Sync state (kept here as it's shared UI state for the main sync process)

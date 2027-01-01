@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "Fuentes de Datos",
             "description": "Habilitar o deshabilitar fuentes de datos para sincronización de modelos",
-            "syncModels": "Sincronizar Modelos",
-            "syncModelsDesc": "Obtener los últimos modelos de las fuentes habilitadas",
+            "syncModels": "Sincronizar todo",
+            "syncModelsDesc": "Obtener modelos, servidores MCP y skills de las fuentes activas",
             "incremental": "Sincronización incremental",
             "incrementalDesc": "Obtiene solo lo que cambió desde la última sincronización de cada fuente, primero lo más reciente. Una actualización completa se sigue ejecutando automáticamente cada 14 días.",
             "syncNow": "Sincronizar Ahora",
@@ -241,7 +241,8 @@
             "keyRequired": "Clave de API (obligatoria)",
             "tokenOptional": "Token (opcional)",
             "saved": "Guardado",
-            "categoryLabel": "Categoría de la fuente"
+            "categoryLabel": "Categoría de la fuente",
+            "countNeedKey": "{{total}} necesitan clave"
         },
         "security": {
             "title": "Seguridad y Filtrado de Contenido",
@@ -660,7 +661,8 @@
         "ordering": {
             "incomplete": "Más incompletos primero",
             "recent": "Más recientes primero",
-            "oldest": "Más antiguos primero"
+            "oldest": "Más antiguos primero",
+            "popular": "Más descargas primero"
         },
         "defaultSettings": "Configuración Predeterminada",
         "advanced": "Avanzado",
@@ -689,7 +691,10 @@
         "priceUnknown": "Precio desconocido",
         "resultCancelled": "Se detuvo antes de terminar. Los cambios hechos hasta ahora se conservan.",
         "resultErrors": "Registros sin respuesta útil: {{failed}}. {{reason}}",
-        "resultFilled": "Campos vacíos completados en {{updated}} de {{total}} registros."
+        "resultFilled": "Campos vacíos completados en {{updated}} de {{total}} registros.",
+        "needsProvider": "La validación necesita un proveedor de IA.",
+        "needsProviderDesc": "Añada la clave de un proveedor o active Ollama para usar un modelo en este equipo. Una sincronización completa no necesita proveedor: vuelve a leer todas las fuentes y rellena los huecos que puede.",
+        "openApiConfig": "Configurar un proveedor"
     },
     "validationResults": {
         "title": "Resultados de Validación",
@@ -1253,8 +1258,8 @@
     "emptyState": {
         "title": "Bienvenido a AI Model Database",
         "subtitle": "Tu centro único para seguir, organizar y gestionar modelos de IA de múltiples proveedores y plataformas.",
-        "setupSources": "Configurar fuentes de datos",
-        "setupSourcesDesc": "Conecta con Hugging Face, CivitAI y otras plataformas",
+        "setupSources": "Elegir fuentes",
+        "setupSourcesDesc": "Elija de dónde vienen los datos y añada claves si las tiene",
         "importFile": "Importar desde archivo",
         "importFileDesc": "Carga modelos desde archivos JSON, CSV o Excel",
         "shortcutHint": "Pulsa <kbd>?</kbd> para ver los atajos de teclado",
@@ -1263,7 +1268,9 @@
         "noMatch": "Ningún modelo coincide con los filtros actuales.",
         "noModelsDesc": "Usa \"Sincronizar todo\" para actualizar todas las fuentes activadas, o importa tus propios datos si quieres gestionar esta sección a mano.",
         "noModelsTitle": "No hay modelos en la base de datos local",
-        "unknownNote": "Se omitieron {{total}} modelos porque no se conoce el valor."
+        "unknownNote": "Se omitieron {{total}} modelos porque no se conoce el valor.",
+        "getData": "Obtener los datos (sin claves)",
+        "getDataDesc": "La primera sincronización tarda unos minutos. Puede usar la aplicación mientras tanto."
     },
     "backup": {
         "continueWithout": "Continuar sin copia de seguridad",

@@ -12,7 +12,7 @@ vi.mock('react-i18next', () => {
     return { useTranslation: () => ({ t }), initReactI18next: { type: '3rdParty', init: () => {} } };
 });
 vi.mock('../i18n', () => ({ translateToLanguage: vi.fn() }));
-const service = vi.hoisted(() => ({ syncAllSources: vi.fn(), syncWithLiveOptions: vi.fn() }));
+const service = vi.hoisted(() => ({ syncAllSources: vi.fn() }));
 vi.mock('../services/syncService', () => service);
 
 import { ModalProvider, useModal } from '../context/ModalContext';
@@ -39,14 +39,14 @@ function App() {
     const modalState = useModal();
     const { setShowOnboarding } = modalState;
     const { syncAll } = useSyncOperations({ models: [], settings, callbacks });
-    const { handleFirstSync } = useGlobalSync(
+    const { syncNow } = useGlobalSync(
         { models: [], syncState: { isSyncing: false }, isSaving: false, lastMergeStats: null, modalState, syncAll } as unknown as Args[0],
         { servers: [], isSyncing: false, syncAll: () => mcpSync(settings.mcpSources) } as unknown as Args[1],
         { skills: [], isSyncing: false, syncAll: () => skillSync(settings.skillSources) } as unknown as Args[2],
     );
     useEffect(() => { setShowOnboarding(true); }, [setShowOnboarding]);
     const props = {
-        models: [], settings, saveSettings, onFirstSync: handleFirstSync, theme: 'dark', uiState: {}, validationState: {},
+        models: [], settings, saveSettings, onSyncNow: syncNow, theme: 'dark', uiState: {}, validationState: {},
         consoleLogging: { addConsoleLog: vi.fn(), consoleLogs: [] },
     } as unknown as ComponentProps<typeof ModalManager>;
     return <ModalManager {...props} />;

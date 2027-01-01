@@ -20,28 +20,3 @@ export async function syncAllSources(
 ): Promise<SyncResult> {
     return orchestrateSync(options, callbacks);
 }
-
-/**
- * Synchronize with live options including auto-refresh and custom prompts.
- */
-export async function syncWithLiveOptions(
-    options: SyncOptions & {
-        autoRefresh?: { enabled: boolean; interval: number; unit: string };
-        minDownloadsBypass?: number;
-    },
-    callbacks?: SyncCallbacks
-): Promise<SyncResult> {
-    const { onLog } = callbacks || {};
-
-    if (options.autoRefresh?.enabled) {
-        const intervalValue = options.autoRefresh.interval;
-        const unit = options.autoRefresh.unit;
-        console.log(`Auto-refresh set for every ${intervalValue} ${unit}`);
-        if (onLog) {
-            onLog(`Auto-refresh set for every ${intervalValue} ${unit}`);
-        }
-    }
-
-    // Use the main orchestrator
-    return orchestrateSync(options, callbacks);
-}

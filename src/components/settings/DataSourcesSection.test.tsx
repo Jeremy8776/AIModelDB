@@ -12,7 +12,7 @@ import { DataSourcesSection } from './DataSourcesSection';
 function mount(over: Partial<Settings> = {}) {
   const { Wrapper, live } = settingsWrapper({ ...defaultSettings, ...over });
   const onOpenApiConfig = vi.fn();
-  render(<DataSourcesSection onSync={() => { }} addConsoleLog={() => { }} onOpenApiConfig={onOpenApiConfig} />, { wrapper: Wrapper });
+  render(<DataSourcesSection onSync={() => { }} isSyncing={false} addConsoleLog={() => { }} onOpenApiConfig={onOpenApiConfig} />, { wrapper: Wrapper });
   return { live, onOpenApiConfig };
 }
 const card = (name: string) => within(screen.getByText(name).closest<HTMLElement>('.border-2')!);

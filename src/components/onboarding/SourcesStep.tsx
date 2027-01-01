@@ -26,6 +26,8 @@ export function SourcesStep({ sources, category, setCategory }: SourcesStepProps
     const all = sources.getSources(category);
     const selectable = all.filter(source => source.isSelectable);
 
+    const needKey = selectable.filter(source => sources.needsKey(category, source)).length;
+
     // Planned sources are never switched.
     const bulkButton = (value: boolean, label: string) => (
         <button
@@ -65,7 +67,8 @@ export function SourcesStep({ sources, category, setCategory }: SourcesStepProps
                                 {bulkButton(false, t('settings.dataSources.selectNone', { defaultValue: 'Select none' }))}
                             </div>
                             <div className="flex flex-wrap gap-1.5 text-[11px] md:justify-end">
-                                <span className="rounded bg-accent/15 px-2 py-1 text-accent">{t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available })}</span>
+                                <span className="rounded bg-accent/15 px-2 py-1 text-accent">{t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available - needKey })}</span>
+                                {needKey > 0 && <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countNeedKey', { defaultValue: '{{total}} need a key', total: needKey })}</span>}
                                 {summary.planned > 0 && <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned })}</span>}
                                 <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countTotal', { defaultValue: '{{total}} total', total: summary.total })}</span>
                             </div>

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { safeText } from '../i18n/safeText';
-import { Model, ApiDir } from '../types';
-import { syncAllSources, syncWithLiveOptions } from '../services/syncService';
-import type { SyncCallbacks as ServiceCallbacks, SyncOptions, SyncProgress, SyncResult } from '../services/syncService';
+import { Model } from '../types';
+import { syncAllSources } from '../services/syncService';
+import type { SyncProgress } from '../services/syncService';
 import { noteConfirmed } from '../services/recordHistory';
 import { withoutIgnored } from '../services/sync/sourceGate';
 import { withdrawBlockedModels } from '../services/sync/flaggedModels';
@@ -29,7 +29,6 @@ interface SyncCallbacks {
     setFlaggedModels: (models: Model[]) => void;
     setShowFlaggedModal: (show: boolean) => void;
     saveSnapshot: SaveSnapshot;
-    setShowSync?: (show: boolean) => void;
 }
 
 interface UseSyncOperationsOptions {
@@ -42,11 +41,7 @@ interface RunOptions {
     showSpinner?: boolean;
     /** Ignore the per-source cursors, and collapse duplicates that are already stored. */
     fullRefresh?: boolean;
-    /** Runs when the sync has ended and the progress display is gone. */
-    onEnd?: () => void;
 }
-
-type StartSync = (options: SyncOptions, callbacks: ServiceCallbacks) => Promise<SyncResult>;
 
 /** How long the finished progress stays on screen. */
 const SETTLE_MS = 1500;
@@ -73,8 +68,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
         setPage,
         setFlaggedModels,
         setShowFlaggedModal,
-        saveSnapshot,
-        setShowSync
+        saveSnapshot
     } = callbacks;
     const backUp = useBackup(saveSnapshot);
 
@@ -97,9 +91,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
     }, signal), [ask, t]);
 
     const runSync = useCallback(async (
-        start: StartSync,
-        overrides: Partial<SyncOptions>,
-        { showSpinner = true, fullRefresh = false, onEnd }: RunOptions
+        { showSpinner = true, fullRefresh = false }: RunOptions
     ) => {
         const session = beginModelSync();
         if (!session) {
@@ -110,7 +102,6 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             endModelSync(session);
             setSyncProgress(null);
             if (showSpinner) setIsSyncing(false);
-            onEnd?.();
         };
 
         try {
@@ -127,7 +118,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             }
             const idsBeforeSync = new Set(models.map(model => model.id));
 
-            const result = await start(
+            const result = await syncAllSources(
                 {
                     dataSources: { ...settings.dataSources },
                     artificialAnalysisApiKey: settings.artificialAnalysisApiKey,
@@ -145,8 +136,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                     aiSafetyCheck: settings.aiSafetyCheck === true,
                     aiDiscoveryEnabled: settings.aiDiscoveryEnabled === true,
                     // Per-source cursors decide what is fetched; this switches them off.
-                    fullRefresh: fullRefresh || settings.incrementalSync === false,
-                    ...overrides
+                    fullRefresh: fullRefresh || settings.incrementalSync === false
                 },
                 {
                     onProgress: setSyncProgress,
@@ -212,37 +202,8 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
      */
     const syncAll = useCallback(async (showSpinner = true, syncOptions?: { fullRefresh?: boolean }) => {
         if (isHostedBuild()) return; // offline web build: no sync, also covers the keyboard shortcut
-        await runSync(syncAllSources, {}, { showSpinner, fullRefresh: syncOptions?.fullRefresh === true });
+        await runSync({ showSpinner, fullRefresh: syncOptions?.fullRefresh === true });
     }, [runSync]);
 
-    /**
-     * Handles live sync with AI services and custom options
-     */
-    const handleLiveSync = useCallback(async (options?: {
-        autoRefresh?: { enabled: boolean, interval: number, unit: string },
-        minDownloadsBypass?: number,
-        systemPrompt?: string,
-        apiConfig?: ApiDir
-    }) => {
-        if (isHostedBuild()) return; // offline web build: no sync
-        if (options?.systemPrompt && options?.apiConfig) {
-            const { apiConfig, systemPrompt, autoRefresh, minDownloadsBypass } = options;
-            await runSync(
-                (syncOptions, serviceCallbacks) => syncWithLiveOptions(
-                    { ...syncOptions, autoRefresh, minDownloadsBypass },
-                    serviceCallbacks
-                ),
-                { apiConfig, systemPrompt },
-                { onEnd: () => setShowSync?.(false) }
-            );
-        } else {
-            await syncAll(true);
-            setShowSync?.(false);
-        }
-    }, [runSync, syncAll, setShowSync]);
-
-    return {
-        syncAll,
-        handleLiveSync
-    };
+    return { syncAll };
 }

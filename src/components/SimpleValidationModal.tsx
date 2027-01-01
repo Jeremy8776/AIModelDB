@@ -14,7 +14,7 @@ import { PROVIDER_ERROR_TEXT, callProvider, selectProvider } from '../services/a
 import { resolveModel } from '../services/api/providers/request-builder';
 import { DEFAULT_BATCH_SIZE, estimateCostUsd, estimateTokens, planBatches } from '../services/validationPlan';
 import { TargetFilter, providerOf, selectTargets } from '../services/validationTargets';
-import { ValidationFilters } from './simple-validation/ValidationFilters';
+import { DEFAULT_LIMIT, ValidationFilters } from './simple-validation/ValidationFilters';
 import { BatchSettings, ExecutionPanel } from './simple-validation/ExecutionPanel';
 
 interface SimpleValidationModalProps {
@@ -26,12 +26,15 @@ interface SimpleValidationModalProps {
   /** Stops the run in progress. */
   onCancel?: () => void;
   isBusy?: boolean;
+  /** Opens the settings for AI providers. */
+  onOpenApiConfig?: () => void;
   /** Re-pull every enabled source in full and fill blanks. Needs no AI provider. */
   onFullSync?: () => void;
 }
 
 const NO_MODELS: Model[] = [];
-const ALL_INCOMPLETE: TargetFilter = { provider: 'all', missing: [], order: 'incomplete', limit: null };
+/** The user can ask for more. All incomplete records are nearly the whole database, sent to a paid service. */
+const SMALL_BATCH: TargetFilter = { provider: 'all', missing: [], order: 'popular', limit: DEFAULT_LIMIT };
 const AUTO_PAUSE_MS = 2000;
 const CLOSE_AFTER_SUCCESS_MS = 5000;
 /** A rough guess for one request, for the time estimate only. */
@@ -45,6 +48,7 @@ export function SimpleValidationModal({
   hasApiProvider,
   onCancel,
   isBusy,
+  onOpenApiConfig,
   onFullSync
 }: SimpleValidationModalProps) {
   const { t } = useTranslation();
@@ -56,7 +60,7 @@ export function SimpleValidationModal({
   const models = isOpen ? allModels : NO_MODELS;
   const [isValidating, setIsValidating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [filter, setFilter] = useState<TargetFilter>(ALL_INCOMPLETE);
+  const [filter, setFilter] = useState<TargetFilter>(SMALL_BATCH);
   const [batching, setBatching] = useState<BatchSettings>({ manual: false, batchSize: DEFAULT_BATCH_SIZE, pauseMs: AUTO_PAUSE_MS });
   const [livePrice, setLivePrice] = useState<{ input: number; output: number } | null>(null);
 
@@ -69,7 +73,7 @@ export function SimpleValidationModal({
   useEffect(() => {
     if (isOpen) {
       setResult(null);
-      setFilter(ALL_INCOMPLETE);
+      setFilter(SMALL_BATCH);
     }
   }, [isOpen]);
 
@@ -87,6 +91,7 @@ export function SimpleValidationModal({
     () => selectProvider(settings.apiConfig, settings.preferredModelProvider),
     [settings.apiConfig, settings.preferredModelProvider]
   );
+  const canValidate = provider !== null && provider !== undefined && hasApiProvider;
   const providerName = provider ? provider.cfg.name || provider.key : '';
   const { model: modelName, replaced } = provider ? resolveModel(provider.key, provider.cfg) : { model: '', replaced: undefined };
 
@@ -116,10 +121,6 @@ export function SimpleValidationModal({
   ].filter(Boolean).join(' ');
 
   const handleValidate = async () => {
-    if (!hasApiProvider) {
-      setResult({ success: false, message: t('simpleValidation.configureProvider') });
-      return;
-    }
     setIsValidating(true);
     setResult(null);
     try {
@@ -156,7 +157,7 @@ export function SimpleValidationModal({
             </div>
             <div>
               <h2 className={`text-xl font-bold ${textPrimary}`}>{t('simpleValidation.title')}</h2>
-              <div className={`text-sm ${textSecondary} mt-0.5`}>{t('simpleValidation.description', { provider: providerName || '-', model: modelName || '-' })}</div>
+              {canValidate && <div className={`text-sm ${textSecondary} mt-0.5`}>{t('simpleValidation.description', { provider: providerName, model: modelName || '-' })}</div>}
             </div>
           </div>
           <button aria-label={t('common.close')} onClick={onClose} className={`rounded-xl ${bgInput} p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors`}>
@@ -172,6 +173,17 @@ export function SimpleValidationModal({
               <span>{notice}</span>
             </div>
           )}
+          {!canValidate ? (
+            <div className="space-y-3 text-sm">
+              <p className="font-medium">{t('simpleValidation.needsProvider', { defaultValue: 'Validation needs an AI provider.' })}</p>
+              <p className={textSecondary}>{t('simpleValidation.needsProviderDesc', { defaultValue: 'Add the key of a provider, or switch on Ollama to use a model on this computer. A full sync needs no provider: it reads all sources again and fills the blanks they can fill.' })}</p>
+              {onOpenApiConfig && (
+                <button type="button" onClick={onOpenApiConfig} className="rounded-xl bg-accent px-4 py-2 font-medium text-white hover:bg-accent-dark">
+                  {t('simpleValidation.openApiConfig', { defaultValue: 'Set up a provider' })}
+                </button>
+              )}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
 
             <ValidationFilters filter={filter} onChange={setFilter} providers={providers} matches={matches} />
@@ -187,6 +199,7 @@ export function SimpleValidationModal({
               etaSeconds={etaSeconds}
             />
           </div>
+          )}
 
           {result && (
             <div role="status" className={`mt-4 rounded-lg border p-3 ${result.success ? 'bg-green-50/50 border-green-200' : 'bg-red-50/50 border-red-200'} animate-in slide-in-from-bottom-2`}>
@@ -211,10 +224,10 @@ export function SimpleValidationModal({
             </button>
           )}
           <button onClick={isValidating && onCancel ? onCancel : onClose} className={`px-4 py-2 rounded-xl border text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors`}>{t('simpleValidation.cancel')}</button>
-          <button onClick={handleValidate} disabled={isValidating || isBusy || !hasApiProvider || !modelName || targets.length === 0} className="px-6 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 shadow-md shadow-violet-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2">
+          {canValidate && <button onClick={handleValidate} disabled={isValidating || isBusy || !modelName || targets.length === 0} className="px-6 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 shadow-md shadow-violet-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2">
             {isValidating && <div className="size-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             {isValidating ? t('simpleValidation.running') : t('simpleValidation.validateModels', { count: targets.length })}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

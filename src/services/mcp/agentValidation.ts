@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { MCPServer, Model, Skill } from '../../types';
 import { httpUrl, parseArgs } from './agentWrites';
-import { missingModelFields } from './agentRows';
+import { missingModelFields } from '../../utils/missingFields';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
 import { commercialUseOf } from '../api/utils/license-utils';
 

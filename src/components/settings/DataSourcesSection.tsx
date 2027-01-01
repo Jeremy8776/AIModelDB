@@ -2,7 +2,7 @@
  * Settings > Data sources: Sync Now, incremental sync, and the sources of each list. The
  * cards and the rules about keys live in `./data-sources/`.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Database, RefreshCw, Check } from 'lucide-react';
 import { useSettings, type Settings } from '../../context/SettingsContext';
@@ -12,23 +12,44 @@ import {
   getSourceCategorySummary,
   getSourcesForSurface,
 } from '../../services/sources/entitySources';
+import { isMissingKey } from './data-sources/sourceKeys';
 import { SourceCard } from './data-sources/SourceCard';
 import { SettingToggle } from './SettingToggle';
 
 interface DataSourcesSectionProps {
-  onSync: () => Promise<void> | void;
+  /** Starts the sync of all three lists. */
+  onSync: () => void;
+  onCancelSync?: () => void;
+  isSyncing: boolean;
   addConsoleLog: (msg: string) => void;
   onOpenApiConfig: (providerKey: string) => void;
+}
+
+const DONE_MS = 2000;
+
+/** True for a short time after the work has ended. */
+function useJustFinished(isBusy: boolean): boolean {
+  const wasBusy = useRef(isBusy);
+  const [isShown, setIsShown] = useState(false);
+  useEffect(() => {
+    const hasEnded = wasBusy.current && !isBusy;
+    wasBusy.current = isBusy;
+    setIsShown(hasEnded);
+    if (!hasEnded) return;
+    const timer = setTimeout(() => setIsShown(false), DONE_MS);
+    return () => clearTimeout(timer);
+  }, [isBusy]);
+  return isShown;
 }
 
 const CARD = 'border-border bg-bg-card text-text';
 
 const SETTINGS_FIELD = { models: 'dataSources', mcp: 'mcpSources', skills: 'skillSources' } as const satisfies Record<EntitySourceCategory, keyof Settings>;
 
-export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: DataSourcesSectionProps) {
+export function DataSourcesSection({ onSync, onCancelSync, isSyncing, addConsoleLog, onOpenApiConfig }: DataSourcesSectionProps) {
   const { t } = useTranslation();
   const { settings, saveSettings } = useSettings();
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'done' | 'error'>('idle');
+  const isDone = useJustFinished(isSyncing);
   const [category, setCategory] = useState<EntitySourceCategory>('models');
 
   const enabledMap: Record<string, boolean> = settings[SETTINGS_FIELD[category]] || {};
@@ -36,6 +57,7 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
   const sources = getSourcesForSurface('settings', category);
   const selectable = sources.filter(source => source.isSelectable);
   const summary = getSourceCategorySummary(category);
+  const needKey = selectable.filter(source => isMissingKey(category, source.key, settings)).length;
 
   const title = {
     models: t('settings.dataSources.availableSources'),
@@ -60,20 +82,9 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
     </button>
   );
 
-  const handleSync = async () => {
-    setSyncStatus('syncing');
+  const handleSync = () => {
     addConsoleLog('Starting data source sync...');
-
-    try {
-      await onSync();
-      setSyncStatus('done');
-      addConsoleLog('Data source sync completed');
-      setTimeout(() => setSyncStatus('idle'), 2000);
-    } catch (error) {
-      setSyncStatus('error');
-      addConsoleLog(`Sync error: ${error}`);
-      setTimeout(() => setSyncStatus('idle'), 3000);
-    }
+    onSync();
   };
 
   return (
@@ -97,21 +108,27 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
               {t('settings.dataSources.syncModelsDesc')}
             </p>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          {onCancelSync && (
+            <button type="button" onClick={onCancelSync} className="rounded-lg border border-border px-4 py-2 font-medium hover:bg-bg-input">
+              {t('header.cancelSync', { defaultValue: 'Cancel sync' })}
+            </button>
+          )}
           <button
             id="sync-now-btn"
             onClick={handleSync}
-            disabled={syncStatus === 'syncing'}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${syncStatus === 'syncing'
+            disabled={isSyncing}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${isSyncing
               ? 'opacity-60 cursor-not-allowed'
-              : 'bg-accent hover:bg-accent-dark hover:text-white'
+              : 'bg-accent hover:bg-accent-dark text-white'
               }`}
           >
-            {syncStatus === 'syncing' ? (
+            {isSyncing ? (
               <>
                 <RefreshCw size={16} className="animate-spin" />
                 {t('settings.dataSources.syncing')}
               </>
-            ) : syncStatus === 'done' ? (
+            ) : isDone ? (
               <>
                 <Check size={16} />
                 {t('settings.dataSources.done')}
@@ -123,6 +140,7 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
               </>
             )}
           </button>
+          </div>
         </div>
         <SettingToggle
           title={t('settings.dataSources.incremental', { defaultValue: 'Incremental sync' })}
@@ -153,7 +171,8 @@ export function DataSourcesSection({ onSync, addConsoleLog, onOpenApiConfig }: D
                 {bulkButton(false, t('settings.dataSources.selectNone', { defaultValue: 'Select none' }))}
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] md:justify-end">
-                <span className="rounded bg-accent/15 px-2 py-1 text-accent">{t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available })}</span>
+                <span className="rounded bg-accent/15 px-2 py-1 text-accent">{t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available - needKey })}</span>
+                {needKey > 0 && <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countNeedKey', { defaultValue: '{{total}} need a key', total: needKey })}</span>}
                 {summary.planned > 0 && <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned })}</span>}
                 <span className="rounded bg-bg-input px-2 py-1 text-text-subtle">{t('settings.dataSources.countTotal', { defaultValue: '{{total}} total', total: summary.total })}</span>
               </div>

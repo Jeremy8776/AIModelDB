@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "Sources de Données",
             "description": "Activer ou désactiver les sources de données pour la synchronisation des modèles",
-            "syncModels": "Synchroniser les Modèles",
-            "syncModelsDesc": "Récupérer les derniers modèles des sources activées",
+            "syncModels": "Tout synchroniser",
+            "syncModelsDesc": "Récupérer les modèles, serveurs MCP et skills des sources actives",
             "incremental": "Synchronisation incrémentielle",
             "incrementalDesc": "Récupère uniquement ce qui a changé depuis la dernière synchronisation de chaque source, le plus récent d'abord. Une actualisation complète s'exécute toujours automatiquement tous les 14 jours.",
             "syncNow": "Synchroniser Maintenant",
@@ -241,7 +241,8 @@
             "keyRequired": "Clé d'API (obligatoire)",
             "tokenOptional": "Jeton (facultatif)",
             "saved": "Enregistré",
-            "categoryLabel": "Catégorie de source"
+            "categoryLabel": "Catégorie de source",
+            "countNeedKey": "{{total}} nécessitent une clé"
         },
         "security": {
             "title": "Sécurité et Filtrage de Contenu",
@@ -660,7 +661,8 @@
         "ordering": {
             "incomplete": "Les plus incomplets d'abord",
             "recent": "Les plus récents d'abord",
-            "oldest": "Les plus anciens d'abord"
+            "oldest": "Les plus anciens d'abord",
+            "popular": "Plus téléchargés d’abord"
         },
         "defaultSettings": "Paramètres par Défaut",
         "advanced": "Avancé",
@@ -689,7 +691,10 @@
         "priceUnknown": "Prix inconnu",
         "resultCancelled": "Arrêt anticipé. Les modifications déjà faites sont conservées.",
         "resultErrors": "Fiches sans réponse exploitable : {{failed}}. {{reason}}",
-        "resultFilled": "Champs vides complétés dans {{updated}} fiches sur {{total}}."
+        "resultFilled": "Champs vides complétés dans {{updated}} fiches sur {{total}}.",
+        "needsProvider": "La validation nécessite un fournisseur d’IA.",
+        "needsProviderDesc": "Ajoutez la clé d’un fournisseur ou activez Ollama pour utiliser un modèle sur cet ordinateur. Une synchronisation complète n’en a pas besoin : elle relit toutes les sources et remplit les vides possibles.",
+        "openApiConfig": "Configurer un fournisseur"
     },
     "validationResults": {
         "title": "Résultats de Validation",
@@ -1253,8 +1258,8 @@
     "emptyState": {
         "title": "Bienvenue dans AI Model Database",
         "subtitle": "Votre espace central pour suivre, organiser et gérer des modèles d'IA de plusieurs fournisseurs et plateformes.",
-        "setupSources": "Configurer les sources de données",
-        "setupSourcesDesc": "Connectez-vous à Hugging Face, CivitAI et d'autres plateformes",
+        "setupSources": "Choisir les sources",
+        "setupSourcesDesc": "Choisissez l’origine des données et ajoutez vos clés si vous en avez",
         "importFile": "Importer depuis un fichier",
         "importFileDesc": "Chargez des modèles depuis des fichiers JSON, CSV ou Excel",
         "shortcutHint": "Appuyez sur <kbd>?</kbd> pour les raccourcis clavier",
@@ -1263,7 +1268,9 @@
         "noMatch": "Aucun modèle ne correspond aux filtres actuels.",
         "noModelsDesc": "Utilisez \"Tout synchroniser\" pour actualiser toutes les sources activées, ou importez vos propres données pour gérer cette section à la main.",
         "noModelsTitle": "Aucun modèle dans la base de données locale",
-        "unknownNote": "{{total}} modèles ont été écartés, car la valeur n’est pas connue."
+        "unknownNote": "{{total}} modèles ont été écartés, car la valeur n’est pas connue.",
+        "getData": "Obtenir les données (sans clé)",
+        "getDataDesc": "La première synchronisation prend quelques minutes. Vous pouvez utiliser l’application pendant ce temps."
     },
     "backup": {
         "continueWithout": "Continuer sans sauvegarde",

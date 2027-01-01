@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "数据源",
             "description": "启用或禁用模型同步的数据源",
-            "syncModels": "同步模型",
-            "syncModelsDesc": "从启用的源获取最新模型",
+            "syncModels": "全部同步",
+            "syncModelsDesc": "从已启用的来源获取模型、MCP 服务器和技能",
             "incremental": "增量同步",
             "incrementalDesc": "仅获取每个来源自上次同步以来的更改，最新的优先。完整刷新仍会每 14 天自动运行一次。",
             "syncNow": "立即同步",
@@ -241,7 +241,8 @@
             "keyRequired": "API 密钥（必填）",
             "tokenOptional": "令牌（可选）",
             "saved": "已保存",
-            "categoryLabel": "来源类别"
+            "categoryLabel": "来源类别",
+            "countNeedKey": "{{total}} 个需要密钥"
         },
         "security": {
             "title": "安全与内容过滤",
@@ -656,7 +657,8 @@
         "ordering": {
             "incomplete": "最不完整的优先",
             "recent": "最新优先",
-            "oldest": "最旧优先"
+            "oldest": "最旧优先",
+            "popular": "下载量最多优先"
         },
         "defaultSettings": "默认设置",
         "advanced": "高级",
@@ -679,7 +681,10 @@
         "priceUnknown": "价格未知",
         "resultCancelled": "已提前停止。目前为止的更改会保留。",
         "resultErrors": "{{failed}} 条记录未获得可用的回答。{{reason}}",
-        "resultFilled": "已在 {{total}} 条记录中的 {{updated}} 条里填写空白字段。"
+        "resultFilled": "已在 {{total}} 条记录中的 {{updated}} 条里填写空白字段。",
+        "needsProvider": "验证需要 AI 提供商。",
+        "needsProviderDesc": "添加提供商的密钥，或启用 Ollama 使用本机模型。完整同步不需要提供商：它会重新读取所有来源，并填补能填补的空白。",
+        "openApiConfig": "设置提供商"
     },
     "validationResults": {
         "title": "验证结果",
@@ -1233,8 +1238,8 @@
     "emptyState": {
         "title": "欢迎使用 AI Model Database",
         "subtitle": "集中跟踪、整理和管理来自多个提供商和平台的 AI 模型。",
-        "setupSources": "设置数据源",
-        "setupSourcesDesc": "连接 Hugging Face、CivitAI 等平台",
+        "setupSources": "选择来源",
+        "setupSourcesDesc": "选择数据来源，如有密钥可一并添加",
         "importFile": "从文件导入",
         "importFileDesc": "从 JSON、CSV 或 Excel 文件加载模型",
         "shortcutHint": "按 <kbd>?</kbd> 查看键盘快捷键",
@@ -1243,7 +1248,9 @@
         "noMatch": "没有符合当前筛选条件的模型。",
         "noModelsDesc": "使用“全部同步”刷新所有已启用的来源；如果想手动管理此部分，请导入自定义数据。",
         "noModelsTitle": "本地数据库中没有模型",
-        "unknownNote": "有 {{total}} 个模型因数值未知而未显示。"
+        "unknownNote": "有 {{total}} 个模型因数值未知而未显示。",
+        "getData": "获取数据（无需密钥）",
+        "getDataDesc": "首次同步需要几分钟，期间可以继续使用应用。"
     },
     "backup": {
         "continueWithout": "不备份并继续",

@@ -18,14 +18,14 @@ import { compileSearch, searchRecords, sortByMatch } from '../../utils/searchMat
 import { SEARCH_OPERATORS } from '../../utils/searchQuery';
 import { addModel, enrichModel } from './agentWrites';
 import { addMcpServer, enrichMcpServer, enrichSkill } from './agentEntityWrites';
-import { MISSING_MODEL_FIELDS, missingModelFields, modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
+import { MISSING_MODEL_FIELDS, missingModelFields } from '../../utils/missingFields';
+import { modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
 import {
     buildValidationEntry, findRecordName, getValidationQueue, parseSubmitValidation,
     RecordKind, ValidationEntry, validationKey, ValidationMap,
 } from './agentValidation';
 import { listResources, readResource } from './agentResources';
 
-export { missingModelFields };
 
 export interface AgentData {
     models: Model[];
@@ -160,7 +160,7 @@ function findIncomplete(models: Model[], args: Args, options: OutputOptions, val
     const rows = models
         .filter(m => !domain || m.domain === domain)
         .map(m => ({ model: m, missing: missingModelFields(m) }))
-        .filter(({ missing }) => (field ? missing.includes(field) : missing.length > 0))
+        .filter(({ missing }) => (field ? missing.some(name => name === field) : missing.length > 0))
         // Popular models first: enriching them helps the most people.
         .sort((a, b) => (b.model.downloads ?? 0) - (a.model.downloads ?? 0));
     const result = page(rows, args);

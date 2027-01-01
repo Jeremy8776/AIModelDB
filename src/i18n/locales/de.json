@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "Datenquellen",
             "description": "Datenquellen für die Modellsynchronisierung aktivieren oder deaktivieren",
-            "syncModels": "Modelle synchronisieren",
-            "syncModelsDesc": "Neueste Modelle von aktivierten Quellen abrufen",
+            "syncModels": "Alles abgleichen",
+            "syncModelsDesc": "Modelle, MCP-Server und Skills aus den aktiven Quellen holen",
             "incremental": "Inkrementelle Synchronisierung",
             "incrementalDesc": "Ruft nur ab, was sich seit der letzten Synchronisierung jeder Quelle geändert hat, das Neueste zuerst. Eine vollständige Aktualisierung läuft weiterhin automatisch alle 14 Tage.",
             "syncNow": "Jetzt synchronisieren",
@@ -241,7 +241,8 @@
             "keyRequired": "API-Schlüssel (erforderlich)",
             "tokenOptional": "Token (optional)",
             "saved": "Gespeichert",
-            "categoryLabel": "Quellkategorie"
+            "categoryLabel": "Quellkategorie",
+            "countNeedKey": "{{total}} brauchen einen Schlüssel"
         },
         "security": {
             "title": "Sicherheit & Inhaltsfilterung",
@@ -658,7 +659,8 @@
         "ordering": {
             "incomplete": "Unvollständigste zuerst",
             "recent": "Neueste zuerst",
-            "oldest": "Älteste zuerst"
+            "oldest": "Älteste zuerst",
+            "popular": "Meiste Downloads zuerst"
         },
         "defaultSettings": "Standardeinstellungen",
         "advanced": "Erweitert",
@@ -683,7 +685,10 @@
         "priceUnknown": "Preis nicht bekannt",
         "resultCancelled": "Vorzeitig beendet. Die bisherigen Änderungen bleiben erhalten.",
         "resultErrors": "Einträge ohne brauchbare Antwort: {{failed}}. {{reason}}",
-        "resultFilled": "Leere Felder in {{updated}} von {{total}} Einträgen ausgefüllt."
+        "resultFilled": "Leere Felder in {{updated}} von {{total}} Einträgen ausgefüllt.",
+        "needsProvider": "Die Prüfung braucht einen KI-Anbieter.",
+        "needsProviderDesc": "Fügen Sie den Schlüssel eines Anbieters hinzu oder schalten Sie Ollama ein, um ein Modell auf diesem Computer zu nutzen. Ein vollständiger Abgleich braucht keinen Anbieter: Er liest alle Quellen neu und füllt die Lücken, die sie füllen können.",
+        "openApiConfig": "Anbieter einrichten"
     },
     "validationResults": {
         "title": "Validierungsergebnisse",
@@ -1241,8 +1246,8 @@
     "emptyState": {
         "title": "Willkommen bei AI Model Database",
         "subtitle": "Ihre zentrale Anlaufstelle zum Verfolgen, Organisieren und Verwalten von KI-Modellen verschiedener Anbieter und Plattformen.",
-        "setupSources": "Datenquellen einrichten",
-        "setupSourcesDesc": "Mit Hugging Face, CivitAI und anderen Plattformen verbinden",
+        "setupSources": "Quellen auswählen",
+        "setupSourcesDesc": "Festlegen, woher die Daten kommen, und Schlüssel hinzufügen",
         "importFile": "Aus Datei importieren",
         "importFileDesc": "Modelle aus JSON-, CSV- oder Excel-Dateien laden",
         "shortcutHint": "<kbd>?</kbd> drücken für Tastaturkürzel",
@@ -1251,7 +1256,9 @@
         "noMatch": "Keine Modelle entsprechen den aktuellen Filtern.",
         "noModelsDesc": "Mit \"Alle synchronisieren\" aktualisieren Sie alle aktivierten Quellen. Oder importieren Sie eigene Daten, wenn Sie diesen Bereich selbst verwalten möchten.",
         "noModelsTitle": "Keine Modelle in der lokalen Datenbank",
-        "unknownNote": "{{total}} Modelle wurden ausgelassen, weil der Wert nicht bekannt ist."
+        "unknownNote": "{{total}} Modelle wurden ausgelassen, weil der Wert nicht bekannt ist.",
+        "getData": "Daten holen (keine Schlüssel nötig)",
+        "getDataDesc": "Der erste Abgleich dauert ein paar Minuten. Sie können die App dabei schon nutzen."
     },
     "backup": {
         "continueWithout": "Ohne Sicherung fortfahren",

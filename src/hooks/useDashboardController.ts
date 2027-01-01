@@ -4,7 +4,8 @@ import { Model } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { LATEST_CONFIG_VERSION, useSettings } from "../context/SettingsContext";
 import { useUpdate } from "../context/UpdateContext";
-import { useModels, isModelIncomplete } from "./useModels";
+import { useModels } from "./useModels";
+import { missingModelFields } from "../utils/missingFields";
 import { useModelFiltering } from "./useModelFiltering";
 import { useListSort } from "./useListSort";
 import type { KeepNew } from "./useWhatIsNew";
@@ -20,7 +21,6 @@ import { useUIState } from "./useUIState";
 import { useSyncState } from "./useSyncState";
 import { useValidationState } from "./useValidationState";
 import { useModal } from "../context/ModalContext";
-import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useWindowEvents } from "./useWindowEvents";
 import { useConsoleLogging } from "./useConsoleLogging";
 import { useOnlineStatus } from "./useOnlineStatus";
@@ -145,7 +145,7 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     const { visibleItems, hasMore, displayCount, totalCount, sentinelRef } = lazyLoadResult;
 
     // Sync operations hook
-    const { syncAll, handleLiveSync } = useSyncOperations({
+    const { syncAll } = useSyncOperations({
         models,
         settings,
         callbacks: {
@@ -165,8 +165,7 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
             setPage,
             setFlaggedModels: modalState.setFlaggedModels,
             setShowFlaggedModal: modalState.setShowFlaggedModal,
-            saveSnapshot: syncHistory.saveSnapshot,
-            setShowSync: modalState.setShowSync
+            saveSnapshot: syncHistory.saveSnapshot
         }
     });
 
@@ -237,12 +236,6 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         }
     }, [models.length, modalState, syncAll]);
 
-    // Keyboard shortcuts
-    useKeyboardShortcuts(searchRef, () => syncAll(true), {
-        onShowShortcuts: () => setShowShortcutsModal(true),
-        onOpenSettings: () => modalState.setShowSync(true)
-    });
-
     // Window events
     useWindowEvents({
         onEditModel: openModelEditor,
@@ -255,9 +248,9 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     useEffect(() => {
         if (settings?.apiConfig && hasApiProvider) {
             setApiConfig(settings.apiConfig);
-            const incompleteModels = models.filter(isModelIncomplete);
-            if (incompleteModels.length > 0) {
-                addConsoleLog(`Found ${incompleteModels.length} models with incomplete data.`);
+            const incomplete = models.filter(model => missingModelFields(model).length > 0).length;
+            if (incomplete > 0) {
+                addConsoleLog(`Found ${incomplete} models with incomplete data.`);
             }
         }
     }, [settings?.apiConfig, hasApiProvider, models, setApiConfig, addConsoleLog]);
@@ -427,7 +420,6 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
 
         // Sync operations
         syncAll,
-        handleLiveSync,
         handleSyncWithApiCheck,
 
         // Selection

@@ -29,7 +29,8 @@ export interface HeaderProps {
     onSync?: () => void;
     /** Pass only while a sync is running that can be stopped: it shows the Cancel button. */
     onCancelSync?: () => void;
-    onAddModel: () => void;
+    /** Omit on a tab where nothing can be added by hand. */
+    onAddModel?: () => void;
     onImport: () => void;
     onSettings: () => void;
     theme: "light" | "dark";
@@ -110,6 +111,7 @@ export function Header({
                         <span>{t('header.cancelSync', { defaultValue: 'Cancel sync' })}</span>
                     </button>
                     )}
+                    {onAddModel && (
                     <button
                         onClick={onAddModel}
                         className="header-action-btn rounded-xl h-10 w-10 flex items-center justify-center border"
@@ -122,6 +124,7 @@ export function Header({
                     >
                         <Plus className="size-4" />
                     </button>
+                    )}
                     <button
                         onClick={onImport}
                         className="header-action-btn rounded-xl h-10 w-10 flex items-center justify-center border"

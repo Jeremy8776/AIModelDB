@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "Data Sources",
             "description": "Enable or disable data sources for model synchronization",
-            "syncModels": "Sync Models",
-            "syncModelsDesc": "Fetch latest models from enabled sources",
+            "syncModels": "Sync everything",
+            "syncModelsDesc": "Get models, MCP servers and skills from the sources that are on",
             "incremental": "Incremental sync",
             "incrementalDesc": "Only fetch what changed since each source last synced, newest first. A full refresh still runs automatically every 14 days.",
             "syncNow": "Sync Now",
@@ -241,7 +241,8 @@
             "keyRequired": "API key (required)",
             "tokenOptional": "Token (optional)",
             "saved": "Saved",
-            "categoryLabel": "Source category"
+            "categoryLabel": "Source category",
+            "countNeedKey": "{{total}} need a key"
         },
         "security": {
             "title": "Security & Content Filtering",
@@ -658,7 +659,8 @@
         "ordering": {
             "incomplete": "Most Incomplete First",
             "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "oldest": "Oldest First",
+            "popular": "Most downloads first"
         },
         "defaultSettings": "Default Settings",
         "advanced": "Advanced",
@@ -684,7 +686,10 @@
         "priceUnknown": "Price not known",
         "resultCancelled": "Stopped early. The changes made so far are kept.",
         "resultErrors": "{{failed}} records got no usable answer. {{reason}}",
-        "resultFilled": "Filled blank fields in {{updated}} of {{total}} records."
+        "resultFilled": "Filled blank fields in {{updated}} of {{total}} records.",
+        "needsProvider": "Validation needs an AI provider.",
+        "needsProviderDesc": "Add the key of a provider, or switch on Ollama to use a model on this computer. A full sync needs no provider: it reads all sources again and fills the blanks they can fill.",
+        "openApiConfig": "Set up a provider"
     },
     "validationResults": {
         "title": "Validation Results",
@@ -1243,8 +1248,8 @@
     "emptyState": {
         "title": "Welcome to AI Model Database",
         "subtitle": "Your centralized hub for tracking, organizing, and managing AI models from multiple providers and platforms.",
-        "setupSources": "Setup Data Sources",
-        "setupSourcesDesc": "Connect to Hugging Face, CivitAI, and other platforms",
+        "setupSources": "Choose sources",
+        "setupSourcesDesc": "Pick where the data comes from, and add keys if you have them",
         "importFile": "Import from File",
         "importFileDesc": "Load models from JSON, CSV, or Excel files",
         "shortcutHint": "Press <kbd>?</kbd> for keyboard shortcuts",
@@ -1253,7 +1258,9 @@
         "noMatch": "No models match the current filters.",
         "noModelsDesc": "Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.",
         "noModelsTitle": "No models in the local database",
-        "unknownNote": "{{total}} models were left out because the value is not known."
+        "unknownNote": "{{total}} models were left out because the value is not known.",
+        "getData": "Get the data (no keys needed)",
+        "getDataDesc": "The first sync takes a few minutes. You can use the app while it runs."
     },
     "backup": {
         "continueWithout": "Go on without a backup",

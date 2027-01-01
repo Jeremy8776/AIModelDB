@@ -8,16 +8,16 @@ type Args = Parameters<typeof useGlobalSync>;
 function mount({ empty }: { empty: boolean }) {
     /** What each list was asked to sync with: the sources of the render its syncAll came from. */
     const started: string[] = [];
-    let state = { wizard: false, sources: 'before the wizard' };
+    let state = { wizard: false, busy: false, sources: 'before the wizard' };
     const setState = (change: Partial<typeof state>) => { state = { ...state, ...change }; };
     const useSubject = () => {
-        const { wizard, sources } = state;
+        const { wizard, busy, sources } = state;
         const list = (name: string) => ({ isSyncing: false, cancelSync: vi.fn(), syncAll: vi.fn(() => { started.push(`${name}: ${sources}`); }) });
         const controller = {
-            models: empty ? [] : [{ id: 'm' }], syncState: { isSyncing: false }, isSaving: false, lastMergeStats: null,
+            models: empty ? [] : [{ id: 'm' }], syncState: { isSyncing: busy }, isSaving: false, lastMergeStats: null,
             modalState: { showOnboarding: wizard, setImportToast: vi.fn() },
             handleSyncWithApiCheck: () => { if (empty) setState({ wizard: true }); else started.push(`models: ${sources}`); },
-            syncAll: vi.fn(),
+            syncAll: vi.fn(() => { started.push('models: now'); }),
         };
         return useGlobalSync(
             controller as unknown as Args[0],
@@ -26,7 +26,7 @@ function mount({ empty }: { empty: boolean }) {
         );
     };
     const { result, rerender } = renderHook(useSubject);
-    return { started, sync: () => act(() => { result.current.handleSync(); }), cancel: () => act(() => { result.current.handleCancelSync(); }), change: (next: Partial<typeof state>) => { setState(next); rerender(); } };
+    return { started, sync: () => act(() => { result.current.handleSync(); }), syncNow: () => act(() => { result.current.syncNow(); }), cancel: () => act(() => { result.current.handleCancelSync(); }), change: (next: Partial<typeof state>) => { setState(next); rerender(); } };
 }
 
 describe('useGlobalSync', () => {
@@ -46,6 +46,22 @@ describe('useGlobalSync', () => {
         change({ wizard: false });
         change({});
         expect(started).toEqual(['mcp: chosen in the wizard', 'skills: chosen in the wizard']);
+    });
+
+    it('"Get the data" starts all three without the wizard', () => {
+        const { started, syncNow, change } = mount({ empty: true });
+        syncNow();
+        change({});
+        expect(started).toEqual(['models: now', 'mcp: before the wizard', 'skills: before the wizard']);
+    });
+
+    it('a second start during a sync does nothing', () => {
+        const { started, sync, syncNow, change } = mount({ empty: false });
+        change({ busy: true });
+        sync();
+        syncNow();
+        change({});
+        expect(started).toEqual([]);
     });
 
     it('forgets the waiting sync on Cancel', () => {

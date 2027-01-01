@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { missingModelFields } from './agentRows';
-import { completeModel } from './agentFixtures.test-utils';
+import { missingModelFields } from './missingFields';
+import { completeModel } from '../services/mcp/agentFixtures.test-utils';
 
 describe('missingModelFields', () => {
     it('expects parameters and context window of every chat-style domain', () => {

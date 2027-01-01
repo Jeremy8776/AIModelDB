@@ -37,6 +37,7 @@ import { buildSearchSuggestions } from "./utils/searchSuggestions";
 import { isElectron } from "./utils/electron";
 import { isHostedBuild } from "./utils/hosted";
 import { HostedNotice } from "./components/HostedNotice";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
 import type { EntityType } from "./types";
 
@@ -60,7 +61,7 @@ function AIModelDBContent() {
   const skills = useSkills();
   const mcpList = useMcpListState(mcp.servers, controller.searchQuery, activeEntity === 'mcp', whatIsNew.keep);
   const skillList = useSkillListState(skills.skills, controller.searchQuery, activeEntity === 'skills', whatIsNew.keep);
-  const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
+  const { anyGlobalSyncing, handleSync, syncNow, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   const newRecords = useNewRecordCounts(
     whatIsNew,
     { models: controller.models, mcp: mcp.servers, skills: skills.skills },
@@ -138,7 +139,6 @@ function AIModelDBContent() {
     isLoading,
     validationProgress,
     filtered,
-    handleLiveSync,
     selectedIds,
     handleSelectAll,
     handleBulkDelete,
@@ -180,6 +180,12 @@ function AIModelDBContent() {
   }), [models.length, mcp.servers.length, skills.skills.length]);
   const showDatabaseWelcome = shouldShowDatabaseWelcome(databaseCounts, anyGlobalSyncing);
 
+  const loadFailed = Boolean(controller.loadError || mcp.loadError || skills.loadError);
+  useKeyboardShortcuts(searchRef, () => { if (!isLoading && !loadFailed) handleSync(); }, {
+    onShowShortcuts: () => setShowShortcutsModal(true),
+    onOpenSettings: () => modalState.setShowSync(true),
+  });
+
   // Loading screen
   if (isLoading) {
     return (
@@ -219,6 +225,7 @@ function AIModelDBContent() {
   // render their own card chrome.
   const contentNode = showDatabaseWelcome ? (
     <EmptyState
+      onGetData={isHostedBuild() ? undefined : syncNow}
       onSetupSources={isHostedBuild() ? undefined : () => modalState.setShowOnboarding(true)}
       onImport={() => modalState.setShowImport(true)}
     />
@@ -315,7 +322,7 @@ function AIModelDBContent() {
           isSyncing={syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving}
           onSync={isHostedBuild() ? undefined : handleSync}
           onCancelSync={canCancelSync ? handleCancelSync : undefined}
-          onAddModel={() => modalState.setShowAddModel(true)}
+          onAddModel={activeEntity === 'models' ? () => modalState.setShowAddModel(true) : undefined}
           onImport={() => modalState.setShowImport(true)}
           onSettings={() => modalState.setShowSync(true)}
           theme={theme}
@@ -374,12 +381,13 @@ function AIModelDBContent() {
           setFlagModalOpen={setFlagModalOpen}
           modelToFlag={modelToFlag}
           setModelToFlag={setModelToFlag}
-          onAddModel={addModel}
+          onAddModel={model => { addModel(model); uiState.setOpen(model); }}
           onImport={importModels}
           onImportEntities={importEntities}
           onExportDatabase={exportDatabase}
-          onLiveSync={handleLiveSync}
-          onFirstSync={handleFirstSync}
+          onSyncNow={syncNow}
+          onCancelSync={canCancelSync ? handleCancelSync : undefined}
+          isSyncing={anyGlobalSyncing}
           onFullSync={handleFullSync}
           selectedModelForEdit={selectedModelForEdit}
           showModelEditor={showModelEditor}

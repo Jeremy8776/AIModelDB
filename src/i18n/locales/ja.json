@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "データソース",
             "description": "モデル同期のデータソースを有効または無効にする",
-            "syncModels": "モデルを同期",
-            "syncModelsDesc": "有効なソースから最新のモデルを取得",
+            "syncModels": "すべて同期",
+            "syncModelsDesc": "有効なソースからモデル、MCPサーバー、スキルを取得します",
             "incremental": "増分同期",
             "incrementalDesc": "各ソースの前回の同期以降に変更されたものだけを、新しい順に取得します。完全更新は引き続き 14 日ごとに自動で実行されます。",
             "syncNow": "今すぐ同期",
@@ -241,7 +241,8 @@
             "keyRequired": "API キー (必須)",
             "tokenOptional": "トークン (任意)",
             "saved": "保存しました",
-            "categoryLabel": "ソースのカテゴリ"
+            "categoryLabel": "ソースのカテゴリ",
+            "countNeedKey": "キーが必要: {{total}}"
         },
         "security": {
             "title": "セキュリティとコンテンツフィルタリング",
@@ -656,7 +657,8 @@
         "ordering": {
             "incomplete": "不足の多い順",
             "recent": "新しい順",
-            "oldest": "古い順"
+            "oldest": "古い順",
+            "popular": "ダウンロードの多い順"
         },
         "defaultSettings": "デフォルト設定",
         "advanced": "詳細",
@@ -679,7 +681,10 @@
         "priceUnknown": "価格不明",
         "resultCancelled": "途中で停止しました。それまでの変更は残ります。",
         "resultErrors": "有効な回答を得られなかったレコード: {{failed}} 件。{{reason}}",
-        "resultFilled": "{{total}} 件中 {{updated}} 件のレコードで空欄を埋めました。"
+        "resultFilled": "{{total}} 件中 {{updated}} 件のレコードで空欄を埋めました。",
+        "needsProvider": "検証にはAIプロバイダーが必要です。",
+        "needsProviderDesc": "プロバイダーのキーを追加するか、Ollamaを有効にしてこのコンピューターのモデルを使ってください。完全同期にプロバイダーは不要です。すべてのソースを読み直し、埋められる空欄を埋めます。",
+        "openApiConfig": "プロバイダーを設定"
     },
     "validationResults": {
         "title": "検証結果",
@@ -1233,8 +1238,8 @@
     "emptyState": {
         "title": "AI Model Databaseへようこそ",
         "subtitle": "複数のプロバイダーやプラットフォームのAIモデルを追跡、整理、管理するための一元的なハブです。",
-        "setupSources": "データソースを設定",
-        "setupSourcesDesc": "Hugging Face、CivitAIなどのプラットフォームに接続",
+        "setupSources": "ソースを選ぶ",
+        "setupSourcesDesc": "データの取得元を選び、キーがあれば追加します",
         "importFile": "ファイルからインポート",
         "importFileDesc": "JSON、CSV、Excelファイルからモデルを読み込む",
         "shortcutHint": "<kbd>?</kbd> を押すとキーボードショートカットを表示",
@@ -1243,7 +1248,9 @@
         "noMatch": "現在のフィルターに一致するモデルはありません。",
         "noModelsDesc": "「すべて同期」で有効なソースをすべて更新できます。このセクションを手動で管理する場合は、独自のデータをインポートしてください。",
         "noModelsTitle": "ローカルデータベースにモデルがありません",
-        "unknownNote": "値が不明な{{total}}件のモデルは除外されました。"
+        "unknownNote": "値が不明な{{total}}件のモデルは除外されました。",
+        "getData": "データを取得（キー不要）",
+        "getDataDesc": "最初の同期には数分かかります。その間もアプリを使えます。"
     },
     "backup": {
         "continueWithout": "バックアップなしで続行",

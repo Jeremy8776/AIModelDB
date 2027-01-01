@@ -216,8 +216,8 @@
         "dataSources": {
             "title": "데이터 소스",
             "description": "모델 동기화를 위한 데이터 소스 활성화 또는 비활성화",
-            "syncModels": "모델 동기화",
-            "syncModelsDesc": "활성화된 소스에서 최신 모델 가져오기",
+            "syncModels": "모두 동기화",
+            "syncModelsDesc": "켜진 소스에서 모델, MCP 서버, 스킬을 가져옵니다",
             "incremental": "증분 동기화",
             "incrementalDesc": "각 소스가 마지막으로 동기화된 이후 변경된 항목만 최신순으로 가져옵니다. 전체 새로 고침은 14일마다 자동으로 실행됩니다.",
             "syncNow": "지금 동기화",
@@ -241,7 +241,8 @@
             "keyRequired": "API 키 (필수)",
             "tokenOptional": "토큰 (선택)",
             "saved": "저장됨",
-            "categoryLabel": "소스 범주"
+            "categoryLabel": "소스 범주",
+            "countNeedKey": "키 필요 {{total}}개"
         },
         "security": {
             "title": "보안 및 콘텐츠 필터링",
@@ -656,7 +657,8 @@
         "ordering": {
             "incomplete": "누락이 많은 순",
             "recent": "최신순",
-            "oldest": "오래된순"
+            "oldest": "오래된순",
+            "popular": "다운로드 많은 순"
         },
         "defaultSettings": "기본 설정",
         "advanced": "고급",
@@ -679,7 +681,10 @@
         "priceUnknown": "가격 알 수 없음",
         "resultCancelled": "중간에 중지되었습니다. 지금까지의 변경 사항은 유지됩니다.",
         "resultErrors": "쓸 수 있는 답변을 받지 못한 기록: {{failed}}개. {{reason}}",
-        "resultFilled": "기록 {{total}}개 중 {{updated}}개의 빈 필드를 채웠습니다."
+        "resultFilled": "기록 {{total}}개 중 {{updated}}개의 빈 필드를 채웠습니다.",
+        "needsProvider": "검증에는 AI 제공업체가 필요합니다.",
+        "needsProviderDesc": "제공업체의 키를 추가하거나 Ollama를 켜서 이 컴퓨터의 모델을 사용하세요. 전체 동기화에는 제공업체가 필요 없습니다. 모든 소스를 다시 읽고 채울 수 있는 빈칸을 채웁니다.",
+        "openApiConfig": "제공업체 설정"
     },
     "validationResults": {
         "title": "검증 결과",
@@ -1233,8 +1238,8 @@
     "emptyState": {
         "title": "AI Model Database에 오신 것을 환영합니다",
         "subtitle": "여러 제공업체와 플랫폼의 AI 모델을 추적, 정리, 관리하는 중앙 허브입니다.",
-        "setupSources": "데이터 소스 설정",
-        "setupSourcesDesc": "Hugging Face, CivitAI 및 기타 플랫폼에 연결",
+        "setupSources": "소스 선택",
+        "setupSourcesDesc": "데이터를 가져올 곳을 고르고, 키가 있으면 추가하세요",
         "importFile": "파일에서 가져오기",
         "importFileDesc": "JSON, CSV 또는 Excel 파일에서 모델 불러오기",
         "shortcutHint": "<kbd>?</kbd> 키를 누르면 키보드 단축키가 표시됩니다",
@@ -1243,7 +1248,9 @@
         "noMatch": "현재 필터와 일치하는 모델이 없습니다.",
         "noModelsDesc": "\"모두 동기화\"로 사용 중인 모든 소스를 새로 고치거나, 이 섹션을 직접 관리하려면 데이터를 가져오세요.",
         "noModelsTitle": "로컬 데이터베이스에 모델이 없습니다",
-        "unknownNote": "값을 알 수 없는 모델 {{total}}개가 제외되었습니다."
+        "unknownNote": "값을 알 수 없는 모델 {{total}}개가 제외되었습니다.",
+        "getData": "데이터 가져오기 (키 필요 없음)",
+        "getDataDesc": "첫 동기화는 몇 분 걸립니다. 그동안에도 앱을 사용할 수 있습니다."
     },
     "backup": {
         "continueWithout": "백업 없이 계속",

@@ -1,5 +1,5 @@
 import { useDialog } from '../hooks/useDialog';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Settings, Database, Shield, Server, Palette, Info, History, Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUpdate } from '../context/UpdateContext';
@@ -23,13 +23,17 @@ const ONLINE_ONLY_TABS = new Set(['data-sources', 'api-config', 'validation', 'a
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSync: (options?: unknown) => Promise<void> | void;
+  onSync: () => void;
+  onCancelSync?: () => void;
+  isSyncing: boolean;
+  /** Open on this page instead of the last one. */
+  initialTab?: string;
   addConsoleLog: (msg: string) => void;
   currentModels: Model[];
   onRestore: (models: Model[]) => void;
 }
 
-export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentModels, onRestore }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, onSync, onCancelSync, isSyncing, initialTab, addConsoleLog, currentModels, onRestore }: SettingsModalProps) {
   const { t } = useTranslation();
   const dialogProps = useDialog(undefined, onClose);
   const { updateAvailable } = useUpdate();
@@ -42,6 +46,10 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
     setActiveTab(tab);
     setFocusProvider(provider);
   };
+
+  useEffect(() => {
+    if (isOpen && initialTab) setActiveTab(initialTab);
+  }, [isOpen, initialTab]);
 
   // Lock body scroll when modal is open
   useBodyScrollLock(isOpen);
@@ -64,7 +72,7 @@ export function SettingsModal({ isOpen, onClose, onSync, addConsoleLog, currentM
   ].filter(tab => !hosted || !ONLINE_ONLY_TABS.has(tab.id));
 
   const dataSources = (
-    <DataSourcesSection onSync={onSync} addConsoleLog={addConsoleLog} onOpenApiConfig={provider => openTab('api-config', provider)} />
+    <DataSourcesSection onSync={onSync} onCancelSync={onCancelSync} isSyncing={isSyncing} addConsoleLog={addConsoleLog} onOpenApiConfig={provider => openTab('api-config', provider)} />
   );
 
   const renderActiveSection = () => {
