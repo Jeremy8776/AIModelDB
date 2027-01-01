@@ -48,6 +48,7 @@ const VENDOR_ALIASES: Record<string, string> = {
     spacexai: 'xai', spacexsi: 'xai', xaiorg: 'xai', instituteoffoundationmodels: 'ifm', lgairesearch: 'lgaiexaone',
     koreatelecom: 'kt', rekaai: 'reka', moonshotai: 'moonshot', kimi: 'moonshot', alleninstituteforai: 'allenai',
     antdigitalai: 'antdigital', baselabs: 'baseten', amazonfmr: 'amazon', bytedanceseed: 'bytedance',
+    tiiuae: 'tii', huggingfacetb: 'huggingface', thinkingmachineslab: 'thinkingmachines',
 };
 
 export const canonicalVendor = (provider?: string | null): string => {

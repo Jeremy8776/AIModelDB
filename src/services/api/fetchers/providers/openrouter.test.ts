@@ -90,6 +90,12 @@ describe('openRouterFetcher', () => {
         expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get('output_modalities')).toBe('all');
     });
 
+    it('leaves out an alias, which points at another model in the list', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'a/b', name: 'A: B' }, { id: '~a/b-latest', name: 'A: B Latest' }] }))));
+        const result = await openRouterFetcher.fetch({ dataSources: { openrouter: true } });
+        expect(result.complete.map(m => m.id)).toEqual(['openrouter:a/b']);
+    });
+
     it('fails loudly instead of returning an empty list', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
         await expect(openRouterFetcher.fetch({ dataSources: { openrouter: true } })).rejects.toThrow(/server problem/);

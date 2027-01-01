@@ -16,6 +16,7 @@ import { repairLicense } from '../services/api/utils/license-repair';
 import { Model, Pricing } from '../types';
 import { repairInflatedDownloads } from './downloadStats';
 import { parsePriceUnit } from './priceUnits';
+import { isLeftoverRow, repairStoredFacts } from './storedFactsRepair';
 
 const amountOf = (value: unknown): number | null => {
     if (value === null || value === undefined || value === '') return null;
@@ -50,7 +51,7 @@ function repairPrice(stored: Pricing): Pricing {
 }
 
 export function repairStoredModel(model: Model): Model {
-    const fixed = repairLicense(repairInflatedDownloads(model));
+    const fixed = repairLicense(repairStoredFacts(repairInflatedDownloads(model)));
     if (!Array.isArray(fixed.pricing)) return fixed;
     const pricing = fixed.pricing.filter(p => p && typeof p === 'object').map(repairPrice);
     const same = pricing.length === fixed.pricing.length && pricing.every((p, i) => p === fixed.pricing![i]);
@@ -58,10 +59,11 @@ export function repairStoredModel(model: Model): Model {
 }
 
 /**
- * The stored list, repaired, without the three Civitai models an old version made up.
+ * The stored list, repaired, without the three Civitai models an old version made up and the
+ * rows that were never models of their own (see isLeftoverRow).
  * Comes back as the same array when nothing needed a repair.
  */
 export function restoreStoredModels(stored: Model[]): Model[] {
-    const models = stored.filter(model => !isInventedCivitaiModel(model)).map(repairStoredModel);
+    const models = stored.filter(model => !isInventedCivitaiModel(model) && !isLeftoverRow(model)).map(repairStoredModel);
     return models.length === stored.length && models.every((model, i) => model === stored[i]) ? stored : models;
 }

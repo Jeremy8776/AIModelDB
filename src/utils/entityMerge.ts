@@ -17,6 +17,7 @@ import {
 } from './sourceHelpers';
 import { validateMCPServers, validateSkills } from '../services/api/schemas';
 import { repairLicense } from '../services/api/utils/license-repair';
+import { withoutClosedServices } from './storedServerRepair';
 
 export { isSelfDeclaredMCP, matchMCPIndex } from './mcpMatch';
 
@@ -123,7 +124,10 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
     if (!isProtected('remotes')) {
         type Remote = NonNullable<MCPServer['remotes']>[number];
         const remotes = new Map<string, Remote>();
-        for (const remote of [...(existing.remotes || []), ...(incoming.remotes || [])]) {
+        // The sources behind the stored record sent it again, so their new list replaces the old one.
+        // Otherwise an address that the publisher changed would stay beside the new one for ever.
+        const resent = mcpSources(existing).length > 0 && mcpSources(existing).every(source => mcpSources(incoming).includes(source));
+        for (const remote of [...(resent ? [] : existing.remotes || []), ...(incoming.remotes || [])]) {
             const key = `${remote.type}|${normalizeRepoUrl(remote.url)}`;
             if (!remotes.has(key)) remotes.set(key, remote);
         }
@@ -209,7 +213,7 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     if (!Array.isArray(stored)) return [];
     const records = stored.filter((item): item is MCPServer =>
         !!item && typeof item === 'object' && typeof (item as MCPServer).id === 'string' && typeof (item as MCPServer).name === 'string');
-    return collapseSameIds(records.map(cleanStoredMCP).map(repairLicense), mergeMCPRecords);
+    return collapseSameIds(withoutClosedServices(records.map(cleanStoredMCP)).map(repairLicense), mergeMCPRecords);
 }
 
 /**

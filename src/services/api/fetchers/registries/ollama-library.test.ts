@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'cheerio';
 import { ollamaLibraryFetcher } from './ollama-library';
-import { parseOllamaDetail, parseOllamaLibrary, withOllamaDetail } from './ollama-parse';
+import { parseOllamaDetail, parseOllamaLibrary, parseOllamaLicenseFiles, withOllamaDetail } from './ollama-parse';
 import { commercialUseOf } from '../../utils/license-utils';
 import { commitSourceSync, planSourceSync } from '../../../sync/syncCursor';
 
@@ -51,7 +51,7 @@ describe('Ollama Library incremental sync', () => {
     it('fetches every detail page the first time and records a cursor', async () => {
         const result = await ollamaLibraryFetcher.fetch(options());
         expect(result.complete.map(m => m.name).sort()).toEqual(['fresh', 'stale']);
-        expect(requested.filter(url => url.includes('/library/'))).toHaveLength(2);
+        expect(requested.filter(url => url.includes('/library/'))).toHaveLength(4); // the model page and its default variant, twice
         expect(planSourceSync('ollama-library').mode).toBe('incremental');
     });
 
@@ -59,7 +59,7 @@ describe('Ollama Library incremental sync', () => {
         commitSourceSync('ollama-library', planSourceSync('ollama-library'), NOW - 10 * DAY);
         const result = await ollamaLibraryFetcher.fetch(options());
         expect(result.complete.map(m => m.name)).toEqual(['fresh']);
-        expect(requested).toEqual(['https://ollama.com/library', 'https://ollama.com/library/fresh']);
+        expect(requested).toEqual(['https://ollama.com/library', 'https://ollama.com/library/fresh', 'https://ollama.com/library/llama3.1:latest']);
         expect(result.complete[0]).toMatchObject({ parameters: '7B', context_window: '128K' }); // details still enriched
     });
 
@@ -114,14 +114,22 @@ describe('Ollama pages as they are today', () => {
         expect(byName('nomic-embed-text')).toMatchObject({ domain: 'Embedding', parameters: null });
     });
 
-    it('makes no licence claim', () => {
+    it('reads the licence files of a variant page', () => {
+        const row = (name: string, text: string) => `<div><div><a href="/library/x:latest/blobs/1"> ${name} </a></div><div> ${text} </div><div>12kB</div></div>`;
+        const page = row('model', 'arch llama') + row('license', 'LLAMA 3.1 COMMUNITY LICENSE AGREEMENT\nLlama 3.1 Version');
+        const files = parseOllamaLicenseFiles(page, load);
+        expect(files).toEqual(['LLAMA 3.1 COMMUNITY LICENSE AGREEMENT Llama 3.1 Version']);
+        expect(withOllamaDetail(byName('llama3.1'), { context: null, inputs: [] }, files)).toMatchObject({ provider: 'Meta', license: { name: 'Llama 3.1 Community License' } });
+    });
+
+    it('makes no licence claim from the library page', () => {
         expect(models.every(m => commercialUseOf(m.license) === null)).toBe(true);
     });
 
     it('reads the context window and inputs, never the download size', () => {
-        expect(parseOllamaDetail(fixture('gemma3'), load)).toEqual({ context: '128K', inputs: ['text', 'image'] });
-        expect(parseOllamaDetail(detail, load)).toEqual({ context: '128K', inputs: ['text'] });
-        expect(parseOllamaDetail('<main>New design</main>', load)).toEqual({ context: null, inputs: [] });
+        expect(parseOllamaDetail(fixture('gemma3'), load)).toMatchObject({ context: '128K', inputs: ['text', 'image'] });
+        expect(parseOllamaDetail(detail, load)).toEqual({ context: '128K', inputs: ['text'], variant: '/library/llama3.1:latest' });
+        expect(parseOllamaDetail('<main>New design</main>', load)).toEqual({ context: null, inputs: [], variant: null });
         expect(withOllamaDetail(byName('llama3.1'), { context: '128K', inputs: ['text'] }).parameters).toBe('8B, 70B, 405B');
     });
 });

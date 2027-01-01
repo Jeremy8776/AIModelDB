@@ -35,7 +35,7 @@ export const MODEL_SOURCES: EntitySource[] = [
     { key: 'civitai', label: 'Civitai', description: 'Image-generation checkpoints, LoRAs, versions, stats, tags, and licenses.', status: 'available', startsOff: true },
     { key: 'openmodeldb', label: 'OpenModelDB', description: 'Upscaler and restoration model registry with technical metadata.', status: 'available' },
     { key: 'ollamaLibrary', label: 'Ollama Library', description: 'Local-friendly LLM catalog with tags and pull names.', status: 'available' },
-    { key: 'kaggle', label: 'Kaggle Models', description: 'Kaggle model hub with framework, licence and votes. Pulls the 500 most-downloaded models.', status: 'available' },
+    { key: 'kaggle', label: 'Kaggle Models', description: 'Models from organisations such as Google, Keras and Meta, among the 500 most downloaded on Kaggle.', status: 'available' },
     { key: 'openrouter', label: 'OpenRouter', description: 'Public /api/v1/models endpoint with routing, pricing, context, and parameters.', status: 'available' },
     { key: 'openai', label: 'OpenAI', description: '/v1/models for current API-accessible model IDs and owners.', status: 'available' },
     { key: 'anthropic', label: 'Anthropic', description: '/v1/models for Claude models, release order, pagination, and model types.', status: 'available' },

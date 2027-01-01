@@ -11,6 +11,7 @@ import { Model } from '../../../../types';
 import { parseRelativeDate } from '../../../../utils';
 import { classifyImageInput } from '../../utils/domain-utils';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
+import { ollamaLicense, ollamaMaker } from './ollama-family';
 
 type Load = typeof load;
 
@@ -62,7 +63,7 @@ export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
             id: `ollama-${id}`,
             name,
             description: tidy(link.find('p').first().text()) || null,
-            provider: 'Ollama Library',
+            provider: ollamaMaker(id),
             source: 'Ollama Library',
             url: `https://ollama.com${href}`,
             tags: ['ollama', 'gguf', ...capabilities],
@@ -70,7 +71,7 @@ export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
             domain: ollamaDomain(name, capabilities),
             context_window: null,
             parameters: sizes.length ? sizes.join(', ') : null,
-            // The page does not state the licence.
+            // The page of the default variant has it, see parseOllamaLicenseFiles.
             license: UNKNOWN_LICENSE,
             hosting: { weights_available: true, api_available: false, on_premise_friendly: true, providers: ['Ollama'] },
             updated_at: updated ? updated.toISOString() : null,
@@ -82,27 +83,44 @@ export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
     return models;
 }
 
-/** The context window and input types of the default variant, from a model page. */
-export function parseOllamaDetail(html: string, loadHtml: Load): { context: string | null; inputs: string[] } {
+export interface OllamaDetail {
+    context: string | null;
+    inputs: string[];
+    /** The page of the default variant, for example "/library/llama3.1:latest". */
+    variant: string | null;
+}
+
+/** The context window, input types and link of the default variant, from a model page. */
+export function parseOllamaDetail(html: string, loadHtml: Load): OllamaDetail {
     const $ = loadHtml(html);
     // Each variant is a link such as "4.9GB · 128K context window · Text, Image · 2 months ago".
-    const rows = $('a[href^="/library/"]').map((_, el) => tidy($(el).text())).get().filter(text => /context window/i.test(text));
-    const row = rows.find(text => /:latest\b/.test(text)) || rows[0] || '';
-    const parts = row.split('·').map(tidy);
+    const rows = $('a[href^="/library/"]').map((_, el) => ({ text: tidy($(el).text()), href: $(el).attr('href') || '' })).get()
+        .filter(({ text }) => /context window/i.test(text));
+    const row = rows.find(({ text }) => /:latest\b/.test(text)) || rows[0];
+    const parts = (row?.text || '').split('·').map(tidy);
     const at = parts.findIndex(part => /context window/i.test(part));
     return {
         context: at === -1 ? null : tidy(parts[at].replace(/context window/i, '')) || null,
+        variant: row?.href || null,
         inputs: (at === -1 ? '' : parts[at + 1] || '').toLowerCase().split(',').map(tidy).filter(Boolean),
     };
 }
 
-/** Adds the model page's facts to the record from the library page. */
-export function withOllamaDetail(model: Model, detail: { context: string | null; inputs: string[] }): Model {
+/** The first words of each licence file, from the page of a variant. */
+export function parseOllamaLicenseFiles(html: string, loadHtml: Load): string[] {
+    const $ = loadHtml(html);
+    return $('a[href*="/blobs/"]').filter((_, el) => tidy($(el).text()).toLowerCase() === 'license')
+        .map((_, el) => tidy($(el).parent().next().text())).get().filter(Boolean);
+}
+
+/** Adds the facts of the model page and the licence files to the record from the library page. */
+export function withOllamaDetail(model: Model, detail: Omit<OllamaDetail, 'variant'>, licenseFiles: string[] = []): Model {
     const audio = detail.inputs.includes('audio') || detail.inputs.includes('video');
     const image = detail.inputs.includes('image');
     return {
         ...model,
         context_window: detail.context,
+        license: ollamaLicense(licenseFiles),
         domain: model.domain === 'LLM' && (image || audio) ? classifyImageInput(model.name, audio) : model.domain,
     };
 }

@@ -10,6 +10,7 @@
  * Limit: 500 requests per 5 minutes. A full pull needs 13.
  */
 
+import { isHubStartDate } from '../../../utils/sourceCleanup';
 import { LicenseInfo, Model } from '../../../types';
 import { loggers } from '../../../utils/logger';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../sync/SyncTypes';
@@ -71,7 +72,7 @@ export function mapHuggingFaceModel(item: RawHuggingFaceModel): Model {
         license: huggingFaceLicense(item),
         downloads: item.downloads ?? null,
         updated_at: normalizeDate(item.lastModified),
-        release_date: normalizeDate(item.createdAt),
+        release_date: isHubStartDate(item.createdAt) ? null : normalizeDate(item.createdAt),
         tags: item.pipeline_tag ? [...tags, `task:${item.pipeline_tag}`] : tags,
         hosting: { weights_available: true, api_available: false, on_premise_friendly: true },
         parameters: modelSize(item.id, tags, item.safetensors),

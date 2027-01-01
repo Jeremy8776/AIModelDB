@@ -24,10 +24,12 @@ afterEach(() => {
 describe('mapHuggingFaceModel', () => {
     it('keeps the modified date and reads the licence tag', () => {
         const model = mapHuggingFaceModel({
-            id: 'sentence-transformers/all-MiniLM-L6-v2', lastModified: '2026-06-01T06:29:13.000Z', createdAt: '2022-03-02T23:29:05.000Z',
+            id: 'sentence-transformers/all-MiniLM-L6-v2', lastModified: '2026-06-01T06:29:13.000Z', createdAt: '2023-05-04T23:29:05.000Z',
             downloads: 5, likes: 2, pipeline_tag: 'sentence-similarity', tags: ['pytorch', 'license:cc-by-nc-4.0'],
         });
-        expect(model).toMatchObject({ provider: 'sentence-transformers', updated_at: '2026-06-01', release_date: '2022-03-02' });
+        expect(model).toMatchObject({ provider: 'sentence-transformers', updated_at: '2026-06-01', release_date: '2023-05-04' });
+        // The day the Hub started to record dates is not a release date.
+        expect(mapHuggingFaceModel({ id: 'bert-base', createdAt: '2022-03-02T23:29:04.000Z' }).release_date).toBeNull();
         expect(model.license).toMatchObject({ name: 'CC-BY-NC-4.0', type: 'Non-Commercial', commercial_use: false });
         expect(model.tags).toContain('task:sentence-similarity');
     });

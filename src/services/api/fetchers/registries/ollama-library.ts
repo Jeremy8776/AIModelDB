@@ -2,7 +2,7 @@
  * Ollama Library fetcher. There is no API, so it reads the website (see ollama-parse).
  *
  * The library page is one request and holds almost everything. The context window is only on the
- * model's own page, one request each, so an incremental sync reads those only for models that
+ * model's own page, and the licence only on the page of its default variant, one request each, so an incremental sync reads those only for models that
  * changed since the last successful pull.
  */
 
@@ -12,12 +12,12 @@ import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/S
 import { commitSourceSync, planSourceSync } from '../../../sync/syncCursor';
 import { fetchSourceText } from '../../utils/source-http';
 import { toSyncResult, trackParts } from '../../utils/source-result';
-import { parseOllamaDetail, parseOllamaLibrary, withOllamaDetail } from './ollama-parse';
+import { parseOllamaDetail, parseOllamaLibrary, parseOllamaLicenseFiles, withOllamaDetail } from './ollama-parse';
 
 const logger = loggers.sync;
 const LIBRARY_URL = 'https://ollama.com/library';
 const CURSOR_ID = 'ollama-library';
-const BATCH_SIZE = 5;
+const BATCH_SIZE = 10;
 
 /** When the model changed. A model without a date counts as changed, so it is never skipped. */
 const changedAt = (model: Model) => (model.updated_at ? Date.parse(model.updated_at) : Number.MAX_VALUE);
@@ -55,7 +55,10 @@ export const ollamaLibraryFetcher: Fetcher = {
                 const detail = parseOllamaDetail(page, load);
                 read++;
                 if (detail.context) withContext++;
-                return withOllamaDetail(model, detail);
+                const variantPage = detail.variant
+                    ? await parts.attempt(() => fetchSourceText(new URL(detail.variant!, LIBRARY_URL).href, { signal }))
+                    : undefined;
+                return withOllamaDetail(model, detail, variantPage === undefined ? [] : parseOllamaLicenseFiles(variantPage, load));
             }));
             models.push(...batch);
             callbacks?.onLog?.(`[Ollama] Read ${models.length} of ${toFetch.length} model pages`);

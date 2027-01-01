@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { COMMERCIAL_API_LICENSE } from '../services/api/fetchers/providers/_shared';
+import { model } from '../services/mcp/agentFixtures.test-utils';
+import type { Model } from '../types';
+import { repairStoredFacts as repair } from './storedFactsRepair';
+import { restoreStoredModels } from './storedModelRepair';
+import { KAGGLE_ORGANIZATION_TAG } from './sourceCleanup';
+
+const hub = (id: string, over: Partial<Model> = {}) => model({ id, name: id, source: 'HuggingFace', repo: `https://huggingface.co/${id}`, tags: [], release_date: null, context_window: null, ...over });
+const hosting = (weights_available: boolean) => ({ weights_available, api_available: true, on_premise_friendly: weights_available });
+
+describe('repairStoredFacts', () => {
+    it('replaces a size that the old code misread, and keeps any other', () => {
+        expect(repair(hub('Qwen/Qwen3-0.6B', { parameters: '6B' })).parameters).toBe('0.6B');
+        expect(repair(hub('acme/yue2-tunes', { parameters: '3B', tags: ['base_model:x/y-2.3b'] })).parameters).not.toBe('3B');
+        const counted = hub('Qwen/Qwen3-0.6B', { parameters: '752M' });
+        expect(repair(counted)).toBe(counted);
+    });
+
+    it('takes the domain from the task, for a joined record only when nobody knew it', () => {
+        const tags = ['task:text-classification'];
+        expect(repair(hub('acme/one', { domain: 'Other', tags })).domain).toBe('Classifier');
+        expect(repair(hub('acme/one', { domain: 'LLM', tags })).domain).toBe('Classifier');
+        expect(repair(hub('acme/one', { domain: 'LLM', tags, source: 'HuggingFace, OpenRouter' })).domain).toBe('LLM');
+    });
+
+    it('files a stored image classifier as one', () => {
+        expect(repair(model({ id: 'kaggle:google/mobilenet', name: 'mobilenet', source: 'Kaggle', domain: 'VLM', tags: ['image classification'] })).domain).toBe('Classifier');
+    });
+
+    it('drops the closed-API licence from open models, and keeps it on closed ones', () => {
+        const proprietary = { license: COMMERCIAL_API_LICENSE, context_window: null };
+        expect(repair(model({ ...proprietary, source: 'OpenRouter', hosting: hosting(true) })).license.name).toBe('Unknown');
+        expect(repair(model({ ...proprietary, source: 'Cohere', hosting: hosting(false) })).license.name).toBe('Unknown');
+        expect(repair(model({ ...proprietary, source: 'OpenRouter', hosting: hosting(false) })).license.name).toBe('Proprietary');
+    });
+
+    it('clears the false release date and the context of an image model, and finds the maker behind Ollama', () => {
+        expect(repair(hub('bert-base', { release_date: '2022-03-02' })).release_date).toBeNull();
+        expect(repair(model({ source: 'OpenRouter', domain: 'ImageGen', context_window: '46864' })).context_window).toBeNull();
+        expect(repair(model({ id: 'ollama-llama3.1', source: 'Ollama Library', provider: 'Ollama Library' })).provider).toBe('Meta');
+    });
+
+    it('never touches a field the user edited, and changes nothing the second time', () => {
+        const edited = hub('Qwen/Qwen3-0.6B', { parameters: '6B', release_date: '2022-03-02', editedFields: ['parameters'] });
+        const once = repair(edited);
+        expect(once).toMatchObject({ parameters: '6B', release_date: null });
+        expect(repair(once)).toBe(once);
+    });
+});
+
+describe('rows that are not models', () => {
+    const alias = model({ id: 'openrouter:~acme/one-latest', source: 'OpenRouter' });
+    const upload = model({ id: 'kaggle:someone/copy', source: 'Kaggle' });
+    const torrent = model({ id: 'civitasbay-1', source: 'CivitasBay' });
+
+    it('go, unless the user marked or edited them', () => {
+        expect(restoreStoredModels([alias, upload, torrent])).toEqual([]);
+        for (const row of [alias, upload, torrent]) {
+            expect(restoreStoredModels([{ ...row, isFavorite: true }])).toHaveLength(1);
+            expect(restoreStoredModels([{ ...row, editedFields: ['name'] }])).toHaveLength(1);
+        }
+    });
+
+    it('do not include the rows of an organisation, or one that another source has too', () => {
+        const kept = [
+            model({ id: 'kaggle:google/gemma', source: 'Kaggle' }),
+            model({ id: 'kaggle:new-lab/one', source: 'Kaggle', tags: [KAGGLE_ORGANIZATION_TAG] }),
+            model({ id: 'kaggle:someone/two', source: 'HuggingFace, Kaggle' }),
+        ];
+        expect(restoreStoredModels(kept).map(m => m.id)).toEqual(kept.map(m => m.id));
+    });
+
+    it('a record CivitasBay shared with another source loses only its part', () => {
+        const shared = model({ source: 'Civitai, CivitasBay', url: 'https://civitasbay.org/torrent/1', links: [{ label: 'CivitasBay', url: 'https://civitasbay.org/torrent/1' }, { label: 'Civitai', url: 'https://civitai.com/models/1' }] });
+        expect(repair(shared)).toMatchObject({ source: 'Civitai', url: null, links: [{ label: 'Civitai', url: 'https://civitai.com/models/1' }] });
+    });
+});

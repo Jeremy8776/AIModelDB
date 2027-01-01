@@ -13,6 +13,7 @@ import { requireList, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { baseOfVariantId, withoutVariantLabel } from '../../../../utils/openRouterVariants';
+import { hasNoContext, isOpenRouterAlias } from '../../../../utils/sourceCleanup';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -101,7 +102,8 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
     const url = `https://openrouter.ai/${raw.id}`;
     const pricing = openRouterPricing(raw.name || raw.id, url, raw.pricing, raw.architecture?.output_modalities || ['text']);
     // 0 stands for "does not apply" (speech, image and video models).
-    const ctx = raw.context_length || raw.top_provider?.context_length || null;
+    const domain = domainFromArchitecture(raw);
+    const ctx = hasNoContext(domain) ? null : raw.context_length || raw.top_provider?.context_length || null;
 
     const tags = ['api', ...(openWeights ? [] : ['commercial']), 'openrouter'];
     if (raw.architecture?.tokenizer) tags.push(`tokenizer:${raw.architecture.tokenizer}`);
@@ -112,7 +114,7 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
         name: raw.name || raw.id,
         description: raw.description ?? null,
         provider: provider,
-        domain: domainFromArchitecture(raw),
+        domain,
         source: SOURCE,
         url,
         // The same repository Hugging Face reports, so the merge joins the two records exactly.
@@ -156,7 +158,9 @@ export function foldVariants(models: Model[]): Model[] {
 
 export async function fetchOpenRouterModels(abortSignal?: AbortSignal): Promise<SyncResult> {
     const data = await fetchProviderJson<{ data?: unknown }>(OPENROUTER_MODELS_URL, {}, abortSignal);
-    return toSyncResult(foldVariants(requireList<RawOpenRouterModel>(data?.data, SOURCE).map(mapOpenRouterModel)));
+    // "~anthropic/claude-opus-latest" points at a model that is in the list under its own id.
+    const rows = requireList<RawOpenRouterModel>(data?.data, SOURCE).filter(row => !isOpenRouterAlias(row.id));
+    return toSyncResult(foldVariants(rows.map(mapOpenRouterModel)));
 }
 
 export const openRouterFetcher: Fetcher = {
