@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMMERCIAL_API_LICENSE } from '../services/api/fetchers/providers/_shared';
 import { model } from '../services/mcp/agentFixtures.test-utils';
+import { enrichModel } from '../services/mcp/agentWrites';
 import type { Model } from '../types';
 import { toNormalizedModel } from './importNormalization';
 import { repairStoredFacts as repair } from './storedFactsRepair';
@@ -23,6 +24,17 @@ describe('repairStoredFacts', () => {
         expect(repair(hub('acme/one', { domain: 'Other', tags })).domain).toBe('Classifier');
         expect(repair(hub('acme/one', { domain: 'LLM', tags })).domain).toBe('Classifier');
         expect(repair(hub('acme/one', { domain: 'LLM', tags, source: 'HuggingFace, OpenRouter' })).domain).toBe('LLM');
+    });
+
+    it('keeps a domain that an agent set, and still fills one that nobody knew', () => {
+        const tags = ['task:text-generation'];
+        const { models: [corrected] } = enrichModel([hub('acme/one', { domain: 'LLM', tags })],
+            { id: 'acme/one', fields: { domain: 'VLM' }, evidence_url: 'https://example.com/card' });
+        expect(corrected.domain).toBe('VLM');
+        expect(repair(corrected)).toBe(corrected);
+        expect(repair(hub('acme/one', { domain: 'Other', tags, source: 'HuggingFace, mcp-agent' })).domain).toBe('LLM');
+        const mobilenet = model({ id: 'kaggle:google/mobilenet', name: 'mobilenet', source: 'Kaggle, mcp-agent', domain: 'VLM', tags: ['image classification'] });
+        expect(repair(mobilenet).domain).toBe('VLM');
     });
 
     it('files a stored image classifier as one', () => {

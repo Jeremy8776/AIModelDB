@@ -41,18 +41,20 @@ function wrongFacts(model: Model): Partial<Model> {
     const sources = realSources(model.source);
     const tags = (model.tags ?? []).map(String);
     const fix: Partial<Model> = {};
+    // An agent may have set the domain on purpose, with evidence, so then only "nobody knew it" is certainly wrong.
+    const byAgent = (model.source || '').includes(AGENT_SOURCE);
 
     if (sources.includes('HuggingFace')) {
         const hubName = model.repo?.replace(/^https?:\/\/huggingface\.co\//i, '') || model.id;
         if (model.parameters && model.parameters === oldSize(hubName, tags)) fix.parameters = modelSize(hubName, tags);
         if (isHubStartDate(model.release_date)) fix.release_date = null;
         // Another source may know better, so a joined record only changes when nobody did.
-        if (sources.length === 1 || model.domain === 'Other' || model.domain === 'FineTune') {
+        if (model.domain === 'Other' || (!byAgent && (sources.length === 1 || model.domain === 'FineTune'))) {
             const task = tags.find(tag => tag.startsWith('task:'))?.slice('task:'.length);
             const domain = domainFromTask(task, hubName, tags);
             if (domain) fix.domain = domain;
         }
-    } else if (model.domain === 'VLM' && sources.length > 0 && sources.every(source => VISION_LIBRARIES.has(source)) && isVisionOnly(model.name, tags)) {
+    } else if (!byAgent && model.domain === 'VLM' && sources.length > 0 && sources.every(source => VISION_LIBRARIES.has(source)) && isVisionOnly(model.name, tags)) {
         fix.domain = 'Classifier';
     }
 
