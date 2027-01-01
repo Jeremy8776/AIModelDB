@@ -23,8 +23,13 @@ async function mount(stored: Model[]) {
     return view.result;
 }
 
+// The shared test setup gives an inert localStorage, so these tests get one that stores.
+const local = new Map<string, string>();
 beforeEach(async () => {
-    localStorage.clear();
+    local.clear();
+    vi.mocked(localStorage.getItem).mockImplementation(key => local.get(key) ?? null);
+    vi.mocked(localStorage.setItem).mockImplementation((key, value) => { local.set(key, value); });
+    vi.mocked(localStorage.removeItem).mockImplementation(key => { local.delete(key); });
     await storage.clearModels();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -90,6 +95,38 @@ describe('useModelPersistence', () => {
             expect(planSourceSync('ollama').mode).toBe('full');
             expect(result.current.loadError).toBeNull();
             await waitFor(async () => expect(await ids()).toEqual(['good']), { timeout: 3000 });
+        });
+    });
+
+    describe('the list from before IndexedDB', () => {
+        const open = async () => {
+            const { Wrapper } = settingsWrapper();
+            const view = renderHook(() => useModelPersistence(), { wrapper: Wrapper });
+            await waitFor(() => expect(view.result.current.isLoading).toBe(false));
+            return view;
+        };
+        beforeEach(() => localStorage.setItem('aiModelDB_models', JSON.stringify([good, ...others])));
+
+        it.each([
+            ['the user starts with an empty list', (hook: ReturnType<typeof useModelPersistence>) => hook.startWith([])],
+            ['the user removes every model', (hook: ReturnType<typeof useModelPersistence>) => hook.setModels([])],
+        ])('does not come back after %s', async (_name, empty) => {
+            const first = await open();
+            expect(first.result.current.models).toHaveLength(5);
+            act(() => empty(first.result.current));
+            await waitFor(async () => expect(await storage.loadModels()).toEqual([]), { timeout: 3000 });
+            await waitFor(() => expect(first.result.current.isSaving).toBe(false));
+            first.unmount();
+            expect((await open()).result.current.models).toEqual([]);
+        });
+
+        it('stays when the save of the empty list failed', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => { });
+            const { result } = await open();
+            vi.spyOn(storage, 'saveModels').mockRejectedValue(new Error('disk full'));
+            act(() => result.current.startWith([]));
+            await act(() => result.current.saveModelsNow());
+            expect(localStorage.getItem('aiModelDB_models')).not.toBeNull();
         });
     });
 

@@ -149,6 +149,9 @@ export function useModelPersistence() {
                     await applyModelChanges(changes.puts, changes.deletes);
                     console.log(`[Persistence] Saved ${changes.puts.length} changed, removed ${changes.deletes.length} models`);
                 }
+                // The list from before IndexedDB is kept as a backup, and is read again when the database is empty.
+                // So it goes, once the save worked, when the user started over or removed every model.
+                if (rewriteAll.current || modelsToSave.length === 0) localStorage.removeItem('aiModelDB_models');
             } else {
                 localStorage.setItem('aiModelDB_models', JSON.stringify(modelsToSave));
             }
