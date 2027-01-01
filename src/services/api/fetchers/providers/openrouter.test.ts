@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mapOpenRouterModel, openRouterFetcher } from './openrouter';
 
+describe('mapOpenRouterModel licences', () => {
+    it('makes no licence claim for open weights, and says closed for the rest', () => {
+        const open = mapOpenRouterModel({ id: 'z-ai/glm', is_open_weight: true, hugging_face_id: 'zai-org/GLM' });
+        expect(open.license.name).toBe('Unknown');
+        expect(open.hosting).toMatchObject({ weights_available: true, api_available: true });
+        const closed = mapOpenRouterModel({ id: 'openai/gpt', is_open_weight: false });
+        expect(closed.license.name).toBe('Proprietary');
+        expect(closed.hosting.weights_available).toBe(false);
+    });
+});
+
 describe('mapOpenRouterModel', () => {
     it('maps pricing, source, provider, and release date', () => {
         const model = mapOpenRouterModel({
@@ -31,8 +42,8 @@ describe('mapOpenRouterModel', () => {
         ['inworld/inworld-tts-2', ['text'], ['speech'], 'TTS'],
         ['openai/whisper-1', ['audio'], ['transcription'], 'ASR'],
         ['google/gemini-decision-2', ['text', 'image', 'audio'], ['decisions'], 'Decision'],
-        ['cohere/embed-5-pro', ['text', 'image'], ['embeddings'], 'Other'],
-        ['nvidia/nemotron-3.5-rerank-8b', ['text', 'image'], ['rerank'], 'Other'],
+        ['cohere/embed-5-pro', ['text', 'image'], ['embeddings'], 'Embedding'],
+        ['nvidia/nemotron-3.5-rerank-8b', ['text', 'image'], ['rerank'], 'Embedding'],
         ['google/gemini-2.5-flash-image', ['image', 'text'], ['image', 'text'], 'ImageGen'],
         ['openai/gpt-audio', ['text', 'audio'], ['text', 'audio'], 'Multimodal'],
     ])('maps %s to its domain', (id, input, output, domain) => {

@@ -11,6 +11,7 @@ import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { baseOfVariantId, withoutVariantLabel } from '../../../../utils/openRouterVariants';
 import {
     fetchProviderJson,
@@ -29,6 +30,7 @@ interface RawOpenRouterModel {
     id: string;                       // e.g. "anthropic/claude-3.5-sonnet"
     canonical_slug?: string;
     hugging_face_id?: string | null;  // e.g. "zai-org/GLM-5.3", for models with open weights
+    is_open_weight?: boolean;
     name?: string;                    // e.g. "Anthropic: Claude 3.5 Sonnet"
     created?: number;                 // unix seconds
     description?: string;
@@ -63,8 +65,8 @@ const DOMAIN_BY_OUTPUT: Record<string, Model['domain']> = {
     speech: 'TTS',
     transcription: 'ASR',
     decisions: 'Decision',
-    embeddings: 'Other',
-    rerank: 'Other',
+    embeddings: 'Embedding',
+    rerank: 'Embedding',
 };
 
 function domainFromArchitecture(raw: RawOpenRouterModel): Model['domain'] {
@@ -94,13 +96,14 @@ function domainFromArchitecture(raw: RawOpenRouterModel): Model['domain'] {
  */
 export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
     const provider = providerFromId(raw.id, raw.name);
+    const openWeights = raw.is_open_weight ?? !!raw.hugging_face_id;
 
     const url = `https://openrouter.ai/${raw.id}`;
     const pricing = openRouterPricing(raw.name || raw.id, url, raw.pricing, raw.architecture?.output_modalities || ['text']);
     // 0 stands for "does not apply" (speech, image and video models).
     const ctx = raw.context_length || raw.top_provider?.context_length || null;
 
-    const tags = ['api', 'commercial', 'openrouter'];
+    const tags = ['api', ...(openWeights ? [] : ['commercial']), 'openrouter'];
     if (raw.architecture?.tokenizer) tags.push(`tokenizer:${raw.architecture.tokenizer}`);
     if (raw.architecture?.modality) tags.push(`modality:${raw.architecture.modality}`);
 
@@ -114,7 +117,8 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
         url,
         // The same repository Hugging Face reports, so the merge joins the two records exactly.
         repo: raw.hugging_face_id ? `https://huggingface.co/${raw.hugging_face_id}` : null,
-        license: COMMERCIAL_API_LICENSE,
+        // The terms of an open model are on its repository. HubLookupService reads them there.
+        license: openWeights ? UNKNOWN_LICENSE : COMMERCIAL_API_LICENSE,
         pricing,
         updated_at: null,
         release_date: unixToIsoDate(raw.created),
@@ -122,9 +126,9 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
         parameters: null,
         context_window: ctx != null ? String(ctx) : null,
         indemnity: 'Unknown',
-        data_provenance: 'Commercial',
+        data_provenance: openWeights ? null : 'Commercial',
         usage_restrictions: [],
-        hosting: { ...COMMERCIAL_API_HOSTING },
+        hosting: { ...COMMERCIAL_API_HOSTING, weights_available: openWeights, on_premise_friendly: openWeights },
         downloads: null,
         analytics: {},
     };

@@ -44,7 +44,7 @@ interface GeminiResponse {
 
 function geminiDomain(id: string, methods: string[]): Model['domain'] {
     const generates = methods.some(m => /generateContent|bidiGenerateContent|predict/i.test(m));
-    if (!generates && methods.some(m => /embed/i.test(m))) return 'Other';
+    if (!generates && methods.some(m => /embed/i.test(m))) return 'Embedding';
     return inferDomainFromId(id, 'LLM');
 }
 

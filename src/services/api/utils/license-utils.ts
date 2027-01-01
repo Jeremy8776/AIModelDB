@@ -90,6 +90,10 @@ export function licenseInfoFrom(raw?: string | null, url?: string | null): Licen
     };
 }
 
+/** True when the licence has a name, also when this app does not know its terms. */
+export const hasLicenseName = (license?: Partial<LicenseInfo> | null): boolean =>
+    !!license?.name?.trim() && !NO_INFORMATION.test(license.name.trim());
+
 export function isUnknownLicense(license?: Partial<LicenseInfo> | null): boolean {
     const name = (license?.name || '').trim();
     return !name || NO_INFORMATION.test(name) || license?.notes === TERMS_NOT_KNOWN;

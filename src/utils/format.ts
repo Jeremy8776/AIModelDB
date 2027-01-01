@@ -223,12 +223,13 @@ export function mapDomain(v?: unknown, sheetName?: string): Domain {
   const s = String(v || sheetName || '').toLowerCase();
   if (s.includes('multimodal') || s.includes('multi-modal') || s.includes('omni')) return 'Multimodal';
   if (s.includes('decision') || s.includes('reinforcement') || s.includes('tabular') || s.includes('forecast') || s.includes('recommend') || s.includes('robot')) return 'Decision';
+  if (s.includes('embed') || s.includes('rerank')) return 'Embedding';
+  if (s.includes('classif') || s.includes('detect') || s.includes('segment')) return 'Classifier';
   if (s.includes('vlm') || s.includes('vision')) return 'VLM';
   if (s.includes('llm') || s.includes('language') || s.includes('chat')) return 'LLM';
   if (s.includes('text-to-image') || s.includes('image')) return 'ImageGen';
   if (s.includes('video')) return 'VideoGen';
   if (s.includes('audio') || s.includes('asr') || s.includes('speech') || s.includes('tts')) return s.includes('tts') ? 'TTS' : 'ASR';
-  if (s.includes('detect') || s.includes('segment')) return 'VLM';
   if (s.includes('3d') || s.includes('mesh') || s.includes('nerf')) return '3D';
   if (s.includes('world') || s.includes('sim')) return 'World/Sim';
   return 'Other';

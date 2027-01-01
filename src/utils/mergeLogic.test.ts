@@ -1,3 +1,5 @@
+import { COMMERCIAL_API_LICENSE } from '../services/api/fetchers/providers/_shared';
+import { UNKNOWN_LICENSE } from '../services/api/utils/license-utils';
 import { describe, it, expect } from 'vitest';
 import { dedupe, domainsCompatible, isPlaceholderLicense, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain, pickRicherDescription } from '../utils/mergeLogic';
 import { Model, LicenseInfo, Hosting } from '../types';
@@ -490,5 +492,26 @@ describe('descriptions from several sources', () => {
         expect(pickRicherDescription('same  length', 'SAME length')).toBe('SAME length');
         expect(pickRicherDescription('short', 'short      ')).toBe('short      ');
         expect(pickRicherDescription('a longer text', 'short')).toBe('a longer text');
+    });
+});
+
+describe('the stand-in licence of closed API models', () => {
+    const hosting = (weights_available: boolean) => ({ weights_available, api_available: true, on_premise_friendly: weights_available });
+    const closed = createModel({ license: COMMERCIAL_API_LICENSE, hosting: hosting(false) });
+    const unknownOpen = createModel({ license: UNKNOWN_LICENSE, hosting: hosting(true) });
+    const unknownHost = createModel({ license: UNKNOWN_LICENSE, hosting: hosting(false) });
+
+    it('goes when the weights turn out to be open, in either order', () => {
+        expect(mergeRecords(closed, unknownOpen).license.name).toBe('Unknown');
+        expect(mergeRecords(unknownOpen, closed).license.name).toBe('Unknown');
+    });
+
+    it('stays when a host only does not know, in either order', () => {
+        expect(mergeRecords(closed, unknownHost).license.name).toBe('Proprietary');
+        expect(mergeRecords(unknownHost, closed).license.name).toBe('Proprietary');
+    });
+
+    it('never touches a licence the user edited', () => {
+        expect(mergeRecords({ ...closed, editedFields: ['license'] }, unknownOpen).license.name).toBe('Proprietary');
     });
 });

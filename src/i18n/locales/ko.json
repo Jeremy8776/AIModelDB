@@ -135,7 +135,9 @@
         "FineTune": "파인튜닝",
         "BackgroundRemoval": "배경 제거",
         "Upscaler": "업스케일러",
-        "Other": "기타"
+        "Other": "기타",
+        "Embedding": "임베딩",
+        "Classifier": "분류기"
     },
     "licenses": {
         "Proprietary": "독점",

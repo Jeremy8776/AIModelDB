@@ -52,7 +52,7 @@ const TASK_DOMAINS: [task: string, domain: Domain][] = [
     ['text-to-image', 'ImageGen'], ['image-to-image', 'ImageGen'],
     ['video-generation', 'VideoGen'], ['text-to-video', 'VideoGen'],
     ['automatic-speech-recognition', 'ASR'], ['speech-to-text', 'ASR'],
-    ['text-to-speech', 'TTS'], ['audio-generation', 'Audio'], ['embeddings', 'Other'],
+    ['text-to-speech', 'TTS'], ['audio-generation', 'Audio'], ['embeddings', 'Embedding'],
 ];
 const CHAT_TASKS = ['chat-completion', 'messages', 'responses', 'completions', 'text-generation'];
 

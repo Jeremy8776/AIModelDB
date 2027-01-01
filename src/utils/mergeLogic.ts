@@ -3,6 +3,7 @@
  * (`mergeRecords`), and how a batch goes into a list (`performMergeBatch`).
  * Which records belong together is decided in ./modelMatch.
  */
+import { hasLicenseName, UNKNOWN_LICENSE } from '../services/api/utils/license-utils';
 import { Domain, LicenseInfo, Model, BenchmarkEntry } from '../types';
 import { AGENT_SOURCE, primarySource } from './agentSource';
 import { dateValue } from './compare';
@@ -66,10 +67,23 @@ export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|n
  */
 const PLACEHOLDER_LICENSE_NAMES = /^(unknown|open weights|other|license:other)$/i;
 
+/** The stand-in licence of a closed model that is sold through an API (COMMERCIAL_API_LICENSE). */
+export const isApiLicense = (license?: LicenseInfo | null): boolean =>
+    license?.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+
+/**
+ * The stand-in against the facts of the merged record: a model with open weights is not
+ * proprietary, and "closed, sold through an API" says more than "unknown" for one without.
+ */
+const settleApiLicense = (license: LicenseInfo, openWeights: boolean, candidates: (LicenseInfo | undefined)[]): LicenseInfo => {
+    if (openWeights) return isApiLicense(license) ? UNKNOWN_LICENSE : license;
+    return hasLicenseName(license) ? license : candidates.find(isApiLicense) ?? license;
+};
+
 /** True when a licence carries no real information about the model itself. */
 export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
     if (!license?.name || PLACEHOLDER_LICENSE_NAMES.test(license.name.trim())) return true;
-    return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+    return isApiLicense(license);
 };
 
 /** The earlier or later of two dates. A real date always beats text that is not one. */
@@ -275,6 +289,10 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
             on_premise_friendly: Boolean(existing.hosting?.on_premise_friendly || incoming.hosting?.on_premise_friendly),
             providers: Array.from(new Set([...(existing.hosting?.providers || []), ...(incoming.hosting?.providers || [])]))
         };
+    }
+
+    if (!isExistingProtected('license')) {
+        merged.license = settleApiLicense(merged.license, merged.hosting.weights_available, [existing.license, incoming.license]);
     }
 
     // 10. Benchmarks & analytics — incoming wins (fresher)

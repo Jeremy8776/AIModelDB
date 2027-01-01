@@ -13,6 +13,7 @@ import { Model } from '../../../../types';
 import { Fetcher } from '../../../sync/SyncTypes';
 import { inferDomainFromId } from './_shared';
 import { classifyImageInput } from '../../utils/domain-utils';
+import { licenseInfoFrom } from '../../utils/license-utils';
 import {
     buildOpenAICompatFetcher,
     pricingFromPerMillion,
@@ -28,6 +29,7 @@ export const openAIFetcher: Fetcher = buildOpenAICompatFetcher({
     source: 'OpenAI',
     url: 'https://api.openai.com/v1/models',
     providerLabel: 'OpenAI',
+    closedWeights: true,
     defaultDomain: 'LLM',
 });
 
@@ -53,6 +55,7 @@ export const xaiFetcher: Fetcher = buildOpenAICompatFetcher({
     source: 'xAI',
     url: 'https://api.x.ai/v1/models',
     providerLabel: 'xAI',
+    closedWeights: true,
     defaultDomain: 'LLM',
 });
 
@@ -71,6 +74,7 @@ export const perplexityFetcher: Fetcher = buildOpenAICompatFetcher({
     source: 'Perplexity',
     url: 'https://api.perplexity.ai/models',
     providerLabel: 'Perplexity',
+    closedWeights: true,
     defaultDomain: 'LLM',
     enrich: (raw: OpenAICompatModel, model: Model): Model => {
         // Sonar models are online/search-augmented; tag for discoverability.
@@ -102,9 +106,9 @@ function togetherDomain(raw: TogetherModel): Model['domain'] {
         case 'language':
         case 'code': return inferDomainFromId(raw.id, 'LLM');
         case 'image': return 'ImageGen';
-        case 'embedding': return 'Other';
-        case 'moderation':
-        case 'rerank': return 'Other';
+        case 'embedding':
+        case 'rerank': return 'Embedding';
+        case 'moderation': return 'Decision';
         default: return inferDomainFromId(raw.id, 'LLM');
     }
 }
@@ -119,6 +123,7 @@ export const togetherFetcher: Fetcher = buildOpenAICompatFetcher({
         model.domain = togetherDomain(raw);
         model.name = raw.display_name || raw.id;
         model.provider = raw.organization || raw.owned_by || 'Together AI';
+        if (raw.license) model.license = licenseInfoFrom(raw.license);
         if (raw.context_length != null) model.context_window = String(raw.context_length);
         const p = raw.pricing;
         if (p && (p.input != null || p.output != null)) {

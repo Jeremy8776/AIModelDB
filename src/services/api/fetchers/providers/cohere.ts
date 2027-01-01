@@ -10,6 +10,7 @@
  * Fine-tuned models are account-private, so they are skipped.
  */
 
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
@@ -17,7 +18,6 @@ import { classifyImageInput } from '../../utils/domain-utils';
 import {
     fetchProviderJson,
     namespacedId,
-    COMMERCIAL_API_LICENSE,
     COMMERCIAL_API_HOSTING,
 } from './_shared';
 
@@ -45,9 +45,9 @@ function cohereDomain(raw: RawCohereModel): Model['domain'] {
     if (endpoints.includes('chat') || endpoints.includes('generate') || endpoints.includes('summarize')) {
         return raw.supports_vision ? classifyImageInput(raw.name) : 'LLM';
     }
-    // A classify-only model returns a label, not content.
-    if (endpoints.includes('classify')) return 'Decision';
-    return 'Other';
+    // Embedding models also offer "classify", so that one is asked last.
+    if (endpoints.some(e => e.startsWith('embed') || e === 'rerank')) return 'Embedding';
+    return endpoints.includes('classify') ? 'Classifier' : 'Other';
 }
 
 /**
@@ -71,7 +71,8 @@ export function mapCohereModel(raw: RawCohereModel): Model {
         url: null,
         links: [{ label: 'Cohere models', url: 'https://docs.cohere.com/docs/models' }],
         repo: null,
-        license: COMMERCIAL_API_LICENSE,
+        // Some of these models have open weights, and the API does not say which, or on what terms.
+        license: UNKNOWN_LICENSE,
         pricing: [],
         updated_at: null,
         release_date: null,

@@ -135,7 +135,9 @@
         "FineTune": "ファインチューニング",
         "BackgroundRemoval": "背景除去",
         "Upscaler": "アップスケーラー",
-        "Other": "その他"
+        "Other": "その他",
+        "Embedding": "埋め込み",
+        "Classifier": "分類"
     },
     "licenses": {
         "Proprietary": "プロプライエタリ",

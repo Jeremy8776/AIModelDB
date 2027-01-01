@@ -8,13 +8,14 @@ Domain catalog (grouped):
 LLM (text in, text out): LLM
 General multimodal (GPT-4o, Claude, Gemini class: text plus image, audio or video in): Multimodal
 Dedicated vision-language (LLaVA, Pixtral, Qwen-VL class): VLM
-Vision (CV): Vision
 Image Generation: ImageGen, LoRA (image), FineTune (image)
 Video Generation: VideoGen, LoRA (video), FineTune (video)
 Audio: Audio, ASR, TTS
 3D: 3D
 Simulation/World: World/Sim
 Decision (RL policies, robot/VLA policies, tabular and time-series predictors, recommenders, guard/moderation classifiers): Decision
+Embeddings and rerankers: Embedding
+Text, token and image classifiers, object detection, segmentation: Classifier
 Background Removal: BackgroundRemoval
 Upscaling/Super-Resolution: Upscaler
 Other: Other

@@ -16,6 +16,8 @@ export const DOMAINS = [
   "3D",
   "World/Sim",
   "Decision",
+  "Embedding",
+  "Classifier",
   "LoRA",
   "FineTune",
   "BackgroundRemoval",

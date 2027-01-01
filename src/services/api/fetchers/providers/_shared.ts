@@ -23,11 +23,9 @@ export function fetchProviderJson<T>(
 
 /**
  * Hosted commercial models accessed via API: closed weights, attribution
- * required by ToS, not on-prem friendly. Individual fetchers override when the
- * underlying model is actually open-weights (e.g. Together/Fireworks/DeepInfra
- * host open models — but the *access* is still via a commercial API, so we keep
- * this conservative and let HuggingFace/Ollama supply the open-weights signal
- * when the same model merges in).
+ * required by ToS, not on-prem friendly. Only for a model that is known to be closed.
+ * A host of open models (Together, Groq, Bedrock...) uses UNKNOWN_LICENSE: the terms of
+ * its API are not the licence of the model.
  */
 export const COMMERCIAL_API_LICENSE: LicenseInfo = {
     name: 'Proprietary',
@@ -53,12 +51,11 @@ export const COMMERCIAL_API_HOSTING = {
  */
 export function inferDomainFromId(id: string, fallback: Domain = 'LLM'): Domain {
     const s = (id || '').toLowerCase();
-    if (/(embed|embedding|bge|gte|e5\b)/.test(s)) return 'Other';
+    if (/(embed|embedding|rerank|bge|gte|e5\b)/.test(s)) return 'Embedding';
     if (/(whisper|speech-to-text|stt|transcrib|asr)/.test(s)) return 'ASR';
     if (/(tts|text-to-speech|speech-?\d|voice|audio|sonic|playht|elevenlabs)/.test(s)) return 'TTS';
     if (/(dall-?e|image|flux|stable-?diffusion|sdxl|imagen|playground-v|kandinsky|recraft)/.test(s)) return 'ImageGen';
     if (/(video|sora|veo|ltx|mochi|wan-?\d|\bkling)/.test(s)) return 'VideoGen';
-    if (/rerank/.test(s)) return 'Other';
     if (isDecisionName(s)) return 'Decision';
     if (isDedicatedVlmName(s)) return 'VLM';
     if (isMultimodalName(s)) return 'Multimodal';

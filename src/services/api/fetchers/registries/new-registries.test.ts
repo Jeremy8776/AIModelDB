@@ -18,7 +18,7 @@ describe('domains', () => {
             mapTorchHubPage('resnet.md', page)!.domain,
             ...['image classification', 'object detection', 'image segmentation'].map(name => mapKaggleModel(kaggle('a/b', { tags: [{ name }] })).domain),
         ];
-        expect(domains).toEqual(['VLM', 'VLM', 'VLM', 'VLM']);
+        expect(domains).toEqual(['Classifier', 'Classifier', 'Classifier', 'Classifier']);
         expect(domains.every(domain => SELECTABLE_DOMAINS.includes(domain))).toBe(true);
     });
 
@@ -85,7 +85,7 @@ describe('mapKaggleModel', () => {
             tags: [{ name: 'image classification' }], voteCount: 560,
             instances: [{ framework: 'tensorFlow2', licenseName: 'Apache 2.0' }, { framework: 'tensorFlow2', licenseName: 'Apache 2.0' }],
         }));
-        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'VLM', downloads: null, analytics: { votes: 560 } });
+        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'Classifier', downloads: null, analytics: { votes: 560 } });
         expect(model.license.name).toBe('Apache-2.0');
         expect(model.tags).toEqual(['image classification', 'framework:tensorFlow2']);
     });

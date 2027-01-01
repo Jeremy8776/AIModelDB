@@ -135,7 +135,9 @@
         "FineTune": "Affinage",
         "BackgroundRemoval": "Suppression d'Arrière-plan",
         "Upscaler": "Mise à l'échelle",
-        "Other": "Autre"
+        "Other": "Autre",
+        "Embedding": "Embedding",
+        "Classifier": "Classificateur"
     },
     "licenses": {
         "Proprietary": "Propriétaire",

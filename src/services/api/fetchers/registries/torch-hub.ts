@@ -11,7 +11,7 @@
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncResult } from '../../../sync/SyncTypes';
-import { determineDomain } from '../../utils/domain-utils';
+import { determineDomain, isVisionOnly } from '../../utils/domain-utils';
 import { frontMatterList, readFrontMatter } from '../../utils/front-matter';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { fetchSourceJson, fetchSourceText } from '../../utils/source-http';
@@ -30,7 +30,7 @@ function torchDomain(tags: string[], text: string): Model['domain'] {
     if (tags.includes('nlp')) return 'LLM';
     if (tags.includes('audio')) return 'Audio';
     if (tags.includes('generative')) return 'ImageGen';
-    return determineDomain(tags);
+    return isVisionOnly(text, tags) ? 'Classifier' : determineDomain(tags);
 }
 
 /** Map one hub page to a Model. Null when the file is not a model page. Pure. */

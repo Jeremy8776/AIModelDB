@@ -5,13 +5,15 @@
  * - "Multimodal" is a general-purpose model that also takes images, audio or
  *   video (GPT-4o, Claude, Gemini). "VLM" is only for dedicated vision-language
  *   models (LLaVA, Pixtral, Qwen-VL). Image input alone does not make a VLM.
- *   Classic computer vision (ResNet, YOLO) is filed there too, because no other
- *   domain fits. `isVisionOnly` tells the two apart.
  * - "Decision" is a model whose output is a decision, action or prediction, not
  *   content: reinforcement learning, robot policies, tabular and time-series
  *   predictors, recommenders, guard / moderation classifiers, and language models
  *   built to pick an answer (tag "decision-model", OpenRouter output "decisions").
- * - Exact task tags (Hugging Face pipeline tags) win over substring guesses.
+ * - "Classifier" puts a label, box or mask on its input: text, token and image classifiers,
+ *   detectors, segmentation (ResNet, YOLO). Guard and moderation models stay "Decision".
+ * - "Embedding" turns its input into a vector, or ranks texts against a query (rerankers).
+ * - A task the source states for the model wins over every tag. Then exact task tags, then
+ *   substring guesses.
  */
 
 import { Domain } from '../../../types';
@@ -30,6 +32,9 @@ const MULTIMODAL_NAME_PATTERN =
 
 const DECISION_NAME_PATTERN =
     /(\bdecisions?\b|\bdecider\b|decision-?transformer|reinforcement|\brl-|-rl\b|\bppo\b|\bdqn\b|\bsac-|openvla|\bvla\b|robot|\bpolicy\b|tabular|tabpfn|xgboost|lightgbm|catboost|forecast|timesfm|chronos|time-?series|recommend|shieldgemma|guard\b|content-safety|moderation|classifier)/;
+
+/** Models that judge whether content is safe. */
+const GUARD_NAME_PATTERN = /(shieldgemma|guard\b|guardian|content-safety|moderation|jailbreak|prompt-injection)/;
 
 const MULTIMODAL_TASKS = new Set(['any-to-any', 'audio-text-to-text', 'multimodal']);
 const VLM_TASKS = new Set([
@@ -79,6 +84,52 @@ export function isVisionOnly(name: string, tags: string[] = []): boolean {
     return !isDedicatedVlmName((name || '').replace(/vision[\s_-]*transformers?/gi, ''));
 }
 
+const LANGUAGE_TASKS = new Set(['text-generation', 'text2text-generation', 'translation', 'summarization', 'conversational']);
+const IMAGE_VIDEO_TASKS: Record<string, Domain> = {
+    'text-to-image': 'ImageGen', 'image-to-image': 'ImageGen', 'unconditional-image-generation': 'ImageGen',
+    'text-to-video': 'VideoGen', 'image-to-video': 'VideoGen', 'video-to-video': 'VideoGen', 'image-text-to-video': 'VideoGen',
+};
+const DOMAIN_BY_TASK: Record<string, Domain> = {
+    'automatic-speech-recognition': 'ASR',
+    'text-to-speech': 'TTS',
+    'text-to-audio': 'Audio', 'audio-to-audio': 'Audio', 'voice-activity-detection': 'Audio',
+    'text-to-3d': '3D', 'image-to-3d': '3D',
+    'feature-extraction': 'Embedding', 'sentence-similarity': 'Embedding', 'image-feature-extraction': 'Embedding',
+    'text-ranking': 'Embedding', 'visual-document-retrieval': 'Embedding',
+    'text-classification': 'Classifier', 'token-classification': 'Classifier', 'zero-shot-classification': 'Classifier',
+    'image-classification': 'Classifier', 'zero-shot-image-classification': 'Classifier', 'audio-classification': 'Classifier',
+    'video-classification': 'Classifier', 'object-detection': 'Classifier', 'zero-shot-object-detection': 'Classifier',
+    'image-segmentation': 'Classifier', 'mask-generation': 'Classifier', 'keypoint-detection': 'Classifier', 'depth-estimation': 'Classifier',
+};
+
+/** Image tools that share a task with other models, by what their tags say. */
+function imageToolFromTags(tags: string[]): Domain | null {
+    const text = tags.join(' ');
+    if (/(background|bg)[-_ ]?(removal|remove|remover)|matting|\brembg\b/.test(text)) return 'BackgroundRemoval';
+    return /upscal|super-?resolution/.test(text) ? 'Upscaler' : null;
+}
+
+/**
+ * The domain for the one task a source states for a model (the Hugging Face `pipeline_tag`).
+ * The tags only settle what the task leaves open. Null for a task that fits no domain.
+ */
+export function domainFromTask(task: string | null | undefined, name: string, tags: string[] = []): Domain | null {
+    const wanted = (task || '').toLowerCase();
+    if (!wanted) return null;
+    const list = tags.map(tag => String(tag).toLowerCase());
+    if (list.includes('decision-model') || DECISION_TASKS.has(wanted)) return 'Decision';
+    if (MULTIMODAL_TASKS.has(wanted)) return 'Multimodal';
+    if (VLM_TASKS.has(wanted)) return list.some(tag => MULTIMODAL_TASKS.has(tag)) ? 'Multimodal' : 'VLM';
+    if (LANGUAGE_TASKS.has(wanted)) {
+        if (list.some(tag => MULTIMODAL_TASKS.has(tag))) return 'Multimodal';
+        return list.some(tag => VLM_TASKS.has(tag)) ? 'VLM' : 'LLM';
+    }
+    if (wanted in IMAGE_VIDEO_TASKS) return list.includes('lora') ? 'LoRA' : imageToolFromTags(list) ?? IMAGE_VIDEO_TASKS[wanted];
+    if (wanted === 'image-segmentation') return imageToolFromTags(list) ?? 'Classifier';
+    if (/classification$/.test(wanted) && GUARD_NAME_PATTERN.test(name.toLowerCase())) return 'Decision';
+    return DOMAIN_BY_TASK[wanted] ?? null;
+}
+
 /** Exact-match task tags, with an optional `task:` prefix stripped. */
 function domainFromExactTags(tags: string[]): Domain | null {
     const set = new Set(tags.map(t => String(t).toLowerCase().replace(/^task:/, '')));
@@ -96,7 +147,8 @@ export function determineDomain(tags: string[]): Domain {
     const exact = domainFromExactTags(tags || []);
     if (exact) return exact;
 
-    const tagStr = (tags || []).join(' ').toLowerCase();
+    // "base_model:finetune:..." and "dataset:..." name other things, not this model.
+    const tagStr = (tags || []).filter(tag => !String(tag).includes(':') || String(tag).startsWith('task:')).join(' ').toLowerCase();
 
     if (tagStr.includes('text-to-image') || tagStr.includes('diffusion') || tagStr.includes('stable-diffusion')) {
         return 'ImageGen';

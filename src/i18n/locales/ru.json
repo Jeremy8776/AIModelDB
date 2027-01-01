@@ -135,7 +135,9 @@
         "FineTune": "Тонкая настройка",
         "BackgroundRemoval": "Удаление фона",
         "Upscaler": "Масштабирование",
-        "Other": "Другое"
+        "Other": "Другое",
+        "Embedding": "Эмбеддинги",
+        "Classifier": "Классификатор"
     },
     "licenses": {
         "Proprietary": "Проприетарная",

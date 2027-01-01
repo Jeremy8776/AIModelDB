@@ -217,6 +217,8 @@ const DOMAINS = [
   "3D",               // 3D Generation
   "World/Sim",        // World/Simulation Models
   "Decision",         // RL and robot policies, tabular and time-series predictors, guard classifiers
+  "Embedding",        // Text, image and audio embeddings, and rerankers
+  "Classifier",       // Labels, boxes or masks for an input: text, token and image classifiers, detectors, segmentation
   "LoRA",             // LoRA Adapters
   "FineTune",         // Fine-tuned Models
   "BackgroundRemoval",// Background Removal

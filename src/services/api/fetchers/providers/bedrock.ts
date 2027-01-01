@@ -10,13 +10,14 @@
  * shortcut: one region, US East (N. Virginia). Add a region setting if someone needs another list.
  */
 
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { Domain, Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncResult } from '../../../sync/SyncTypes';
 import { normalizeDate } from '../../utils/date-utils';
 import { classifyImageInput } from '../../utils/domain-utils';
 import { withRateLimitRetry } from '../../utils/source-http';
 import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
-import { COMMERCIAL_API_HOSTING, COMMERCIAL_API_LICENSE, fetchProviderJson, inferDomainFromId, namespacedId } from './_shared';
+import { COMMERCIAL_API_HOSTING, fetchProviderJson, inferDomainFromId, namespacedId } from './_shared';
 
 const LIST_URL = 'https://bedrock.us-east-1.amazonaws.com/foundation-models';
 const SOURCE = 'AWS Bedrock';
@@ -32,7 +33,7 @@ export interface BedrockModel {
 
 function domainOf(raw: BedrockModel): Domain {
     const has = (list: string[] | undefined, value: string) => (list || []).includes(value);
-    if (has(raw.outputModalities, 'EMBEDDING')) return 'Other';
+    if (has(raw.outputModalities, 'EMBEDDING')) return 'Embedding';
     if (has(raw.outputModalities, 'VIDEO')) return 'VideoGen';
     if (has(raw.outputModalities, 'IMAGE')) return 'ImageGen';
     const name = `${raw.modelId} ${raw.modelName || ''}`;
@@ -53,7 +54,8 @@ export function mapBedrockModel(raw: BedrockModel): Model {
         source: SOURCE,
         url: null,
         repo: null,
-        license: COMMERCIAL_API_LICENSE,
+        // Some of these models have open weights, and the API does not say which, or on what terms.
+        license: UNKNOWN_LICENSE,
         pricing: [],
         updated_at: normalizeDate(raw.modelLifecycle?.startOfLifeTime),
         release_date: null,

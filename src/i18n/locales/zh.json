@@ -135,7 +135,9 @@
         "FineTune": "微调",
         "BackgroundRemoval": "背景移除",
         "Upscaler": "超分辨率",
-        "Other": "其他"
+        "Other": "其他",
+        "Embedding": "嵌入",
+        "Classifier": "分类器"
     },
     "licenses": {
         "Proprietary": "专有",

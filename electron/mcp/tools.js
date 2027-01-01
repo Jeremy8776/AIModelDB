@@ -19,7 +19,7 @@ const { OUTPUT_SCHEMAS } = require('./output-schemas');
 // Same list as DOMAINS in src/types/index.ts (CommonJS cannot import the TS file); a test keeps them equal.
 const DOMAINS = [
     'LLM', 'Multimodal', 'VLM', 'Vision', 'ImageGen', 'VideoGen', 'Audio', 'ASR', 'TTS', '3D',
-    'World/Sim', 'Decision', 'LoRA', 'FineTune', 'BackgroundRemoval', 'Upscaler', 'Other',
+    'World/Sim', 'Decision', 'Embedding', 'Classifier', 'LoRA', 'FineTune', 'BackgroundRemoval', 'Upscaler', 'Other',
 ];
 
 const str = (maxLength, extra = {}) => ({ type: 'string', maxLength, ...extra });

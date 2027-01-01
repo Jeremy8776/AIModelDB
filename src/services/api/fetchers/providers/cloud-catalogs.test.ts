@@ -86,7 +86,7 @@ describe('azureFetcher', () => {
 
 describe('bedrock', () => {
     it('reads the domain from the modalities and marks an old model', () => {
-        expect(mapBedrockModel({ modelId: 'acme.embed-v1', outputModalities: ['EMBEDDING'] }).domain).toBe('Other');
+        expect(mapBedrockModel({ modelId: 'acme.embed-v1', outputModalities: ['EMBEDDING'] }).domain).toBe('Embedding');
         expect(mapBedrockModel({ modelId: 'acme.pic-v1', outputModalities: ['IMAGE'] }).domain).toBe('ImageGen');
         expect(mapBedrockModel({ modelId: 'acme.chat-v1:0', modelName: 'Chat', inputModalities: ['TEXT', 'IMAGE'], outputModalities: ['TEXT'], modelLifecycle: { status: 'LEGACY' } }))
             .toMatchObject({ id: 'bedrock:acme.chat-v1:0', name: 'Chat', domain: 'Multimodal', tags: ['api', 'commercial', 'legacy'] });

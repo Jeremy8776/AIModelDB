@@ -111,7 +111,7 @@ describe('Ollama pages as they are today', () => {
         });
         expect(byName('llama3.1').tags).toContain('tools');
         expect(byName('gemma3')).toMatchObject({ domain: 'Multimodal', parameters: '270M, 1B, 4B, 12B, 27B' });
-        expect(byName('nomic-embed-text')).toMatchObject({ domain: 'Other', parameters: null });
+        expect(byName('nomic-embed-text')).toMatchObject({ domain: 'Embedding', parameters: null });
     });
 
     it('makes no licence claim', () => {

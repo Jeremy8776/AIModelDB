@@ -135,7 +135,9 @@
         "FineTune": "الضبط الدقيق",
         "BackgroundRemoval": "إزالة الخلفية",
         "Upscaler": "تحسين الدقة",
-        "Other": "أخرى"
+        "Other": "أخرى",
+        "Embedding": "التضمين",
+        "Classifier": "المصنِّف"
     },
     "licenses": {
         "Proprietary": "ملكية خاصة",

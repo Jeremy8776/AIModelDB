@@ -86,7 +86,7 @@ describe('inferDomainFromId', () => {
     it('keeps the more specific audio, image and embedding rules first', () => {
         expect(inferDomainFromId('gpt-4o-transcribe')).toBe('ASR');
         expect(inferDomainFromId('gpt-image-1')).toBe('ImageGen');
-        expect(inferDomainFromId('text-embedding-3-small')).toBe('Other');
-        expect(inferDomainFromId('rerank-v3.5')).toBe('Other');
+        expect(inferDomainFromId('text-embedding-3-small')).toBe('Embedding');
+        expect(inferDomainFromId('rerank-v3.5')).toBe('Embedding');
     });
 });

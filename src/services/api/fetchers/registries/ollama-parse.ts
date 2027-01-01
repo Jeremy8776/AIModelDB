@@ -30,7 +30,7 @@ function parsePulls(text: string): number | null {
 }
 
 function ollamaDomain(name: string, badges: string[]): Model['domain'] {
-    if (badges.includes('embedding')) return 'Other';
+    if (badges.includes('embedding')) return 'Embedding';
     if (badges.includes('decision')) return 'Decision';
     if (badges.includes('vision') || badges.includes('audio')) return classifyImageInput(name, badges.includes('audio'));
     return 'LLM';

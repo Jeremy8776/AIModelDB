@@ -54,9 +54,9 @@ function kaggleDomain(name: string, tags: string[]): Model['domain'] {
     const domain = determineDomain(tags.map(tag => tag.toLowerCase().replace(/\s+/g, '-')));
     if (domain !== 'Other') return domain;
     const words = tags.join(' ').toLowerCase();
+    if (/\b(embedding|sentence similarity)/.test(words)) return 'Embedding';
     if (/\bimage (generat|style transfer)/.test(words)) return 'ImageGen';
-    // VLM is where the shared classifier files computer vision. "Vision" itself is a legacy label.
-    if (/\b(image|object detection|pose detection|segmentation)\b/.test(words)) return 'VLM';
+    if (/\b(image|object detection|pose detection|segmentation|classification)\b/.test(words)) return 'Classifier';
     if (/\b(audio|speech)\b/.test(words)) return 'Audio';
     const byName = inferDomainFromId(name, 'Other');
     return byName === 'Other' && /\btext\b/.test(words) && !/embed/i.test(`${name} ${words}`) ? 'LLM' : byName;

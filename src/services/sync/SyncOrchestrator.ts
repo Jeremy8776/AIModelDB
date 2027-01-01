@@ -17,6 +17,7 @@ import { toSourceError } from "./sourceError";
 import { createSourceGate } from "./sourceGate";
 import { createModelMatcher } from "./modelMatcher";
 import { runBenchmarks } from "./BenchmarkService";
+import { runHubLookup } from "./HubLookupService";
 import { runLLMDiscovery } from "./DiscoveryService";
 import { runTranslation } from "./TranslationService";
 import { runAiSafetyCheck } from "./SafetyService";
@@ -110,14 +111,18 @@ export async function orchestrateSync(
         duplicates = collected.length - complete.length;
         if (isAborted()) return finish(complete, duplicates);
 
+        const applyChanges = (changed: Model[]) => {
+            if (changed.length === 0) return;
+            const byId = new Map(changed.map(model => [model.id, model]));
+            complete = complete.map(model => byId.get(model.id) ?? model);
+            callbacks.onModelsUpdate?.(changed);
+        };
+        applyChanges(await raceAbort(runHubLookup(complete, options, live), abortSignal));
+
         // Scores need the models first, so leaderboards run after the other sources.
         const scored = await raceAbort(runBenchmarks(complete, options, live), abortSignal);
         sourceErrors.push(...scored.errors);
-        if (scored.models.length > 0) {
-            const byId = new Map(scored.models.map(model => [model.id, model]));
-            complete = complete.map(model => byId.get(model.id) ?? model);
-            callbacks.onModelsUpdate?.(scored.models);
-        }
+        applyChanges(scored.models);
 
         const discovery = await runLLMDiscovery(options, live);
         sourceErrors.push(...discovery.errors);

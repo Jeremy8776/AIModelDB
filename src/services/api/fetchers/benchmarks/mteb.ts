@@ -49,7 +49,7 @@ export function mapMtebRows(rows: MtebRow[]): ModelScores[] {
     return Array.from(byModel.values()).map(({ name, tasks }) => ({
         name,
         provider: name.split('/')[0],
-        domain: 'Other' as const,
+        domain: 'Embedding' as const,
         hubId: name,
         benchmarks: Object.keys(TASKS).filter(task => tasks.has(task)).map(task => ({
             name: `MTEB ${task} (${TASKS[task]})`, score: round(tasks.get(task)! * 100), unit: '%', source: SOURCE,

@@ -90,6 +90,9 @@ export const LICENSE_TABLE: Record<string, LicenseRow> = {
     'CDLA-Permissive-2.0': { type: 'Custom', commercial: true, attribution: true },
     'CDLA-Permissive-1.0': { type: 'Custom', commercial: true, attribution: true },
 
+    'OpenMDW-1.1': { type: 'Custom', commercial: true, attribution: true, aliases: ['openmdw-1.1'] },
+    'WTFPL': { type: 'Custom', commercial: true, attribution: false },
+
     // npm's word for "no licence is granted". Not the same as "Unlicense".
     'UNLICENSED': { type: 'Proprietary', commercial: false, attribution: false, notes: 'No licence is granted.' },
 
@@ -106,5 +109,17 @@ export const LICENSE_TABLE: Record<string, LicenseRow> = {
     'Llama 3.3 Community License': llama('3.3'),
     'Llama 4 Community License': llama('4'),
     'Gemma': custom(['gemma-terms-of-use'], 'Commercial use allowed, with a prohibited use policy.'),
+    // Named licences on Hugging Face, each read from its own text on 01/01/2027.
+    'Qwen Community License 1.0': custom(['qwen-community-1.0'], 'Commercial use allowed. Offering the model as a service, or an AI work assistant, needs a separate licence.'),
+    'Tongyi Qianwen License': custom(['qwen', 'tongyi-qianwen'], 'Commercial use allowed below 100 million monthly users.'),
+    'Qwen Research License': nonCommercial(['qwen-research'], { notes: 'Research and evaluation only.' }),
+    'Mistral 5 Ecosystem Open-Weight License': custom(['mistral-5-ecosystem-open-weight'], 'Commercial use allowed. Offering the model as a service, or more than US$1 billion yearly revenue, needs a separate licence.'),
+    'LFM Open License 1.0': custom(['lfm1.0'], 'Commercial use allowed below US$10 million yearly revenue.'),
+    'NVIDIA Open Model License': custom(['nvidia-open-model'], 'Commercial use allowed.'),
+    'NVIDIA Nemotron Open Model License': custom(['nvidia-nemotron-open-model'], 'Commercial use allowed.'),
+    'Tencent Hy License 1.0': custom(['tencent-hy'], 'Commercial use allowed. Offering the model as a service needs a separate licence above US$50 million yearly revenue or 100 million monthly users.'),
+    'DeepSeek Model License': custom(['deepseek'], RAIL),
+    'MiniMax H3 Community License': custom(['minimax-h3-community', 'minimax-h3-community-agreement'],
+        'Not licensed for use in the EU, the UK, South Korea or the USA. Elsewhere, commercial use needs permission above US$20 million yearly revenue.', { commercial: false }),
     'Apple AMLR': nonCommercial(['apple-amlr', 'apple-machine-learning-research'], { notes: 'Research use only.' }),
 };
