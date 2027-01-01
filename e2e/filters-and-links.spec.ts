@@ -54,6 +54,19 @@ test.beforeEach(async ({ page }) => {
     await expect(page.locator('[data-index]')).toHaveCount(4);
 });
 
+test('the filters scroll inside their card', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const clear = page.getByRole('button', { name: 'Clear All Filters' });
+    const body = clear.locator('..');
+    const card = body.locator('..');
+    expect(await body.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+    const [inner, outer] = [(await body.boundingBox())!, (await card.boundingBox())!];
+    expect(inner.x + inner.width).toBeLessThan(outer.x + outer.width);
+    expect(inner.y + inner.height).toBeLessThan(outer.y + outer.height);
+    await body.evaluate(element => element.scrollTo(0, element.scrollHeight));
+    await expect(page.getByRole('heading', { name: 'Filters', exact: true })).toBeInViewport();
+});
+
 test('models: each filter leaves the right rows', async ({ page }) => {
     const [one, two, image, audio] = MODEL_LIST.map(({ name }) => name);
     await filtered(page, () => tick(page, 'Favorites Only'), [one]);

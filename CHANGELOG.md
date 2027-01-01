@@ -83,6 +83,7 @@ All notable changes to this project will be documented in this file.
 - Sizes such as 0.6B were read as 6B. The app now reads decimals and uses the count that Hugging Face publishes.
 - Open models from OpenRouter, Mistral, Cohere, AWS Bedrock and other hosts said "Proprietary". They now show their own licence, or Unknown.
 - Speech, audio, video and 3D models from Hugging Face were often filed under the wrong domain.
+- The scrollbar of the filters is inside their panel, and the heading stays in view.
 - The "stdio" filter for MCP servers found nothing. It now reads the packages too.
 - MCP servers without any setup information had a green "No setup" label. They now show a dash.
 - A server whose registry entry had an empty repository field was left out, such as those of Hugging Face and New Relic.

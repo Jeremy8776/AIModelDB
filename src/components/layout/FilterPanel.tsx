@@ -66,15 +66,16 @@ export function FilterPanel({ children, hasFilters, onClear }: FilterPanelProps)
 
     const hide = t('filters.hide', { defaultValue: 'Hide filters' });
     return (
-        <aside className={`w-full lg:w-64 xl:w-72 flex-shrink-0 lg:max-h-[calc(100vh-100px)] overflow-y-auto ${sticky}`}>
-            <div className="rounded-2xl border border-border bg-bg-card p-4">
-                <div className="mb-4 flex items-center justify-between">
+        <aside className={`w-full lg:w-64 xl:w-72 flex-shrink-0 ${sticky}`}>
+            <div className="flex flex-col rounded-2xl border border-border bg-bg-card lg:max-h-[calc(100vh-100px)]">
+                <div className="flex items-center justify-between px-4 pb-3 pt-4">
                     <h2 className="text-lg font-semibold">{t('filters.title')}</h2>
                     <button type="button" onClick={toggle} aria-expanded={true} aria-controls={bodyId} aria-label={hide} title={hide} className="rounded p-1 text-text-secondary hover:text-text">
                         <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden="true" />
                     </button>
                 </div>
-                <div id={bodyId}>
+                {/* Only this part scrolls, so the scrollbar stays inside the card and clear of its round corners. */}
+                <div id={bodyId} className="mb-3 me-1 min-h-0 overflow-y-auto pb-1 pe-3 ps-4 pt-1">
                     {children}
                     <button
                         type="button"
