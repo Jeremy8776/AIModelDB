@@ -19,7 +19,7 @@ describe('mapModelsDev', () => {
             anthropic: block('Anthropic', [offer('claude', 'anthropic/claude', { status: 'deprecated', cost: { input: 5, output: 25, cache_read: 0.5, tiers: [{ input: 10, output: 30, tier: { type: 'context', size: 272000 } }] } })]),
         });
         expect(got['anthropic/claude']).toMatchObject({
-            name: 'Claude', provider: 'Anthropic', context_window: '200000', max_output: 64000, knowledge_cutoff: null,
+            name: 'Claude', provider: 'Anthropic', context_window: '200000', max_output: 64000, knowledge_cutoff: '2025-05',
             pricing: [{ input: 5, output: 25, cacheRead: 0.5, byMaker: true, source: 'models.dev', notes: 'Above 272K tokens: $10 input, $30 output' }],
         });
         expect(got['anthropic/claude'].tags).toEqual(['api', 'tool-calling', 'deprecated']);

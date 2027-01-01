@@ -106,6 +106,9 @@ function makerPrice(name: string, cost: Cost | undefined): Pricing[] {
 
 const isoDay = (value?: string): string | null => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value! : null);
 
+/** Most training dates name only a month. */
+const isoDayOrMonth = (value?: string): string | null => (/^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? '') ? value! : isoDay(value));
+
 const repoOf = (raw: ModelsDevModel): string | null =>
     raw.weights?.find(weights => /^https:\/\/huggingface\.co\//.test(weights.url ?? ''))?.url ?? null;
 
@@ -142,7 +145,7 @@ export function mapModelsDevModel(raw: ModelsDevModel, maker: string, offer?: Mo
         parameters: null,
         context_window: !hasNoContext(domain) && raw.limit?.context ? String(raw.limit.context) : null,
         max_output: raw.limit?.output || null,
-        knowledge_cutoff: isoDay(raw.knowledge),
+        knowledge_cutoff: isoDayOrMonth(raw.knowledge),
         indemnity: 'Unknown',
         data_provenance: open ? null : 'Commercial',
         usage_restrictions: [],
