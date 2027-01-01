@@ -21,6 +21,7 @@
     "serve": "cross-env VITE_USE_PROXY=true node server/index.js",
     "build:serve": "cross-env VITE_USE_PROXY=true npm run build && cross-env VITE_USE_PROXY=true node server/index.js",
     "perf": "node scripts/perf-probe.mjs",
+    "check:sources": "node scripts/check-sources.mjs",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:headed": "playwright test --headed",

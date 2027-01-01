@@ -6,9 +6,13 @@ Releases are cut from `main` by pushing a version tag. Nothing else publishes an
 
 1. Merge the work into `main` through a pull request (CI must be green: type check, lint, unit tests,
    dependency audit, build and end-to-end tests).
-2. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [x.y.z] - yyyy-mm-dd` heading.
-3. Bump the version: `npm version x.y.z --no-git-tag-version`, commit as `bump: release version x.y.z`, push.
-4. Tag that commit and push the tag: `git tag -a vx.y.z -m "vx.y.z" && git push origin vx.y.z`.
+2. Run `npm run check:sources`. It reads every source that needs no key from the real servers, through the
+   app's own proxy, and compares the result with `scripts/source-counts.json`. Fix or remove a red source.
+   When the new numbers are right, run it again with `-- --save` and commit the file. Sources with a key are
+   not checked. It runs only when you start it: there is no timer and no CI job.
+3. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [x.y.z] - yyyy-mm-dd` heading.
+4. Bump the version: `npm version x.y.z --no-git-tag-version`, commit as `bump: release version x.y.z`, push.
+5. Tag that commit and push the tag: `git tag -a vx.y.z -m "vx.y.z" && git push origin vx.y.z`.
 
 ## What the tag does (`.github/workflows/release.yml`)
 
