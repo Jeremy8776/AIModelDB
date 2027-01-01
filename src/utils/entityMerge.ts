@@ -124,9 +124,11 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
     if (!isProtected('remotes')) {
         type Remote = NonNullable<MCPServer['remotes']>[number];
         const remotes = new Map<string, Remote>();
-        // The sources behind the stored record sent it again, so their new list replaces the old one.
-        // Otherwise an address that the publisher changed would stay beside the new one for ever.
-        const resent = mcpSources(existing).length > 0 && mcpSources(existing).every(source => mcpSources(incoming).includes(source));
+        // The sources behind the stored record sent the same entry again, so their new list replaces the
+        // old one. Otherwise an address that the publisher changed would stay beside the new one for ever.
+        // An entry without addresses, or another entry of the same source, says nothing about the stored ones.
+        const resent = !!incoming.remotes?.length && existing.id.toLowerCase() === incoming.id.toLowerCase()
+            && mcpSources(existing).length > 0 && mcpSources(existing).every(source => mcpSources(incoming).includes(source));
         for (const remote of [...(resent ? [] : existing.remotes || []), ...(incoming.remotes || [])]) {
             const key = `${remote.type}|${normalizeRepoUrl(remote.url)}`;
             if (!remotes.has(key)) remotes.set(key, remote);

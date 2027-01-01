@@ -36,6 +36,14 @@ describe('mapRegistryEntryToMCPServer', () => {
         expect(result.editedFields).toEqual([]);
     });
 
+    it('leaves out an address on the closed Smithery service', () => {
+        const live = { type: 'streamable-http', url: 'https://mcp.acme.test/mcp' };
+        const dead = { type: 'streamable-http', url: 'https://server.smithery.ai/@acme/search/mcp' };
+        const remotesOf = (remotes: typeof live[]) => mapRegistryEntryToMCPServer({ server: { name: 'io.acme/search', remotes } }).remotes;
+        expect(remotesOf([dead, live])?.map(r => r.url)).toEqual([live.url]);
+        expect(remotesOf([dead])).toEqual([]);
+    });
+
     it('maps a full entry with packages, environmentVariables, repository', () => {
         const raw = {
             server: {

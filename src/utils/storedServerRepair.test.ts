@@ -36,6 +36,15 @@ describe('a server whose address changed', () => {
         expect(mergeMCPRecords(server({ remotes: [LIVE] }), server({ remotes: [moved] })).remotes).toEqual([moved]);
     });
 
+    it('keeps its addresses when the same source sends none', () => {
+        expect(mergeMCPRecords(server({ remotes: [LIVE] }), server({})).remotes).toEqual([LIVE]);
+        expect(mergeMCPRecords(server({ remotes: [LIVE] }), server({ remotes: [] })).remotes).toEqual([LIVE]);
+    });
+
+    it('keeps both addresses when two entries of one source are joined', () => {
+        expect(mergeMCPRecords(server({ remotes: [LIVE] }), server({ id: 'io.acme/search-eu', remotes: [moved] })).remotes).toEqual([LIVE, moved]);
+    });
+
     it('keeps the addresses that another source or the user gave', () => {
         expect(mergeMCPRecords(server({ remotes: [LIVE] }), server({ source: 'docker', remotes: [moved] })).remotes).toEqual([LIVE, moved]);
         expect(mergeMCPRecords(server({ remotes: [LIVE], editedFields: ['remotes'] }), server({ remotes: [moved] })).remotes).toEqual([LIVE]);
