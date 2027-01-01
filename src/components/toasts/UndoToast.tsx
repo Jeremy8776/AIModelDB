@@ -29,23 +29,18 @@ export function UndoToast({ data, onClose }: UndoToastProps) {
         if (!data) return;
 
         const duration = data.duration || 5000;
-        const interval = 50; // Update every 50ms
-        const steps = duration / interval;
-        const decrement = 100 / steps;
+        const start = Date.now();
 
         setProgress(100);
 
+        // The parent is told from the timer, not from inside a state update: React forbids that.
         const timer = setInterval(() => {
-            setProgress(prev => {
-                const next = prev - decrement;
-                if (next <= 0) {
-                    clearInterval(timer);
-                    onCloseRef.current();
-                    return 0;
-                }
-                return next;
-            });
-        }, interval);
+            const left = 100 - ((Date.now() - start) / duration) * 100;
+            setProgress(Math.max(0, left));
+            if (left > 0) return;
+            clearInterval(timer);
+            onCloseRef.current();
+        }, 50);
 
         return () => clearInterval(timer);
     }, [data]);

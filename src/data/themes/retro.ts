@@ -170,6 +170,18 @@ button {
   letter-spacing: 0 !important;
 }
 
+/* The open tab, and the row that is open in the details */
+[role='tab'][aria-selected='true'],
+[role='tab'][aria-selected='true'] span {
+  background-color: var(--accent) !important;
+  color: var(--bg) !important;
+}
+
+[role='row'][aria-current='true'] {
+  background-color: var(--accentFaint) !important;
+  border-color: var(--accent) !important;
+}
+
 /* Model row hover - grid divs (table rows) */
 div.group\\/row:hover,
 .group\\/row:hover,
@@ -278,6 +290,7 @@ nav, [class*='border-zinc'], hr {
 [class*='bg-red'], [class*='bg-yellow'], [class*='bg-orange'] {
   background-color: transparent !important;
   border: 1px solid var(--accent) !important;
+  color: var(--text) !important;
 }
 
 /* Inline colored spans (like badges with specific colors) */

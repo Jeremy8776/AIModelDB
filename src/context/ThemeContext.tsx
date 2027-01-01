@@ -11,6 +11,8 @@
 import React, { createContext, useState, ReactNode, useCallback, useContext, useEffect, useRef } from 'react';
 import { DEFAULT_THEME } from '../data/themes/default';
 import { LIGHT_THEME } from '../data/themes/light';
+import { RETRO_THEME } from '../data/themes/retro';
+import { SKETCH_THEME } from '../data/themes/sketch';
 import { modeOf, shade, textOn, withAlpha, type ThemeType } from '../utils/themeColors';
 
 export type { ThemeType };
@@ -31,6 +33,9 @@ export const DEFAULT_COLORS: CustomColors = DEFAULT_THEME.colors!;
 export const FOLLOW_SYSTEM = 'system';
 const systemQuery = () => window.matchMedia?.('(prefers-color-scheme: light)');
 const systemColors = (): CustomColors => (systemQuery()?.matches ? LIGHT_THEME.colors! : DEFAULT_COLORS);
+
+/** Not SYSTEM_PRESETS from data/themePresets: that file needs this one first. */
+const BUILT_IN = [DEFAULT_THEME, LIGHT_THEME, SKETCH_THEME, RETRO_THEME];
 
 export interface ThemePreset {
   id: string;
@@ -92,8 +97,10 @@ function store(key: string, value: string): boolean {
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Custom CSS State
+  // The stored copy of a built-in theme is as old as the day it was picked, so its own CSS goes first.
   const [customCss, setCustomCssState] = useState<string>(() => {
-    return localStorage.getItem(CSS_STORAGE_KEY) || '';
+    const builtIn = BUILT_IN.find(preset => preset.id === localStorage.getItem(ACTIVE_PRESET_KEY));
+    return builtIn?.css ?? localStorage.getItem(CSS_STORAGE_KEY) ?? '';
   });
 
   // Custom Colors State

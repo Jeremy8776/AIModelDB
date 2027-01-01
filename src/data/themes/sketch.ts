@@ -209,6 +209,27 @@ button.bg-accent {
   color: var(--bg) !important;
 }
 
+/* The "paper" look of buttons and boxes must not take the fill away, or the cream text is on cream.
+ * The two sync buttons are left out: they are black on paper. */
+button.bg-accent:not(#sync-now-btn):not(#header-update-db-btn),
+[class*='bg-purple-'],
+[class*='bg-violet-'] {
+  background-color: var(--accent) !important;
+}
+
+/* The open tab, and the row that is open in the details */
+[role='tab'][aria-selected='true'],
+[role='tab'][aria-selected='true'] span {
+  background-color: var(--accent) !important;
+  color: var(--bg) !important;
+}
+
+[role='row'][aria-current='true'] {
+  background-color: var(--accentFaint) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 3px 3px 0px var(--accent) !important;
+}
+
 /* Sketchy Icons filter */
 svg:not(.no-sketch) {
   filter: url(#sketchy-svg) !important;

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIGHT_THEME } from '../data/themes/light';
+import { SKETCH_THEME } from '../data/themes/sketch';
 import { SYSTEM_PRESETS } from '../data/themePresets';
 import { modeOf, textOn } from '../utils/themeColors';
 import { FOLLOW_SYSTEM, ThemeProvider, useTheme } from './ThemeContext';
@@ -53,6 +54,23 @@ describe('light and dark', () => {
         act(() => onChange?.());
         expect(mode()).toBe('light');
         expect(document.documentElement.style.getPropertyValue('--bg')).toBe(LIGHT_THEME.colors!.background);
+    });
+});
+
+describe('the CSS of the theme that was on last time', () => {
+    const css = () => document.getElementById('custom-user-css')?.textContent;
+    const stored = (id: string, text: string) => vi.mocked(localStorage.getItem).mockImplementation(key =>
+        key === 'aiModelDB_activePresetId' ? id : key === 'aiModelDB_customCss' ? text : null);
+
+    it('comes from the app for a built-in theme, not from the old stored copy', () => {
+        stored('sketch', 'old copy');
+        render(<ThemeProvider><Probe /></ThemeProvider>);
+        expect(css()).toBe(SKETCH_THEME.css);
+    });
+    it("is the stored one for the user's own theme", () => {
+        stored('my-theme', 'my css');
+        render(<ThemeProvider><Probe /></ThemeProvider>);
+        expect(css()).toBe('my css');
     });
 });
 
