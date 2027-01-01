@@ -14,7 +14,7 @@
  * same record (the preview and the merge both do it).
  */
 import { z } from 'zod';
-import { DOMAINS, Hosting, LicenseInfo, MCPServer, Model, Skill } from '../types';
+import { DOMAINS, Hosting, LicenseInfo, MCPServer, Model, Pricing, Skill } from '../types';
 import { MCPServerSchema, SkillSchema } from '../services/api/schemas';
 import { mapDomain } from './format';
 import { isUnsafeObjectKey, sanitizeMeta } from './sourceHelpers';
@@ -109,7 +109,8 @@ const pricingList = listOf(z.object({
     cacheWrite: soft(z.number()),
     source: soft(shortText),
     checkedAt: soft(shortText),
-}));
+    byMaker: softPart(z.boolean()),
+} satisfies Record<keyof Pricing, z.ZodType>));
 
 // `satisfies` makes the build fail when a field is added to Model but not here,
 // because that field would be lost on re-import.

@@ -24,7 +24,7 @@ const fullModel: Required<Model> = {
     },
     pricing: [
         { model: 'Input', unit: '1M tokens', input: 0, output: 0.5, cacheRead: 0.1, cacheWrite: 1.25, flat: null, currency: 'USD', notes: null, url: 'https://acme.test/pricing' },
-        { model: 'Batch', unit: '1M tokens', input: 1, output: 2, currency: 'EUR' },
+        { model: 'Batch', unit: '1M tokens', input: 1, output: 2, currency: 'EUR', byMaker: true, source: 'models.dev', checkedAt: '2026-12-31' },
     ],
     updated_at: '2026-06-01T10:11:12.000Z',
     release_date: '2025-01-02',
