@@ -4,6 +4,14 @@ import { Sparkles } from 'lucide-react';
 import { EntityType } from '../../types';
 import { useEntityType } from '../../context/EntityTypeContext';
 
+const tabId = (entity: EntityType) => `entity-tab-${entity}`;
+const panelId = (entity: EntityType) => `entity-panel-${entity}`;
+
+/** The content of the open tab. Only this panel exists, so only its tab points to one. */
+export function EntityPanel({ entity, children }: { entity: EntityType; children: React.ReactNode }) {
+    return <div role="tabpanel" id={panelId(entity)} aria-labelledby={tabId(entity)}>{children}</div>;
+}
+
 export interface EntityTabsProps {
     /**
      * Optional query-match counts per entity. When provided AND a search
@@ -28,6 +36,9 @@ export interface EntityTabsProps {
  *
  * Designed to be rendered at the very top of MainLayout's content slot,
  * flush against the card it adjoins.
+ *
+ * Keyboard: one Tab stop for the strip. Left and Right open the next tab, Home and End the
+ * first and the last. In a right-to-left language Left is the next one.
  */
 export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTabsProps = {}) {
     const { activeEntity, setActiveEntity } = useEntityType();
@@ -51,6 +62,22 @@ export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTab
         },
     ];
 
+    const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+        const isRtl = document.documentElement.dir === 'rtl';
+        const last = tabs.length - 1;
+        const target = ({
+            ArrowRight: isRtl ? index - 1 : index + 1,
+            ArrowLeft: isRtl ? index + 1 : index - 1,
+            Home: 0,
+            End: last,
+        } as Record<string, number | undefined>)[event.key];
+        if (target === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+        event.preventDefault();
+        const next = tabs[target < 0 ? last : target > last ? 0 : target].id;
+        setActiveEntity(next);
+        document.getElementById(tabId(next))?.focus();
+    };
+
     return (
         // z-30 sits ABOVE the table's sticky header (z-20) so the active tab's
         // bottom edge paints over the table's top border, merging the two.
@@ -61,7 +88,7 @@ export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTab
             role="tablist"
             aria-label={t('entityTabs.label', { defaultValue: 'Entity type' })}
         >
-            {tabs.map(tab => {
+            {tabs.map((tab, index) => {
                 const isActive = activeEntity === tab.id;
                 const count = matchCounts ? matchCounts[tab.id] : undefined;
                 const hasHits = hasActiveQuery && count !== undefined && count > 0;
@@ -69,9 +96,13 @@ export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTab
                 return (
                     <button
                         key={tab.id}
+                        id={tabId(tab.id)}
+                        type="button"
                         role="tab"
                         aria-selected={isActive}
-                        aria-controls={`entity-panel-${tab.id}`}
+                        aria-controls={isActive ? panelId(tab.id) : undefined}
+                        tabIndex={isActive ? 0 : -1}
+                        onKeyDown={event => onKeyDown(event, index)}
                         title={
                             hasActiveQuery && count !== undefined
                                 ? `${tab.description} · ${t('entityTabs.matches', { defaultValue: '{{count}} matches', defaultValue_one: '{{count}} match', count })}`
