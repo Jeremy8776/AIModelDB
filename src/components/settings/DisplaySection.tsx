@@ -8,7 +8,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
 import { SYSTEM_PRESETS } from '../../data/themePresets';
 import { ThemedSelect } from '../ThemedSelect';
-import { CURRENCY_NAMES, CurrencyCode } from '../../utils/currency';
+import { CURRENCY_NAMES, CurrencyCode, RATES_DATE } from '../../utils/currency';
+import { fmtDate } from '../../utils/format';
 import { LanguageSelector } from './LanguageSelector';
 import { SettingToggle } from './SettingToggle';
 import { ThemeColorsCard } from './display/ThemeColorsCard';
@@ -58,6 +59,11 @@ export function DisplaySection() {
               options={Object.entries(CURRENCY_NAMES).map(([code, name]) => ({ value: code, label: `${code} - ${name}` }))}
               ariaLabel={t('settings.display.defaultCurrency')}
             />
+            {(settings.currency || 'USD') !== 'USD' && (
+              <p className="mt-2 text-xs text-text-secondary">
+                {t('pricing.ratesFrom', { defaultValue: 'Converted with exchange rates from {{date}}.', date: fmtDate(RATES_DATE) })}
+              </p>
+            )}
           </div>
           <SettingToggle
             title={t('settings.display.showCostValidation')}

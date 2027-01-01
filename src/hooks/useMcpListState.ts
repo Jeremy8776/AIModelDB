@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MCPServer } from '../types';
 import { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
 import { MCPSortKey } from '../components/views/MCPTableHeader';
+import { transportsOf } from '../utils/mcpDisplay';
 import { filterMcpServers, sortMcpServers } from '../utils/mcpListLogic';
 
 export type McpListState = ReturnType<typeof useMcpListState>;
@@ -28,6 +29,9 @@ export function useMcpListState(servers: MCPServer[], query: string) {
   const [mcpSortDirection, setMcpSortDirection] = useState<'asc' | 'desc'>('desc');
   const [mcpPage, setMcpPage] = useState(1);
   const [mcpPageSize, setMcpPageSize] = useState<number | null>(100);
+
+  /** A transport that no server has is not offered as a filter. */
+  const mcpTransports = useMemo(() => new Set(servers.flatMap(transportsOf)), [servers]);
 
   const mcpFiltered = useMemo(() => filterMcpServers(servers, {
     transport: mcpTransport,
@@ -61,6 +65,7 @@ export function useMcpListState(servers: MCPServer[], query: string) {
   );
 
   return {
+    mcpTransports,
     mcpTransport, setMcpTransport,
     mcpRegistry, setMcpRegistry,
     mcpVerified, setMcpVerified,

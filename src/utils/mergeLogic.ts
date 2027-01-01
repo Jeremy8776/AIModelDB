@@ -67,6 +67,22 @@ export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|n
  */
 const PLACEHOLDER_LICENSE_NAMES = /^(unknown|open weights|other|license:other)$/i;
 
+/**
+ * Hosts run other makers' models, often with a lower limit of their own, and Ollama lists every
+ * size of a family. They fill an empty size or context window, and never replace one that came
+ * from another source. Without this rule the source that answered last won.
+ */
+const HOST_SOURCES = new Set([
+    'Azure AI Foundry', 'AWS Bedrock', 'Groq', 'Cerebras', 'Together AI', 'Fireworks AI', 'DeepInfra', 'NVIDIA NIM', 'Ollama Library',
+]);
+const sourcesOf = (model: Model): string[] => (model.source || '').split(',').map(s => s.trim()).filter(Boolean);
+const isOnlyHosted = (model: Model): boolean => {
+    const sources = sourcesOf(model);
+    return sources.length > 0 && sources.every(source => HOST_SOURCES.has(source));
+};
+/** Hugging Face counts the weights. Nobody else's number is better. */
+const countsWeights = (model: Model): boolean => sourcesOf(model).includes('HuggingFace');
+
 /** The stand-in licence of a closed model that is sold through an API (COMMERCIAL_API_LICENSE). */
 export const isApiLicense = (license?: LicenseInfo | null): boolean =>
     license?.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
@@ -204,8 +220,12 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         : pickMergedDomain(existing.domain, incoming.domain);
 
     // 3. Dynamic single-value fields — incoming wins unless protected
-    merged.parameters = pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
-    merged.context_window = pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
+    const hostOnly = isOnlyHosted(incoming) && !isOnlyHosted(existing);
+    const keepsSize = hasNumericValue(existing.parameters) && !isIncomingProtected('parameters')
+        && (hostOnly || (countsWeights(existing) && !countsWeights(incoming)));
+    const keepsContext = hasNumericValue(existing.context_window) && !isIncomingProtected('context_window') && hostOnly;
+    merged.parameters = keepsSize ? existing.parameters : pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
+    merged.context_window = keepsContext ? existing.context_window : pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
     merged.indemnity = pick('indemnity', existing.indemnity, incoming.indemnity);
     merged.data_provenance = pick('data_provenance', existing.data_provenance, incoming.data_provenance);
 

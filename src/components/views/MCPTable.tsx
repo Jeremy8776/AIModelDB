@@ -1,4 +1,4 @@
-import React, { useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { ArrowUp } from 'lucide-react';
@@ -6,7 +6,6 @@ import { MCPServer } from '../../types';
 import { MCPRow } from './MCPRow';
 import { useRowNavigation } from '../table/useRowNavigation';
 import { MCPTableHeader, MCPSortKey } from './MCPTableHeader';
-import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT } from '../../utils/mcpDisplay';
 
 /**
  * MCP Servers table — visually identical to ModelTable.
@@ -22,6 +21,7 @@ import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_W
  */
 
 export interface MCPTableProps {
+    /** One page, already sorted (see utils/mcpListLogic). */
     servers: MCPServer[];
     sortKey: MCPSortKey;
     sortDirection: 'asc' | 'desc';
@@ -46,49 +46,6 @@ export function MCPTable({
     const parentRef = useRef<HTMLDivElement>(null);
     const [offsetTop, setOffsetTop] = useState(0);
 
-    // Sort servers using the same key/direction semantics as Models
-    const sorted = useMemo(() => {
-        const arr = [...servers];
-        const dir = sortDirection === 'asc' ? 1 : -1;
-        arr.sort((a, b) => {
-            // Favorites always float to the top regardless of sort
-            const favDelta = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
-            if (favDelta !== 0) return favDelta;
-            switch (sortKey) {
-                case 'name':
-                    return a.name.localeCompare(b.name) * dir;
-                case 'updatedAt': {
-                    // Release date — published preferred, fallback to updated.
-                    const aV = a.publishedAt ?? a.updatedAt;
-                    const bV = b.publishedAt ?? b.updatedAt;
-                    const aT = aV ? new Date(aV).getTime() : 0;
-                    const bT = bV ? new Date(bV).getTime() : 0;
-                    return (aT - bT) * dir;
-                }
-                case 'runtime': {
-                    const ra = getRuntimeLabel(a);
-                    const rb = getRuntimeLabel(b);
-                    const kindDelta = RUNTIME_SORT_WEIGHT[ra.kind] - RUNTIME_SORT_WEIGHT[rb.kind];
-                    if (kindDelta !== 0) return kindDelta * dir;
-                    return ra.detail.localeCompare(rb.detail) * dir;
-                }
-                case 'setup': {
-                    return (SETUP_SORT_WEIGHT[getSetupRequirement(a)] - SETUP_SORT_WEIGHT[getSetupRequirement(b)]) * dir;
-                }
-                case 'verified': {
-                    const score = (s: MCPServer) =>
-                        (s.namespaceVerified ? 4 : 0) +
-                        (s.imageVerified ? 2 : 0) +
-                        (s.directoryVerified ? 1 : 0);
-                    return (score(a) - score(b)) * dir;
-                }
-                default:
-                    return 0;
-            }
-        });
-        return arr;
-    }, [servers, sortKey, sortDirection]);
-
     useLayoutEffect(() => {
         const updateOffset = () => {
             if (parentRef.current) {
@@ -105,7 +62,7 @@ export function MCPTable({
     }, []);
 
     const rowVirtualizer = useVirtualizer({
-        count: sorted.length,
+        count: servers.length,
         getScrollElement: () => document.getElementById('root'),
         estimateSize: () => 64,
         overscan: 10,
@@ -117,9 +74,9 @@ export function MCPTable({
 
     // Keyboard navigation
     const focusedIndex = useRowNavigation({
-        rowCount: sorted.length,
+        rowCount: servers.length,
         scrollToRow: index => rowVirtualizer.scrollToIndex(index, { align: 'auto' }),
-        onOpenRow: index => onOpen(sorted[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
+        onOpenRow: index => onOpen(servers[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
     });
 
     const borderColor = 'border-border';
@@ -168,7 +125,7 @@ export function MCPTable({
                 style={{ height: `${totalSize}px`, minHeight: '200px' }}
             >
                 {virtualItems.map((virtualRow) => {
-                    const s = sorted[virtualRow.index];
+                    const s = servers[virtualRow.index];
                     return (
                         <div
                             key={`${s.id}-${virtualRow.index}`}

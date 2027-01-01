@@ -27,6 +27,7 @@ export {
     CURRENCY_SYMBOLS,
     CURRENCY_NAMES,
     EXCHANGE_RATES,
+    RATES_DATE,
     convertCurrency,
     formatCurrency,
     type CurrencyCode

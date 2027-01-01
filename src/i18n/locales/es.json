@@ -116,7 +116,8 @@
         "scrollToTop": "Volver arriba",
         "selectRow": "Seleccionar {{name}}",
         "unknownModel": "Modelo desconocido",
-        "unreleased": "Sin publicar"
+        "unreleased": "Sin publicar",
+        "localHint": "Los pesos se pueden descargar. Consulta la licencia para saber qué está permitido."
     },
     "domains": {
         "All": "Todo",
@@ -1246,13 +1247,13 @@
         "keysRequired": "Requiere claves",
         "localHint": "Instalación local con {{runtime}}",
         "noChecks": "Sin comprobaciones",
-        "noSetup": "Sin configuración",
         "optionalConfig": "Configuración opcional",
         "optionalName": "{{name}} (opcional)",
         "publisherVerified": "Publicador verificado",
         "remote": "Remoto",
         "remoteHint": "Endpoint remoto por {{protocol}}",
-        "unknownHint": "No hay información de instalación ni de endpoint"
+        "unknownHint": "No hay información de instalación ni de endpoint",
+        "noKeysListed": "Sin claves indicadas"
     },
     "pricing": {
         "apiAccess": "Acceso a la API",
@@ -1274,7 +1275,10 @@
         "perYearShort": "{{price}}/año",
         "subscriptionPlan": "Suscripción",
         "tokensShort": "{{price}}/1M tokens",
-        "variable": "Precio variable"
+        "variable": "Precio variable",
+        "sourceOnly": "Precio de {{source}}",
+        "sourceOn": "Precio de {{source}}, leído el {{date}}",
+        "ratesFrom": "Convertido con los tipos de cambio del {{date}}."
     },
     "providerErrors": {
         "no-key": "No hay ninguna clave de API guardada para {{provider}}. Añade una en Configuración, Configuración de API.",

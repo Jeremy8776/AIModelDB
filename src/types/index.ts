@@ -59,6 +59,10 @@ export type Pricing = {
   currency?: string | null;
   notes?: string | null;
   url?: string | null;
+  /** The sync source that sent this price. */
+  source?: string | null;
+  /** The day it was last read there, YYYY-MM-DD. */
+  checkedAt?: string | null;
 };
 
 /**

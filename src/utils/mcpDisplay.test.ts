@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeT as t } from '../test/fakeTranslation';
 import { MCPServer } from '../types';
-import { describeRuntimeArg, getInstallCommand, getRuntimeLabel, getSetupRequirement, getSetupTooltip } from './mcpDisplay';
+import { describeRuntimeArg, getInstallCommand, getRuntimeLabel, getSetupRequirement, getSetupTooltip, transportsOf } from './mcpDisplay';
 
 function server(overrides: Partial<MCPServer> = {}): MCPServer {
     return {
@@ -72,6 +72,20 @@ describe('getSetupRequirement', () => {
     it('returns none when nothing is configurable', () => {
         const s = server({ packages: [{ registryType: 'npm', identifier: 'x' }] });
         expect(getSetupRequirement(s)).toBe('none');
+    });
+
+    it('returns unknown when there is no install and no endpoint', () => {
+        expect(getSetupRequirement(server({ packages: [], remotes: [] }))).toBe('unknown');
+    });
+});
+
+describe('transportsOf', () => {
+    it('reads the packages as well as the endpoints', () => {
+        const s = server({
+            packages: [{ registryType: 'npm', identifier: 'x', transport: { type: 'stdio' } }, { registryType: 'npm', identifier: 'y' }],
+            remotes: [{ type: 'sse', url: 'https://example.com/sse' }],
+        });
+        expect(transportsOf(s)).toEqual(['sse', 'stdio']);
     });
 });
 

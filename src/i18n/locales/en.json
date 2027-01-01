@@ -116,7 +116,8 @@
         "scrollToTop": "Scroll to top",
         "selectRow": "Select {{name}}",
         "unknownModel": "Unknown Model",
-        "unreleased": "Unreleased"
+        "unreleased": "Unreleased",
+        "localHint": "The weights can be downloaded. See the licence for what is allowed."
     },
     "domains": {
         "All": "All",
@@ -1236,13 +1237,13 @@
         "keysRequired": "Keys required",
         "localHint": "Local install via {{runtime}}",
         "noChecks": "No checks",
-        "noSetup": "No setup",
         "optionalConfig": "Optional config",
         "optionalName": "{{name}} (optional)",
         "publisherVerified": "Publisher verified",
         "remote": "Remote",
         "remoteHint": "Remote endpoint over {{protocol}}",
-        "unknownHint": "No install or endpoint info on record"
+        "unknownHint": "No install or endpoint info on record",
+        "noKeysListed": "No keys listed"
     },
     "pricing": {
         "apiAccess": "API access",
@@ -1264,7 +1265,10 @@
         "perYearShort": "{{price}}/yr",
         "subscriptionPlan": "Subscription",
         "tokensShort": "{{price}}/1M tokens",
-        "variable": "Variable pricing"
+        "variable": "Variable pricing",
+        "sourceOnly": "{{source}} price",
+        "sourceOn": "{{source}} price, read on {{date}}",
+        "ratesFrom": "Converted with exchange rates from {{date}}."
     },
     "providerErrors": {
         "no-key": "No API key is saved for {{provider}}. Add one in Settings, API configuration.",

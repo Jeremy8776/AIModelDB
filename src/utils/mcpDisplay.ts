@@ -45,12 +45,20 @@ export function getRuntimeLabel(server: MCPServer): RuntimeLabel {
     return { kind: 'unknown', detail: '' };
 }
 
+/** Every transport on the record: of its endpoints and of its packages. */
+export const transportsOf = (server: MCPServer): string[] => [
+    ...(server.remotes || []).map(remote => remote.type),
+    ...(server.packages || []).flatMap(pkg => (pkg.transport?.type ? [pkg.transport.type] : [])),
+];
+
 /**
  * Whether the user has to plug anything in before this server will run.
+ * "none" means that it has an install or an endpoint and lists no keys. Without either,
+ * nothing is known about its setup: "unknown".
  * Required > optional > none. Folds env vars (local packages) and headers
  * (remote endpoints) together because both are "stuff the user must supply".
  */
-export type SetupRequirement = 'required' | 'optional' | 'none';
+export type SetupRequirement = 'required' | 'optional' | 'none' | 'unknown';
 
 export function getSetupRequirement(server: MCPServer): SetupRequirement {
     const envVars = (server.packages || []).flatMap(p => p.environmentVariables || []);
@@ -58,7 +66,7 @@ export function getSetupRequirement(server: MCPServer): SetupRequirement {
 
     if (envVars.some(v => v.isRequired) || headers.some(h => h.isRequired)) return 'required';
     if (envVars.length > 0 || headers.length > 0) return 'optional';
-    return 'none';
+    return server.packages?.length || server.remotes?.length ? 'none' : 'unknown';
 }
 
 /**
@@ -92,6 +100,7 @@ export const SETUP_SORT_WEIGHT: Record<SetupRequirement, number> = {
     none: 0,
     optional: 1,
     required: 2,
+    unknown: 3,
 };
 
 /**

@@ -3,13 +3,13 @@
  *
  * Invariants:
  *  - Favourites always sort first, whatever the sort key or direction.
- *  - Servers without a release date sort last in both directions.
+ *  - Servers without a release date, or with an unknown setup, sort last in both directions.
  *  - Neither function changes its input array.
  */
 import type { MCPServer } from '../types';
 import type { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
 import type { MCPSortKey } from '../components/views/MCPTableHeader';
-import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT } from './mcpDisplay';
+import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT, transportsOf } from './mcpDisplay';
 import { compareNumbers, dateValue } from './compare';
 import { matchesMCP } from './searchMatch';
 
@@ -29,10 +29,7 @@ export function filterMcpServers(servers: MCPServer[], filters: McpFilters, quer
     if (filters.favoritesOnly && !s.isFavorite) return false;
     if (filters.hasPackagesOnly && !(s.packages && s.packages.length)) return false;
     if (filters.hasRemotesOnly && !(s.remotes && s.remotes.length)) return false;
-    if (filters.transport !== 'all') {
-      const types = (s.remotes || []).map(r => r.type);
-      if (!types.includes(filters.transport)) return false;
-    }
+    if (filters.transport !== 'all' && !transportsOf(s).includes(filters.transport)) return false;
     if (filters.registry !== 'all') {
       const types = (s.packages || []).map(p => p.registryType);
       if (!types.includes(filters.registry as typeof types[number])) return false;
@@ -59,7 +56,9 @@ export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey, direct
       return ra.detail.localeCompare(rb.detail) * dir;
     }
     if (sortKey === 'setup') {
-      return (SETUP_SORT_WEIGHT[getSetupRequirement(a)] - SETUP_SORT_WEIGHT[getSetupRequirement(b)]) * dir;
+      const [sa, sb] = [getSetupRequirement(a), getSetupRequirement(b)];
+      const unknownLast = Number(sa === 'unknown') - Number(sb === 'unknown');
+      return unknownLast || (SETUP_SORT_WEIGHT[sa] - SETUP_SORT_WEIGHT[sb]) * dir;
     }
     if (sortKey === 'verified') {
       const score = (s: MCPServer) => (s.namespaceVerified ? 4 : 0) + (s.imageVerified ? 2 : 0) + (s.directoryVerified ? 1 : 0);

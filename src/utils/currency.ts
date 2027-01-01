@@ -32,19 +32,20 @@ export const CURRENCY_NAMES: Record<CurrencyCode, string> = {
   KRW: 'Korean Won'
 };
 
-// Exchange rates (would typically come from an API)
-// Base currency: USD
+// Units of each currency for one US dollar, on RATES_DATE. Settings shows that date.
+// shortcut: fixed rates that age with the app. Update both at each release, or fetch them if more than a hint is needed.
+export const RATES_DATE = '2027-01-01';
 export const EXCHANGE_RATES: Record<CurrencyCode, number> = {
   USD: 1.0,
-  EUR: 0.85,
-  GBP: 0.73,
-  JPY: 110.0,
-  CNY: 6.45,
-  INR: 74.5,
-  CAD: 1.25,
-  AUD: 1.35,
-  CHF: 0.92,
-  KRW: 1180.0
+  EUR: 0.946,
+  GBP: 0.788,
+  JPY: 162.7,
+  CNY: 6.68,
+  INR: 93.6,
+  CAD: 1.444,
+  AUD: 1.543,
+  CHF: 0.872,
+  KRW: 1330.0
 };
 
 // Get currency symbol from currency code or string
@@ -185,76 +186,6 @@ export function validateModelCost(
 
   if (validation.issues.length > 0) {
     validation.isValid = false;
-  }
-
-  return validation;
-}
-
-// Fact-check pricing against known model costs
-export function factCheckModelCost(modelName: string, pricing: Pricing | null | undefined): CostValidation {
-  // USD per 1M tokens.
-  const knownPricing: Record<string, { input?: number; output?: number; flat?: number; currency: CurrencyCode }> = {
-    'gpt-4': { input: 30, output: 60, currency: 'USD' },
-    'gpt-4-turbo': { input: 10, output: 30, currency: 'USD' },
-    'gpt-3.5-turbo': { input: 1, output: 2, currency: 'USD' },
-    'claude-3-opus': { input: 15, output: 75, currency: 'USD' },
-    'claude-3-sonnet': { input: 3, output: 15, currency: 'USD' },
-    'claude-3-haiku': { input: 0.25, output: 1.25, currency: 'USD' },
-  };
-
-  const modelKey = modelName.toLowerCase().replace(/[^a-z0-9-]/g, '');
-  const known = knownPricing[modelKey];
-
-  const validation: CostValidation = {
-    isValid: true,
-    confidence: 'medium',
-    issues: []
-  };
-
-  if (!known) {
-    validation.confidence = 'low';
-    validation.issues.push('No reference pricing data available for fact-checking');
-    return validation;
-  }
-
-  if (!pricing || (!pricing.input && !pricing.output)) {
-    validation.isValid = false;
-    validation.issues.push('Missing pricing data to fact-check');
-    return validation;
-  }
-
-  const currency = detectCurrency(pricing);
-  const unit = parsePriceUnit(pricing.unit);
-  if (unit.kind !== 'token') return validation;
-
-  // Compare input costs
-  if (known.input && pricing.input) {
-    const actualUSD = convertCurrency(pricing.input * unit.perMillion, currency, 'USD');
-    const difference = Math.abs(actualUSD - known.input) / known.input;
-
-    if (difference > 0.5) { // More than 50% difference
-      validation.isValid = false;
-      validation.confidence = 'low';
-      validation.issues.push(`Input cost differs significantly from known pricing (expected ~$${known.input})`);
-    } else if (difference > 0.2) { // More than 20% difference
-      validation.confidence = 'medium';
-      validation.issues.push(`Input cost may be outdated (expected ~$${known.input})`);
-    }
-  }
-
-  // Compare output costs
-  if (known.output && pricing.output) {
-    const actualUSD = convertCurrency(pricing.output * unit.perMillion, currency, 'USD');
-    const difference = Math.abs(actualUSD - known.output) / known.output;
-
-    if (difference > 0.5) {
-      validation.isValid = false;
-      validation.confidence = 'low';
-      validation.issues.push(`Output cost differs significantly from known pricing (expected ~$${known.output})`);
-    } else if (difference > 0.2) {
-      validation.confidence = 'medium';
-      validation.issues.push(`Output cost may be outdated (expected ~$${known.output})`);
-    }
   }
 
   return validation;

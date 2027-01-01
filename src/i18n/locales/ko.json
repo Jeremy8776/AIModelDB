@@ -116,7 +116,8 @@
         "scrollToTop": "맨 위로 이동",
         "selectRow": "{{name}} 선택",
         "unknownModel": "알 수 없는 모델",
-        "unreleased": "미출시"
+        "unreleased": "미출시",
+        "localHint": "가중치를 다운로드할 수 있습니다. 허용 범위는 라이선스를 확인하세요."
     },
     "domains": {
         "All": "모두",
@@ -1226,13 +1227,13 @@
         "keysRequired": "키 필요",
         "localHint": "{{runtime}}(으)로 로컬 설치",
         "noChecks": "확인 없음",
-        "noSetup": "설정 불필요",
         "optionalConfig": "선택적 설정",
         "optionalName": "{{name}} (선택)",
         "publisherVerified": "게시자 확인됨",
         "remote": "원격",
         "remoteHint": "{{protocol}} 원격 엔드포인트",
-        "unknownHint": "설치 또는 엔드포인트 정보가 없습니다"
+        "unknownHint": "설치 또는 엔드포인트 정보가 없습니다",
+        "noKeysListed": "키 정보 없음"
     },
     "pricing": {
         "apiAccess": "API 액세스",
@@ -1254,7 +1255,10 @@
         "perYearShort": "{{price}}/년",
         "subscriptionPlan": "구독",
         "tokensShort": "{{price}}/1M 토큰",
-        "variable": "변동 가격"
+        "variable": "변동 가격",
+        "sourceOnly": "{{source}} 가격",
+        "sourceOn": "{{source}} 가격, {{date}} 확인",
+        "ratesFrom": "{{date}} 환율로 환산했습니다."
     },
     "providerErrors": {
         "no-key": "{{provider}}에 저장된 API 키가 없습니다. 설정의 API 구성에서 추가하세요.",

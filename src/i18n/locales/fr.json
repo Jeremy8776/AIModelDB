@@ -116,7 +116,8 @@
         "scrollToTop": "Revenir en haut",
         "selectRow": "Sélectionner {{name}}",
         "unknownModel": "Modèle inconnu",
-        "unreleased": "Pas encore sorti"
+        "unreleased": "Pas encore sorti",
+        "localHint": "Les poids peuvent être téléchargés. Consultez la licence pour savoir ce qui est permis."
     },
     "domains": {
         "All": "Tout",
@@ -1246,13 +1247,13 @@
         "keysRequired": "Clés requises",
         "localHint": "Installation locale via {{runtime}}",
         "noChecks": "Aucune vérification",
-        "noSetup": "Aucune configuration",
         "optionalConfig": "Configuration facultative",
         "optionalName": "{{name}} (facultatif)",
         "publisherVerified": "Éditeur vérifié",
         "remote": "Distant",
         "remoteHint": "Point de terminaison distant via {{protocol}}",
-        "unknownHint": "Aucune information d'installation ou de point de terminaison"
+        "unknownHint": "Aucune information d'installation ou de point de terminaison",
+        "noKeysListed": "Aucune clé indiquée"
     },
     "pricing": {
         "apiAccess": "Accès API",
@@ -1274,7 +1275,10 @@
         "perYearShort": "{{price}}/an",
         "subscriptionPlan": "Abonnement",
         "tokensShort": "{{price}}/1M tokens",
-        "variable": "Prix variable"
+        "variable": "Prix variable",
+        "sourceOnly": "Prix de {{source}}",
+        "sourceOn": "Prix de {{source}}, relevé le {{date}}",
+        "ratesFrom": "Converti avec les taux de change du {{date}}."
     },
     "providerErrors": {
         "no-key": "Aucune clé d'API n'est enregistrée pour {{provider}}. Ajoutez-en une dans Paramètres, Configuration API.",

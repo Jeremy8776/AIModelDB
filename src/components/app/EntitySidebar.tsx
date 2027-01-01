@@ -57,6 +57,7 @@ export function EntitySidebar({ activeEntity, uiState, theme, mcpList, skillList
 
   if (activeEntity === 'mcp') {
     const {
+      mcpTransports,
       mcpTransport, setMcpTransport,
       mcpRegistry, setMcpRegistry,
       mcpVerified, setMcpVerified,
@@ -67,6 +68,7 @@ export function EntitySidebar({ activeEntity, uiState, theme, mcpList, skillList
     return (
       <ErrorBoundary name="MCP Filters">
         <MCPFiltersSidebar
+          transports={mcpTransports}
           transport={mcpTransport}
           onTransportChange={setMcpTransport}
           registry={mcpRegistry}

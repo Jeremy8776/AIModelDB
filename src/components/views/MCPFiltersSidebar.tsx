@@ -13,7 +13,11 @@ export type MCPTransportFilter = 'all' | 'stdio' | 'streamable-http' | 'sse' | '
 export type MCPRegistryFilter = 'all' | 'npm' | 'pypi' | 'oci' | 'nuget' | 'other';
 export type MCPVerifiedFilter = 'all' | 'namespace' | 'image' | 'directory';
 
+const TRANSPORTS = ['stdio', 'streamable-http', 'sse', 'websocket'] as const;
+
 export interface MCPFiltersSidebarProps {
+    /** The transports that occur in the list. */
+    transports: ReadonlySet<string>;
     transport: MCPTransportFilter;
     onTransportChange: (v: MCPTransportFilter) => void;
     registry: MCPRegistryFilter;
@@ -30,6 +34,7 @@ export interface MCPFiltersSidebarProps {
 }
 
 export function MCPFiltersSidebar({
+    transports,
     transport,
     onTransportChange,
     registry,
@@ -105,10 +110,7 @@ export function MCPFiltersSidebar({
                         onChange={(v) => onTransportChange(v as MCPTransportFilter)}
                         options={[
                             { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'stdio', label: 'stdio' },
-                            { value: 'streamable-http', label: 'streamable-http' },
-                            { value: 'sse', label: 'sse' },
-                            { value: 'websocket', label: 'websocket' },
+                            ...TRANSPORTS.filter(type => transports.has(type) || type === transport).map(type => ({ value: type, label: type })),
                         ]}
                     />
                 </div>

@@ -116,7 +116,8 @@
         "scrollToTop": "Наверх",
         "selectRow": "Выбрать {{name}}",
         "unknownModel": "Неизвестная модель",
-        "unreleased": "Ещё не вышла"
+        "unreleased": "Ещё не вышла",
+        "localHint": "Веса можно скачать. Что разрешено, указано в лицензии."
     },
     "domains": {
         "All": "Все",
@@ -1241,13 +1242,13 @@
         "keysRequired": "Нужны ключи",
         "localHint": "Локальная установка через {{runtime}}",
         "noChecks": "Нет проверок",
-        "noSetup": "Без настройки",
         "optionalConfig": "Настройка по желанию",
         "optionalName": "{{name}} (необязательно)",
         "publisherVerified": "Издатель подтверждён",
         "remote": "Удалённый",
         "remoteHint": "Удалённая конечная точка через {{protocol}}",
-        "unknownHint": "Нет сведений об установке или конечной точке"
+        "unknownHint": "Нет сведений об установке или конечной точке",
+        "noKeysListed": "Ключи не указаны"
     },
     "pricing": {
         "apiAccess": "Доступ к API",
@@ -1269,7 +1270,10 @@
         "perYearShort": "{{price}}/год",
         "subscriptionPlan": "Подписка",
         "tokensShort": "{{price}}/1M токенов",
-        "variable": "Переменная цена"
+        "variable": "Переменная цена",
+        "sourceOnly": "Цена {{source}}",
+        "sourceOn": "Цена {{source}}, получена {{date}}",
+        "ratesFrom": "Пересчитано по курсам на {{date}}."
     },
     "providerErrors": {
         "no-key": "Для {{provider}} не сохранён ключ API. Добавьте его в разделе Настройки, Настройка API.",

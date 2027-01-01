@@ -116,7 +116,8 @@
         "scrollToTop": "トップに戻る",
         "selectRow": "{{name}} を選択",
         "unknownModel": "不明なモデル",
-        "unreleased": "未リリース"
+        "unreleased": "未リリース",
+        "localHint": "重みをダウンロードできます。許可される内容はライセンスをご確認ください。"
     },
     "domains": {
         "All": "すべて",
@@ -1226,13 +1227,13 @@
         "keysRequired": "キーが必要",
         "localHint": "{{runtime}} でローカルにインストール",
         "noChecks": "確認なし",
-        "noSetup": "設定不要",
         "optionalConfig": "任意の設定",
         "optionalName": "{{name}} (任意)",
         "publisherVerified": "発行者を確認済み",
         "remote": "リモート",
         "remoteHint": "{{protocol}} によるリモートエンドポイント",
-        "unknownHint": "インストールやエンドポイントの情報がありません"
+        "unknownHint": "インストールやエンドポイントの情報がありません",
+        "noKeysListed": "キーの記載なし"
     },
     "pricing": {
         "apiAccess": "API アクセス",
@@ -1254,7 +1255,10 @@
         "perYearShort": "{{price}}/年",
         "subscriptionPlan": "サブスクリプション",
         "tokensShort": "{{price}}/1M トークン",
-        "variable": "変動価格"
+        "variable": "変動価格",
+        "sourceOnly": "{{source}} の価格",
+        "sourceOn": "{{source}} の価格({{date}} 取得)",
+        "ratesFrom": "{{date}} の為替レートで換算しています。"
     },
     "providerErrors": {
         "no-key": "{{provider}} の API キーが保存されていません。「設定」の「API設定」で追加してください。",

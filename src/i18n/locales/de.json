@@ -116,7 +116,8 @@
         "scrollToTop": "Nach oben scrollen",
         "selectRow": "{{name}} auswählen",
         "unknownModel": "Unbekanntes Modell",
-        "unreleased": "Unveröffentlicht"
+        "unreleased": "Unveröffentlicht",
+        "localHint": "Die Gewichte können heruntergeladen werden. Was erlaubt ist, steht in der Lizenz."
     },
     "domains": {
         "All": "Alle",
@@ -1234,13 +1235,13 @@
         "keysRequired": "Schlüssel nötig",
         "localHint": "Lokale Installation über {{runtime}}",
         "noChecks": "Keine Prüfungen",
-        "noSetup": "Keine Einrichtung",
         "optionalConfig": "Optionale Einrichtung",
         "optionalName": "{{name}} (optional)",
         "publisherVerified": "Herausgeber bestätigt",
         "remote": "Remote",
         "remoteHint": "Remote-Endpunkt über {{protocol}}",
-        "unknownHint": "Keine Angaben zu Installation oder Endpunkt vorhanden"
+        "unknownHint": "Keine Angaben zu Installation oder Endpunkt vorhanden",
+        "noKeysListed": "Keine Schlüssel genannt"
     },
     "pricing": {
         "apiAccess": "API-Zugriff",
@@ -1262,7 +1263,10 @@
         "perYearShort": "{{price}}/Jahr",
         "subscriptionPlan": "Abonnement",
         "tokensShort": "{{price}}/1M Tokens",
-        "variable": "Variabler Preis"
+        "variable": "Variabler Preis",
+        "sourceOnly": "Preis von {{source}}",
+        "sourceOn": "Preis von {{source}}, abgerufen am {{date}}",
+        "ratesFrom": "Umgerechnet mit Wechselkursen vom {{date}}."
     },
     "providerErrors": {
         "no-key": "Für {{provider}} ist kein API-Schlüssel gespeichert. Fügen Sie einen unter Einstellungen, API-Konfiguration hinzu.",

@@ -57,14 +57,12 @@ export const MCPRow = memo(function MCPRow({
 
     const setupChipClass = setup === 'required'
         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-        : setup === 'optional'
-            ? 'bg-bg-input text-text-secondary'
-            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+        : 'bg-bg-input text-text-secondary';
     const setupLabel = setup === 'required'
         ? t('mcpRow.keysRequired', { defaultValue: 'Keys required' })
         : setup === 'optional'
             ? t('mcpRow.optionalConfig', { defaultValue: 'Optional config' })
-            : t('mcpRow.noSetup', { defaultValue: 'No setup' });
+            : t('mcpRow.noKeysListed', { defaultValue: 'No keys listed' });
 
     return (
         <div
@@ -103,9 +101,13 @@ export const MCPRow = memo(function MCPRow({
             </div>
 
             <div className={`text-sm ${textSecondary} truncate`} title={setupTooltip || undefined}>
-                <span className={`inline-flex items-center text-[11px] px-2 py-0.5 rounded-full font-medium ${setupChipClass}`}>
-                    {setupLabel}
-                </span>
+                {setup === 'unknown' ? (
+                    <span className="opacity-50" title={t('mcpRow.unknownHint', { defaultValue: 'No install or endpoint info on record' })}>—</span>
+                ) : (
+                    <span className={`inline-flex items-center text-[11px] px-2 py-0.5 rounded-full font-medium ${setupChipClass}`}>
+                        {setupLabel}
+                    </span>
+                )}
             </div>
 
             <div className={`flex items-center gap-1 text-sm ${textSecondary} flex-wrap`}>

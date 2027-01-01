@@ -5,6 +5,7 @@
  *
  * Invariants:
  *  - Token prices are always given per 1M tokens (units: see ./priceUnits).
+ *  - A price of zero reads "Free".
  *  - A blended price is labelled as blended, never as the input price.
  *  - Amounts are in the currency the caller asked for.
  */
@@ -58,6 +59,10 @@ export interface PriceText {
 export function formatPrice(view: PriceView, currency: CurrencyCode, t: TFunction): PriceText {
     const money = (amount: number) => formatCurrency(amount, currency);
     const { unit, input, output, flat, blended } = view;
+    if ([input, output, flat].every(amount => !amount)) {
+        const free = t('comparison.free', { defaultValue: 'Free' });
+        return { short: free, amounts: free, unit: '' };
+    }
 
     const amounts = input !== null && output !== null
         ? t('pricing.inputOutput', { defaultValue: '{{input}} input / {{output}} output', input: money(input), output: money(output) })

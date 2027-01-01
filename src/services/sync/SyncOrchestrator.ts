@@ -23,6 +23,7 @@ import { runTranslation } from "./TranslationService";
 import { runAiSafetyCheck } from "./SafetyService";
 import { raceAbort } from "./syncSession";
 import { performMergeBatch } from "../../utils/mergeLogic";
+import { stampPrices } from "../../utils/priceSource";
 
 export async function orchestrateSync(
     options: SyncOptions,
@@ -67,9 +68,10 @@ export async function orchestrateSync(
         try {
             const raw = await raceAbort(fetcher.fetch(options, live), abortSignal);
             const passed = passGate(raw ?? { complete: [], flagged: [] });
-            found = passed.complete.length;
+            const priced = passed.complete.map(model => stampPrices(model));
+            found = priced.length;
             ignored += passed.ignored;
-            collected.push(...passed.complete);
+            collected.push(...priced);
             flagged.push(...passed.flagged);
             (raw?.warnings ?? []).forEach(message => {
                 log(`${name}: ${message}`);
@@ -77,7 +79,7 @@ export async function orchestrateSync(
             });
             if (found > 0) {
                 log(`${name}: Found ${found} models`);
-                callbacks.onModelsUpdate?.(passed.complete);
+                callbacks.onModelsUpdate?.(priced);
             }
         } catch (error) {
             if (isAborted()) return;

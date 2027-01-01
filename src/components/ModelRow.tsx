@@ -1,4 +1,4 @@
-import React, { useContext, memo, Fragment } from 'react';
+import React, { useContext, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import ThemeContext from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -6,10 +6,14 @@ import { Model } from '../types';
 import { RoundCheckbox } from './RoundCheckbox';
 import { ENTITY_GRID } from './table/entityGrid';
 import { kfmt } from '../utils/format';
-import { detectCurrency, validateModelCost, factCheckModelCost } from '../utils/currency';
+import { detectCurrency, validateModelCost } from '../utils/currency';
 import { formatReleaseDate } from '../utils/pricing';
 import { realSources } from '../utils/agentSource';
 import { formatPrice, mainApiPrice, mainSubscription, readPrice } from '../utils/priceFormat';
+import { priceSourceOf } from '../utils/priceSource';
+
+/** "24GB", "8 GB VRAM". Not "webgpu" or "ngboost". */
+const MEMORY_TAG = /^\d+(\.\d+)?\s?gb(\s?v?ram)?$/i;
 
 /** Sources named in a row. The tooltip and the detail panel have the full list. */
 const ROW_SOURCES = 3;
@@ -48,57 +52,26 @@ export const ModelRow = memo(function ModelRow({
   const subtleText = 'text-text-subtle';
 
   const getCostDisplay = (model: Model): React.JSX.Element => {
-    // Check if model is open-source
-    const isOpenSource = (model.license?.type === 'OSI' || model.license?.type === 'Copyleft') && model.license?.name && model.license.name !== 'Proprietary';
-
-    // If open-source and no pricing, show Free and Local Run badge only
-    if ((!model.pricing || model.pricing.length === 0) && isOpenSource) {
-      const vramTag = (model.tags || []).find(tag => /vram|gb|gpu/i.test(tag));
-      return (
-        <span className="inline-flex items-center gap-1">
-          <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">{t('comparison.free', { defaultValue: 'Free' })}</span>
-          <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">{t('common.local', { defaultValue: 'Local' })}</span>
-          {vramTag && (
-            <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title={t('table.minVram', { defaultValue: 'Minimum VRAM requirement (from tags)' })}>{vramTag}</span>
-          )}
-        </span>
-      );
-    }
-    if (!model.pricing || model.pricing.length === 0) return <span>—</span>;
-
     // One badge for pay-per-use and one for the plan, each with its unit.
-    const displays = [mainApiPrice(model), mainSubscription(model)].flatMap(entry => {
+    const prices = [mainApiPrice(model), mainSubscription(model)].flatMap(entry => {
       const price = readPrice(entry, settings.currency);
       return price ? [formatPrice(price, settings.currency, t).short] : [];
     });
+    const isLocal = model.hosting?.weights_available === true;
+    const memoryTag = isLocal ? (model.tags || []).find(tag => MEMORY_TAG.test(tag)) : undefined;
+    if (!isLocal && prices.length === 0) return <span>—</span>;
 
-    if (displays.length === 0) {
-      return <span>—</span>;
-    }
-
-    const renderBadge = (label: string) => (
-      <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium whitespace-nowrap">{label}</span>
-    );
-
-    // If open-source with API pricing, show both Free/Local AND API cost
-    const vramTag = (model.tags || []).find(tag => /vram|gb|gpu/i.test(tag));
+    const badge = 'px-1.5 py-0.5 rounded text-sm font-medium whitespace-nowrap';
     return (
-      <div className="flex items-center gap-1">
-        <div className="flex flex-wrap gap-1">
-          {isOpenSource && (
-            <Fragment>
-              <span className="px-1.5 py-0.5 rounded text-green-500 bg-green-500/10 text-sm font-medium">{t('comparison.free', { defaultValue: 'Free' })}</span>
-              <span className="px-1.5 py-0.5 rounded text-blue-500 bg-blue-500/10 text-sm font-medium">{t('common.local', { defaultValue: 'Local' })}</span>
-              {vramTag && (
-                <span className="px-1.5 py-0.5 rounded text-text-secondary bg-bg-input text-sm font-medium" title={t('table.minVram', { defaultValue: 'Minimum VRAM requirement (from tags)' })}>{vramTag}</span>
-              )}
-            </Fragment>
-          )}
-          {displays.map((display, index) => (
-            <Fragment key={index}>{renderBadge(display)}</Fragment>
-          ))}
-        </div>
-      </div>
+      <span className="inline-flex flex-wrap items-center gap-1">
+        {isLocal && (
+          <span className={`${badge} text-blue-500 bg-blue-500/10`} title={t('table.localHint', { defaultValue: 'The weights can be downloaded. See the licence for what is allowed.' })}>
+            {t('common.local', { defaultValue: 'Local' })}
+          </span>
+        )}
+        {memoryTag && <span className={`${badge} text-text-secondary bg-bg-input`} title={t('table.minVram', { defaultValue: 'Minimum VRAM requirement (from tags)' })}>{memoryTag}</span>}
+        {prices.map(price => <span key={price} className={`${badge} text-text-secondary bg-bg-input`}>{price}</span>)}
+      </span>
     );
   };
 
@@ -119,6 +92,9 @@ export const ModelRow = memo(function ModelRow({
       summary = t('pricing.variable', { defaultValue: 'Variable pricing' });
     }
 
+    const source = priceSourceOf(pricing);
+    if (source) summary += ` · ${t('pricing.sourceOnly', { defaultValue: '{{source}} price', source })}`;
+
     if (sourceCurrency !== targetCurrency) {
       summary += ` ${t('pricing.convertedFrom', { defaultValue: '(converted from {{currency}})', currency: sourceCurrency })}`;
     }
@@ -126,10 +102,7 @@ export const ModelRow = memo(function ModelRow({
     // Add validation info
     if (settings.showCostValidation) {
       const validation = validateModelCost(pricing, model.name, model.domain);
-      const factCheck = factCheckModelCost(model.name, pricing);
-
-      // "No reference price" is not a problem with the price, so look at the verdict, not at the notes.
-      if (!validation.isValid || !factCheck.isValid) {
+      if (!validation.isValid) {
         summary += `\n${t('pricing.checkPrice', { defaultValue: 'This price looks unusual. Check it at the source.' })}`;
       }
     }

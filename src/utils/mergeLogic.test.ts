@@ -515,3 +515,24 @@ describe('the stand-in licence of closed API models', () => {
         expect(mergeRecords({ ...closed, editedFields: ['license'] }, unknownOpen).license.name).toBe('Proprietary');
     });
 });
+
+describe('size and context window from several sources', () => {
+    const from = (source: string, parameters: string | null, context_window: string | null) => createModel({ source, parameters, context_window });
+    const facts = (a: Model, b: Model) => { const m = mergeRecords(a, b); return [m.parameters, m.context_window]; };
+
+    it('a host fills a gap and never replaces a value, in either order', () => {
+        const openRouter = from('OpenRouter', null, '1000000');
+        const azure = from('Azure AI Foundry', null, '200000');
+        expect(facts(openRouter, azure)[1]).toBe('1000000');
+        expect(facts(azure, openRouter)[1]).toBe('1000000');
+        expect(facts(from('OpenRouter', null, null), azure)[1]).toBe('200000');
+        expect(facts(azure, from('Azure AI Foundry', null, '400000'))[1]).toBe('400000');
+    });
+
+    it('keeps the size that Hugging Face counted', () => {
+        const hub = from('HuggingFace', '8.03B', null);
+        expect(facts(hub, from('Ollama Library', '8B, 70B, 405B', '128K'))).toEqual(['8.03B', '128K']);
+        expect(facts(hub, from('ArtificialAnalysis', '8B', null))[0]).toBe('8.03B');
+        expect(facts(hub, from('HuggingFace', '8.1B', null))[0]).toBe('8.1B');
+    });
+});

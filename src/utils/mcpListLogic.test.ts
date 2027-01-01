@@ -67,3 +67,18 @@ describe('sortMcpServers', () => {
     expect(servers).toEqual(copy);
   });
 });
+
+describe('transport and setup of servers that only have a package', () => {
+    const local = server({ id: 'local', packages: [{ registryType: 'npm', identifier: 'x', transport: { type: 'stdio' } }] });
+    const bare = server({ id: 'bare', packages: [], remotes: [] });
+    const keyed = server({ id: 'keyed', packages: [{ registryType: 'npm', identifier: 'y', environmentVariables: [{ name: 'KEY', isRequired: true }] }] });
+
+    it('finds stdio servers by their package', () => {
+        expect(filterMcpServers([local, bare, keyed], { ...NO_FILTERS, transport: 'stdio' }, '').map(s => s.id)).toEqual(['local']);
+    });
+
+    it('sorts an unknown setup last in both directions', () => {
+        expect(sortMcpServers([bare, keyed, local], 'setup', 'asc').map(s => s.id)).toEqual(['local', 'keyed', 'bare']);
+        expect(sortMcpServers([bare, keyed, local], 'setup', 'desc').map(s => s.id)).toEqual(['keyed', 'local', 'bare']);
+    });
+});

@@ -105,6 +105,8 @@ const pricingList = listOf(z.object({
     currency: soft(shortText),
     notes: soft(longText),
     url: soft(webUrl),
+    source: soft(shortText),
+    checkedAt: soft(shortText),
 }));
 
 // `satisfies` makes the build fail when a field is added to Model but not here,

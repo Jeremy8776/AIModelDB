@@ -22,6 +22,22 @@ describe('prices', () => {
         expect(text).toContain('$20.00/mo');
     });
 
+    it('say Free for zero, and Local only for weights that can be downloaded', () => {
+        const hosting = (weights_available: boolean) => ({ weights_available, api_available: true, on_premise_friendly: weights_available });
+        const zero = [{ input: 0, output: 0, unit: '1M tokens', currency: 'USD' }] as Pricing[];
+        expect(row({ pricing: zero, hosting: hosting(false) })).toContain('Free');
+        expect(row({ pricing: zero, hosting: hosting(false) })).not.toMatch(/Local|\$0/);
+        const local = row({ pricing: [], hosting: hosting(true), tags: ['webgpu', 'dataset:GBaker/MedQA', '24GB VRAM'] });
+        expect(local).toContain('Local24GB VRAM');
+        expect(local).not.toContain('Free');
+    });
+
+    it('name the source and the day in the detail panel, with a link', () => {
+        const sourced = [{ ...pricing[0], source: 'OpenRouter', checkedAt: '2027-01-01', url: 'https://openrouter.ai/acme/one' }] as Pricing[];
+        render(<PricingSection model={model({ pricing: sourced })} />, { wrapper: Wrapper });
+        expect(screen.getByRole('link', { name: /OpenRouter price, read on/ })).toHaveProperty('href', 'https://openrouter.ai/acme/one');
+    });
+
     it('show input and output with the unit once in the detail panel', () => {
         const { container } = render(<PricingSection model={model({ pricing })} />, { wrapper: Wrapper });
         expect(container.textContent).toContain('$3.00 input / $15.00 output');

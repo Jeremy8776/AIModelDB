@@ -116,7 +116,8 @@
         "scrollToTop": "回到顶部",
         "selectRow": "选择 {{name}}",
         "unknownModel": "未知模型",
-        "unreleased": "未发布"
+        "unreleased": "未发布",
+        "localHint": "可以下载权重。允许的用途请查看许可证。"
     },
     "domains": {
         "All": "全部",
@@ -1226,13 +1227,13 @@
         "keysRequired": "需要密钥",
         "localHint": "通过 {{runtime}} 在本地安装",
         "noChecks": "无检查",
-        "noSetup": "无需设置",
         "optionalConfig": "可选配置",
         "optionalName": "{{name}}（可选）",
         "publisherVerified": "发布者已验证",
         "remote": "远程",
         "remoteHint": "通过 {{protocol}} 访问的远程端点",
-        "unknownHint": "没有安装或端点信息"
+        "unknownHint": "没有安装或端点信息",
+        "noKeysListed": "未列出密钥"
     },
     "pricing": {
         "apiAccess": "API 访问",
@@ -1254,7 +1255,10 @@
         "perYearShort": "{{price}}/年",
         "subscriptionPlan": "订阅",
         "tokensShort": "{{price}}/1M token",
-        "variable": "价格不固定"
+        "variable": "价格不固定",
+        "sourceOnly": "{{source}} 价格",
+        "sourceOn": "{{source}} 价格,读取于 {{date}}",
+        "ratesFrom": "按 {{date}} 的汇率换算。"
     },
     "providerErrors": {
         "no-key": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“API配置”中添加。",

@@ -116,7 +116,8 @@
         "scrollToTop": "الانتقال إلى الأعلى",
         "selectRow": "تحديد {{name}}",
         "unknownModel": "نموذج غير معروف",
-        "unreleased": "لم يصدر بعد"
+        "unreleased": "لم يصدر بعد",
+        "localHint": "يمكن تنزيل الأوزان. راجع الترخيص لمعرفة المسموح به."
     },
     "domains": {
         "All": "الكل",
@@ -1241,13 +1242,13 @@
         "keysRequired": "المفاتيح مطلوبة",
         "localHint": "تثبيت محلي عبر {{runtime}}",
         "noChecks": "لا فحوصات",
-        "noSetup": "دون إعداد",
         "optionalConfig": "إعداد اختياري",
         "optionalName": "{{name}} (اختياري)",
         "publisherVerified": "ناشر موثّق",
         "remote": "بعيد",
         "remoteHint": "نقطة نهاية بعيدة عبر {{protocol}}",
-        "unknownHint": "لا توجد معلومات مسجلة عن التثبيت أو نقطة النهاية"
+        "unknownHint": "لا توجد معلومات مسجلة عن التثبيت أو نقطة النهاية",
+        "noKeysListed": "لا توجد مفاتيح مذكورة"
     },
     "pricing": {
         "apiAccess": "الوصول عبر API",
@@ -1269,7 +1270,10 @@
         "perYearShort": "{{price}}/سنة",
         "subscriptionPlan": "اشتراك",
         "tokensShort": "{{price}}/1M رمز",
-        "variable": "سعر متغير"
+        "variable": "سعر متغير",
+        "sourceOnly": "سعر {{source}}",
+        "sourceOn": "سعر {{source}}، قُرئ في {{date}}",
+        "ratesFrom": "محوّل وفق أسعار الصرف بتاريخ {{date}}."
     },
     "providerErrors": {
         "no-key": "لا يوجد مفتاح API محفوظ لـ {{provider}}. أضف مفتاحًا من الإعدادات، تكوين API.",
