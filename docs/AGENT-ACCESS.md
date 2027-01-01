@@ -43,8 +43,7 @@ Three prompts show up as slash commands in most agents: `/enrich-gaps`, `/valida
 Agent writes go through the same merge as a sync. Hand edits are never overwritten, list fields are added to, and each record credits
 `mcp-agent` and keeps the evidence link.
 
-The models list is saved to History before an agent's first change to it, so you can roll model edits back. MCP server and skill edits have
-no History snapshot. For those two, review mode is the safety net.
+Each list (models, MCP servers, skills) is saved to History before an agent's first change to it, so you can roll its edits back.
 
 ### Apply or review
 

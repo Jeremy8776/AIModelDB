@@ -14,6 +14,8 @@ vi.mock('../services/api/fetchers/mcp/official-registry', () => registry);
 vi.mock('../services/api/fetchers/mcp/npm-registry', () => npm);
 vi.mock('../services/api/fetchers/skills/plugins-marketplace', () => market);
 vi.mock('../services/sync/syncCursor', () => cursor);
+const backup = vi.hoisted(() => ({ takeSnapshot: vi.fn(async () => 'id') }));
+vi.mock('../services/storage/snapshots', () => backup);
 
 import { settingsWrapper } from './settings.test-utils';
 import { useMCPServers } from './useMCPServers';
@@ -75,6 +77,25 @@ describe('useMCPServers', () => {
         await act(async () => result.current.mergeServers([one]));
         expect(ids()).toEqual(['one']);
         expect(live.current.ignoredMcpServers).toEqual([]);
+    });
+
+    it('saves the list to History before a sync, and does not start when that fails and the user says no', async () => {
+        const { result } = await mount();
+        await act(() => result.current.syncAll());
+        expect(backup.takeSnapshot).not.toHaveBeenCalled(); // an empty list has nothing to lose
+        await act(() => result.current.syncAll());
+        expect(backup.takeSnapshot).toHaveBeenCalledWith('mcp_server', expect.arrayContaining([expect.objectContaining({ id: 'one' })]), expect.objectContaining({ origin: 'sync' }));
+
+        vi.spyOn(console, 'error').mockImplementation(() => { });
+        backup.takeSnapshot.mockRejectedValueOnce(new Error('disk full'));
+        registry.fetchOfficialMCPRegistry.mockClear();
+        let done = false;
+        act(() => { void result.current.syncAll().then(() => { done = true; }); });
+        await waitFor(() => expect(result.current.isSyncing).toBe(true));
+        await act(async () => { result.current.cancelSync(); });
+        await waitFor(() => expect(done).toBe(true));
+        expect(registry.fetchOfficialMCPRegistry).not.toHaveBeenCalled();
+        expect(result.current.isSyncing).toBe(false);
     });
 
     it('moves the registry cursor only after a complete pull', async () => {

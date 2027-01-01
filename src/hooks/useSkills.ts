@@ -17,6 +17,8 @@ import { insertById } from '../utils/recordEdits';
 import { noteConfirmed } from '../services/recordHistory';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
 import { useIgnoreList } from './useIgnoreList';
+import { useListBackup } from './useBackup';
+import { safeText } from '../i18n/safeText';
 import { isHostedBuild } from '../utils/hosted';
 
 const AVAILABLE_SKILL_KEYS = new Set(
@@ -55,6 +57,7 @@ export function useSkills() {
         return { lastSync: null };
     });
 
+    const backUp = useListBackup('skill');
     const [isSyncing, setIsSyncing] = useState(false);
     const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
     const abortRef = useRef<AbortController | null>(null);
@@ -210,6 +213,7 @@ export function useSkills() {
         ];
 
         try {
+            if (!await backUp(skills, safeText('settings.history.beforeSync', 'Backup before a sync'), controller.signal)) return;
             for (const [key, run] of runners) {
                 if (controller.signal.aborted) break;
                 if (!AVAILABLE_SKILL_KEYS.has(key)) continue;
@@ -234,7 +238,7 @@ export function useSkills() {
             setSyncProgress(null);
             abortRef.current = null;
         }
-    }, [isSyncing, mergeSkills, flushSkills, settings.skillSources, settings.gitHubToken]);
+    }, [isSyncing, skills, backUp, mergeSkills, flushSkills, settings.skillSources, settings.gitHubToken]);
 
     const cancelSync = useCallback(() => {
         if (abortRef.current) abortRef.current.abort();

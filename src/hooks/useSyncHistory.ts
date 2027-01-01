@@ -1,30 +1,21 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { Model } from '../types';
 import {
-    saveSnapshot as saveToIDB,
-    getSnapshots as getFromIDB,
-    getSnapshotModels,
-    deleteSnapshot as deleteFromIDB,
-    clearSnapshots as clearFromIDB,
-    buildMeta,
-    HistoryMeta
+    getSnapshots, getSnapshotRecords, deleteSnapshot as deleteFromIDB, clearSnapshots as clearFromIDB, HistoryMeta,
 } from '../services/storage/historyStorage';
+import { SnapshotKind, SnapshotOrigin, SnapshotRecords, takeSnapshot } from '../services/storage/snapshots';
 
-// Re-export for components. The list holds metadata only; models are read on restore.
+// Re-export for components. The list holds metadata only; records are read on restore.
 export type { HistoryMeta as HistoryItem };
 
-const MAX_SNAPSHOTS = 5;
-
+/** The list of snapshots, with the actions on it. Every action answers whether it worked; none throws. */
 export function useSyncHistory() {
     const [history, setHistory] = useState<HistoryMeta[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     const loadHistory = useCallback(async () => {
         try {
-            const items = await getFromIDB();
-            // We map to ensure we have the right shape, though currently they are the same
-            setHistory(items);
+            setHistory(await getSnapshots());
         } catch (e) {
             console.error("Failed to load history", e);
         } finally {
@@ -37,36 +28,26 @@ export function useSyncHistory() {
     }, [loadHistory]);
 
     /** Resolves to false when the snapshot could not be saved: then there is no backup. */
-    const saveSnapshot = useCallback(async (models: Model[], description: string): Promise<boolean> => {
+    const snapshotList = useCallback(async <K extends SnapshotKind>(
+        kind: K, records: SnapshotRecords[K][], description: string, origin: SnapshotOrigin, keep?: string,
+    ): Promise<boolean> => {
         try {
-            await saveToIDB(buildMeta(models, description), models);
+            await takeSnapshot(kind, records, { description, origin, keep });
         } catch (e) {
             console.error("Failed to save snapshot", e);
             return false;
-        }
-
-        // The backup exists from here on, whatever happens to the clean-up.
-        try {
-            // Maintain max limit
-            const current = await getFromIDB();
-            if (current.length > MAX_SNAPSHOTS) {
-                // Remove oldest (last in list because getFromIDB sorts desc)
-                const toRemove = current.slice(MAX_SNAPSHOTS);
-                for (const old of toRemove) {
-                    await deleteFromIDB(old.id);
-                }
-            }
-
-        } catch (e) {
-            console.error("Failed to remove old snapshots", e);
         }
         await loadHistory();
         return true;
     }, [loadHistory]);
 
-    const restoreSnapshot = useCallback(async (id: string): Promise<Model[] | null> => {
+    /** The models before a sync or an AI validation. */
+    const saveSnapshot = useCallback((models: Model[], description: string) => snapshotList('model', models, description, 'sync'), [snapshotList]);
+
+    /** The records of a snapshot. Null when it cannot be read. */
+    const readSnapshot = useCallback(async <T = Model>(id: string): Promise<T[] | null> => {
         try {
-            return await getSnapshotModels(id);
+            return await getSnapshotRecords<T>(id);
         } catch (e) {
             console.error("Failed to restore", e);
             return null;
@@ -91,5 +72,5 @@ export function useSyncHistory() {
         }
     }, [loadHistory]);
 
-    return { history, isLoading, saveSnapshot, restoreSnapshot, clearHistory, deleteSnapshot };
+    return { history, isLoading, saveSnapshot, snapshotList, readSnapshot, clearHistory, deleteSnapshot };
 }

@@ -10,13 +10,12 @@
  *
  * Layout now (separate database, so the models database is untouched):
  *   meta   one small record per snapshot (what the history list shows)
- *   chunks the models, split into CHUNK_SIZE pieces, keyed `${id}#${index}`
+ *   chunks the records (models, MCP servers or skills), split into CHUNK_SIZE pieces, keyed `${id}#${index}`
  *
  * Writes go chunk by chunk (the event loop breathes between them) and the meta
  * record is written last, so an interrupted save never appears in the list.
  * Snapshots from the old layout are moved over once, on first use.
  */
-import type { Model } from '../../types';
 
 const DB_NAME = 'aiModelDBHistory';
 const DB_VERSION = 1;
@@ -27,19 +26,28 @@ const CHUNK_SIZE = 1500;
 const LEGACY_DB_NAME = 'aiModelDB';
 const LEGACY_STORE = 'history';
 
+export type SnapshotKind = 'model' | 'mcp_server' | 'skill';
+export type SnapshotOrigin = 'sync' | 'agent' | 'restore' | 'manual';
+
 export interface HistoryMeta {
     id: string;
     timestamp: number;
     dateStr: string;
+    /** Records of any kind. The name is from when there were only models. */
     modelCount: number;
     description: string;
     sizeBytes: number;
+    /** Which list it holds. Absent on snapshots from before MCP servers and skills had any: models. */
+    kind?: SnapshotKind;
+    /** What it was taken for. Absent on older snapshots, which count as automatic. */
+    origin?: SnapshotOrigin;
 }
 
 interface ChunkRecord {
     key: string;
     id: string;
-    models: Model[];
+    /** Records of any kind. */
+    models: unknown[];
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -85,16 +93,16 @@ function done(transaction: IDBTransaction): Promise<void> {
 }
 
 /** Rough serialised size without stringifying the whole list: sample evenly and scale. */
-export function estimateSizeBytes(models: Model[]): number {
+export function estimateSizeBytes(models: readonly unknown[]): number {
     if (models.length === 0) return 0;
     const sampleSize = Math.min(models.length, 200);
     const step = models.length / sampleSize;
-    const sample: Model[] = [];
+    const sample: unknown[] = [];
     for (let i = 0; i < sampleSize; i++) sample.push(models[Math.floor(i * step)]);
     return Math.round((JSON.stringify(sample).length / sampleSize) * models.length);
 }
 
-export function buildMeta(models: Model[], description: string): HistoryMeta {
+export function buildMeta(models: readonly unknown[], description: string, from: Pick<HistoryMeta, 'kind' | 'origin'> = {}): HistoryMeta {
     const timestamp = Date.now();
     return {
         id: crypto.randomUUID(),
@@ -103,6 +111,7 @@ export function buildMeta(models: Model[], description: string): HistoryMeta {
         modelCount: models.length,
         description,
         sizeBytes: estimateSizeBytes(models),
+        ...from,
     };
 }
 
@@ -112,7 +121,7 @@ async function deleteChunks(db: IDBDatabase, id: string): Promise<void> {
     await done(transaction);
 }
 
-export async function saveSnapshot(meta: HistoryMeta, models: Model[]): Promise<void> {
+export async function saveSnapshot(meta: HistoryMeta, models: unknown[]): Promise<void> {
     await migrateLegacyHistory();
     await saveSnapshotRaw(meta, models);
 }
@@ -128,8 +137,8 @@ export async function getSnapshots(): Promise<HistoryMeta[]> {
     });
 }
 
-/** The models of one snapshot, or null when it does not exist. */
-export async function getSnapshotModels(id: string): Promise<Model[] | null> {
+/** The records of one snapshot, or null when it does not exist. */
+export async function getSnapshotRecords<T>(id: string): Promise<T[] | null> {
     await migrateLegacyHistory();
     const db = await openDatabase();
     const hasMeta = await new Promise<boolean>((resolve, reject) => {
@@ -140,7 +149,7 @@ export async function getSnapshotModels(id: string): Promise<Model[] | null> {
     if (!hasMeta) return null;
     return new Promise((resolve, reject) => {
         const request = db.transaction([CHUNK_STORE], 'readonly').objectStore(CHUNK_STORE).getAll(chunkRange(id));
-        request.onsuccess = () => resolve((request.result as ChunkRecord[]).flatMap(chunk => chunk.models));
+        request.onsuccess = () => resolve((request.result as ChunkRecord[]).flatMap(chunk => chunk.models as T[]));
         request.onerror = () => reject(request.error);
     });
 }
@@ -203,7 +212,7 @@ export function migrateLegacyHistory(): Promise<void> {
                 request.onerror = () => reject(request.error);
             });
             for (const id of ids) {
-                const entry = await new Promise<(HistoryMeta & { models?: Model[] }) | undefined>((resolve, reject) => {
+                const entry = await new Promise<(HistoryMeta & { models?: unknown[] }) | undefined>((resolve, reject) => {
                     const request = legacy.transaction([LEGACY_STORE], 'readonly').objectStore(LEGACY_STORE).get(id);
                     request.onsuccess = () => resolve(request.result);
                     request.onerror = () => reject(request.error);
@@ -226,7 +235,7 @@ export function migrateLegacyHistory(): Promise<void> {
 }
 
 /** Chunked write, meta last. Also used by the migration, which must not wait on itself. */
-async function saveSnapshotRaw(meta: HistoryMeta, models: Model[]): Promise<void> {
+async function saveSnapshotRaw(meta: HistoryMeta, models: unknown[]): Promise<void> {
     const db = await openDatabase();
     try {
         for (let start = 0, index = 0; start < models.length; start += CHUNK_SIZE, index++) {

@@ -430,7 +430,7 @@ Records are in IndexedDB. Small values, such as settings, are in localStorage.
 |----------|----------|
 | `aiModelDB` | Models |
 | `aiModelDBEntities` | MCP servers and skills |
-| `aiModelDBHistory` | Up to 5 snapshots of the models list |
+| `aiModelDBHistory` | Snapshots of the three lists: up to 5 automatic ones of the models, 2 each of MCP servers and skills, and every one the user makes |
 
 See [localStorage Keys](#localstorage-keys) for the rest.
 

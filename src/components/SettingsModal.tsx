@@ -14,7 +14,7 @@ import { SecuritySection } from './settings/SecuritySection';
 import { SystemSection } from './settings/SystemSection';
 import { HistorySection } from './settings/HistorySection';
 import { AgentAccessSection } from './settings/AgentAccessSection';
-import { Model } from '../types';
+import type { DatabaseLists } from './settings/HistorySection';
 import { isHostedBuild } from '../utils/hosted';
 
 // Tabs that only configure network features. The hosted offline build hides them.
@@ -29,11 +29,10 @@ interface SettingsModalProps {
   /** Open on this page instead of the last one. */
   initialTab?: string;
   addConsoleLog: (msg: string) => void;
-  currentModels: Model[];
-  onRestore: (models: Model[]) => void;
+  lists: DatabaseLists;
 }
 
-export function SettingsModal({ isOpen, onClose, onSync, onCancelSync, isSyncing, initialTab, addConsoleLog, currentModels, onRestore }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, onSync, onCancelSync, isSyncing, initialTab, addConsoleLog, lists }: SettingsModalProps) {
   const { t } = useTranslation();
   const dialogProps = useDialog(undefined, onClose);
   const { updateAvailable } = useUpdate();
@@ -80,7 +79,7 @@ export function SettingsModal({ isOpen, onClose, onSync, onCancelSync, isSyncing
       case 'data-sources':
         return dataSources;
       case 'history':
-        return <HistorySection currentModels={currentModels} onRestore={onRestore} addConsoleLog={addConsoleLog} />;
+        return <HistorySection lists={lists} isSyncing={isSyncing} addConsoleLog={addConsoleLog} />;
       case 'api-config':
         return <APIConfigSection key={focusProvider} focusProvider={focusProvider} />;
       case 'validation':

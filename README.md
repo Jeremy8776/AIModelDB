@@ -69,7 +69,7 @@ The [roadmap](docs/ROADMAP.md) says what comes next, and which sources are left 
 
 - **Your edits stay.** A sync fills in the fields you did not touch, and never replaces what you changed by hand.
 - **One model, one row.** The same model from several sources becomes one record, with a link to each source.
-- **Deleted means deleted.** What you delete does not come back with the next sync, and History can roll the models back.
+- **Deleted means deleted.** What you delete does not come back with the next sync, and History can roll models, MCP servers and skills back.
 - **In and out.** Export JSON, CSV, TSV, YAML, XML or Markdown. A full export holds everything in one file, and an import restores it.
 - **In your language.** The app comes in ten languages. Model texts in Chinese, Japanese or Korean are translated into English during a sync.
 

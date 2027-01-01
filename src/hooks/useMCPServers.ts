@@ -21,6 +21,8 @@ import { appendMCPServers, mergeMCPRecords, restoreMCPServers } from '../utils/e
 import { insertById } from '../utils/recordEdits';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
 import { useIgnoreList } from './useIgnoreList';
+import { useListBackup } from './useBackup';
+import { safeText } from '../i18n/safeText';
 import { isHostedBuild } from '../utils/hosted';
 
 /**
@@ -68,6 +70,7 @@ export function useMCPServers() {
         return { lastSync: null };
     });
 
+    const backUp = useListBackup('mcp_server');
     const [isSyncing, setIsSyncing] = useState(false);
     const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
     const abortRef = useRef<AbortController | null>(null);
@@ -298,6 +301,7 @@ export function useMCPServers() {
         ];
 
         try {
+            if (!await backUp(servers, safeText('settings.history.beforeSync', 'Backup before a sync'), controller.signal)) return;
             for (const [key, run] of runners) {
                 if (controller.signal.aborted) break;
                 // Skip sources still on the "Soon" roadmap — their fetcher is
@@ -329,7 +333,7 @@ export function useMCPServers() {
             setSyncProgress(null);
             abortRef.current = null;
         }
-    }, [isSyncing, mergeServers, flushServers, settings.mcpSources, settings.gitHubToken, settings.glamaApiKey, settings.incrementalSync]);
+    }, [isSyncing, servers, backUp, mergeServers, flushServers, settings.mcpSources, settings.gitHubToken, settings.glamaApiKey, settings.incrementalSync]);
 
     const cancelSync = useCallback(() => {
         if (abortRef.current) abortRef.current.abort();

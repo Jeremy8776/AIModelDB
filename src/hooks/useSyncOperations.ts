@@ -110,7 +110,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             setSyncSummary(null);
 
             // Save a snapshot before sync (for rollback)
-            const goOn = await backUp(models, safeText('settings.history.beforeSync', 'Pre-sync backup ({{total}} models)', { total: models.length }), session.signal);
+            const goOn = await backUp(models, safeText('settings.history.beforeSync', 'Backup before a sync'), session.signal);
             if (!goOn || session.signal.aborted) {
                 addConsoleLog('Sync stopped before it started. Nothing was changed.');
                 end();

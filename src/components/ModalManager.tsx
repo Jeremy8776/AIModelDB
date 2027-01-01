@@ -23,6 +23,7 @@ import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
 import { approveFlaggedModels, denyFlaggedModels } from '../services/sync/flaggedModels';
 import { cleanNsfwKeywords, flagByHand } from '../utils/nsfwOverride';
+import type { DatabaseLists } from './settings/HistorySection';
 import { useAgentReviewPopup } from '../hooks/useAgentReviewPopup';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
@@ -85,6 +86,8 @@ interface ModalManagerProps {
     onImport: (models: Model[]) => void;
     /** Merges imported MCP servers and skills into their own lists. */
     onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
+    /** The three lists, for snapshots and restoring them. */
+    lists: DatabaseLists;
     /** Saves models, MCP servers and skills as one JSON file. */
     onExportDatabase: () => void;
     /** Syncs models, MCP servers and skills, from Settings and when the setup wizard is finished. */
@@ -140,6 +143,7 @@ export function ModalManager({
     onAddModel,
     onImport,
     onImportEntities,
+    lists,
     onExportDatabase,
     onSyncNow,
     onCancelSync,
@@ -249,11 +253,7 @@ export function ModalManager({
                     isSyncing={isSyncing}
                     initialTab={settingsTab}
                     addConsoleLog={consoleLogging.addConsoleLog}
-                    currentModels={models}
-                    onRestore={(restored) => {
-                        setModels(restored);
-                        consoleLogging.addConsoleLog(`Restored ${restored.length} models from snapshot`);
-                    }}
+                    lists={lists}
                 />
             </DialogBoundary>
 

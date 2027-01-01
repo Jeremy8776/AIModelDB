@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 
 const idb = vi.hoisted(() => ({
-    saveSnapshot: vi.fn(), getSnapshots: vi.fn(), getSnapshotModels: vi.fn(), deleteSnapshot: vi.fn(), clearSnapshots: vi.fn(),
+    saveSnapshot: vi.fn(), getSnapshots: vi.fn(), getSnapshotRecords: vi.fn(), deleteSnapshot: vi.fn(), clearSnapshots: vi.fn(),
     buildMeta: vi.fn(() => ({ id: 'new' })),
 }));
 vi.mock('../services/storage/historyStorage', () => idb);

@@ -209,9 +209,9 @@ function AIModelDBContent() {
         <TitleBar />
         <DatabaseErrorScreen
           lists={unreadable}
-          backup={controller.loadError ? controller.syncHistory.history[0] : undefined}
+          backup={controller.loadError ? controller.syncHistory.history.find(item => (item.kind ?? 'model') === 'model') : undefined}
           onRestore={async id => {
-            const backup = await controller.syncHistory.restoreSnapshot(id);
+            const backup = await controller.syncHistory.readSnapshot(id);
             if (backup) controller.startWith(backup);
             return backup !== null;
           }}
@@ -386,6 +386,11 @@ function AIModelDBContent() {
           onAddModel={model => { addModel(model); uiState.setOpen(model); }}
           onImport={importModels}
           onImportEntities={importEntities}
+          lists={{
+            model: { items: controller.models, replace: controller.setModels },
+            mcp_server: { items: mcp.servers, replace: mcp.setServers },
+            skill: { items: skills.skills, replace: skills.setSkills },
+          }}
           onExportDatabase={exportDatabase}
           onSyncNow={syncNow}
           onCancelSync={canCancelSync ? handleCancelSync : undefined}

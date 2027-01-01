@@ -24,7 +24,7 @@ describe('historyStorage', () => {
         const meta = history.buildMeta(list, 'Pre-sync backup');
         await history.saveSnapshot(meta, list);
 
-        const restored = await history.getSnapshotModels(meta.id);
+        const restored = await history.getSnapshotRecords<Model>(meta.id);
         expect(restored).toHaveLength(3700);
         expect(restored![0].id).toBe('m0');
         expect(restored![1499].id).toBe('m1499');
@@ -53,8 +53,8 @@ describe('historyStorage', () => {
         await history.saveSnapshot(b, models(10));
         await history.deleteSnapshot(a.id);
 
-        expect(await history.getSnapshotModels(a.id)).toBeNull();
-        expect(await history.getSnapshotModels(b.id)).toHaveLength(10);
+        expect(await history.getSnapshotRecords<Model>(a.id)).toBeNull();
+        expect(await history.getSnapshotRecords<Model>(b.id)).toHaveLength(10);
     });
 
     it('clears everything', async () => {
@@ -63,7 +63,7 @@ describe('historyStorage', () => {
         await history.saveSnapshot(a, models(5));
         await history.clearSnapshots();
         expect(await history.getSnapshots()).toEqual([]);
-        expect(await history.getSnapshotModels(a.id)).toBeNull();
+        expect(await history.getSnapshotRecords<Model>(a.id)).toBeNull();
     });
 
     it('does not mix up snapshot ids that share a prefix', async () => {
@@ -72,8 +72,8 @@ describe('historyStorage', () => {
         const b = { ...history.buildMeta(models(7), 'b'), id: 'abcd' };
         await history.saveSnapshot(a, models(2));
         await history.saveSnapshot(b, models(7));
-        expect(await history.getSnapshotModels('abc')).toHaveLength(2);
-        expect(await history.getSnapshotModels('abcd')).toHaveLength(7);
+        expect(await history.getSnapshotRecords<Model>('abc')).toHaveLength(2);
+        expect(await history.getSnapshotRecords<Model>('abcd')).toHaveLength(7);
     });
 
     it('estimates size from a sample, close to the real JSON size', async () => {
@@ -107,7 +107,7 @@ describe('legacy snapshot migration', () => {
         const list = await history.getSnapshots();
         expect(list.map(item => item.id)).toEqual(['old-1']);
         expect(list[0].description).toBe('old snapshot');
-        expect(await history.getSnapshotModels('old-1')).toHaveLength(4);
+        expect(await history.getSnapshotRecords<Model>('old-1')).toHaveLength(4);
 
         // The old record is gone, so a second launch has nothing left to migrate.
         const leftover = await new Promise<number>((resolve, reject) => {
