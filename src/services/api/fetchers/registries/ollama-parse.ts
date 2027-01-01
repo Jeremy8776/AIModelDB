@@ -1,19 +1,15 @@
 /**
- * Reads ollama.com pages. Pure: HTML in, records out. The HTML parser is passed in, because it is
- * about 215 KB and only loaded when a sync needs it.
+ * Reads ollama.com pages. Pure: HTML in, records out. DOMParser runs no scripts and loads nothing.
  *
  * Selectors use links, headings and wording, not style classes, wherever the page allows it.
  * Tests run on a cut of the live pages in __fixtures__; refresh it when the site changes.
  */
 
-import type { load } from 'cheerio';
 import { Model } from '../../../../types';
 import { parseRelativeDate } from '../../../../utils';
 import { classifyImageInput } from '../../utils/domain-utils';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { ollamaLicense, ollamaMaker } from './ollama-family';
-
-type Load = typeof load;
 
 /** Badges that say what a model can do. */
 const CAPABILITIES = new Set(['tools', 'vision', 'thinking', 'embedding', 'audio', 'decision', 'cloud']);
@@ -22,6 +18,8 @@ const SIZE = /^(e?\d+(\.\d+)?|\d+x\d+(\.\d+)?)[bm]$/;
 const MULTIPLIER: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9 };
 
 const tidy = (text: string) => text.replace(/[\s\u00a0]+/g, ' ').trim();
+const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+const textOf = (node: Element | null | undefined) => tidy(node?.textContent ?? '');
 
 function parsePulls(text: string): number | null {
     const match = text.match(/([\d.,]+)\s*([KMB])?\s*Pulls/i);
@@ -38,23 +36,22 @@ function ollamaDomain(name: string, badges: string[]): Model['domain'] {
 }
 
 /** The library page: one record per model. Empty when the page no longer has the known layout. */
-export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
-    const $ = loadHtml(html);
+export function parseOllamaLibrary(html: string): Model[] {
     const models: Model[] = [];
-    $('li').each((_, el) => {
-        const link = $(el).find('a[href^="/library/"]').first();
-        const href = link.attr('href') || '';
+    for (const el of parse(html).querySelectorAll('li')) {
+        const link = el.querySelector('a[href^="/library/"]');
+        const href = link?.getAttribute('href') || '';
         const id = href.replace('/library/', '');
-        if (!id) return;
+        if (!link || !id) continue;
 
-        const name = tidy(link.find('h2').first().text()) || id;
-        const text = tidy($(el).text());
-        const badges = $(el).find('span').map((__, span) => ($(span).children().length ? '' : tidy($(span).text()))).get();
+        const name = textOf(link.querySelector('h2')) || id;
+        const text = textOf(el);
+        const badges = [...el.querySelectorAll('span')].map(span => (span.children.length ? '' : textOf(span)));
         const capabilities = Array.from(new Set(badges.filter(b => CAPABILITIES.has(b))));
         const sizes = Array.from(new Set(badges.filter(b => SIZE.test(b)))).map(b => b.slice(0, -1) + b.slice(-1).toUpperCase());
 
         // The tooltip holds the exact time. The visible text ("2 years ago") is the fallback.
-        const exact = $(el).find('[title]').map((__, node) => Date.parse($(node).attr('title') || '')).get().find(ms => Number.isFinite(ms));
+        const exact = [...el.querySelectorAll('[title]')].map(node => Date.parse(node.getAttribute('title') || '')).find(ms => Number.isFinite(ms));
         const relative = text.match(/Updated\s+(.+?\s+ago)/i)?.[1];
         const updated = exact !== undefined ? new Date(exact) : relative ? parseRelativeDate(relative) : null;
         const pulls = parsePulls(text);
@@ -62,7 +59,7 @@ export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
         models.push({
             id: `ollama-${id}`,
             name,
-            description: tidy(link.find('p').first().text()) || null,
+            description: textOf(link.querySelector('p')) || null,
             provider: ollamaMaker(id),
             source: 'Ollama Library',
             url: `https://ollama.com${href}`,
@@ -79,7 +76,7 @@ export function parseOllamaLibrary(html: string, loadHtml: Load): Model[] {
             release_date: null,
             analytics: pulls === null ? {} : { pulls },
         });
-    });
+    }
     return models;
 }
 
@@ -91,10 +88,9 @@ export interface OllamaDetail {
 }
 
 /** The context window, input types and link of the default variant, from a model page. */
-export function parseOllamaDetail(html: string, loadHtml: Load): OllamaDetail {
-    const $ = loadHtml(html);
+export function parseOllamaDetail(html: string): OllamaDetail {
     // Each variant is a link such as "4.9GB · 128K context window · Text, Image · 2 months ago".
-    const rows = $('a[href^="/library/"]').map((_, el) => ({ text: tidy($(el).text()), href: $(el).attr('href') || '' })).get()
+    const rows = [...parse(html).querySelectorAll('a[href^="/library/"]')].map(el => ({ text: textOf(el), href: el.getAttribute('href') || '' }))
         .filter(({ text }) => /context window/i.test(text));
     const row = rows.find(({ text }) => /:latest\b/.test(text)) || rows[0];
     const parts = (row?.text || '').split('·').map(tidy);
@@ -107,10 +103,9 @@ export function parseOllamaDetail(html: string, loadHtml: Load): OllamaDetail {
 }
 
 /** The first words of each licence file, from the page of a variant. */
-export function parseOllamaLicenseFiles(html: string, loadHtml: Load): string[] {
-    const $ = loadHtml(html);
-    return $('a[href*="/blobs/"]').filter((_, el) => tidy($(el).text()).toLowerCase() === 'license')
-        .map((_, el) => tidy($(el).parent().next().text())).get().filter(Boolean);
+export function parseOllamaLicenseFiles(html: string): string[] {
+    return [...parse(html).querySelectorAll('a[href*="/blobs/"]')].filter(el => textOf(el).toLowerCase() === 'license')
+        .map(el => textOf(el.parentElement?.nextElementSibling)).filter(Boolean);
 }
 
 /** Adds the facts of the model page and the licence files to the record from the library page. */

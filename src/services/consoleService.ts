@@ -1,20 +1,12 @@
 /**
  * Console Service
  * 
- * Provides console logging interception and webhook streaming functionality.
- * This service captures fetch requests, console logs, and webhook events for debugging.
+ * Captures fetch requests and console output for the in-app console.
  */
-
-import { isHostedBuild } from '../utils/hosted';
 
 export interface ConsoleInterceptor {
     install: () => void;
     uninstall: () => void;
-}
-
-export interface WebhookStream {
-    start: () => void;
-    stop: () => void;
 }
 
 /**
@@ -164,145 +156,4 @@ export function createConsoleInterceptor(
     };
 
     return { install, uninstall };
-}
-
-/**
- * Create a webhook stream that listens for webhook events via SSE or polling
- * 
- * @param onLog - Callback function to handle log messages
- * @returns WebhookStream with start/stop methods
- */
-export function createWebhookStream(
-    onLog: (message: string) => void
-): WebhookStream {
-    let isMounted = true;
-    let eventSource: EventSource | null = null;
-    let pollIntervalId: number | null = null;
-    let lastWebhookId: string | null = null;
-
-    // The hosted offline build has no webhook server and makes no requests.
-    const canUseWebhooks = !isHostedBuild() && (import.meta.env.PROD || import.meta.env.VITE_USE_PROXY === 'true') &&
-        (window.location.protocol === 'http:' || window.location.protocol === 'https:');
-
-    /**
-     * Poll for webhook logs via HTTP endpoint
-     */
-    const poll = async () => {
-        if (!canUseWebhooks) return;
-
-        try {
-            const resp = await fetch('/webhooks/openai/logs', {
-                signal: AbortSignal.timeout(1000)
-            });
-
-            if (!resp.ok) return;
-
-            const logs = await resp.json();
-            if (!Array.isArray(logs) || logs.length === 0) return;
-
-            const newestId = logs[0]?.id || null;
-            if (!newestId) return;
-
-            // Determine new events since last seen
-            let newEvents = logs;
-            if (lastWebhookId) {
-                const idx = logs.findIndex((e: any) => e.id === lastWebhookId);
-                newEvents = idx > 0 ? logs.slice(0, idx) : idx === 0 ? [] : logs;
-            }
-
-            // Append oldest-first for readable order
-            newEvents.slice().reverse().forEach((evt: any) => {
-                const header = `[WEBHOOK] ${evt.ts || ''} verified=${evt.verified ? 'yes' : 'no'}`;
-                const body = typeof evt.body === 'string'
-                    ? evt.body
-                    : JSON.stringify(evt.body || {}, null, 2);
-                onLog(`${header}\n${body}`);
-            });
-
-            lastWebhookId = newestId;
-        } catch {
-            // Silently fail - polling errors are expected
-        }
-    };
-
-    /**
-     * Initialize SSE connection with fallback to polling
-     */
-    const init = async () => {
-        if (!canUseWebhooks) {
-            return; // dev without proxy/server: skip to avoid 404 noise
-        }
-
-        // Probe availability before wiring SSE
-        try {
-            const head = await fetch('/webhooks/openai/logs', {
-                signal: AbortSignal.timeout(1000)
-            });
-            // A static host answers every path with index.html (200, text/html): that is not the webhook server.
-            if (!head.ok || !(head.headers.get('content-type') || '').includes('application/json')) return;
-        } catch {
-            return;
-        }
-
-        try {
-            // Try to establish SSE connection
-            eventSource = new EventSource('/webhooks/openai/stream');
-
-            eventSource.onmessage = (e) => {
-                if (!isMounted) return;
-
-                try {
-                    const evt = JSON.parse(e.data);
-                    const header = `[WEBHOOK] ${evt.ts || ''} verified=${evt.verified ? 'yes' : 'no'}`;
-                    const body = typeof evt.body === 'string'
-                        ? evt.body
-                        : JSON.stringify(evt.body || {}, null, 2);
-                    onLog(`${header}\n${body}`);
-                    lastWebhookId = evt.id || lastWebhookId;
-                } catch {
-                    // Silently fail on parse errors
-                }
-            };
-
-            eventSource.onerror = () => {
-                // SSE failed, fall back to polling
-                if (eventSource) {
-                    eventSource.close();
-                    eventSource = null;
-                }
-                pollIntervalId = window.setInterval(() => {
-                    if (isMounted) void poll();
-                }, 5000);
-            };
-
-            // Initial backfill via one poll
-            await poll();
-        } catch {
-            // SSE not available, use polling
-            pollIntervalId = window.setInterval(() => {
-                if (isMounted) void poll();
-            }, 5000);
-        }
-    };
-
-    const start = () => {
-        isMounted = true;
-        void init();
-    };
-
-    const stop = () => {
-        isMounted = false;
-
-        if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-        }
-
-        if (pollIntervalId !== null) {
-            window.clearInterval(pollIntervalId);
-            pollIntervalId = null;
-        }
-    };
-
-    return { start, stop };
 }

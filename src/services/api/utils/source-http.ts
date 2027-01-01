@@ -2,7 +2,7 @@
  * The one HTTP path for every data source fetcher.
  *
  * In Electron a request goes through the main process, which holds the host allowlist and is
- * not bound by CORS. Elsewhere it is a plain fetch, through the dev/web proxy paths where one
+ * not bound by CORS. Elsewhere it is a plain fetch, through the proxy paths of the dev server where one
  * exists. Callers always pass the real upstream URL.
  *
  * Invariants:
@@ -40,7 +40,7 @@ export class SourceHttpError extends Error {
     }
 }
 
-/** Upstream prefixes that the dev server and the hosted web server proxy. */
+/** Upstream prefixes that the dev server proxies (vite.config.mts). */
 const PROXY_PATHS: [upstream: string, path: string][] = [
     ['https://artificialanalysis.ai/api/', '/aa-api/'],
     ['https://huggingface.co/api/', '/huggingface-api/'],

@@ -33,8 +33,7 @@ export const ollamaLibraryFetcher: Fetcher = {
         const signal = callbacks?.abortSignal;
         const startedAt = Date.now();
         const html = await fetchSourceText(LIBRARY_URL, { signal });
-        const { load } = await import('cheerio');
-        const listed = parseOllamaLibrary(html, load);
+        const listed = parseOllamaLibrary(html);
         if (!listed.length) throw new Error('The Ollama Library page has changed, so no models could be read from it.');
 
         const plan = planSourceSync(CURSOR_ID, { fullRefresh: options.fullRefresh });
@@ -55,13 +54,13 @@ export const ollamaLibraryFetcher: Fetcher = {
                 const batch = await Promise.all(toFetch.slice(i, i + BATCH_SIZE).map(async (model) => {
                     const page = await parts.attempt(() => fetchSourceText(model.url!, { signal }));
                     if (page === undefined) return model; // still useful without its context window
-                    const detail = parseOllamaDetail(page, load);
+                    const detail = parseOllamaDetail(page);
                     read++;
                     if (detail.context) withContext++;
                     const variantPage = detail.variant
                         ? await parts.attempt(() => fetchSourceText(new URL(detail.variant!, LIBRARY_URL).href, { signal }))
                         : undefined;
-                    return withOllamaDetail(model, detail, variantPage === undefined ? [] : parseOllamaLicenseFiles(variantPage, load));
+                    return withOllamaDetail(model, detail, variantPage === undefined ? [] : parseOllamaLicenseFiles(variantPage));
                 }));
                 models.push(...batch);
                 callbacks?.onLog?.(`[Ollama] Read ${models.length} of ${toFetch.length} model pages`);

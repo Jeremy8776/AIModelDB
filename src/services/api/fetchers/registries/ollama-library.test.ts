@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { load } from 'cheerio';
 import { ollamaLibraryFetcher } from './ollama-library';
 import { parseOllamaDetail, parseOllamaLibrary, parseOllamaLicenseFiles, withOllamaDetail } from './ollama-parse';
 import { commercialUseOf } from '../../utils/license-utils';
@@ -111,7 +110,7 @@ describe('Ollama Library incremental sync', () => {
 });
 
 describe('Ollama pages as they are today', () => {
-    const models = parseOllamaLibrary(fixture('library'), load);
+    const models = parseOllamaLibrary(fixture('library'));
     const byName = (name: string) => models.find(m => m.name === name)!;
 
     it('reads sizes, pulls, badges and the exact date from the library page', () => {
@@ -127,7 +126,7 @@ describe('Ollama pages as they are today', () => {
     it('reads the licence files of a variant page', () => {
         const row = (name: string, text: string) => `<div><div><a href="/library/x:latest/blobs/1"> ${name} </a></div><div> ${text} </div><div>12kB</div></div>`;
         const page = row('model', 'arch llama') + row('license', 'LLAMA 3.1 COMMUNITY LICENSE AGREEMENT\nLlama 3.1 Version');
-        const files = parseOllamaLicenseFiles(page, load);
+        const files = parseOllamaLicenseFiles(page);
         expect(files).toEqual(['LLAMA 3.1 COMMUNITY LICENSE AGREEMENT Llama 3.1 Version']);
         expect(withOllamaDetail(byName('llama3.1'), { context: null, inputs: [] }, files)).toMatchObject({ provider: 'Meta', license: { name: 'Llama 3.1 Community License' } });
     });
@@ -137,9 +136,9 @@ describe('Ollama pages as they are today', () => {
     });
 
     it('reads the context window and inputs, never the download size', () => {
-        expect(parseOllamaDetail(fixture('gemma3'), load)).toMatchObject({ context: '128K', inputs: ['text', 'image'] });
-        expect(parseOllamaDetail(detail, load)).toEqual({ context: '128K', inputs: ['text'], variant: '/library/llama3.1:latest' });
-        expect(parseOllamaDetail('<main>New design</main>', load)).toEqual({ context: null, inputs: [], variant: null });
+        expect(parseOllamaDetail(fixture('gemma3'))).toMatchObject({ context: '128K', inputs: ['text', 'image'] });
+        expect(parseOllamaDetail(detail)).toEqual({ context: '128K', inputs: ['text'], variant: '/library/llama3.1:latest' });
+        expect(parseOllamaDetail('<main>New design</main>')).toEqual({ context: null, inputs: [], variant: null });
         expect(withOllamaDetail(byName('llama3.1'), { context: '128K', inputs: ['text'] }).parameters).toBe('8B, 70B, 405B');
     });
 });

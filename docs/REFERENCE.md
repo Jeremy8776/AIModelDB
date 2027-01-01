@@ -850,7 +850,6 @@ No `.deb` package is built.
 | Variable | Purpose |
 |----------|---------|
 | `VITE_FORCE_PROD` | Force production mode |
-| `VITE_USE_PROXY` | Enable dev proxy server |
 | `NODE_ENV` | Environment (development/production) |
 
 ### Build Configuration
