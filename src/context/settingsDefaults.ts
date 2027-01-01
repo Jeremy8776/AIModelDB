@@ -47,6 +47,8 @@ export interface Settings {
   replicateApiKey: string;  // Required for the Replicate model source (replicate.com/account/api-tokens)
   bedrockApiKey: string;  // Required for the AWS Bedrock model source (an Amazon Bedrock API key)
   incrementalSync: boolean;  // Only fetch what changed since each source's last successful sync (full refresh every 14 days)
+  /** Send Chinese, Japanese and Korean model texts to Google Translate during a sync. */
+  translateWithGoogle: boolean;
   // UI preferences
   language: LanguageCode;
   // Corporate safety settings
@@ -93,6 +95,7 @@ export const defaultSettings: Settings = {
   replicateApiKey: "",
   bedrockApiKey: "",
   incrementalSync: true,
+  translateWithGoogle: false,
   language: 'en',
   // Corporate safety settings
   enableNSFWFiltering: true, // Enabled by default for corporate use

@@ -243,7 +243,9 @@
             "tokenOptional": "トークン (任意)",
             "saved": "保存しました",
             "categoryLabel": "ソースのカテゴリ",
-            "countNeedKey": "キーが必要: {{total}}"
+            "countNeedKey": "キーが必要: {{total}}",
+            "translate": "Google で翻訳する",
+            "translateDesc": "中国語、日本語、韓国語のモデルの文章を、同期中に Google 翻訳へ送り、英語に翻訳します。オフの場合は元のままで、Google には何も送信しません。"
         },
         "security": {
             "title": "セキュリティとコンテンツフィルタリング",
@@ -873,7 +875,8 @@
             "apiTitle": "AI クラウド検出",
             "localTitle": "ローカル検出",
             "localDesc": "このマシンにインストールされたモデルを見つけます。",
-            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。"
+            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。",
+            "translateTitle": "中国語、日本語、韓国語の文章を英語に翻訳しますか？"
         },
         "apiKeys": {
             "noneNeeded": "選択したソースにはAPIキーは不要です。「次へ」をクリックして続行してください。",

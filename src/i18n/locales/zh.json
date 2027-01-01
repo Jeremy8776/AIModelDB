@@ -243,7 +243,9 @@
             "tokenOptional": "令牌（可选）",
             "saved": "已保存",
             "categoryLabel": "来源类别",
-            "countNeedKey": "{{total}} 个需要密钥"
+            "countNeedKey": "{{total}} 个需要密钥",
+            "translate": "使用 Google 翻译",
+            "translateDesc": "同步时，中文、日文或韩文的模型文本会发送到 Google 翻译，并以英文返回。关闭后，文本保持原样，不会向 Google 发送任何内容。"
         },
         "security": {
             "title": "安全与内容过滤",
@@ -873,7 +875,8 @@
             "apiTitle": "AI 云端发现",
             "localTitle": "本地发现",
             "localDesc": "查找安装在您机器上的模型。",
-            "skip": "您可以跳过此步骤，稍后在设置中添加 API 密钥。"
+            "skip": "您可以跳过此步骤，稍后在设置中添加 API 密钥。",
+            "translateTitle": "将中文、日文和韩文文本翻译成英文？"
         },
         "apiKeys": {
             "noneNeeded": "您选择的数据源都不需要 API 密钥。点击下一步继续。",

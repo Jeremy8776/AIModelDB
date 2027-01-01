@@ -135,6 +135,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                     systemPrompt: settings.systemPrompt,
                     aiSafetyCheck: settings.aiSafetyCheck === true,
                     aiDiscoveryEnabled: settings.aiDiscoveryEnabled === true,
+                    translateWithGoogle: settings.translateWithGoogle,
                     // Per-source cursors decide what is fetched; this switches them off.
                     fullRefresh: fullRefresh || settings.incrementalSync === false
                 },

@@ -5,11 +5,12 @@ import type { Fetcher, SyncCallbacks, SyncOptions, SyncResult } from './SyncType
 const sources = vi.hoisted(() => ({ list: [] as unknown[] }));
 const callProviderLLM = vi.hoisted(() => vi.fn());
 const callProviderText = vi.hoisted(() => vi.fn());
+const translateChineseModels = vi.hoisted(() => vi.fn(async (models: unknown) => models));
 
 vi.mock('./modelSources', () => ({ createModelSources: () => sources.list }));
 vi.mock('../api', () => ({
     callProviderLLM,
-    translateChineseModels: vi.fn(async (models: unknown) => models),
+    translateChineseModels,
 }));
 vi.mock('../api/providers/provider-calls', () => ({ callProviderText }));
 
@@ -45,6 +46,17 @@ beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('Google Translate', () => {
+    it('gets no text unless the user switched it on', async () => {
+        sources.list = [source('A', gives(model('zh', '中文模型')))];
+        translateChineseModels.mockClear();
+        expect((await run()).result.complete.map(m => m.name)).toEqual(['中文模型']);
+        expect(translateChineseModels).not.toHaveBeenCalled();
+        await run({ translateWithGoogle: true });
+        expect(translateChineseModels).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('the gate in front of the database', () => {

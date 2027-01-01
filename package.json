@@ -37,6 +37,8 @@
     "lint:fix": "eslint src electron scripts e2e --fix"
   },
   "dependencies": {
+    "@fontsource/patrick-hand": "^6.0.2",
+    "@fontsource/vt323": "^6.0.2",
     "@tanstack/react-virtual": "^3.14.20",
     "electron-updater": "^6.6.2",
     "i18next": "^26.4.6",

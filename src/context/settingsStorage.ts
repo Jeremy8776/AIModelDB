@@ -38,6 +38,8 @@ export function parseStoredSettings(json: string): Settings {
   const settings = mergeSettings(defaultSettings, stored as Partial<Settings>);
   // Civitai starts off for new users since 0.12. Settings from before it had a switch meant "on".
   if ((stored as Partial<Settings>).dataSources?.civitai === undefined) settings.dataSources.civitai = true;
+  // The same for the translation, which had no switch before 0.12 and always ran.
+  if ((stored as Partial<Settings>).translateWithGoogle === undefined) settings.translateWithGoogle = true;
   // Replaced by aiDiscoveryEnabled, which costs money and so starts off whatever this one said.
   delete settings.dataSources.apiDiscovery;
   return settings;

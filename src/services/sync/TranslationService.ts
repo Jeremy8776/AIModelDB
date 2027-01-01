@@ -9,6 +9,7 @@ export async function runTranslation(
     completedSources: number = 0,
     totalSources: number = 0
 ): Promise<Model[]> {
+    if (!options.translateWithGoogle) return models;
     const { onLog, onProgress } = callbacks || {};
     let resultModels = [...models];
 
@@ -19,9 +20,7 @@ export async function runTranslation(
 
         const beforeCount = resultModels.filter(m => m.tags?.includes('translated')).length;
 
-        // Translation runs unconditionally now — it uses Google Translate via
-        // Electron IPC (no API key required). apiConfig is forwarded for
-        // future LLM fallback compatibility but isn't required.
+        // Google Translate through the main process, without a key. apiConfig is not used yet.
         if (onProgress) {
             onProgress({
                 current: completedSources,

@@ -243,7 +243,9 @@
             "tokenOptional": "Token (optional)",
             "saved": "Saved",
             "categoryLabel": "Source category",
-            "countNeedKey": "{{total}} need a key"
+            "countNeedKey": "{{total}} need a key",
+            "translate": "Translate with Google",
+            "translateDesc": "Model texts in Chinese, Japanese or Korean go to Google Translate during a sync and come back in English. When this is off, they stay as they are and nothing goes to Google."
         },
         "security": {
             "title": "Security & Content Filtering",
@@ -881,7 +883,8 @@
             "apiTitle": "AI Cloud Discovery",
             "localTitle": "Local Discovery",
             "localDesc": "Find models installed on your machine.",
-            "skip": "You can skip this step and add API keys later in Settings."
+            "skip": "You can skip this step and add API keys later in Settings.",
+            "translateTitle": "Translate Chinese, Japanese and Korean texts into English?"
         },
         "apiKeys": {
             "noneNeeded": "None of your selected sources need API keys. Click Next to continue.",

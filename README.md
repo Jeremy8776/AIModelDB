@@ -71,7 +71,7 @@ The [roadmap](docs/ROADMAP.md) says what comes next, and which sources are left 
 - **One model, one row.** The same model from several sources becomes one record, with a link to each source.
 - **Deleted means deleted.** What you delete does not come back with the next sync, and History can roll models, MCP servers and skills back.
 - **In and out.** Export JSON, CSV, TSV, YAML, XML or Markdown. A full export holds everything in one file, and an import restores it.
-- **In your language.** The app comes in ten languages. Model texts in Chinese, Japanese or Korean are translated into English during a sync.
+- **In your language.** The app comes in ten languages. Model texts in Chinese, Japanese or Korean can be translated into English during a sync. That uses Google Translate, and is off until you switch it on.
 
 <br clear="both">
 
@@ -121,7 +121,7 @@ Your provider may charge for these.
 |---|---|
 | **Your data** | The database stays on your computer. There is no account and no telemetry |
 | **Your keys** | The desktop app encrypts them with the key store of your system, and warns you if there is none. A key goes only to the service it belongs to |
-| **The internet** | The app talks to the sources you switched on, the AI provider you set up, Google Translate for the translations, Google Fonts, and GitHub for updates |
+| **The internet** | The app talks to the sources you switched on, the AI provider you set up, Google Translate if you switch translations on, and GitHub for updates |
 | **Updates** | Windows and Linux check the signature before they install one. macOS opens the download page |
 
 [SECURITY.md](SECURITY.md) has the details, and how to report a problem.

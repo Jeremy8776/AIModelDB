@@ -243,7 +243,9 @@
             "tokenOptional": "Jeton (facultatif)",
             "saved": "Enregistré",
             "categoryLabel": "Catégorie de source",
-            "countNeedKey": "{{total}} nécessitent une clé"
+            "countNeedKey": "{{total}} nécessitent une clé",
+            "translate": "Traduire avec Google",
+            "translateDesc": "Les textes de modèles en chinois, japonais ou coréen sont envoyés à Google Traduction pendant une synchronisation et reviennent en anglais. Si c'est désactivé, ils restent tels quels et rien n'est envoyé à Google."
         },
         "security": {
             "title": "Sécurité et Filtrage de Contenu",
@@ -889,7 +891,8 @@
             "apiTitle": "Découverte par IA cloud",
             "localTitle": "Détection locale",
             "localDesc": "Trouver les modèles installés sur votre machine.",
-            "skip": "Vous pouvez ignorer cette étape et ajouter des clés API plus tard dans les Paramètres."
+            "skip": "Vous pouvez ignorer cette étape et ajouter des clés API plus tard dans les Paramètres.",
+            "translateTitle": "Traduire en anglais les textes chinois, japonais et coréens ?"
         },
         "apiKeys": {
             "noneNeeded": "Aucune de vos sources sélectionnées ne nécessite de clé API. Cliquez sur Suivant pour continuer.",

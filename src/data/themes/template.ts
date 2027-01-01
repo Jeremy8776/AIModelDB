@@ -202,9 +202,9 @@ p, span, div, label, td, th, li, a {
  * }
  * .my-element { animation: myAnimation 2s infinite; }
  * 
- * Want custom fonts? Use Google Fonts:
+ * Want custom fonts? Use one that is installed on your computer:
  * Add to your CSS: font-family: 'Your Font', sans-serif !important;
- * (Make sure the font is loaded in your browser)
+ * (The app loads no fonts from the internet)
  * 
  * Want to style specific elements? Use browser DevTools:
  * 1. Right-click an element > Inspect

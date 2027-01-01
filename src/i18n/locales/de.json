@@ -243,7 +243,9 @@
             "tokenOptional": "Token (optional)",
             "saved": "Gespeichert",
             "categoryLabel": "Quellkategorie",
-            "countNeedKey": "{{total}} brauchen einen Schlüssel"
+            "countNeedKey": "{{total}} brauchen einen Schlüssel",
+            "translate": "Mit Google übersetzen",
+            "translateDesc": "Modelltexte auf Chinesisch, Japanisch oder Koreanisch gehen bei einer Synchronisierung an Google Translate und kommen auf Englisch zurück. Ausgeschaltet bleiben sie, wie sie sind, und nichts geht an Google."
         },
         "security": {
             "title": "Sicherheit & Inhaltsfilterung",
@@ -880,7 +882,8 @@
             "apiTitle": "KI-Cloud-Erkennung",
             "localTitle": "Lokale Erkennung",
             "localDesc": "Auf Ihrem Computer installierte Modelle finden.",
-            "skip": "Sie können diesen Schritt überspringen und API-Schlüssel später in den Einstellungen hinzufügen."
+            "skip": "Sie können diesen Schritt überspringen und API-Schlüssel später in den Einstellungen hinzufügen.",
+            "translateTitle": "Chinesische, japanische und koreanische Texte ins Englische übersetzen?"
         },
         "apiKeys": {
             "noneNeeded": "Keine Ihrer ausgewählten Quellen benötigt API-Schlüssel. Klicken Sie auf Weiter, um fortzufahren.",

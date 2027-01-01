@@ -1,5 +1,5 @@
 /**
- * Onboarding step 4: AI discovery. Local discovery is free; cloud discovery uses a paid
+ * Onboarding step 4: AI discovery, and the question about Google Translate. Local discovery is free; cloud discovery uses a paid
  * provider, so it is off until the user switches it on. Also takes optional provider keys.
  */
 import { useTranslation } from 'react-i18next';
@@ -46,6 +46,14 @@ export function DiscoveryStep({ choices, onChange }: DiscoveryStepProps) {
                         description={t('settings.apiConfig.apiDiscovery.costDescription', { defaultValue: 'Each sync asks your AI provider for new models. Your provider may charge for this.' })}
                         checked={choices.aiDiscoveryEnabled}
                         onChange={aiDiscoveryEnabled => onChange({ aiDiscoveryEnabled })}
+                    />
+                </div>
+                <div className={`mt-4 p-4 rounded-lg border ${bgCard}`}>
+                    <SettingToggle
+                        title={t('onboarding.discovery.translateTitle', { defaultValue: 'Translate Chinese, Japanese and Korean texts into English?' })}
+                        description={t('settings.dataSources.translateDesc')}
+                        checked={choices.translateWithGoogle}
+                        onChange={translateWithGoogle => onChange({ translateWithGoogle })}
                     />
                 </div>
             </div>

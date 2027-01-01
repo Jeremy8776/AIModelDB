@@ -40,6 +40,7 @@ export interface WizardChoices {
     /** Provider key -> API key. */
     llmApiKeys: Record<string, string>;
     aiDiscoveryEnabled: boolean;
+    translateWithGoogle: boolean;
     ollamaEnabled: boolean;
     ollamaModel: string;
 }
@@ -60,6 +61,7 @@ export function choicesFromSettings(settings: Settings): WizardChoices {
         gitHubToken: settings.gitHubToken || '',
         llmApiKeys: Object.fromEntries(Object.entries(settings.apiConfig ?? {}).map(([key, config]) => [key, config?.apiKey || ''])),
         aiDiscoveryEnabled: settings.aiDiscoveryEnabled ?? false,
+        translateWithGoogle: settings.translateWithGoogle,
         ollamaEnabled: settings.apiConfig?.ollama?.enabled ?? false,
         ollamaModel: settings.apiConfig?.ollama?.model || '',
     };
@@ -107,6 +109,7 @@ export function buildWizardChanges(saved: WizardChoices, choices: WizardChoices)
             apiConfig: { ...current.apiConfig, ...apiConfig },
             ...(choices.artificialAnalysisApiKey !== saved.artificialAnalysisApiKey && { artificialAnalysisApiKey: choices.artificialAnalysisApiKey.trim() }),
             ...(choices.gitHubToken !== saved.gitHubToken && { gitHubToken: choices.gitHubToken.trim() }),
+            ...(choices.translateWithGoogle !== saved.translateWithGoogle && { translateWithGoogle: choices.translateWithGoogle }),
             ...(choices.aiDiscoveryEnabled !== saved.aiDiscoveryEnabled && { aiDiscoveryEnabled: choices.aiDiscoveryEnabled }),
         };
     };

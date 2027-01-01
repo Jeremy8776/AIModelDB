@@ -243,7 +243,9 @@
             "tokenOptional": "Token (opcional)",
             "saved": "Salvo",
             "categoryLabel": "Categoria da fonte",
-            "countNeedKey": "{{total}} precisam de chave"
+            "countNeedKey": "{{total}} precisam de chave",
+            "translate": "Traduzir com o Google",
+            "translateDesc": "Os textos de modelos em chinês, japonês ou coreano vão para o Google Tradutor durante uma sincronização e voltam em inglês. Desativado, ficam como estão e nada vai para o Google."
         },
         "security": {
             "title": "Segurança e Filtragem de Conteúdo",
@@ -889,7 +891,8 @@
             "apiTitle": "Descoberta com IA na nuvem",
             "localTitle": "Detecção local",
             "localDesc": "Encontre os modelos instalados no seu computador.",
-            "skip": "Você pode pular esta etapa e adicionar chaves de API mais tarde nas Configurações."
+            "skip": "Você pode pular esta etapa e adicionar chaves de API mais tarde nas Configurações.",
+            "translateTitle": "Traduzir para inglês os textos em chinês, japonês e coreano?"
         },
         "apiKeys": {
             "noneNeeded": "Nenhuma das fontes selecionadas requer chaves de API. Clique em Próximo para continuar.",

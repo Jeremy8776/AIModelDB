@@ -43,9 +43,8 @@ AI Model DB stores all data locally on your machine:
 **The app sends data only to:**
 - The data sources you enabled (Hugging Face, OpenRouter, the MCP registry and others)
 - The AI providers you set up, when you start a validation or switch on an AI feature for syncs (see "AI Features")
-- Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean
+- Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean, if you switch it on (Settings > Data Sources). It is off for new users. Settings from before version 0.12 keep it on, because it had no switch
 - GitHub, to check for app updates
-- Google Fonts (fonts.googleapis.com and fonts.gstatic.com), to load the app's fonts when it starts. The request holds none of your models, settings or keys, but Google sees your IP address, as with any web request
 - An agent you connect yourself, if you turn on Agent Access. It is off by default and listens on this computer only
 
 ### AI Features

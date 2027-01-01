@@ -30,6 +30,8 @@ export interface SyncOptions {
     aiSafetyCheck?: boolean;
     /** Ask a paid LLM to suggest new models. Off unless the user opted in. */
     aiDiscoveryEnabled?: boolean;
+    /** Send Chinese, Japanese and Korean texts to Google Translate. Off: they stay as they are. */
+    translateWithGoogle?: boolean;
     /** Ignore saved sync cursors and pull everything (the "incremental sync" setting turned off). */
     fullRefresh?: boolean;
 }

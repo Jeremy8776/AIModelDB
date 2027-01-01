@@ -1,5 +1,5 @@
 /**
- * Settings > Data sources: Sync Now, incremental sync, and the sources of each list. The
+ * Settings > Data sources: Sync Now, incremental sync, translation, and the sources of each list. The
  * cards and the rules about keys live in `./data-sources/`.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -148,6 +148,14 @@ export function DataSourcesSection({ onSync, onCancelSync, isSyncing, addConsole
           checked={settings.incrementalSync !== false}
           onChange={incrementalSync => saveSettings({ incrementalSync })}
         />
+        <div className="mt-4">
+          <SettingToggle
+            title={t('settings.dataSources.translate', { defaultValue: 'Translate with Google' })}
+            description={t('settings.dataSources.translateDesc')}
+            checked={settings.translateWithGoogle}
+            onChange={translateWithGoogle => saveSettings({ translateWithGoogle })}
+          />
+        </div>
       </div>
 
       <div>
