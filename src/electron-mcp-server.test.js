@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import { createMcpHttpServer } from '../electron/mcp/http-server.js';
 import { createOAuthServer, isAllowedRedirectUri } from '../electron/mcp/oauth.js';
 import { registerMcpServer } from '../electron/mcp/index.js';
+import { createSecrets } from '../electron/secrets.js';
 
 const freePort = () => new Promise((resolve) => {
     const probe = net.createServer().listen(0, '127.0.0.1', () => {
@@ -99,18 +100,18 @@ describe('OAuth refresh and loopback rules', () => {
     });
 });
 
-function fakeElectron({ encrypt = true, decrypt = true, encryptThrows = false, consent = 0, dir } = {}) {
+function fakeElectron({ encrypt = true, decrypt = true, encryptThrows = false, renew = false, consent = 0, dir } = {}) {
     const handlers = new Map();
     return {
         handlers,
         deps: {
             app: { getPath: (name) => (name === 'userData' ? dir : os.tmpdir()), getVersion: () => 'test' },
             ipcMain: { handle: (name, fn) => handlers.set(name, fn), on: () => {} },
-            safeStorage: {
-                isEncryptionAvailable: () => encrypt,
-                encryptString: (text) => { if (encryptThrows) throw new Error('keyring locked'); return Buffer.from(`enc:${text}`); },
-                decryptString: (buffer) => { if (!decrypt) throw new Error('locked'); return buffer.toString().replace(/^enc:/, ''); },
-            },
+            secrets: createSecrets({
+                isAsyncEncryptionAvailable: async () => encrypt,
+                encryptStringAsync: async (text) => { if (encryptThrows) throw new Error('keyring locked'); return Buffer.from(`enc:${text}`); },
+                decryptStringAsync: async (buffer) => { if (!decrypt) throw new Error('locked'); return { result: buffer.toString().replace(/^enc:/, ''), shouldReEncrypt: renew }; },
+            }),
             dialog: { showMessageBox: vi.fn(async () => ({ response: consent })) },
             getMainWindow: () => null,
             isTrusted: () => true,
@@ -130,25 +131,51 @@ describe('MCP server settings', () => {
         const dir = tempDir();
         fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ tokenEncrypted: Buffer.from('enc:old').toString('hex') }));
         const { deps, handlers } = fakeElectron({ dir, decrypt: false });
-        registerMcpServer(deps);
+        await registerMcpServer(deps).ready;
         expect(readConfig(dir).tokenEncrypted).toBe(Buffer.from('enc:old').toString('hex'));
         const status = await handlers.get('mcp-get-status')({});
         expect(status).toMatchObject({ tokenLocked: true, token: '' });
     });
 
-    it('does not throw at startup when encryption fails, and keeps the old file', () => {
+    it('does not throw at startup when encryption fails, and keeps the stored token', async () => {
         const dir = tempDir();
         fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ token: 'plain', port: 50000 }));
         const { deps } = fakeElectron({ dir, encryptThrows: true });
-        expect(() => registerMcpServer(deps)).not.toThrow();
-        expect(readConfig(dir)).toEqual({ token: 'plain', port: 50000 });
+        await registerMcpServer(deps).ready;
+        expect(readConfig(dir)).toMatchObject({ token: 'plain', port: 50000 });
     });
 
-    it('keeps a damaged settings file aside instead of overwriting it', () => {
+    it('opens tokens of an older version, and encrypts again when the system has a newer key', async () => {
+        const dir = tempDir();
+        const hex = (text) => Buffer.from(text).toString('hex');
+        fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ tokenEncrypted: hex('old'), agents: { cursor: { tokenEncrypted: hex('agent') } } }));
+        const { deps, handlers } = fakeElectron({ dir, renew: true });
+        registerMcpServer(deps);
+        expect(await handlers.get('mcp-get-status')({})).toMatchObject({ token: 'old', tokenLocked: false, tokenEncrypted: true });
+        expect(readConfig(dir)).toMatchObject({ tokenEncrypted: hex('enc:old'), agents: { cursor: { tokenEncrypted: hex('enc:agent') } } });
+    });
+
+    it('saves no new token that it could not encrypt', async () => {
+        const dir = tempDir();
+        await registerMcpServer(fakeElectron({ dir, encryptThrows: true }).deps).ready;
+        expect(fs.readdirSync(dir)).toEqual([]);
+    });
+
+    it('does not start when the app closes before the tokens are open', async () => {
+        const dir = tempDir();
+        fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ enabled: true, token: 'tok', port: await freePort() }));
+        const { deps, handlers } = fakeElectron({ dir });
+        const server = registerMcpServer(deps);
+        await server.stop();
+        await server.ready;
+        expect((await handlers.get('mcp-get-status')({})).running).toBe(false);
+    });
+
+    it('keeps a damaged settings file aside instead of overwriting it', async () => {
         for (const damaged of ['{"token": "tok", "por', '', 'null', '[]']) {
             const dir = tempDir();
             fs.writeFileSync(path.join(dir, 'mcp-server.json'), damaged);
-            registerMcpServer(fakeElectron({ dir, encrypt: false }).deps);
+            await registerMcpServer(fakeElectron({ dir, encrypt: false }).deps).ready;
             expect(fs.readFileSync(path.join(dir, 'mcp-server.json.corrupt'), 'utf8')).toBe(damaged);
             expect(readConfig(dir).token).toBeTruthy();
         }
@@ -170,7 +197,7 @@ describe('MCP server settings', () => {
         const dir = tempDir();
         fs.writeFileSync(path.join(dir, 'mcp-server.json'), JSON.stringify({ token: 'tok', port: 50000 }));
         const { deps, handlers } = fakeElectron({ dir, encrypt: false });
-        registerMcpServer(deps);
+        await registerMcpServer(deps).ready;
         fs.mkdirSync(path.join(dir, 'mcp-server.json.tmp')); // the temp file cannot be written
         await handlers.get('mcp-set-write-mode')({}, 'review');
         expect(readConfig(dir)).toMatchObject({ token: 'tok', port: 50000, writeMode: 'direct' });

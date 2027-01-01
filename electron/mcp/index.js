@@ -9,13 +9,10 @@
  * - Each agent set up with Connect has its own bearer token, so each has its own access
  *   level and can be revoked alone. The static token is for agents set up by hand, and for
  *   those connected before agents had their own.
- * - A bearer token is 32 random bytes, stored encrypted with safeStorage when available
- *   (./token-store.js). Regenerating the static one locks out every agent that uses it.
- *   A stored token is never replaced because it cannot be read right now (a
- *   locked keychain): the encrypted copy is kept and the panel says so. Only a
- *   file with no token at all, or the user's Regenerate, mints a new one.
- * - The settings file is replaced atomically. A corrupt one is kept as <file>.corrupt; one
- *   that exists but cannot be read is never saved over (it holds every sign-in).
+ * - A bearer token is 32 random bytes, stored encrypted when the system can (./token-store.js,
+ *   ./config.js). Regenerating the static one locks out every agent that uses it.
+ * - The tokens open after the handlers are registered, so each handler waits for `ready`. The
+ *   server starts only then.
  * - Only the main window's own webContents may answer a tool call.
  * - OAuth clients (one-click SSO, ./oauth.js) need the user to click Allow in
  *   a dialog the app shows, one at a time; their state is persisted as token hashes only.
@@ -35,49 +32,16 @@ const { createMcpHttpServer } = require('./http-server');
 const { TOOLS } = require('./tools');
 const { OUTPUT_FIELDS } = require('./output-schemas');
 const { STATIC_CALLER, tokensMatch } = require('./http-server');
+const { createMcpConfig, cleanOutput, cleanAccess, isValidPort, DEFAULT_PORT, CONFIG_FILE, ACCESS_LEVELS, WRITE_MODES } = require('./config');
 const { createOAuthServer } = require('./oauth');
 const { createHarnessManager } = require('./harnesses');
-const { createTokenStore, newToken } = require('./token-store');
 const { plainName } = require('./record-text');
-const { readJsonStore, writeJsonStore } = require('../json-store');
 
-const DEFAULT_PORT = 47821;
 const TOOL_CALL_TIMEOUT_MS = 30000;
 const MAX_UI_SESSIONS = 200;
-const CONFIG_FILE = 'mcp-server.json';
 
 /** The connection id of an agent set up with Connect. */
 const agentCallerId = (agentId) => `agent:${agentId}`;
-
-function isValidPort(port) {
-    return Number.isInteger(port) && port >= 1024 && port <= 65535;
-}
-
-// approve-in-chat is read-write plus review_change: the review view's buttons
-// in the agent's chat may approve queued edits. The server cannot tell a click
-// in the view from a call by the agent, so it is per client and off by default.
-const ACCESS_LEVELS = ['read-write', 'read-only', 'approve-in-chat'];
-const WRITE_MODES = ['direct', 'review'];
-
-/** Output settings from the file or the renderer, with anything unknown dropped. */
-function cleanOutput(raw) {
-    const value = raw && typeof raw === 'object' ? raw : {};
-    return {
-        format: value.format === 'markdown' ? 'markdown' : 'json',
-        detail: value.detail === 'full' ? 'full' : 'compact',
-        fields: Array.isArray(value.fields) ? [...new Set(value.fields.filter(f => OUTPUT_FIELDS.includes(f)))] : [],
-    };
-}
-
-function cleanAccess(raw) {
-    const out = {};
-    if (raw && typeof raw === 'object') {
-        for (const [id, level] of Object.entries(raw)) {
-            if (id.length <= 100 && ACCESS_LEVELS.includes(level)) out[id] = level;
-        }
-    }
-    return out;
-}
 
 /** Where a sign-in goes back to, short enough to read in a prompt. */
 function returnAddress(redirectUri) {
@@ -89,61 +53,9 @@ function returnAddress(redirectUri) {
     }
 }
 
-function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, isTrusted, onChange = () => {} }) {
-    const configPath = path.join(app.getPath('userData'), CONFIG_FILE);
-    const tokens = createTokenStore(safeStorage);
-
-    let loadError = null;
-
-    function loadConfig() {
-        const stored = readJsonStore(configPath);
-        const raw = stored.value;
-        if (stored.status === 'blocked') {
-            loadError = 'The Agent Access settings file could not be read. Restart the app to try again. Changes made now are not saved.';
-            console.error('[MCP] Could not read settings:', stored.error);
-        } else if (stored.status === 'corrupt') {
-            console.error(`[MCP] The settings file was damaged. Kept as ${CONFIG_FILE}.corrupt; starting with new settings.`);
-        }
-        const { token, lockedToken } = tokens.open(raw);
-        const agents = raw.agents && typeof raw.agents === 'object' ? raw.agents : {};
-        return {
-            enabled: raw.enabled === true,
-            port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
-            // null while lockedToken holds a token the keychain cannot read yet, or while the
-            // file itself cannot be read: agents hold the old token, so a new one helps nobody.
-            token: token || (lockedToken || loadError ? null : newToken()),
-            lockedToken,
-            agents: Object.fromEntries(Object.entries(agents).filter(([id]) => id.length <= 50).map(([id, entry]) => [id, tokens.open(entry)])),
-            oauth: raw.oauth && typeof raw.oauth === 'object' ? raw.oauth : {},
-            writeMode: WRITE_MODES.includes(raw.writeMode) ? raw.writeMode : 'direct',
-            access: cleanAccess(raw.access),
-            output: cleanOutput(raw.output),
-        };
-    }
-
-    function saveConfig() {
-        if (loadError) return false;
-        const out = {
-            enabled: config.enabled, port: config.port, oauth: config.oauth,
-            writeMode: config.writeMode, access: config.access, output: config.output,
-        };
-        try {
-            Object.assign(out, tokens.seal(config));
-            out.agents = Object.fromEntries(Object.entries(config.agents).map(([id, entry]) => [id, tokens.seal(entry)]));
-        } catch (error) {
-            console.error('[MCP] Could not encrypt the tokens; settings not saved:', error);
-            return false;
-        }
-        try {
-            writeJsonStore(configPath, out);
-            return true;
-        } catch (error) {
-            console.error('[MCP] Could not save settings:', error);
-            return false;
-        }
-    }
-
-    const config = loadConfig();
+function registerMcpServer({ app, ipcMain, secrets, dialog, getMainWindow, isTrusted, onChange = () => {} }) {
+    const settings = createMcpConfig({ file: path.join(app.getPath('userData'), CONFIG_FILE), secrets });
+    const { config, save: saveConfig } = settings;
     const oauth = createOAuthServer({
         state: config.oauth,
         onChange: (state) => { config.oauth = state; saveConfig(); },
@@ -156,6 +68,8 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     let lastError = null;
     /** Stopped from the tray icon until resumed. Not saved: a restart serves again. */
     let paused = false;
+    /** The app is closing. */
+    let ended = false;
 
     // ── Renderer bridge ────────────────────────────────────────────────
     const pending = new Map();
@@ -284,14 +198,16 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return found ? { id: found.id, name: found.name } : null;
     }
 
-    const listAgents = () => harnesses.list(status().url, config.token || '', (id) => config.agents[id]?.token || null);
+    const listAgents = () => harnesses.list(status().url, config.shared.token || '', (id) => config.agents[id]?.token || null);
 
-    function connectAgent(id) {
+    async function connectAgent(id) {
         if (!harnesses.nameOf(id)) throw new Error(`This agent cannot be connected: ${id}`);
+        const created = config.agents[id]?.token ? null : await settings.createToken();
         const before = { agents: config.agents, access: config.access };
         const wasShared = listAgents().some(agent => agent.id === id && agent.status === 'shared');
-        const token = config.agents[id]?.token || newToken();
-        config.agents = { ...config.agents, [id]: { token, lockedToken: null } };
+        // Looked up again: another click may have connected it while the keychain was busy.
+        const entry = config.agents[id]?.token ? config.agents[id] : created;
+        config.agents = { ...config.agents, [id]: entry };
         // Its own token never gives an agent more than the shared one it had, and a user who
         // made the shared token read-only expects the same of a new agent.
         const shared = config.access[STATIC_CALLER.id];
@@ -300,8 +216,8 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         }
         try {
             // Saved first: an agent must not hold a token that is gone after a restart.
-            if (!saveConfig()) throw new Error(loadError || 'The Agent Access settings could not be saved, so the agent was not connected.');
-            harnesses.connect(id, status().url, token);
+            if (!saveConfig()) throw new Error(settings.error() || 'The Agent Access settings could not be saved, so the agent was not connected.');
+            harnesses.connect(id, status().url, entry.token);
         } catch (error) {
             Object.assign(config, before);
             saveConfig();
@@ -331,7 +247,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     async function start(port = config.port) {
         const candidate = createMcpHttpServer({
             port,
-            getToken: () => config.token,
+            getToken: () => config.shared.token,
             agentForToken,
             handle: (message, caller, sessionId) => handleMessage(message, contextFor(caller, sessionId)),
             oauth,
@@ -368,10 +284,10 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
             paused,
             port: config.port,
             url: `http://127.0.0.1:${config.port}/mcp`,
-            token: config.token || '',
-            tokenLocked: !config.token,
-            tokenEncrypted: tokens.canEncrypt(),
-            error: lastError || loadError,
+            token: config.shared.token || '',
+            tokenLocked: !config.shared.token,
+            tokenEncrypted: settings.tokensEncrypted(),
+            error: lastError || settings.error(),
             authorisedApps: oauth.authorisedClients().map(c => c.clientName),
             writeMode: config.writeMode,
             output: config.output,
@@ -384,11 +300,25 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         };
     }
 
-    // ── Settings IPC ───────────────────────────────────────────────────
-    ipcMain.handle('mcp-get-status', (event) => (isTrusted(event) ? status() : null));
+    /** Started with the switch on, unless the app was paused or closed while the tokens opened. */
+    const ready = settings.openTokens()
+        .catch((error) => console.error('[MCP] Could not open the tokens:', error))
+        .then(() => {
+            saveConfig(); // persists a first-run token so it stays stable across launches
+            if (config.enabled && !paused && !ended) start();
+        });
 
-    ipcMain.handle('mcp-set-enabled', async (event, enabled) => {
+    // ── Settings IPC ───────────────────────────────────────────────────
+    /** Only for our own page, and only once the settings are complete. */
+    const handle = (channel, answer) => ipcMain.handle(channel, async (event, ...args) => {
         if (!isTrusted(event)) return null;
+        await ready;
+        return answer(...args);
+    });
+
+    handle('mcp-get-status', status);
+
+    handle('mcp-set-enabled', async (enabled) => {
         config.enabled = enabled === true;
         paused = false;
         saveConfig();
@@ -397,8 +327,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return status();
     });
 
-    ipcMain.handle('mcp-set-port', async (event, port) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-set-port', async (port) => {
         if (!isValidPort(port)) return { ...status(), error: 'Port must be a whole number from 1024 to 65535.' };
         // The old port stays saved, and keeps serving, unless the new one binds.
         if (config.enabled && !paused && !(await start(port))) return status();
@@ -407,31 +336,27 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return status();
     });
 
-    ipcMain.handle('mcp-regenerate-token', (event) => {
-        if (!isTrusted(event)) return null;
-        config.token = newToken();
-        config.lockedToken = null;
+    handle('mcp-regenerate-token', async () => {
+        config.shared = await settings.createToken();
         saveConfig();
         return status();
     });
 
     // ── Agent detection and one-click connect ──────────────────────────
-    ipcMain.handle('mcp-list-agents', (event) => (isTrusted(event) ? listAgents() : null));
+    handle('mcp-list-agents', listAgents);
 
-    const changeAgent = (action) => async (event, id) => {
-        if (!isTrusted(event)) return null;
+    const changeAgent = (action) => async (id) => {
         try {
-            action(String(id));
+            await action(String(id));
             return { ok: true, agents: listAgents() };
         } catch (error) {
             return { ok: false, error: error.message, agents: listAgents() };
         }
     };
-    ipcMain.handle('mcp-connect-agent', changeAgent(connectAgent));
-    ipcMain.handle('mcp-disconnect-agent', changeAgent((id) => { harnesses.disconnect(id); dropAgentToken(id); }));
+    handle('mcp-connect-agent', changeAgent(connectAgent));
+    handle('mcp-disconnect-agent', changeAgent((id) => { harnesses.disconnect(id); dropAgentToken(id); }));
 
-    ipcMain.handle('mcp-revoke-sso', (event) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-revoke-sso', () => {
         oauth.revokeAll();
         const keep = ([id]) => id === STATIC_CALLER.id || id.startsWith(agentCallerId(''));
         config.access = Object.fromEntries(Object.entries(config.access).filter(keep));
@@ -441,16 +366,14 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
     });
 
     // ── Trust and output settings ──────────────────────────────────────
-    ipcMain.handle('mcp-set-write-mode', (event, mode) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-set-write-mode', (mode) => {
         if (!WRITE_MODES.includes(mode)) return status();
         config.writeMode = mode;
         saveConfig();
         return status();
     });
 
-    ipcMain.handle('mcp-set-client-access', (event, id, level) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-set-client-access', (id, level) => {
         const known = id === STATIC_CALLER.id || connectedAgents().some(a => a.id === id) || oauth.authorisedClients().some(c => c.clientId === id);
         if (!known || !ACCESS_LEVELS.includes(level)) return status();
         config.access = { ...config.access, [id]: level };
@@ -458,8 +381,7 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return status();
     });
 
-    ipcMain.handle('mcp-revoke-client', (event, id) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-revoke-client', (id) => {
         const agent = connectedAgents().find(a => a.id === id);
         if (agent) {
             dropAgentToken(agent.agentId);
@@ -472,23 +394,21 @@ function registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow, i
         return status();
     });
 
-    ipcMain.handle('mcp-set-output', (event, output) => {
-        if (!isTrusted(event)) return null;
+    handle('mcp-set-output', (output) => {
         config.output = cleanOutput(output);
         saveConfig();
         return status();
     });
 
-    if (config.enabled) start();
-    saveConfig(); // persists a first-run token so it stays stable across launches
-
     return {
-        stop,
+        /** Resolves when the tokens are open. */
+        ready,
+        stop() { ended = true; return stop(); },
         isEnabled: () => config.enabled,
         isPaused: () => paused,
         /** The tray's "Pause agents": agents are refused until resume, the setting stays on. */
         async pause() { paused = true; await stop(); },
-        async resume() { paused = false; if (config.enabled) await start(); },
+        async resume() { paused = false; await ready; if (config.enabled && !server) await start(); },
     };
 }
 

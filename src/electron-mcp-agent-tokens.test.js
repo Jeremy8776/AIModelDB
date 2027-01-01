@@ -6,6 +6,7 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { registerMcpServer } from '../electron/mcp/index.js';
+import { createSecrets } from '../electron/secrets.js';
 import { plainName, withoutHiddenText } from '../electron/mcp/record-text.js';
 
 const cleanups = [];
@@ -40,12 +41,12 @@ async function setup(config = {}) {
     const server = registerMcpServer({
         app: { getPath: () => home, getVersion: () => 'test' },
         ipcMain: { handle: (name, fn) => handlers.set(name, fn), on: () => {} },
-        safeStorage: { isEncryptionAvailable: () => false },
+        secrets: createSecrets({ isAsyncEncryptionAvailable: async () => false }),
         dialog, getMainWindow: () => win, isTrusted: () => true, onChange,
     });
     cleanups.push(() => server.stop());
     const call = (name, ...args) => handlers.get(name)({}, ...args);
-    await vi.waitFor(async () => expect(call('mcp-get-status').running).toBe(true));
+    await vi.waitFor(async () => expect((await call('mcp-get-status')).running).toBe(true));
     const tokenOf = (file, key = 'headers') => JSON.parse(fs.readFileSync(path.join(home, file), 'utf8')).mcpServers['ai-model-db'][key].Authorization.slice('Bearer '.length);
     const toolNames = async (token) => (await request(port, { body: { jsonrpc: '2.0', id: 1, method: 'tools/list' }, token })).json().result.tools.map(tool => tool.name);
     const ping = async (token) => (await request(port, { body: { jsonrpc: '2.0', id: 1, method: 'ping' }, token })).status;
@@ -61,21 +62,21 @@ describe('a token for each connected agent', () => {
         const cursor = tokenOf('.cursor/mcp.json');
         const kiro = tokenOf('.kiro/settings/mcp.json');
         expect(new Set([cursor, kiro, 'shared-token']).size).toBe(3);
-        call('mcp-set-client-access', 'agent:cursor', 'read-only');
+        await call('mcp-set-client-access', 'agent:cursor', 'read-only');
         expect(await toolNames(cursor)).not.toContain('enrich_model');
         expect(await toolNames(kiro)).toContain('enrich_model');
         expect(await toolNames('shared-token')).toContain('enrich_model');
-        expect(call('mcp-get-status').clients).toContainEqual({ id: 'agent:cursor', name: 'Cursor', access: 'read-only', oauth: false, agent: true });
+        expect((await call('mcp-get-status')).clients).toContainEqual({ id: 'agent:cursor', name: 'Cursor', access: 'read-only', oauth: false, agent: true });
     });
 
     it('revokes one agent, and keeps its token after a new shared one', async () => {
         const { call, ping, statusOf, tokenOf } = await setup();
         await call('mcp-connect-agent', 'cursor');
         const cursor = tokenOf('.cursor/mcp.json');
-        call('mcp-regenerate-token');
+        await call('mcp-regenerate-token');
         expect(await ping('shared-token')).toBe(401);
         expect(await ping(cursor)).toBe(200);
-        call('mcp-revoke-client', 'agent:cursor');
+        await call('mcp-revoke-client', 'agent:cursor');
         expect(await ping(cursor)).toBe(401);
         expect(await statusOf('cursor')).toBe('stale');
     });
@@ -89,20 +90,20 @@ describe('a token for each connected agent', () => {
         await call('mcp-connect-agent', 'cursor');
         expect(await statusOf('cursor')).toBe('current');
         expect(tokenOf('.cursor/mcp.json')).not.toBe('shared-token');
-        expect(call('mcp-get-status').clients.find(client => client.id === 'agent:cursor').access).toBe('read-only');
+        expect((await call('mcp-get-status')).clients.find(client => client.id === 'agent:cursor').access).toBe('read-only');
     });
 
     it('drops the token on disconnect and remembers a limit for the next connect', async () => {
         const { call, home, ping, tokenOf } = await setup();
         await call('mcp-connect-agent', 'cursor');
         const old = tokenOf('.cursor/mcp.json');
-        call('mcp-set-client-access', 'agent:cursor', 'read-only');
+        await call('mcp-set-client-access', 'agent:cursor', 'read-only');
         await call('mcp-disconnect-agent', 'cursor');
         expect(await ping(old)).toBe(401);
         expect(JSON.parse(fs.readFileSync(path.join(home, 'mcp-server.json'), 'utf8')).agents).toEqual({});
         await call('mcp-connect-agent', 'cursor');
         expect(tokenOf('.cursor/mcp.json')).not.toBe(old);
-        expect(call('mcp-get-status').clients.find(client => client.id === 'agent:cursor').access).toBe('read-only');
+        expect((await call('mcp-get-status')).clients.find(client => client.id === 'agent:cursor').access).toBe('read-only');
     });
 
     it('keeps no token for an agent whose config could not be written', async () => {
@@ -111,7 +112,7 @@ describe('a token for each connected agent', () => {
         fs.writeFileSync(path.join(home, '.cursor', 'mcp.json'), '{ // comment\n}');
         const result = await call('mcp-connect-agent', 'cursor');
         expect(result.ok).toBe(false);
-        expect(call('mcp-get-status').clients.map(client => client.id)).toEqual(['static']);
+        expect((await call('mcp-get-status')).clients.map(client => client.id)).toEqual(['static']);
     });
 
     it('writes the Antigravity config in its own shape', async () => {
@@ -128,7 +129,7 @@ describe('pause from the tray', () => {
     it('refuses agents until resume, and a port change does not start the server', async () => {
         const { call, onChange, ping, server } = await setup();
         await server.pause();
-        expect(call('mcp-get-status')).toMatchObject({ enabled: true, running: false, paused: true });
+        expect(await call('mcp-get-status')).toMatchObject({ enabled: true, running: false, paused: true });
         await expect(ping('shared-token')).rejects.toThrow();
         await server.resume();
         expect(await ping('shared-token')).toBe(200);

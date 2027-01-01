@@ -10,6 +10,7 @@ const { claimSingleInstance, focusWindow } = require('./single-instance');
 const { createUpdateController } = require('./updates');
 const { translateText } = require('./translate');
 const { registerMcpServer } = require('./mcp');
+const { createSecrets, registerSecretHandlers } = require('./secrets');
 const { createBackgroundMode, registerBackgroundHandlers } = require('./background');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
@@ -283,6 +284,9 @@ if (isFirstInstance) app.whenReady().then(() => {
         userAgent: `AIModelDB/${app.getVersion()} (+https://github.com/Jeremy8776/AIModelDB)`,
     });
 
+    const secrets = createSecrets(safeStorage);
+    registerSecretHandlers({ ipcMain, isTrusted, secrets });
+
     background = createBackgroundMode({
         app, Tray, Menu, Notification, platform: process.platform, argv: process.argv,
         getMainWindow: () => mainWindow, showWindow: showMainWindow, getAgents: () => mcpServer,
@@ -299,7 +303,7 @@ if (isFirstInstance) app.whenReady().then(() => {
     // After the window exists, so an agent's first call does not meet "window
     // not open". A failure here must not stop the app from opening.
     try {
-        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted, onChange: () => background.agentsChanged() });
+        mcpServer = registerMcpServer({ app, ipcMain, secrets, dialog, getMainWindow: () => mainWindow, isTrusted, onChange: () => background.agentsChanged() });
     } catch (error) {
         console.error('[MCP] Could not set up the local MCP server:', error);
     }
@@ -387,42 +391,5 @@ ipcMain.handle('translate-text', async (event, text, targetLang = 'en') => {
     } catch (error) {
         console.error('Translation error:', error);
         return { text: null, error: error.message };
-    }
-});
-
-// SafeStorage IPC handlers
-ipcMain.handle('encrypt-string', async (event, plainText) => {
-    if (!isTrusted(event)) return null;
-    if (!safeStorage.isEncryptionAvailable()) {
-        console.warn('[SafeStorage] Encryption is not available');
-        return null;
-    }
-    try {
-        const prefixed = `ai-model-db-secret:${plainText}`;
-        const buffer = safeStorage.encryptString(prefixed);
-        return buffer.toString('hex');
-    } catch (error) {
-        console.error('[SafeStorage] Encryption failed:', error);
-        throw error;
-    }
-});
-
-ipcMain.handle('decrypt-string', async (event, encryptedHex) => {
-    if (!isTrusted(event)) return null;
-    if (!safeStorage.isEncryptionAvailable()) {
-        console.warn('[SafeStorage] Encryption is not available');
-        return null;
-    }
-    try {
-        const buffer = Buffer.from(encryptedHex, 'hex');
-        const decrypted = safeStorage.decryptString(buffer);
-        if (decrypted.startsWith('ai-model-db-secret:')) {
-            return decrypted.slice('ai-model-db-secret:'.length);
-        }
-        // Fallback for backward compatibility to avoid losing keys on upgrade
-        return decrypted;
-    } catch (error) {
-        console.error('[SafeStorage] Decryption failed:', error);
-        return null; // Return null on failure (e.g. wrong key, corrupted data)
     }
 });
