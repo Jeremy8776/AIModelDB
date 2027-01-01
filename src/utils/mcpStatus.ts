@@ -16,13 +16,33 @@ export function isDeprecated(server: Pick<MCPServer, '_meta'>): boolean {
 }
 
 /**
- * The list after the registry deleted some entries. A server that only the registry listed goes, unless
- * it is a favourite or the user edited it. A record joined from several sources counts under each of its ids. The others stay, marked as withdrawn.
+ * The ids a record keeps when the registry still lists it under another id, or null when it does not.
+ * A publisher who renames a server publishes it again and deletes the old entry, and both are one record here.
+ * shortcut: a record does not say which source gave which id, so an entry is taken to be left when there are more
+ * ids than other sources. When in doubt the record counts as withdrawn. Store the source of each id if that is reported.
+ */
+function idsStillListed(server: MCPServer, deleted: ReadonlySet<string>): string[] | null {
+    const left = knownIds(server).filter(id => !deleted.has(id.toLowerCase()));
+    const otherSources = parseSources(server).filter(source => source !== 'mcp-registry');
+    return left.length > otherSources.length ? left : null;
+}
+
+/**
+ * The list after the registry deleted some entries. A record joined from several entries or sources
+ * counts under each of its ids:
+ *  - while the registry still lists it under another id, it stays and only loses the deleted ids;
+ *  - a server that only the registry listed goes, unless it is a favourite or the user edited it;
+ *  - the others stay, marked as withdrawn.
  */
 export function withoutDeleted(servers: MCPServer[], deletedIds: string[]): MCPServer[] {
     const deleted = new Set(deletedIds.map(id => id.toLowerCase()));
     return servers.flatMap(server => {
         if (!knownIds(server).some(id => deleted.has(id.toLowerCase()))) return [server];
+        const listed = idsStillListed(server, deleted);
+        if (listed) {
+            const [id, ...mergedIds] = listed;
+            return [{ ...server, id, mergedIds: mergedIds.length > 0 ? mergedIds : undefined }];
+        }
         const onlyRegistry = parseSources(server).every(source => source === 'mcp-registry');
         if (onlyRegistry && !server.isFavorite && !server.editedFields?.length) return [];
         return [{ ...server, _meta: { ...server._meta, [OFFICIAL]: { ...(server._meta?.[OFFICIAL] as object | undefined), status: 'deleted' } } }];
