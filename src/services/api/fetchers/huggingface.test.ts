@@ -101,6 +101,14 @@ describe('fetchHuggingFaceModels', () => {
         expect(commercialUseOf(complete[1].license)).toBeNull();
     });
 
+    it('keeps the models when an extra list answers with something that is not a list', async () => {
+        const odd = { error: 'try later' } as unknown as object[];
+        electron(call => ({ success: true, data: rows(call) }), odd, odd);
+        const { complete, warnings } = await fetchHuggingFaceModels();
+        expect(complete).toHaveLength(2);
+        expect(warnings?.[0]).toMatch(/2 of 3 requests failed/);
+    });
+
     it('stops at the cap and never asks for the same page twice', async () => {
         const capped = electron(call => ({ success: true, data: rows(call), nextUrl: NEXT + call }));
         expect((await fetchHuggingFaceModels(3)).complete).toHaveLength(3);

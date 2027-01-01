@@ -87,15 +87,20 @@ export function mapHuggingFaceModel(item: RawHuggingFaceModel): Model {
 
 type Parts = ReturnType<typeof trackParts>;
 
+/** One page of rows. An answer that is not a list counts as a failed part, so what was read before stays. */
+const readRows = (parts: Parts, url: string, signal?: AbortSignal) => parts.attempt(async () => {
+    const { data, nextUrl } = await withRateLimitRetry(() => fetchSourcePage<unknown>(url, { signal }), signal);
+    return { rows: requireList<RawHuggingFaceModel>(data, SOURCE), nextUrl };
+});
+
 /** Licences with a name of their own, by model id, for the most downloaded models that have one. */
 async function fetchNamedLicenses(parts: Parts, signal?: AbortSignal): Promise<Map<string, LicenseInfo>> {
     const named = new Map<string, LicenseInfo>();
     let url: string | undefined = huggingFaceListUrl(PAGE_SIZE, 'license:other', ['cardData']);
     for (let page = 0; url && page < NAMED_LICENSE_PAGES; page++) {
-        const pageUrl: string = url;
-        const answer = await parts.attempt(() => withRateLimitRetry(() => fetchSourcePage<unknown>(pageUrl, { signal }), signal));
+        const answer: Awaited<ReturnType<typeof readRows>> = await readRows(parts, url, signal);
         if (!answer) break;
-        for (const row of requireList<RawHuggingFaceModel>(answer.data, SOURCE)) {
+        for (const row of answer.rows) {
             if (row?.id && row.cardData?.license_name) named.set(row.id, huggingFaceLicense(row));
         }
         url = answer.nextUrl;
@@ -114,10 +119,9 @@ export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCa
     while (url && models.size < cap && !visited.has(url)) {
         const pageUrl: string = url;
         visited.add(pageUrl);
-        const page = await parts.attempt(() =>
-            withRateLimitRetry(() => fetchSourcePage<unknown>(pageUrl, { signal }), signal));
+        const page = await readRows(parts, pageUrl, signal);
         if (!page) break;
-        const rows = requireList<RawHuggingFaceModel>(page.data, SOURCE);
+        const { rows } = page;
         for (const row of rows) if (row?.id && !models.has(row.id)) models.set(row.id, mapHuggingFaceModel(row));
         callbacks?.onLog?.(`[HuggingFace] ${models.size} models so far`);
 
@@ -128,13 +132,9 @@ export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCa
     }
     const popular = Array.from(models.values()).slice(0, cap);
 
-    const decisionUrl = huggingFaceListUrl(DECISION_CAP, DECISION_TAG);
-    const decisionPage = await parts.attempt(() =>
-        withRateLimitRetry(() => fetchSourcePage<unknown>(decisionUrl, { signal }), signal));
+    const decisionPage = await readRows(parts, huggingFaceListUrl(DECISION_CAP, DECISION_TAG), signal);
     const known = new Set(popular.map(model => model.id));
-    const decisions = decisionPage
-        ? requireList<RawHuggingFaceModel>(decisionPage.data, SOURCE).filter(row => row?.id && !known.has(row.id)).map(mapHuggingFaceModel)
-        : [];
+    const decisions = (decisionPage?.rows ?? []).filter(row => row?.id && !known.has(row.id)).map(mapHuggingFaceModel);
     const named = popular.length > 0 ? await fetchNamedLicenses(parts, signal) : new Map<string, LicenseInfo>();
     const found = [...popular, ...decisions].map(model => {
         const license = named.get(model.id);
