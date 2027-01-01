@@ -39,7 +39,7 @@ export interface FavouriteChange {
 interface HistoryState {
     dates: Record<EntityType, Map<string, Dates>>;
     changes: FavouriteChange[];
-    /** When the last sync ended. */
+    /** When the last sync ended that brought something in, or that ran to its end with at least one answer. */
     lastSync: string | null;
 }
 
@@ -50,6 +50,7 @@ const empty = (): HistoryState => ({ dates: { models: new Map(), mcp: new Map(),
 let state = empty();
 let confirmed: Record<EntityType, Set<string>> = { models: new Set(), mcp: new Set(), skills: new Set() };
 let before: { lists: Lists; favourites: Model[] } | null = null;
+let cancelled = false;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -111,8 +112,14 @@ export function noteConfirmed(kind: EntityType, records: MergeableRecord[]): voi
 
 const clearConfirmed = () => { confirmed = { models: new Set(), mcp: new Set(), skills: new Set() }; };
 
+/** The user stopped the running sync. */
+export function noteCancelled(): void {
+    cancelled = true;
+}
+
 export function beginHistory(lists: Lists): void {
     clearConfirmed();
+    cancelled = false;
     before = { lists, favourites: (lists.models as Model[]).filter(model => model.isFavorite) };
 }
 
@@ -141,6 +148,7 @@ export async function endHistory(lists: Lists, now = new Date()): Promise<void> 
     before = null;
     const at = now.toISOString();
     const dates = empty().dates;
+    let hasNew = false;
     for (const kind of KINDS) {
         const old = state.dates[kind];
         const there = new Set(started.lists[kind].flatMap(knownIds));
@@ -148,18 +156,22 @@ export async function endHistory(lists: Lists, now = new Date()): Promise<void> 
             const ids = knownIds(record);
             const known = datesOf(old, record);
             const isBaseline = there.size === 0 || ids.some(id => there.has(id));
+            const isNew = !known && !isBaseline;
+            hasNew ||= isNew;
             dates[kind].set(record.id, {
-                first: known ? known.first : isBaseline ? '' : at,
+                first: known ? known.first : isNew ? at : '',
                 confirmed: ids.some(id => confirmed[kind].has(id)) ? at : known?.confirmed,
             });
         }
     }
+    const answered = KINDS.some(kind => confirmed[kind].size > 0);
     clearConfirmed();
     const oldest = new Date(now.getTime() - CHANGES_KEPT_DAYS * DAY).toISOString();
     emit({
         dates,
         changes: [...favouriteChanges(started.favourites, lists.models as Model[], at), ...state.changes.filter(change => change.at >= oldest)],
-        lastSync: at,
+        // Otherwise a cancelled or refused sync would empty "In the last sync".
+        lastSync: hasNew || (answered && !cancelled) ? at : state.lastSync,
     });
     save();
 }

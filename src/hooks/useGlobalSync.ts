@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { useDashboardController } from './useDashboardController';
 import type { useMCPServers } from './useMCPServers';
 import type { useSkills } from './useSkills';
+import { noteCancelled } from '../services/recordHistory';
 import { cancelModelSync } from '../services/sync/syncSession';
 import { isHostedBuild } from '../utils/hosted';
 
@@ -127,6 +128,7 @@ export function useGlobalSync(
     setEntitySyncWaiting(false);
     globalSyncStartCounts.current = null;
     globalSyncWasSyncing.current = false;
+    noteCancelled();
     cancelModelSync();
     mcp.cancelSync();
     skills.cancelSync();

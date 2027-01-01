@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { model, server } from './mcp/agentFixtures.test-utils';
-import { beginHistory, clearRecordHistory, endHistory, favouriteChanges, isNewSince, lastConfirmed, noteConfirmed, recordHistory, type Lists } from './recordHistory';
+import { beginHistory, clearRecordHistory, endHistory, favouriteChanges, isNewSince, lastConfirmed, noteCancelled, noteConfirmed, recordHistory, type Lists } from './recordHistory';
 import { isRepackagedCopy } from '../utils/modelCopies';
 
 vi.mock('./storage/entityStorage', () => ({ loadEntityList: vi.fn(async () => null), saveEntityList: vi.fn(async () => { }) }));
@@ -29,6 +29,23 @@ describe('what is new', () => {
         expect(['b', 'imported', 'c'].map(id => isNew(id, 'sync'))).toEqual([false, false, true]);
         expect(isNew('b', '7d')).toBe(false);
         expect(isNew('b', '30d')).toBe(true);
+    });
+
+    it('the last sync stays the last one that did something, when the next is cancelled or gets no answer', async () => {
+        beginHistory(lists(['a']));
+        await endHistory(lists(['a', 'b']), first);
+        beginHistory(lists(['a', 'b']));
+        await endHistory(lists(['a', 'b']), second); // refused, or no source answered
+        expect(isNew('b', 'sync')).toBe(true);
+        beginHistory(lists(['a', 'b']));
+        noteConfirmed('models', [{ id: 'a' }]);
+        noteCancelled();
+        await endHistory(lists(['a', 'b']), second);
+        expect(isNew('b', 'sync')).toBe(true);
+        beginHistory(lists(['a', 'b']));
+        noteConfirmed('models', [{ id: 'a' }]);
+        await endHistory(lists(['a', 'b']), second); // a full sync without news
+        expect(isNew('b', 'sync')).toBe(false);
     });
 
     it('a merge does not make a known record new', async () => {
