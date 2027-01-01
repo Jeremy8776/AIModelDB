@@ -88,9 +88,9 @@ jobs:
           - name: macOS
             os: macos-15
             script: electron:build:mac
-            # No Apple Developer ID is available, and a non-Apple certificate in the keychain fails
-            # to unlock on recent runners. With no certificate electron-builder falls back to an
+            # No Apple Developer ID is available. `mac.identity: "-"` in package.json asks for an
             # ad-hoc signature, which Apple Silicon requires in order to launch the app at all.
+            # Without it electron-builder leaves the app unsigned (since 26.15) and the build still passes.
 
     steps:
       - name: Checkout
@@ -113,6 +113,11 @@ jobs:
       # Trust comes from the update signature and the attestation in the `sign` job below.
       - name: Build Electron app
         run: npm run ${{ matrix.script }} -- --publish never
+
+      # An unsigned app builds without an error, but does not open on Apple Silicon.
+      - name: Check the macOS signature
+        if: matrix.name == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "release/mac-arm64/AI Model DB.app"
 
       - name: Upload build output
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

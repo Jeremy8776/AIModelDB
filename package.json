@@ -62,7 +62,7 @@
     "concurrently": "^10.1.0",
     "cross-env": "^7.0.3",
     "electron": "^45.8.3",
-    "electron-builder": "26.6.0",
+    "electron-builder": "26.18.1",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.5",
@@ -75,7 +75,8 @@
     "wait-on": "^9.5.1"
   },
   "overrides": {
-    "semver@7": "^7.8.6"
+    "semver@7": "^7.8.6",
+    "tar": "^8.2.4"
   },
   "build": {
     "appId": "com.aimodeldb",
@@ -126,6 +127,7 @@
       "target": "dmg",
       "icon": "public/icons/mac/icon.icns",
       "category": "public.app-category.developer-tools",
+      "identity": "-",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "electron/entitlements.mac.plist",
