@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-01
+
 ### Added
 - **One search for all three tabs.** Each tab shows how many entries match, and the suggestions work with the keyboard. New filters: `context:`, `price:`, `size:`, `has:tools`, `is:open` and `is:retiring`. Agents search by the same rules.
 - **A "What is new" view.** After a sync it shows what was added, and price or retirement changes of your favourites.
