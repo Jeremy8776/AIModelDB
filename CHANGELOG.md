@@ -17,15 +17,33 @@ All notable changes to this project will be documented in this file.
 - **Embedding and Classifier domains.** About 2,200 models, most of them under Other, VLM or Fine-tune before, now have a domain that says what they do.
 - **Each price names its source and the day it was read**, with a link. Prices for one model can differ a lot between its maker and a host.
 - Ollama models name their maker and their licence.
+- **Keep running in the background.** A switch in Settings > Agent Access keeps the app in the tray when you close the window, so your agents keep the database. It can also start when you sign in. Both are off at first.
+- **Each agent has its own token and access level.** You can limit or remove one agent without the others. Agents you connected before keep working, and get their own token when you press Update.
+- **Antigravity** can be connected with one button.
+- **Copy the config of an MCP server** for Claude Code, for VS Code, or as the JSON block that most other programs read. The keys it needs are blanks to fill in. Agents can ask for the same config.
+- Agents find records faster: they can search by the same filters as you, and ask for only the fields they need.
+- **History for MCP servers and skills.** The app saves a copy before each sync and before the first edit of an agent, and you can go back to it. It also saves your current list before you restore an older one.
+- **Search the whole MCP registry.** When your list does not have a server, a button looks in the official registry. Nothing is sent before you press it.
+- **models.dev as a source.** It gives the maker's own price, the context size and the longest answer of 741 models. It fills blanks and never replaces a fact.
 - A message with Try again, Restore and Start empty when the database cannot be read.
 
 ### Removed
 - **Smithery.** The service closed on 31/10/2026. Servers that only Smithery listed are removed, and so are its dead addresses on other servers.
 - **CivitasBay.** It is a torrent index with a lot of adult content. Models that only it listed are removed.
+- **GitHub as a source of models.** It listed tools such as PyTorch and LangChain, and not models. GitHub stays a source of MCP servers and skills.
+- The cursor-rules-awesome source, which held one file, and Apify servers with fewer than five users.
 - Personal uploads on Kaggle, which are mostly copies, and the "latest" entries of OpenRouter, which point at another model.
 - In all of these, favourites and entries you edited stay.
 
 ### Changed
+- **MCP servers are in order of trust**: servers from their own vendor first, then those that several sources list. Retired servers are hidden, with a filter to show them.
+- **The MCP registry is read by usefulness.** The app reads the main vendors, the changes of the last three days and up to 1,000 new servers, and not the first 10,000 names.
+- **Syncs are faster.** MCP servers and skills are read from four sources at a time. In a test, all MCP sources took 11 seconds and not 28. Ollama models show at once, and their context sizes and licences follow.
+- OpenModelDB and the closed Open LLM Leaderboard are read again only where something changed.
+- PyPI now gives the most downloaded MCP servers, with their downloads, and GitHub the most starred ones. Before, they came in the order of the alphabet or of the last change.
+- **AgentSkills.to and Awesome ChatGPT Prompts are off for new users.** Together they made up almost three quarters of the skills. Your own setting does not change.
+- The app gives its own name and version to every server it reads. For pictures it posed as a browser before.
+- When GitHub asks for a short wait, the sync waits and goes on.
 - `R` and Sync Now in Settings sync models, MCP servers and skills, like the Sync button. They synced only models before.
 - Validate starts with the 25 most downloaded records that miss something, not with the whole database. Without an AI provider it says so, and takes you to the settings.
 - Delete Database is only in Settings now, not in the toolbar.
@@ -49,6 +67,8 @@ All notable changes to this project will be documented in this file.
 - Speech, audio, video and 3D models from Hugging Face were often filed under the wrong domain.
 - The "stdio" filter for MCP servers found nothing. It now reads the packages too.
 - MCP servers without any setup information had a green "No setup" label. They now show a dash.
+- A server whose registry entry had an empty repository field was left out, such as those of Hugging Face and New Relic.
+- Many MCP servers had a name such as "mcp" or "server" that did not say what they are. They now show their publisher too.
 - Free models showed a price of $0.000000, and "webgpu" and similar tags showed as a memory size.
 - The context window of a model depended on which source answered last. Image and video models no longer show one.
 - More than 500 older models on Hugging Face had 02/03/2022 as their release date, which is only the day the site started to record dates.

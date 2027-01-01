@@ -2,7 +2,7 @@
   <img src="docs/art/banner.svg" alt="AI Model DB. AI models, MCP servers and skills, in one list. The list runs past, stops, and one row opens into the name." width="100%">
 </p>
 
-AI Model DB collects AI models, MCP servers and agent skills from more than 60 sources into one database on your computer. Search it, compare
+AI Model DB collects AI models, MCP servers and agent skills from 60 sources into one database on your computer. Search it, compare
 licences and prices, correct what is wrong, and let your own AI agents use it too.
 
 <p align="center">
@@ -21,7 +21,7 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 ## Your first sync
 
 1. Install the app and open it.
-2. Press **Get the data**. It needs no API keys: 45 of the 61 sources work without one. To pick the sources or add keys first, press **Choose sources**.
+2. Press **Get the data**. It needs no API keys: 44 of the 60 sources work without one. To pick the sources or add keys first, press **Choose sources**.
 3. Later, press **Sync** or the `R` key to refresh all three lists. You can cancel at any time, and what was already added stays.
 4. Press `/` and search. For example: `domain:ImageGen license:MIT downloads:>500`
 
@@ -43,9 +43,9 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 
 | | Where it comes from | For example |
 |---|---|---|
-| **Models** | 33 sources | Hugging Face, OpenRouter, Ollama, Kaggle, Azure AI Foundry, and the catalogues of OpenAI, Anthropic, Google and others |
+| **Models** | 33 sources | Hugging Face, OpenRouter, models.dev, Ollama, Kaggle, Azure AI Foundry, and the catalogues of OpenAI, Anthropic, Google and others |
 | **MCP servers** | 14 sources | The official MCP registry, npm, PyPI, Docker, Glama and PulseMCP |
-| **Skills and rules** | 14 sources | Anthropic and Hugging Face skills, Cursor and Cline rules, Goose extensions and prompt collections |
+| **Skills and rules** | 13 sources | Anthropic and Hugging Face skills, Cursor and Cline rules, Goose extensions and prompt collections |
 
 <p align="center">
   <img src="docs/art/tabs.gif" alt="Animation. One search for the word speech, seen in the three tabs: 800 models with prices and licences, 106 MCP servers with how to run them and what they need, and 21 skills with their type and origin." width="80%">
@@ -77,16 +77,17 @@ The [roadmap](docs/ROADMAP.md) says what comes next, and which sources are left 
 
 ## Let your agents use it
 
-Turn on **Settings > Agent Access**, and Claude Code, Cursor, Codex and other agents can use the database over MCP.
+Turn on **Settings > Agent Access**, and Claude Code, Cursor, Codex, Antigravity and other agents can use the database over MCP.
 
 | You can ask an agent to | How it works |
 |---|---|
 | Find and compare | It searches models, MCP servers and skills, and lines up to six models side by side |
 | Fill the gaps | It looks for records with missing facts and adds them, each with a link to the evidence |
+| Set up a server | It gives a ready config for an MCP server, in the form its own program reads |
 | Check the facts | It works through a queue of doubtful records, and confirms, corrects or flags each one |
 
-**Connect** sets up the agents it finds on your computer. They share one connection, so they also share one access level, such as read
-only. An agent that signs in by itself gets its own. You also choose whether edits apply at once or wait for your review. The server is off by
+**Connect** sets up the agents it finds on your computer. Each gets a token and an access level of its own, such as read
+only. You also choose whether edits apply at once or wait for your review. The server is off by
 default and listens on this computer only.
 
 <p align="center">

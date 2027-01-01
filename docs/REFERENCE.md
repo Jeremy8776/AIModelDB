@@ -261,7 +261,6 @@ only shows it in Settings.
 | **Civitai** | `civitai` | Off until the user switches it on. Public REST API, no key. Not available in some countries, and the sync reports that |
 | **OpenModelDB** | `openmodeldb` | Upscaler models |
 | **Ollama Library** | `ollamaLibrary` | Local LLMs, with maker, licence, context size and parameters |
-| **GitHub Topics** | `github` | GitHub ML repositories. A token raises the limits |
 | **ONNX Model Zoo, NVIDIA NIM** | `onnx-model-zoo`, `nvidia-ngc` | No key |
 | **Provider catalogues** | `openai`, `anthropic`, `google-gemini`, `mistral`, `cohere`, `groq` and others | Most use the key from Settings > API Config |
 
@@ -270,12 +269,18 @@ only shows it in Settings.
 | Source | ID | Notes |
 |--------|-----|-------|
 | **Official MCP Registry** | `mcp-registry` | The main vendors, changes of the last three days, and up to 1,000 new servers a sync (5 for each publisher). The search box can look in the whole registry (`registry-pull.ts`) |
-| **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI reads the next part of its list at each sync |
+| **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI gives the MCP servers among its 15,000 most downloaded packages |
 | **Glama** | `glama` | Needs a free API key |
-| **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key |
+| **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key. GitHub Topics reads the most starred repositories with ten stars or more, and a token raises the limits |
+| **Apify** | `apify` | Servers with at least five users |
 
 **Skills**: Claude Plugins Marketplace, Anthropic Skills, Cowork Plugins, GitHub Topics, Awesome
-CursorRules, Cline Rules, System Prompt Repos and Goose Extensions.
+CursorRules, Cline Rules, System Prompt Repos and Goose Extensions. Awesome ChatGPT Prompts and AgentSkills.to
+are off until the user switches them on.
+
+MCP and Skills sources run four at a time (`src/services/sync/runEntitySources.ts`), and their records are
+merged in the fixed order of `mcpSourceJobs.ts` and `skillSourceJobs.ts`. `npm run check:sources` reads every
+source that needs no key from the real servers, see [RELEASING.md](RELEASING.md).
 
 Each model source has a **Fetcher** implementing the `Fetcher` interface:
 

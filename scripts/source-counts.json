@@ -368,6 +368,16 @@
    "url"
   ]
  },
+ "models/open-llm-leaderboard": {
+  "count": 4494,
+  "fields": [
+   "benchmarks",
+   "domain",
+   "hubId",
+   "name",
+   "provider"
+  ]
+ },
  "models/openmodeldb": {
   "count": 678,
   "fields": [
