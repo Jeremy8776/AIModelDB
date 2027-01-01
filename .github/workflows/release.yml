@@ -113,6 +113,10 @@ jobs:
       # Trust comes from the update signature and the attestation in the `sign` job below.
       - name: Build Electron app
         run: npm run ${{ matrix.script }} -- --publish never
+        env:
+          # electron-builder does not sign on a pull request, so the check below would always fail there.
+          # Safe to force: the signature is ad-hoc, this job has no secrets, and forks do not build.
+          CSC_FOR_PULL_REQUEST: ${{ matrix.name == 'macOS' }}
 
       # An unsigned app builds without an error, but does not open on Apple Silicon.
       - name: Check the macOS signature
