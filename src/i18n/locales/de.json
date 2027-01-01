@@ -1334,7 +1334,8 @@
         "sourceOn": "Preis von {{source}}, abgerufen am {{date}}",
         "ratesFrom": "Umgerechnet mit Wechselkursen vom {{date}}.",
         "cacheRead": "{{price}} gecachte Eingabe",
-        "cacheWrite": "{{price}} zum Füllen des Caches"
+        "cacheWrite": "{{price}} zum Füllen des Caches",
+        "byMaker": "Preis des Herstellers"
     },
     "providerErrors": {
         "no-key": "Für {{provider}} ist kein API-Schlüssel gespeichert. Fügen Sie einen unter Einstellungen, API-Konfiguration hinzu.",

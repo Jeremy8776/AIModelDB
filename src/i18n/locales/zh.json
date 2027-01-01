@@ -1326,7 +1326,8 @@
         "sourceOn": "{{source}} 价格,读取于 {{date}}",
         "ratesFrom": "按 {{date}} 的汇率换算。",
         "cacheRead": "{{price}} 缓存输入",
-        "cacheWrite": "{{price}} 写入缓存"
+        "cacheWrite": "{{price}} 写入缓存",
+        "byMaker": "开发方价格"
     },
     "providerErrors": {
         "no-key": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“API配置”中添加。",

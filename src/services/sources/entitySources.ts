@@ -37,6 +37,7 @@ export const MODEL_SOURCES: EntitySource[] = [
     { key: 'ollamaLibrary', label: 'Ollama Library', description: 'Local-friendly LLM catalog with tags and pull names.', status: 'available' },
     { key: 'kaggle', label: 'Kaggle Models', description: 'Models from organisations such as Google, Keras and Meta, among the 500 most downloaded on Kaggle.', status: 'available' },
     { key: 'openrouter', label: 'OpenRouter', description: 'Public /api/v1/models endpoint with routing, pricing, context, and parameters.', status: 'available' },
+    { key: 'modelsdev', label: 'models.dev', description: 'Open list of model facts (MIT licence): prices of the makers, limits, dates and abilities. Fills blanks. No key needed.', status: 'available' },
     { key: 'openai', label: 'OpenAI', description: '/v1/models for current API-accessible model IDs and owners.', status: 'available' },
     { key: 'anthropic', label: 'Anthropic', description: '/v1/models for Claude models, release order, pagination, and model types.', status: 'available' },
     { key: 'google-gemini', label: 'Google Gemini API', description: 'Gemini models.list with token limits and supported methods. Needs the Google key from Settings > API Config.', status: 'available' },

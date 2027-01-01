@@ -34,7 +34,7 @@ function PriceRow({ entry, fallbackName, highlighted }: PriceRowProps) {
     cache.read !== null && t('pricing.cacheRead', { defaultValue: '{{price}} cached input', price: formatCurrency(cache.read, settings.currency) }),
     cache.write !== null && t('pricing.cacheWrite', { defaultValue: '{{price}} to fill the cache', price: formatCurrency(cache.write, settings.currency) }),
   ].filter(Boolean).join(' / ');
-  const details = [hint, cacheText, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
+  const details = [entry.byMaker && t('pricing.byMaker', { defaultValue: 'Price of the maker' }), hint, cacheText, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
   const source = priceSourceOf(entry);
   const origin = source && (entry.checkedAt
     ? t('pricing.sourceOn', { defaultValue: '{{source}} price, read on {{date}}', source, date: fmtDate(entry.checkedAt) })
@@ -67,7 +67,7 @@ export function PricingSection({ model }: { model: Model }) {
 
   const { apiPricing, subPricing, otherPricing } = groupPricingByType(model.pricing);
   const groups = [
-    { id: 'api', entries: apiPricing, title: t('detailPanel.pricing.apiUsage'), fallbackName: t('pricing.apiAccess', { defaultValue: 'API access' }) },
+    { id: 'api', entries: [...apiPricing].sort((a, b) => Number(!!b.byMaker) - Number(!!a.byMaker)), title: t('detailPanel.pricing.apiUsage'), fallbackName: t('pricing.apiAccess', { defaultValue: 'API access' }) },
     { id: 'sub', entries: subPricing, title: t('detailPanel.pricing.subscription'), fallbackName: t('pricing.subscriptionPlan', { defaultValue: 'Subscription' }) },
     { id: 'other', entries: otherPricing, title: t('detailPanel.pricing.other'), fallbackName: model.name },
   ].filter(group => group.entries.length > 0);

@@ -55,6 +55,7 @@ export {
 // Hosted provider model catalogs
 export {
     openRouterFetcher,
+    modelsDevFetcher,
     anthropicFetcher,
     mistralFetcher,
     geminiFetcher,

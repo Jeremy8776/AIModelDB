@@ -62,6 +62,8 @@ export type Pricing = {
   /** Price of input that the host already has in its cache, in the same unit, and of putting it there. */
   cacheRead?: number | null;
   cacheWrite?: number | null;
+  /** The maker's own price, not that of a host. It is the headline price of the model. */
+  byMaker?: boolean;
   /** The sync source that sent this price. */
   source?: string | null;
   /** The day it was last read there, YYYY-MM-DD. */

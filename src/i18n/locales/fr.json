@@ -1346,7 +1346,8 @@
         "sourceOn": "Prix de {{source}}, relevé le {{date}}",
         "ratesFrom": "Converti avec les taux de change du {{date}}.",
         "cacheRead": "{{price}} entrée en cache",
-        "cacheWrite": "{{price}} pour remplir le cache"
+        "cacheWrite": "{{price}} pour remplir le cache",
+        "byMaker": "Prix du créateur"
     },
     "providerErrors": {
         "no-key": "Aucune clé d'API n'est enregistrée pour {{provider}}. Ajoutez-en une dans Paramètres, Configuration API.",

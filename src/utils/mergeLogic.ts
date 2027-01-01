@@ -9,6 +9,7 @@ import { AGENT_SOURCE, primarySource } from './agentSource';
 import { dateValue } from './compare';
 import { mergeDownloads } from './downloadStats';
 import { ModelMatchIndex } from './modelMatch';
+import { asSupplement } from './modelsDev';
 import { clearNsfw, markNsfw } from './nsfwOverride';
 import { baseOfVariantId } from './openRouterVariants';
 import { mergePricing } from './pricingMerge';
@@ -139,7 +140,8 @@ const applyNsfwDecision = (model: Model): Model => {
     return model.nsfwOverride === 'flagged' ? markNsfw(model) : clearNsfw(model);
 };
 
-export const mergeRecords = (existing: Model, incoming: Model): Model => {
+export const mergeRecords = (existing: Model, fetched: Model): Model => {
+    const incoming = asSupplement(existing, fetched, !isPlaceholderLicense(existing.license));
     // ═══════════════════════════════════════════════════════════════════════════
     // MERGE STRATEGY (V3):
     // 1. USER EDITS WIN: any field in existing.editedFields is preserved as-is.

@@ -31,6 +31,7 @@ interface LinkedModel {
 const SOURCE_PAGES: Record<string, string[]> = {
     'huggingface': ['huggingface.co', 'hf.co'],
     'openrouter': ['openrouter.ai'],
+    'models.dev': ['models.dev'],
     'artificialanalysis': ['artificialanalysis.ai'],
     'github': ['github.com'],
     'civitai': ['civitai.com'],

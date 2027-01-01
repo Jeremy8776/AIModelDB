@@ -1326,7 +1326,8 @@
         "sourceOn": "{{source}} の価格({{date}} 取得)",
         "ratesFrom": "{{date}} の為替レートで換算しています。",
         "cacheRead": "{{price}} キャッシュ済み入力",
-        "cacheWrite": "{{price}} キャッシュへの書き込み"
+        "cacheWrite": "{{price}} キャッシュへの書き込み",
+        "byMaker": "開発元の価格"
     },
     "providerErrors": {
         "no-key": "{{provider}} の API キーが保存されていません。「設定」の「API設定」で追加してください。",

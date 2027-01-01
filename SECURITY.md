@@ -76,7 +76,7 @@ The desktop app sends AI requests only to the built-in providers, to Ollama on i
 ### Third-Party Services
 
 When you enable data sources, the application connects to:
-- Model sources, such as Hugging Face (huggingface.co), OpenRouter (openrouter.ai), Civitai (civitai.com, off until you switch it on), OpenModelDB (openmodeldb.info), Ollama Library (ollama.com) and Artificial Analysis (artificialanalysis.ai, needs a key)
+- Model sources, such as Hugging Face (huggingface.co), OpenRouter (openrouter.ai), models.dev, Civitai (civitai.com, off until you switch it on), OpenModelDB (openmodeldb.info), Ollama Library (ollama.com) and Artificial Analysis (artificialanalysis.ai, needs a key)
 - MCP sources, such as the official MCP registry (registry.modelcontextprotocol.io), npm, PyPI, crates.io, Docker and Glama (needs a key)
 - GitHub (api.github.com and raw.githubusercontent.com), for repositories, skills and rules
 

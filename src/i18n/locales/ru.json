@@ -1341,7 +1341,8 @@
         "sourceOn": "Цена {{source}}, получена {{date}}",
         "ratesFrom": "Пересчитано по курсам на {{date}}.",
         "cacheRead": "{{price}} ввод из кэша",
-        "cacheWrite": "{{price}} за запись в кэш"
+        "cacheWrite": "{{price}} за запись в кэш",
+        "byMaker": "Цена разработчика"
     },
     "providerErrors": {
         "no-key": "Для {{provider}} не сохранён ключ API. Добавьте его в разделе Настройки, Настройка API.",

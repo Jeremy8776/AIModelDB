@@ -1341,7 +1341,8 @@
         "sourceOn": "سعر {{source}}، قُرئ في {{date}}",
         "ratesFrom": "محوّل وفق أسعار الصرف بتاريخ {{date}}.",
         "cacheRead": "{{price}} للإدخال المخزن مؤقتًا",
-        "cacheWrite": "{{price}} لملء ذاكرة التخزين المؤقت"
+        "cacheWrite": "{{price}} لملء ذاكرة التخزين المؤقت",
+        "byMaker": "سعر الشركة المطوّرة"
     },
     "providerErrors": {
         "no-key": "لا يوجد مفتاح API محفوظ لـ {{provider}}. أضف مفتاحًا من الإعدادات، تكوين API.",

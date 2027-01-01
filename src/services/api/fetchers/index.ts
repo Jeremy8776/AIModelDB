@@ -23,6 +23,7 @@ export { qualcommAiHubFetcher, appleCoreMlFetcher } from './registries/hub-orgs'
 export { torchHubFetcher } from './registries/torch-hub';
 
 // Hosted provider model catalogs
+export { modelsDevFetcher } from './providers/models-dev';
 export { openRouterFetcher, fetchOpenRouterModels, mapOpenRouterModel } from './providers/openrouter';
 export { anthropicFetcher, fetchAnthropicModels, mapAnthropicModel } from './providers/anthropic';
 export { mistralFetcher, fetchMistralModels, mapMistralModel } from './providers/mistral';

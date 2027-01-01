@@ -1326,7 +1326,8 @@
         "sourceOn": "{{source}} 가격, {{date}} 확인",
         "ratesFrom": "{{date}} 환율로 환산했습니다.",
         "cacheRead": "{{price}} 캐시된 입력",
-        "cacheWrite": "{{price}} 캐시 쓰기"
+        "cacheWrite": "{{price}} 캐시 쓰기",
+        "byMaker": "개발사 가격"
     },
     "providerErrors": {
         "no-key": "{{provider}}에 저장된 API 키가 없습니다. 설정의 API 구성에서 추가하세요.",

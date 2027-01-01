@@ -256,6 +256,7 @@ only shows it in Settings.
 |--------|-----|-------|
 | **Hugging Face** | `huggingface` | The most downloaded models, up to 10,000 |
 | **OpenRouter** | `openrouter` | Prices, context and modalities |
+| **models.dev** | `modelsdev` | One open list of 741 models with the makers' own prices. It fills blanks and never replaces a fact. No key |
 | **Artificial Analysis** | `artificialanalysis` | Benchmarks and prices, V2 API. Needs a free API key; a sync skips it without one |
 | **Civitai** | `civitai` | Off until the user switches it on. Public REST API, no key. Not available in some countries, and the sync reports that |
 | **OpenModelDB** | `openmodeldb` | Upscaler models |

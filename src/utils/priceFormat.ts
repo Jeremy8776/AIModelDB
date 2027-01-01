@@ -120,14 +120,14 @@ const isSubscription = (p: Pricing): boolean => parsePriceUnit(p.unit).kind === 
 const hasAmount = (p: Pricing): boolean => [p.input, p.output, p.flat].some(value => amountOf(value) !== null);
 
 /**
- * The pay-per-use entry that stands for the model: the first token price, else the first
- * other one. A free, batch or TEE offer only counts when there is no standard price.
+ * The pay-per-use entry that stands for the model: the price of the maker, else the first
+ * token price, else the first other one. A free, batch or TEE offer only counts when there is no standard price.
  */
 export function mainApiPrice(model: Pick<Model, 'pricing'>): Pricing | undefined {
     const all = (model.pricing || []).filter(p => hasAmount(p) && !isSubscription(p));
     const standard = all.filter(p => !openRouterPage(p.url)?.isVariant);
     const entries = standard.length > 0 ? standard : all;
-    return entries.find(p => parsePriceUnit(p.unit).kind === 'token') ?? entries[0];
+    return entries.find(p => p.byMaker) ?? entries.find(p => parsePriceUnit(p.unit).kind === 'token') ?? entries[0];
 }
 
 export function mainSubscription(model: Pick<Model, 'pricing'>): Pricing | undefined {

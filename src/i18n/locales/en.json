@@ -1336,7 +1336,8 @@
         "sourceOn": "{{source}} price, read on {{date}}",
         "ratesFrom": "Converted with exchange rates from {{date}}.",
         "cacheRead": "{{price}} cached input",
-        "cacheWrite": "{{price}} to fill the cache"
+        "cacheWrite": "{{price}} to fill the cache",
+        "byMaker": "Price of the maker"
     },
     "providerErrors": {
         "no-key": "No API key is saved for {{provider}}. Add one in Settings, API configuration.",

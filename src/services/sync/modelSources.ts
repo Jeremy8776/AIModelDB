@@ -12,6 +12,7 @@ import {
     fetchCivitai,
     fetchPopularGenerativeRepos,
     openRouterFetcher,
+    modelsDevFetcher,
     anthropicFetcher,
     mistralFetcher,
     geminiFetcher,
@@ -49,6 +50,8 @@ export function createModelSources(): Fetcher[] {
     registry.register(azureFetcher);
     registry.register(bedrockFetcher);
     openAICompatProviderFetchers.forEach(fetcher => registry.register(fetcher));
+    // After the catalogues: it fills what they leave blank.
+    registry.register(modelsDevFetcher);
 
     registry.register({
         id: 'artificialAnalysis',
