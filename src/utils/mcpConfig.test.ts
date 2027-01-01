@@ -58,7 +58,7 @@ describe('client config', () => {
     });
 
     it('builds the Claude Code command', () => {
-        expect(configFor('claude-code', local, launchOptions(local)[0])).toBe('claude mcp add --env "API_KEY=<API_KEY>" --transport stdio fs -- npx -y @acme/fs');
+        expect(configFor('claude-code', local, launchOptions(local)[0])).toBe('claude mcp add --env "API_KEY=<API_KEY>" --transport stdio fs "--" npx -y @acme/fs');
         expect(configFor('claude-code', remote, launchOptions(remote)[0])).toBe('claude mcp add --transport http stripe "https://<REGION>.stripe.com/mcp" --header "Authorization: Bearer <TOKEN>"');
     });
 
@@ -70,6 +70,18 @@ describe('client config', () => {
         expect(runCommand(option)).toBeNull();
         expect(configFor('claude-code', nasty, option)).toBeNull();
         expect(json(nasty).mcpServers.fs.args).toEqual(['-y', 'x$(calc)']);
+    });
+
+    it('gives no command line for curly quotes, which PowerShell reads as plain ones', () => {
+        for (const quote of '\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f') expect(shellLine(['npx', `x${quote}; calc; echo ${quote}y`])).toBeNull();
+        const nasty = server({ packages: [{ registryType: 'npm', identifier: '@acme/fs', packageArguments: [{ type: 'positional', value: 'x\u201d; calc; echo \u201dy' }] }] });
+        const [option] = launchOptions(nasty);
+        expect(runCommand(option)).toBeNull();
+        expect(configFor('claude-code', nasty, option)).toBeNull();
+    });
+
+    it('quotes a bare --, which PowerShell would drop', () => {
+        expect(shellLine(['npx', '-y', 'x', '--', '--port', '1'])).toBe('npx -y x "--" --port 1');
     });
 
     it('ignores endpoints that are not web addresses', () => {

@@ -130,11 +130,14 @@ export function configName(server: Pick<MCPServer, 'id'>): string {
     return clean(parts[parts.length - 2]?.split('.').pop()) || last || 'server';
 }
 
-/** One command line that means the same in cmd, PowerShell and bash, or null when a word cannot be quoted for all three. */
+/**
+ * One command line that means the same in cmd, PowerShell and bash, or null when a word cannot be quoted for all three.
+ * PowerShell reads curly quotes as plain ones, and it drops a bare -- in front of a .ps1 program, which is what npm installs.
+ */
 export function shellLine(words: string[]): string | null {
     const quoted = words.map(word => {
-        if (/^[\w@+=:./-]+$/.test(word)) return word; // a comma would make a list in PowerShell
-        return word !== '' && !/["$`!%\\]/.test(word) ? `"${word}"` : null;
+        if (word !== '--' && /^[\w@+=:./-]+$/.test(word)) return word; // a comma would make a list in PowerShell
+        return word !== '' && !/["$`!%\\\u2018-\u201f]/.test(word) ? `"${word}"` : null;
     });
     return quoted.includes(null) ? null : quoted.join(' ');
 }
