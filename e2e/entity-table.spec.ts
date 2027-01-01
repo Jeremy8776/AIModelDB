@@ -43,3 +43,10 @@ test('deletes the selected servers after a question, and undoes it', async ({ pa
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(grid).toHaveAttribute('aria-rowcount', '81');
 });
+
+test('a row is the only box in its place: the element around it has no look of its own', async ({ page }) => {
+    const wrapper = page.locator('[data-index="1"]');
+    await expect(wrapper).toHaveCSS('border-top-width', '0px');
+    await expect(wrapper).toHaveCSS('box-shadow', 'none');
+    await expect(wrapper).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
