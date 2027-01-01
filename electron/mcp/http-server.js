@@ -12,8 +12,9 @@
  * - Any request carrying an Origin header is refused. MCP clients are not
  *   browsers, and the one browser step (/authorize) is a top-level navigation,
  *   which sends no Origin.
- * - /mcp needs `Authorization: Bearer <token>`: the static token from Settings
- *   or an OAuth access token. Both are compared via hashes in constant time.
+ * - /mcp needs `Authorization: Bearer <token>`: the static token from Settings,
+ *   the own token of an agent set up with Connect, or an OAuth access token.
+ *   All are compared via hashes in constant time.
  *   The token decides the caller ({ id, name }) handed to `handle`, which is
  *   how per-connection access (read-only or read-write) is enforced.
  * - Bodies over MAX_BODY_BYTES are refused before parsing.
@@ -24,7 +25,7 @@ const crypto = require('crypto');
 const { OAuthError } = require('./oauth');
 
 const HOST = '127.0.0.1';
-/** The caller for the static token from Settings (manual config, one-click Connect). */
+/** The caller for the static token from Settings (manual config). */
 const STATIC_CALLER = Object.freeze({ id: 'static', name: 'Static token' });
 const MAX_BODY_BYTES = 1024 * 1024;
 const MCP_PATH = '/mcp';
@@ -120,15 +121,18 @@ const SESSION_HEADER = 'mcp-session-id';
  * @param {{
  *   port: number,
  *   getToken: () => string,
+ *   agentForToken?: (token: string) => { id: string, name: string } | null,
  *   handle: (message: unknown, caller: { id: string, name: string }, sessionId: string | null) => Promise<object|null>,
  *   oauth: ReturnType<import('./oauth').createOAuthServer>,
- *   askConsent: (clientName: string, clientId: string) => Promise<boolean>,
+ *   askConsent: (clientName: string, clientId: string, redirectUri: string) => Promise<boolean>,
  * }} options
  */
-function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
-    /** Who holds this bearer token: the static-token connection, an OAuth client, or nobody. */
+function createMcpHttpServer({ port, getToken, agentForToken = () => null, handle, oauth, askConsent }) {
+    /** Who holds this bearer token: the static-token connection, a connected agent, an OAuth client, or nobody. */
     const identify = (given) => {
         if (tokensMatch(given, getToken())) return STATIC_CALLER;
+        const agent = agentForToken(given);
+        if (agent) return agent;
         const client = oauth.clientForToken(given);
         return client ? { id: client.clientId, name: client.clientName } : null;
     };
@@ -148,7 +152,7 @@ function createMcpHttpServer({ port, getToken, handle, oauth, askConsent }) {
             } catch (error) {
                 return sendPage(res, 400, 'AI Model DB could not connect this app', error.message);
             }
-            const allowed = await askConsent(prompt.clientName, params.client_id);
+            const allowed = await askConsent(prompt.clientName, params.client_id, prompt.redirectUri);
             const location = allowed ? oauth.approve(params) : oauth.denyRedirect(params);
             res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' });
             return res.end();

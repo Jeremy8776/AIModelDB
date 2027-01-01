@@ -20,7 +20,7 @@ function runFile(name, fakes) {
     run(require, { exports: {} }, path.dirname(file));
 }
 
-function startApp({ gotLock = true, isPackaged = true } = {}) {
+function startApp({ gotLock = true, isPackaged = true, background = {} } = {}) {
     const windows = [];
     class FakeWindow extends EventEmitter {
         constructor(options) {
@@ -59,6 +59,13 @@ function startApp({ gotLock = true, isPackaged = true } = {}) {
         },
         'electron-updater': { autoUpdater },
         './mcp': { registerMcpServer: vi.fn(() => ({ stop: vi.fn() })) },
+        './background': {
+            registerBackgroundHandlers: vi.fn(),
+            createBackgroundMode: () => ({
+                watchWindow: vi.fn(), refreshTray: vi.fn(), keepAwake: vi.fn(), agentsChanged: vi.fn(), allowClose: vi.fn(),
+                wantsHiddenStart: () => false, hasTray: () => false, ...background,
+            }),
+        },
     });
     const main = () => windows.find((win) => win.options.title === 'AI Model DB');
     return { app, windows, ipc, session, shell, autoUpdater, main };
@@ -93,6 +100,40 @@ describe('single instance', () => {
         expect(main().restore).toHaveBeenCalled();
         expect(main().focus).toHaveBeenCalled();
         expect(windows).toHaveLength(2);
+    });
+});
+
+describe('hidden start at sign-in', () => {
+    const load = ({ main, ipc }) => {
+        main().emit('ready-to-show');
+        ipc.get('renderer-ready')({ sender: main().webContents });
+    };
+
+    it('loads the page without a splash or a window, and opens it on request', async () => {
+        const started = startApp({ background: { wantsHiddenStart: () => true, hasTray: () => true } });
+        await flush();
+        expect(started.windows).toHaveLength(1);
+        load(started);
+        expect(started.main().show).not.toHaveBeenCalled();
+        started.app.emit('second-instance');
+        expect(started.main().show).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens normally when there is no tray icon to open it from', async () => {
+        const started = startApp({ background: { wantsHiddenStart: () => true, hasTray: () => false } });
+        await flush();
+        load(started);
+        expect(started.main().show).toHaveBeenCalled();
+    });
+
+    it('shows a hidden window again from the macOS dock', async () => {
+        const started = startApp();
+        await flush();
+        load(started);
+        started.main().show.mockClear();
+        started.app.emit('activate');
+        expect(started.main().show).toHaveBeenCalled();
+        expect(started.windows).toHaveLength(2);
     });
 });
 

@@ -8,6 +8,7 @@ vi.mock('./AgentReviewList', () => ({ AgentReviewList: () => null }));
 vi.mock('./AgentTrustCard', () => ({ AgentTrustCard: () => null }));
 
 import { AgentAccessSection } from './AgentAccessSection';
+import { AgentBackgroundCard } from './AgentBackgroundCard';
 import { AgentConnectCard } from './AgentConnectCard';
 import { AgentOutputCard } from './AgentOutputCard';
 
@@ -76,7 +77,29 @@ describe('Agent Access section', () => {
     });
 });
 
+describe('Background card', () => {
+    it('offers the start at sign-in only when background mode is on and the system allows it', async () => {
+        const set = vi.fn(async (patch: object) => ({ keepRunning: true, startAtSignIn: false, canStartAtSignIn: true, ...patch }));
+        (window as unknown as { electronAPI: unknown }).electronAPI = { background: { set, get: async () => ({ keepRunning: false, startAtSignIn: false, canStartAtSignIn: true }) } };
+        render(<AgentBackgroundCard />);
+        await flush();
+        expect(screen.queryByText('settings.agentAccess.background.signIn')).toBeNull();
+        fireEvent.click(screen.getByText('settings.agentAccess.background.keep'));
+        await flush();
+        expect(set).toHaveBeenCalledWith({ keepRunning: true });
+        expect(screen.getByText('settings.agentAccess.background.signIn')).toBeInTheDocument();
+    });
+});
+
 describe('Agent connect card', () => {
+    it('offers Update to an agent that still uses the shared token', async () => {
+        const agent = { id: 'cursor', name: 'Cursor', installed: true, status: 'shared', configPath: '/x', restartHint: '' };
+        render(<AgentConnectCard api={{ listAgents: async () => [agent] } as never} refreshKey="k" authorisedApps={[]} onRevokeSso={() => {}} busy={false} />);
+        await flush();
+        expect(screen.getByText('settings.agentAccess.statusShared')).toBeInTheDocument();
+        expect(screen.getByText('settings.agentAccess.update')).toBeInTheDocument();
+    });
+
     it('shows a rejected connect call as an error under the agent', async () => {
         const agent = { id: 'cursor', name: 'Cursor', installed: true, status: 'none', configPath: '/x', restartHint: '' };
         const api = { listAgents: vi.fn(async () => [agent]), connectAgent: vi.fn(async () => { throw new Error('disk full'); }) };

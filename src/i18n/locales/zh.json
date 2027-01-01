@@ -512,7 +512,7 @@
             "showToken": "显示令牌",
             "hideToken": "隐藏令牌",
             "newToken": "新令牌",
-            "tokenHint": "请像密码一样保管。生成新令牌会断开所有使用旧令牌的智能体。",
+            "tokenHint": "请像密码一样对待它。它用于手动设置的代理。新令牌会断开所有使用旧令牌的代理。",
             "connectTitle": "手动连接",
             "claudeCode": "Claude Code（在终端中运行）",
             "otherClients": "Cursor、VS Code、Windsurf 及其他 MCP 客户端（添加到客户端的 MCP 配置）",
@@ -521,7 +521,7 @@
             "toolsHint": "智能体可以搜索模型、MCP 服务器和技能，补全缺失字段，并对照来源核对记录。手动编辑不会被覆盖，智能体首次修改前数据库会保存到历史记录，可随时回滚。",
             "desktopOnly": "智能体访问需要桌面应用。",
             "agentsTitle": "你的智能体",
-            "agentsHint": "在这台电脑上找到的智能体。点击“连接”会把 AI Model DB 连同令牌写入该智能体的 MCP 配置。文件中的其他设置保持不变，首次写入时会保存备份。",
+            "agentsHint": "在此电脑上找到的代理。“连接”会将 AI Model DB 连同专用令牌添加到该代理的 MCP 配置，因此可以单独限制或撤销每个代理。文件中的其他设置会保留，首次会保存备份。",
             "statusConnected": "已连接",
             "statusStale": "使用旧的令牌或端口连接，请更新。",
             "statusUnreadable": "配置文件包含注释，无法安全修改。请手动连接。",
@@ -546,7 +546,8 @@
                 "kiro": "文件变化时 Kiro 会重新加载 MCP 服务器。",
                 "lm-studio": "在 LM Studio 聊天的 Integrations 中开启该服务器。",
                 "codex": "开启新的 Codex 会话。",
-                "hermes": "开启新的 Hermes 会话。"
+                "hermes": "开启新的 Hermes 会话。",
+                "antigravity": "在 Antigravity 中打开 MCP 服务器列表并重启该服务器。在 CLI 中运行 /mcp。"
             },
             "statusLauncher": "用于运行其他智能体。连接 Claude Code、Codex 或 Hermes 后，它们通过 Ollama 运行时同样可用。",
             "trust": {
@@ -557,8 +558,8 @@
                 "review": "放入我的审核队列",
                 "reviewHint": "智能体的修改会在下方审核列表中等待，直到你逐条批准或拒绝。",
                 "connections": "连接",
-                "staticToken": "固定令牌",
-                "staticTokenHint": "通过连接按钮或复制的配置设置的智能体。",
+                "staticToken": "共享令牌",
+                "staticTokenHint": "手动设置的代理，或在各代理拥有专用令牌之前连接的代理。",
                 "accessFor": "{{name}} 的权限",
                 "readWrite": "读写",
                 "readOnly": "只读",
@@ -605,7 +606,15 @@
             "tokenLocked": "访问令牌被锁定在系统钥匙串中。请解锁钥匙串并重启应用，或创建新令牌。",
             "tokenUnencrypted": "此系统没有钥匙串，因此令牌以未加密的方式保存。",
             "portInvalid": "请使用 1024 到 65535 之间的整数。",
-            "snippetHidden": "此处隐藏了令牌。复制时仍会复制完整文本。"
+            "snippetHidden": "此处隐藏了令牌。复制时仍会复制完整文本。",
+            "paused": "已从托盘图标暂停",
+            "background": {
+                "keep": "在后台继续运行",
+                "keepHint": "关闭窗口只会将其隐藏，代理保持连接。可通过托盘图标打开或退出应用。数据库会保留在内存中。",
+                "signIn": "登录此电脑时启动",
+                "signInHint": "应用以隐藏方式启动，不打开窗口。"
+            },
+            "statusShared": "使用共享令牌连接。更新后将拥有自己的令牌。"
         },
         "saveFailed": "无法保存到磁盘。此设置在关闭应用前有效。"
     },
@@ -1439,5 +1448,13 @@
         "retirementGone": "不再有停用日期",
         "showCopies": "显示 {{total}} 个重新打包的副本（GGUF、4 位等）",
         "hideCopies": "隐藏 {{total}} 个重新打包的副本（GGUF、4 位等）"
+    },
+    "tray": {
+        "open": "打开 AI Model DB",
+        "pause": "暂停代理",
+        "resume": "恢复代理",
+        "quit": "退出",
+        "hiddenTitle": "AI Model DB 仍在运行",
+        "hiddenBody": "代理仍可使用数据库。可通过托盘图标打开或退出应用。"
     }
 }

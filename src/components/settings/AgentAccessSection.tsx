@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, Check, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { claudeCodeCommand, maskToken, mcpServersJson } from '../../utils/mcpClientConfig';
+import { AgentBackgroundCard } from './AgentBackgroundCard';
 import { AgentConnectCard } from './AgentConnectCard';
 import { AgentTrustCard } from './AgentTrustCard';
 import { AgentOutputCard } from './AgentOutputCard';
@@ -131,7 +132,12 @@ export function AgentAccessSection() {
                     <span className={`w-2 h-2 rounded-full ${status.running ? 'bg-green-500' : 'bg-text-subtle'}`} aria-hidden="true" />
                     {status.running
                         ? t('settings.agentAccess.running', { url: status.url })
-                        : t('settings.agentAccess.stopped')}
+                        : status.paused ? t('settings.agentAccess.paused') : t('settings.agentAccess.stopped')}
+                    {status.paused && (
+                        <button type="button" disabled={busy} onClick={() => run(() => api.setEnabled(true))} className="text-accent hover:underline">
+                            {t('tray.resume')}
+                        </button>
+                    )}
                 </div>
                 {status.error && <p className="text-sm text-red-500" role="alert">{status.error}</p>}
                 {actionError && <p className="text-sm text-red-500" role="alert">{actionError}</p>}
@@ -196,9 +202,12 @@ export function AgentAccessSection() {
                 </div>
             </div>
 
+            {status.enabled && <AgentBackgroundCard />}
+
             <AgentConnectCard
                 api={api}
-                refreshKey={`${status.url}|${status.token}`}
+                refreshKey={`${status.url}|${status.token}|${status.clients.map(c => c.id).join()}`}
+                onChanged={() => { api.getStatus().then(apply, () => { /* the card shows its own error */ }); }}
                 authorisedApps={status.authorisedApps}
                 onRevokeSso={() => run(() => api.revokeSso())}
                 busy={busy}

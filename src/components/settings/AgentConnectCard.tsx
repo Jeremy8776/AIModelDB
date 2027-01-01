@@ -15,6 +15,8 @@ interface Props {
     api: Api;
     /** Changes when the URL or token changes, so statuses are re-read. */
     refreshKey: string;
+    /** An agent was connected or disconnected, so the list of connections changed. */
+    onChanged?: () => void;
     authorisedApps: string[];
     onRevokeSso: () => void;
     busy: boolean;
@@ -22,7 +24,7 @@ interface Props {
 
 const BUTTON = 'flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50';
 
-export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso, busy }: Props) {
+export function AgentConnectCard({ api, refreshKey, onChanged, authorisedApps, onRevokeSso, busy }: Props) {
     const { t } = useTranslation();
     const [agents, setAgents] = useState<McpAgent[] | null>(null);
     const [working, setWorking] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
             const result = connect ? await api.connectAgent(agent.id) : await api.disconnectAgent(agent.id);
             if (!result) return;
             setAgents(result.agents);
+            onChanged?.();
             setMessage(result.ok
                 ? { id: agent.id, text: connect ? `${t('settings.agentAccess.agentConnected')} ${t(`settings.agentAccess.restartHints.${agent.id}`, { defaultValue: agent.restartHint })}` : t('settings.agentAccess.agentDisconnected'), error: false }
                 : { id: agent.id, text: result.error || '', error: true });
@@ -74,8 +77,9 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
 
             <ul className="divide-y divide-border">
                 {sorted.map(agent => {
-                    const connected = agent.status === 'current' || agent.status === 'stale';
+                    const connected = agent.status === 'current' || agent.status === 'shared' || agent.status === 'stale';
                     const statusText = agent.status === 'current' ? t('settings.agentAccess.statusConnected')
+                        : agent.status === 'shared' ? t('settings.agentAccess.statusShared')
                         : agent.status === 'stale' ? t('settings.agentAccess.statusStale')
                         : agent.status === 'unreadable' ? t('settings.agentAccess.statusUnreadable')
                         : agent.status === 'launcher' ? t('settings.agentAccess.statusLauncher')
@@ -89,8 +93,8 @@ export function AgentConnectCard({ api, refreshKey, authorisedApps, onRevokeSso,
                                 </div>
                                 {agent.status !== 'current' && agent.status !== 'unreadable' && agent.status !== 'launcher' && (agent.installed || connected) && (
                                     <button type="button" className={BUTTON} disabled={busy || working !== null} onClick={() => change(agent, true)}>
-                                        {agent.status === 'stale' ? <RefreshCw size={12} /> : <Plug size={12} />}
-                                        {agent.status === 'stale' ? t('settings.agentAccess.update') : t('settings.agentAccess.connect')}
+                                        {connected ? <RefreshCw size={12} /> : <Plug size={12} />}
+                                        {connected ? t('settings.agentAccess.update') : t('settings.agentAccess.connect')}
                                     </button>
                                 )}
                                 {connected && (

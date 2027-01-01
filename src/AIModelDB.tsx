@@ -12,6 +12,7 @@ import { useSkillListState } from "./hooks/useSkillListState";
 import { useGlobalSync } from "./hooks/useGlobalSync";
 import { useNewRecordCounts, useWhatIsNew } from "./hooks/useWhatIsNew";
 import { useMcpAgentBridge } from "./hooks/useMcpAgentBridge";
+import { useTrayLabels } from './hooks/useTrayLabels';
 import { ModalManager } from "./components/ModalManager";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { DatabaseErrorScreen, type UnreadableList } from "./components/DatabaseErrorScreen";
@@ -67,6 +68,7 @@ function AIModelDBContent() {
     { models: controller.models, mcp: mcp.servers, skills: skills.skills },
     controller.syncState.isSyncing || mcp.isSyncing || skills.isSyncing,
   );
+  useTrayLabels();
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,

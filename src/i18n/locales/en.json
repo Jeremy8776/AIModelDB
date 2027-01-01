@@ -514,7 +514,7 @@
             "showToken": "Show token",
             "hideToken": "Hide token",
             "newToken": "New token",
-            "tokenHint": "Treat this like a password. A new token disconnects every agent that uses the old one.",
+            "tokenHint": "Treat this like a password. It is for agents you set up by hand. A new token disconnects every agent that uses the old one.",
             "tokenLocked": "The access token is locked in the system keychain. Unlock the keychain and restart the app, or make a new token.",
             "tokenUnencrypted": "This system has no keychain, so the token is saved without encryption.",
             "portInvalid": "Use a whole number from 1024 to 65535.",
@@ -527,7 +527,7 @@
             "toolsHint": "Agents can search models, MCP servers and skills, fill missing fields, and check records against their sources. Hand edits are never overwritten, and the model list is saved to History before an agent's first change to it, so you can roll model edits back.",
             "desktopOnly": "Agent Access needs the desktop app.",
             "agentsTitle": "Your agents",
-            "agentsHint": "Agents found on this computer. Connect adds AI Model DB to that agent's MCP config, with the token. Other settings in the file are kept, and a backup is saved the first time.",
+            "agentsHint": "Agents found on this computer. Connect adds AI Model DB to that agent's MCP config, with a token of its own, so you can limit or revoke each one alone. Other settings in the file are kept, and a backup is saved the first time.",
             "statusConnected": "Connected",
             "statusStale": "Connected with an old token or port. Update it.",
             "statusUnreadable": "Config file has comments, so it can't be edited safely. Use Connect by hand.",
@@ -552,7 +552,8 @@
                 "kiro": "Kiro reloads MCP servers when the file changes.",
                 "lm-studio": "Turn the server on under Integrations in LM Studio chat.",
                 "codex": "Start a new Codex session.",
-                "hermes": "Start a new Hermes session."
+                "hermes": "Start a new Hermes session.",
+                "antigravity": "In Antigravity, open the MCP servers list and restart the server. In the CLI, run /mcp."
             },
             "statusLauncher": "Runs other agents. Connect Claude Code, Codex or Hermes and their Ollama runs get it too.",
             "trust": {
@@ -563,8 +564,8 @@
                 "review": "Queue for my review",
                 "reviewHint": "Agent edits wait in the review list below until you approve or reject each one.",
                 "connections": "Connections",
-                "staticToken": "Static token",
-                "staticTokenHint": "Agents set up with Connect or the copied config.",
+                "staticToken": "Shared token",
+                "staticTokenHint": "Agents set up by hand, or connected before each agent had its own token.",
                 "accessFor": "Access for {{name}}",
                 "readWrite": "Read and write",
                 "readOnly": "Read only",
@@ -607,7 +608,15 @@
                 },
                 "open": "Open review",
                 "modalHint": "Agent edits wait here until you approve them. For a flag, choose whether to keep or remove the record."
-            }
+            },
+            "paused": "Paused from the tray icon",
+            "background": {
+                "keep": "Keep running in the background",
+                "keepHint": "Closing the window hides it, so your agents stay connected. Open or quit the app from its tray icon. The database stays in memory.",
+                "signIn": "Start when I sign in to this computer",
+                "signInHint": "The app starts hidden, without a window."
+            },
+            "statusShared": "Connected with the shared token. Update to give it its own."
         },
         "saveFailed": "This could not be saved to disk. It works until you close the app."
     },
@@ -1450,5 +1459,13 @@
         "retirementGone": "no longer has a retirement date",
         "showCopies": "Show {{total}} repackaged copies (GGUF, 4-bit and similar)",
         "hideCopies": "Hide {{total}} repackaged copies (GGUF, 4-bit and similar)"
+    },
+    "tray": {
+        "open": "Open AI Model DB",
+        "pause": "Pause agents",
+        "resume": "Resume agents",
+        "quit": "Quit",
+        "hiddenTitle": "AI Model DB is still running",
+        "hiddenBody": "Your agents can still use the database. Open or quit the app from its tray icon."
     }
 }

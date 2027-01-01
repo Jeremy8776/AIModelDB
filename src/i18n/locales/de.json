@@ -514,7 +514,7 @@
             "showToken": "Token anzeigen",
             "hideToken": "Token ausblenden",
             "newToken": "Neues Token",
-            "tokenHint": "Wie ein Passwort behandeln. Ein neues Token trennt jeden Agenten, der das alte nutzt.",
+            "tokenHint": "Behandeln Sie es wie ein Passwort. Ein neues Token trennt alle Agenten, die von Hand mit dem alten eingerichtet wurden.",
             "tokenLocked": "Das Zugriffstoken liegt gesperrt im Schlüsselbund des Systems. Entsperren Sie ihn und starten Sie die App neu, oder erstellen Sie ein neues Token.",
             "tokenUnencrypted": "Dieses System hat keinen Schlüsselbund, daher wird das Token unverschlüsselt gespeichert.",
             "portInvalid": "Eine ganze Zahl von 1024 bis 65535 verwenden.",
@@ -527,7 +527,7 @@
             "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, fehlende Felder füllen und Einträge mit ihren Quellen abgleichen. Manuelle Änderungen werden nie überschrieben, und vor der ersten Änderung eines Agenten an der Modellliste wird sie im Verlauf gesichert, damit Sie Modelländerungen zurücksetzen können.",
             "desktopOnly": "Agentenzugriff erfordert die Desktop-App.",
             "agentsTitle": "Ihre Agenten",
-            "agentsHint": "Auf diesem Computer gefundene Agenten. Verbinden fügt AI Model DB mit dem Token zur MCP-Konfiguration des Agenten hinzu. Andere Einstellungen in der Datei bleiben erhalten, beim ersten Mal wird eine Sicherung gespeichert.",
+            "agentsHint": "Auf diesem Computer gefundene Agenten. „Verbinden“ trägt AI Model DB mit einem eigenen Token in die MCP-Konfiguration des Agenten ein. So können Sie jeden einzeln beschränken oder sperren. Andere Einstellungen bleiben erhalten, beim ersten Mal wird eine Sicherung angelegt.",
             "statusConnected": "Verbunden",
             "statusStale": "Mit altem Token oder Port verbunden. Bitte aktualisieren.",
             "statusUnreadable": "Die Konfigurationsdatei enthält Kommentare und kann nicht sicher bearbeitet werden. Bitte manuell verbinden.",
@@ -552,7 +552,8 @@
                 "kiro": "Kiro lädt MCP-Server neu, wenn sich die Datei ändert.",
                 "lm-studio": "Schalten Sie den Server im LM-Studio-Chat unter Integrations ein.",
                 "codex": "Starten Sie eine neue Codex-Sitzung.",
-                "hermes": "Starten Sie eine neue Hermes-Sitzung."
+                "hermes": "Starten Sie eine neue Hermes-Sitzung.",
+                "antigravity": "Öffnen Sie in Antigravity die Liste der MCP-Server und starten Sie den Server neu. In der CLI: /mcp."
             },
             "statusLauncher": "Startet andere Agenten. Verbinden Sie Claude Code, Codex oder Hermes, dann haben auch deren Ollama-Läufe Zugriff.",
             "trust": {
@@ -563,8 +564,8 @@
                 "review": "Zur Prüfung vormerken",
                 "reviewHint": "Änderungen von Agenten warten in der Prüfliste unten, bis Sie jede einzeln annehmen oder ablehnen.",
                 "connections": "Verbindungen",
-                "staticToken": "Statisches Token",
-                "staticTokenHint": "Agenten, die mit Verbinden oder der kopierten Konfiguration eingerichtet wurden.",
+                "staticToken": "Gemeinsames Token",
+                "staticTokenHint": "Von Hand eingerichtete Agenten und solche, die vor den eigenen Token verbunden wurden.",
                 "accessFor": "Zugriff für {{name}}",
                 "readWrite": "Lesen und schreiben",
                 "readOnly": "Nur lesen",
@@ -607,7 +608,15 @@
                 },
                 "open": "Prüfung öffnen",
                 "modalHint": "Änderungen von Agenten warten hier, bis Sie sie annehmen. Bei einer Markierung entscheiden Sie, ob der Eintrag bleibt oder entfernt wird."
-            }
+            },
+            "paused": "Über das Symbol im Infobereich pausiert",
+            "background": {
+                "keep": "Im Hintergrund weiterlaufen",
+                "keepHint": "Beim Schließen wird das Fenster nur ausgeblendet, damit Ihre Agenten verbunden bleiben. Öffnen oder beenden Sie die App über ihr Symbol im Infobereich. Die Datenbank bleibt im Arbeitsspeicher.",
+                "signIn": "Beim Anmelden am Computer starten",
+                "signInHint": "Die App startet ausgeblendet, ohne Fenster."
+            },
+            "statusShared": "Mit dem gemeinsamen Token verbunden. Aktualisieren Sie, damit er ein eigenes bekommt."
         },
         "saveFailed": "Dies konnte nicht auf dem Datenträger gespeichert werden. Es gilt, bis Sie die App schließen."
     },
@@ -1448,5 +1457,13 @@
         "retirementGone": "hat kein Abschaltdatum mehr",
         "showCopies": "{{total}} neu verpackte Kopien anzeigen (GGUF, 4 Bit und ähnliche)",
         "hideCopies": "{{total}} neu verpackte Kopien ausblenden (GGUF, 4 Bit und ähnliche)"
+    },
+    "tray": {
+        "open": "AI Model DB öffnen",
+        "pause": "Agenten pausieren",
+        "resume": "Agenten fortsetzen",
+        "quit": "Beenden",
+        "hiddenTitle": "AI Model DB läuft weiter",
+        "hiddenBody": "Ihre Agenten können die Datenbank weiter nutzen. Über das Symbol im Infobereich öffnen oder beenden Sie die App."
     }
 }

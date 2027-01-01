@@ -23,6 +23,7 @@
  */
 
 const crypto = require('crypto');
+const { plainName } = require('./record-text');
 
 const CODE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TTL_S = 30 * 24 * 60 * 60;
@@ -114,7 +115,7 @@ function createOAuthServer({ state = {}, onChange = () => {}, now = () => Date.n
             if (!idle) throw new OAuthError('invalid_client_metadata', 'Too many registered clients. Revoke access in Settings first.');
             clients.delete(idle[0]);
         }
-        const clientName = typeof body.client_name === 'string' ? body.client_name.slice(0, 80) : 'MCP client';
+        const clientName = plainName(body.client_name, 'MCP client');
         const client = { clientId: randomToken(), clientName, redirectUris, createdAt: now() };
         clients.set(client.clientId, client);
         persist();

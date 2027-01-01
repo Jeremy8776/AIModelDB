@@ -88,9 +88,21 @@ function harnessDefinitions({ home, appData, localAppData, platform }) {
             restartHint: 'Start the server from the MCP view in VS Code.',
         },
         {
+            id: 'antigravity',
+            name: 'Antigravity',
+            // The app, the IDE and the CLI read this one file. Its own folder is the marker,
+            // because .gemini alone may belong to Gemini CLI.
+            marker: path.join(home, '.gemini', 'config'),
+            configPath: path.join(home, '.gemini', 'config', 'mcp_config.json'),
+            rootKey: 'mcpServers',
+            buildEntry: (url, token) => ({ serverUrl: url, headers: headers(token) }),
+            restartHint: 'In Antigravity, open the MCP servers list and restart the server. In the CLI, run /mcp.',
+        },
+        {
             id: 'gemini-cli',
             name: 'Gemini CLI',
-            marker: path.join(home, '.gemini'),
+            // Antigravity has a folder in .gemini too, so look for Gemini CLI's own file.
+            marker: path.join(home, '.gemini', 'settings.json'),
             configPath: path.join(home, '.gemini', 'settings.json'),
             rootKey: 'mcpServers',
             buildEntry: (url, token) => ({ httpUrl: url, headers: headers(token) }),
@@ -230,19 +242,23 @@ function createHarnessManager({ fs, env }) {
         fs.renameSync(temp, target);
     }
 
-    function statusOf(def, url, token) {
+    /** As entryStatus, plus 'shared': connected, but with the shared token from before agents had their own. */
+    function statusOf(def, url, token, ownToken) {
         let text;
         try { text = readText(def.configPath); } catch { return def.launcherOnly ? 'launcher' : 'unreadable'; }
-        return entryStatus(text, def, url, token);
+        const status = entryStatus(text, def, url, ownToken || token);
+        if (status === 'current' && !ownToken) return 'shared';
+        return status === 'stale' && ownToken && entryStatus(text, def, url, token) === 'current' ? 'shared' : status;
     }
 
-    function list(url, token) {
+    /** `tokenOf(id)` gives the agent's own token, or null when it has none. */
+    function list(url, token, tokenOf = () => token) {
         return defs.map(def => ({
             id: def.id,
             name: def.name,
             installed: fs.existsSync(def.marker) || fs.existsSync(def.configPath),
             configPath: def.configPath,
-            status: statusOf(def, url, token),
+            status: statusOf(def, url, token, tokenOf(def.id)),
             restartHint: def.restartHint,
         }));
     }
@@ -258,7 +274,7 @@ function createHarnessManager({ fs, env }) {
         if (next !== null) writeText(def.configPath, next);
     }
 
-    return { list, connect, disconnect };
+    return { list, connect, disconnect, nameOf: (id) => defs.find(d => d.id === id && !d.launcherOnly)?.name ?? null };
 }
 
 module.exports = { harnessDefinitions, parseConfig, entryStatus, applyEntry, removeEntry, createHarnessManager, UnreadableConfigError, ENTRY_NAME };

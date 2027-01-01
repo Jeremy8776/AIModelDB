@@ -22,6 +22,9 @@ interface Props {
 const CARD = 'rounded-xl border border-border bg-bg-card p-4 space-y-4';
 const BUTTON = 'rounded-lg border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50';
 
+/** Has a token of its own, so it has a name and can be revoked. */
+const own = (client: McpClientAccess) => client.oauth || client.agent === true;
+
 export function AgentTrustCard({ api, status, busy, run }: Props) {
     const { t } = useTranslation();
     const modes: { value: McpServerStatus['writeMode']; label: string; hint: string }[] = [
@@ -63,11 +66,11 @@ export function AgentTrustCard({ api, status, busy, run }: Props) {
                     {status.clients.map(client => (
                         <li key={client.id} className="flex flex-wrap items-center gap-2 text-sm">
                             <span className="flex-1 min-w-[10rem]">
-                                {client.oauth ? client.name : t('settings.agentAccess.trust.staticToken')}
-                                {!client.oauth && <span className="block text-xs text-text-secondary">{t('settings.agentAccess.trust.staticTokenHint')}</span>}
+                                {own(client) ? client.name : t('settings.agentAccess.trust.staticToken')}
+                                {!own(client) && <span className="block text-xs text-text-secondary">{t('settings.agentAccess.trust.staticTokenHint')}</span>}
                             </span>
                             <label className="sr-only" htmlFor={`mcp-access-${client.id}`}>
-                                {t('settings.agentAccess.trust.accessFor', { name: client.oauth ? client.name : t('settings.agentAccess.trust.staticToken') })}
+                                {t('settings.agentAccess.trust.accessFor', { name: own(client) ? client.name : t('settings.agentAccess.trust.staticToken') })}
                             </label>
                             <select
                                 id={`mcp-access-${client.id}`}
@@ -80,7 +83,7 @@ export function AgentTrustCard({ api, status, busy, run }: Props) {
                                 <option value="read-only">{t('settings.agentAccess.trust.readOnly')}</option>
                                 <option value="approve-in-chat">{t('settings.agentAccess.trust.approveInChat')}</option>
                             </select>
-                            {client.oauth && (
+                            {own(client) && (
                                 <button type="button" className={BUTTON} disabled={busy} onClick={() => run(() => api.revokeClient(client.id))}>
                                     {t('settings.agentAccess.trust.revoke')}
                                 </button>

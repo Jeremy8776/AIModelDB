@@ -516,7 +516,7 @@
             "showToken": "Mostrar token",
             "hideToken": "Ocultar token",
             "newToken": "Novo token",
-            "tokenHint": "Trate como uma senha. Um novo token desconecta todos os agentes que usam o antigo.",
+            "tokenHint": "Trate como uma senha. É para agentes configurados manualmente. Um novo token desconecta todos os que usam o antigo.",
             "connectTitle": "Conectar manualmente",
             "claudeCode": "Claude Code (executar em um terminal)",
             "otherClients": "Cursor, VS Code, Windsurf e outros clientes MCP (adicionar à configuração MCP do cliente)",
@@ -525,7 +525,7 @@
             "toolsHint": "Os agentes podem pesquisar modelos, servidores MCP e skills, preencher campos em falta e verificar registos nas suas fontes. As edições manuais nunca são substituídas, e a base de dados é guardada no Histórico antes da primeira alteração de um agente, para poder reverter.",
             "desktopOnly": "O acesso de agentes requer o app para desktop.",
             "agentsTitle": "Seus agentes",
-            "agentsHint": "Agentes encontrados neste computador. Conectar adiciona o AI Model DB à configuração MCP do agente, com o token. As outras configurações do arquivo são mantidas e um backup é salvo na primeira vez.",
+            "agentsHint": "Agentes encontrados neste computador. Conectar adiciona o AI Model DB à configuração MCP do agente, com um token próprio, para que você possa limitar ou revogar cada um separadamente. As outras configurações são mantidas e um backup é salvo na primeira vez.",
             "statusConnected": "Conectado",
             "statusStale": "Conectado com token ou porta antigos. Atualize.",
             "statusUnreadable": "O arquivo de configuração tem comentários e não pode ser editado com segurança. Conecte manualmente.",
@@ -550,7 +550,8 @@
                 "kiro": "O Kiro recarrega os servidores MCP quando o arquivo muda.",
                 "lm-studio": "Ative o servidor em Integrations, no chat do LM Studio.",
                 "codex": "Inicie uma nova sessão do Codex.",
-                "hermes": "Inicie uma nova sessão do Hermes."
+                "hermes": "Inicie uma nova sessão do Hermes.",
+                "antigravity": "No Antigravity, abra a lista de servidores MCP e reinicie o servidor. Na CLI, execute /mcp."
             },
             "statusLauncher": "Executa outros agentes. Conecte Claude Code, Codex ou Hermes e as execuções deles no Ollama também terão acesso.",
             "trust": {
@@ -561,8 +562,8 @@
                 "review": "Colocar em fila para a minha revisão",
                 "reviewHint": "As alterações de agentes esperam na lista de revisão abaixo até aprovar ou rejeitar cada uma.",
                 "connections": "Ligações",
-                "staticToken": "Token fixo",
-                "staticTokenHint": "Agentes configurados com Ligar ou com a configuração copiada.",
+                "staticToken": "Token compartilhado",
+                "staticTokenHint": "Agentes configurados manualmente ou conectados antes de cada um ter seu token.",
                 "accessFor": "Acesso para {{name}}",
                 "readWrite": "Leitura e escrita",
                 "readOnly": "Só leitura",
@@ -609,7 +610,15 @@
             "tokenLocked": "O token de acesso está bloqueado no chaveiro do sistema. Desbloqueie o chaveiro e reinicie o aplicativo ou crie um token novo.",
             "tokenUnencrypted": "Este sistema não tem chaveiro, então o token é salvo sem criptografia.",
             "portInvalid": "Use um número inteiro de 1024 a 65535.",
-            "snippetHidden": "O token fica oculto aqui. Copiar ainda copia o texto completo."
+            "snippetHidden": "O token fica oculto aqui. Copiar ainda copia o texto completo.",
+            "paused": "Pausado pelo ícone da bandeja",
+            "background": {
+                "keep": "Continuar em segundo plano",
+                "keepHint": "Fechar a janela apenas a oculta, e seus agentes continuam conectados. Abra ou encerre o aplicativo pelo ícone na bandeja. O banco de dados permanece na memória.",
+                "signIn": "Iniciar ao entrar no computador",
+                "signInHint": "O aplicativo inicia oculto, sem janela."
+            },
+            "statusShared": "Conectado com o token compartilhado. Atualize para dar a ele um próprio."
         },
         "saveFailed": "Não foi possível salvar no disco. Funciona até você fechar o aplicativo."
     },
@@ -1461,5 +1470,13 @@
         "retirementGone": "não tem mais data de retirada",
         "showCopies": "Mostrar {{total}} cópias reempacotadas (GGUF, 4 bits e similares)",
         "hideCopies": "Ocultar {{total}} cópias reempacotadas (GGUF, 4 bits e similares)"
+    },
+    "tray": {
+        "open": "Abrir o AI Model DB",
+        "pause": "Pausar agentes",
+        "resume": "Retomar agentes",
+        "quit": "Sair",
+        "hiddenTitle": "O AI Model DB continua em execução",
+        "hiddenBody": "Seus agentes ainda podem usar o banco de dados. Abra ou encerre o aplicativo pelo ícone na bandeja."
     }
 }

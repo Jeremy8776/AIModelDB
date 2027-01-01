@@ -512,7 +512,7 @@
             "showToken": "토큰 표시",
             "hideToken": "토큰 숨기기",
             "newToken": "새 토큰",
-            "tokenHint": "비밀번호처럼 다루세요. 새 토큰을 만들면 이전 토큰을 쓰는 모든 에이전트의 연결이 끊깁니다.",
+            "tokenHint": "비밀번호처럼 다루세요. 직접 설정한 에이전트용입니다. 새 토큰을 만들면 이전 토큰을 쓰는 에이전트의 연결이 끊깁니다.",
             "connectTitle": "직접 연결",
             "claudeCode": "Claude Code (터미널에서 실행)",
             "otherClients": "Cursor, VS Code, Windsurf 및 기타 MCP 클라이언트 (클라이언트의 MCP 설정에 추가)",
@@ -521,7 +521,7 @@
             "toolsHint": "에이전트는 모델, MCP 서버, 스킬을 검색하고, 비어 있는 항목을 채우고, 출처와 대조해 기록을 확인할 수 있습니다. 직접 수정한 내용은 덮어쓰지 않으며, 에이전트의 첫 변경 전에 데이터베이스가 기록에 저장되어 되돌릴 수 있습니다.",
             "desktopOnly": "에이전트 액세스는 데스크톱 앱에서만 사용할 수 있습니다.",
             "agentsTitle": "내 에이전트",
-            "agentsHint": "이 컴퓨터에서 찾은 에이전트입니다. 연결을 누르면 토큰과 함께 AI Model DB가 해당 에이전트의 MCP 설정에 추가됩니다. 파일의 다른 설정은 유지되며 처음에 백업이 저장됩니다.",
+            "agentsHint": "이 컴퓨터에서 찾은 에이전트입니다. 연결하면 해당 에이전트의 MCP 설정에 자체 토큰과 함께 AI Model DB가 추가되므로, 각각 따로 제한하거나 취소할 수 있습니다. 파일의 다른 설정은 유지되며 처음에는 백업이 저장됩니다.",
             "statusConnected": "연결됨",
             "statusStale": "이전 토큰이나 포트로 연결되어 있습니다. 업데이트하세요.",
             "statusUnreadable": "설정 파일에 주석이 있어 안전하게 편집할 수 없습니다. 직접 연결하세요.",
@@ -546,7 +546,8 @@
                 "kiro": "파일이 바뀌면 Kiro가 MCP 서버를 다시 불러옵니다.",
                 "lm-studio": "LM Studio 채팅의 Integrations에서 서버를 켜세요.",
                 "codex": "새 Codex 세션을 시작하세요.",
-                "hermes": "새 Hermes 세션을 시작하세요."
+                "hermes": "새 Hermes 세션을 시작하세요.",
+                "antigravity": "Antigravity에서 MCP 서버 목록을 열고 서버를 다시 시작하세요. CLI에서는 /mcp를 실행하세요."
             },
             "statusLauncher": "다른 에이전트를 실행하는 앱입니다. Claude Code, Codex 또는 Hermes를 연결하면 Ollama로 실행할 때도 사용됩니다.",
             "trust": {
@@ -557,8 +558,8 @@
                 "review": "내 검토 대기열에 넣기",
                 "reviewHint": "에이전트 수정은 아래 검토 목록에서 하나씩 승인하거나 거부할 때까지 기다립니다.",
                 "connections": "연결",
-                "staticToken": "고정 토큰",
-                "staticTokenHint": "연결 버튼이나 복사한 설정으로 등록한 에이전트.",
+                "staticToken": "공유 토큰",
+                "staticTokenHint": "직접 설정했거나 자체 토큰이 생기기 전에 연결한 에이전트입니다.",
                 "accessFor": "{{name}} 접근 권한",
                 "readWrite": "읽기 및 쓰기",
                 "readOnly": "읽기 전용",
@@ -605,7 +606,15 @@
             "tokenLocked": "액세스 토큰이 시스템 키체인에 잠겨 있습니다. 키체인의 잠금을 해제하고 앱을 다시 시작하거나 새 토큰을 만드세요.",
             "tokenUnencrypted": "이 시스템에는 키체인이 없어 토큰이 암호화되지 않은 상태로 저장됩니다.",
             "portInvalid": "1024에서 65535 사이의 정수를 사용하세요.",
-            "snippetHidden": "여기서는 토큰이 숨겨져 있습니다. 복사하면 전체 텍스트가 복사됩니다."
+            "snippetHidden": "여기서는 토큰이 숨겨져 있습니다. 복사하면 전체 텍스트가 복사됩니다.",
+            "paused": "트레이 아이콘에서 일시 중지됨",
+            "background": {
+                "keep": "백그라운드에서 계속 실행",
+                "keepHint": "창을 닫으면 숨겨지기만 하므로 에이전트 연결이 유지됩니다. 트레이 아이콘에서 앱을 열거나 종료하세요. 데이터베이스는 메모리에 남아 있습니다.",
+                "signIn": "컴퓨터에 로그인할 때 시작",
+                "signInHint": "앱이 창 없이 숨겨진 상태로 시작됩니다."
+            },
+            "statusShared": "공유 토큰으로 연결되었습니다. 업데이트하면 자체 토큰을 받습니다."
         },
         "saveFailed": "디스크에 저장할 수 없습니다. 앱을 닫을 때까지만 적용됩니다."
     },
@@ -1439,5 +1448,13 @@
         "retirementGone": "더 이상 종료 날짜가 없음",
         "showCopies": "재패키징 사본 {{total}}개 표시(GGUF, 4비트 등)",
         "hideCopies": "재패키징 사본 {{total}}개 숨기기(GGUF, 4비트 등)"
+    },
+    "tray": {
+        "open": "AI Model DB 열기",
+        "pause": "에이전트 일시 중지",
+        "resume": "에이전트 다시 시작",
+        "quit": "종료",
+        "hiddenTitle": "AI Model DB가 계속 실행 중입니다",
+        "hiddenBody": "에이전트는 계속 데이터베이스를 사용할 수 있습니다. 트레이 아이콘에서 앱을 열거나 종료하세요."
     }
 }

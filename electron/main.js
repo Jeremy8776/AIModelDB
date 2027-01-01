@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem, Tray, Notification } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
@@ -10,6 +10,7 @@ const { claimSingleInstance, focusWindow } = require('./single-instance');
 const { createUpdateController } = require('./updates');
 const { translateText } = require('./translate');
 const { registerMcpServer } = require('./mcp');
+const { createBackgroundMode, registerBackgroundHandlers } = require('./background');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -20,6 +21,10 @@ let splashWindow = null;
 let revealState = null;
 // Local MCP server for agents (electron/mcp). Off until the user enables it.
 let mcpServer = null;
+// Tray icon and hiding instead of closing (electron/background.js). Set when the app is ready.
+let background = null;
+// Started at sign-in: everything loads, but no window opens until the user asks for it.
+let quietStart = false;
 
 // Packaging alone decides dev mode. An installed app must never honour
 // NODE_ENV=development: it would load http://localhost:5173 and give whatever
@@ -29,16 +34,22 @@ const isDev = !app.isPackaged;
 // Before anything opens the profile: a second copy would show an empty database.
 const isFirstInstance = claimSingleInstance({
     app,
-    onSecondLaunch: () => {
-        if (!mainWindow) {
-            if (app.isReady()) createWindow();
-        } else if (revealState && !revealState.shown) {
-            focusWindow(splashWindow); // still loading; the main window follows by itself
-        } else {
-            focusWindow(mainWindow);
-        }
-    },
+    onSecondLaunch: showMainWindow,
 });
+
+/** Opens the window or brings it forward, also from the tray or after a hidden start. */
+function showMainWindow() {
+    quietStart = false;
+    if (!mainWindow) {
+        if (app.isReady()) createWindow();
+    } else if (!revealState || revealState.shown) {
+        focusWindow(mainWindow);
+    } else if (revealState.ready) {
+        revealMainWindow();
+    } else {
+        focusWindow(splashWindow); // still loading; the main window follows by itself
+    }
+}
 
 autoUpdater.logger = isDev ? console : null;
 const updates = createUpdateController({
@@ -48,8 +59,14 @@ const updates = createUpdateController({
     send: sendStatusToWindow,
     // On Linux the updater starts the new version before this one has quit, so the lock must
     // be free by then or the new copy would quit at once.
-    beforeInstall: () => app.releaseSingleInstanceLock(),
-    installFailed: () => app.requestSingleInstanceLock(),
+    beforeInstall: () => {
+        if (background) background.allowClose(true);
+        app.releaseSingleInstanceLock();
+    },
+    installFailed: () => {
+        if (background) background.allowClose(false);
+        app.requestSingleInstanceLock();
+    },
 });
 
 function createSplashWindow() {
@@ -90,9 +107,14 @@ function createSplashWindow() {
 function revealMainWindow(force = false) {
     const state = revealState;
     if (!state || state.shown || !mainWindow || mainWindow.isDestroyed()) return;
-    if (!force && !(state.painted && state.mounted)) return;
-    state.shown = true;
+    if (force || (state.painted && state.mounted)) state.ready = true;
+    if (!state.ready) return;
     clearTimeout(state.timer);
+    if (quietStart) {
+        updates.scheduleBackgroundCheck();
+        return;
+    }
+    state.shown = true;
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
     mainWindow.show();
     mainWindow.focus();
@@ -193,7 +215,7 @@ function createWindow() {
     // Show the window once Chromium has painted AND the renderer reports React has
     // mounted, so the user never sees an empty page. A timeout covers a renderer
     // that never reports (crash, script error).
-    revealState = { painted: false, mounted: false, shown: false, timer: null };
+    revealState = { painted: false, mounted: false, ready: false, shown: false, timer: null };
     revealState.timer = setTimeout(() => revealMainWindow(true), RENDERER_READY_TIMEOUT_MS);
     mainWindow.once('ready-to-show', () => {
         revealState.painted = true;
@@ -217,6 +239,7 @@ function createWindow() {
         if (safeUrl) shell.openExternal(safeUrl);
     });
 
+    if (background) background.watchWindow(mainWindow);
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
@@ -257,8 +280,15 @@ if (isFirstInstance) app.whenReady().then(() => {
     registerCustomOriginHandlers({ ipcMain, isTrusted, customOrigins });
     registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved });
 
+    background = createBackgroundMode({
+        app, Tray, Menu, Notification, platform: process.platform, argv: process.argv,
+        getMainWindow: () => mainWindow, showWindow: showMainWindow, getAgents: () => mcpServer,
+    });
+    registerBackgroundHandlers({ ipcMain, isTrusted, background });
+    quietStart = background.wantsHiddenStart();
+
     // Show splash in production, skip in dev for faster iteration
-    if (!isDev) {
+    if (!isDev && !quietStart) {
         createSplashWindow();
     }
 
@@ -266,17 +296,19 @@ if (isFirstInstance) app.whenReady().then(() => {
     // After the window exists, so an agent's first call does not meet "window
     // not open". A failure here must not stop the app from opening.
     try {
-        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
+        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted, onChange: () => background.agentsChanged() });
     } catch (error) {
         console.error('[MCP] Could not set up the local MCP server:', error);
     }
+    background.refreshTray();
+    if (quietStart) {
+        // Without agents to serve, or a tray icon to open it from, a hidden app is no use.
+        if (background.hasTray()) background.keepAwake(mainWindow, true);
+        else showMainWindow();
+    }
 
-    app.on('activate', () => {
-        // On macOS, re-create a window when dock icon is clicked
-        if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-        }
-    });
+    // On macOS, a click on the dock icon opens the window again, or shows it when it is hidden.
+    app.on('activate', showMainWindow);
 });
 
 app.on('will-quit', () => {

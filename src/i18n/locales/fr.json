@@ -516,7 +516,7 @@
             "showToken": "Afficher le jeton",
             "hideToken": "Masquer le jeton",
             "newToken": "Nouveau jeton",
-            "tokenHint": "Traitez-le comme un mot de passe. Un nouveau jeton déconnecte tous les agents qui utilisent l'ancien.",
+            "tokenHint": "Traitez-le comme un mot de passe. Il sert aux agents configurés à la main. Un nouveau jeton déconnecte ceux qui utilisent l’ancien.",
             "tokenLocked": "Le jeton d'accès est verrouillé dans le trousseau du système. Déverrouillez-le et redémarrez l'application, ou créez un nouveau jeton.",
             "tokenUnencrypted": "Ce système n'a pas de trousseau, le jeton est donc enregistré sans chiffrement.",
             "portInvalid": "Utilisez un nombre entier de 1024 à 65535.",
@@ -529,7 +529,7 @@
             "toolsHint": "Les agents peuvent chercher des modèles, des serveurs MCP et des skills, compléter les champs manquants et vérifier les fiches auprès de leurs sources. Les modifications manuelles ne sont jamais écrasées, et la liste des modèles est enregistrée dans l'Historique avant la première modification d'un agent, pour pouvoir annuler les modifications de modèles.",
             "desktopOnly": "L'accès des agents nécessite l'application de bureau.",
             "agentsTitle": "Vos agents",
-            "agentsHint": "Agents trouvés sur cet ordinateur. Connecter ajoute AI Model DB à la configuration MCP de l'agent, avec le jeton. Les autres réglages du fichier sont conservés et une sauvegarde est faite la première fois.",
+            "agentsHint": "Agents trouvés sur cet ordinateur. Connecter ajoute AI Model DB à la configuration MCP de l’agent, avec son propre jeton : vous pouvez limiter ou révoquer chacun séparément. Les autres réglages sont conservés et une sauvegarde est faite la première fois.",
             "statusConnected": "Connecté",
             "statusStale": "Connecté avec un ancien jeton ou port. Mettez à jour.",
             "statusUnreadable": "Le fichier de configuration contient des commentaires et ne peut pas être modifié sans risque. Connectez manuellement.",
@@ -554,7 +554,8 @@
                 "kiro": "Kiro recharge les serveurs MCP quand le fichier change.",
                 "lm-studio": "Activez le serveur dans Integrations, dans le chat LM Studio.",
                 "codex": "Ouvrez une nouvelle session Codex.",
-                "hermes": "Ouvrez une nouvelle session Hermes."
+                "hermes": "Ouvrez une nouvelle session Hermes.",
+                "antigravity": "Dans Antigravity, ouvrez la liste des serveurs MCP et redémarrez le serveur. Dans la CLI, lancez /mcp."
             },
             "statusLauncher": "Lance d'autres agents. Connectez Claude Code, Codex ou Hermes et leurs sessions Ollama en profiteront aussi.",
             "trust": {
@@ -565,8 +566,8 @@
                 "review": "Mettre en attente pour ma relecture",
                 "reviewHint": "Les modifications des agents attendent dans la liste ci-dessous jusqu'à ce que vous approuviez ou refusiez chacune.",
                 "connections": "Connexions",
-                "staticToken": "Jeton fixe",
-                "staticTokenHint": "Agents configurés avec Connecter ou la configuration copiée.",
+                "staticToken": "Jeton partagé",
+                "staticTokenHint": "Agents configurés à la main, ou connectés avant que chacun ait son jeton.",
                 "accessFor": "Accès pour {{name}}",
                 "readWrite": "Lecture et écriture",
                 "readOnly": "Lecture seule",
@@ -609,7 +610,15 @@
                 },
                 "open": "Ouvrir la revue",
                 "modalHint": "Les modifications des agents attendent ici votre approbation. Pour un signalement, choisissez de garder ou de supprimer l'entrée."
-            }
+            },
+            "paused": "En pause depuis l’icône de la zone de notification",
+            "background": {
+                "keep": "Continuer en arrière-plan",
+                "keepHint": "Fermer la fenêtre la masque, et vos agents restent connectés. Ouvrez ou quittez l’application depuis son icône dans la zone de notification. La base reste en mémoire.",
+                "signIn": "Démarrer à l’ouverture de session",
+                "signInHint": "L’application démarre masquée, sans fenêtre."
+            },
+            "statusShared": "Connecté avec le jeton partagé. Mettez à jour pour lui donner le sien."
         },
         "saveFailed": "L'enregistrement sur le disque a échoué. Ce réglage reste actif jusqu'à la fermeture de l'application."
     },
@@ -1461,5 +1470,13 @@
         "retirementGone": "n’a plus de date de retrait",
         "showCopies": "Afficher {{total}} copies reconditionnées (GGUF, 4 bits, etc.)",
         "hideCopies": "Masquer {{total}} copies reconditionnées (GGUF, 4 bits, etc.)"
+    },
+    "tray": {
+        "open": "Ouvrir AI Model DB",
+        "pause": "Mettre les agents en pause",
+        "resume": "Reprendre les agents",
+        "quit": "Quitter",
+        "hiddenTitle": "AI Model DB est toujours ouvert",
+        "hiddenBody": "Vos agents peuvent toujours utiliser la base. Ouvrez ou quittez l’application depuis son icône dans la zone de notification."
     }
 }
