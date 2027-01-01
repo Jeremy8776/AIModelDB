@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ExportFormat } from '../services/exportService';
 import { RoundCheckbox } from './RoundCheckbox';
 import { FilterOptions } from '../utils/filterLogic';
+import { shortCount } from '../utils/modelNumbers';
 import { ThemedSelect } from './ThemedSelect';
 import { DOMAINS } from '../types';
 
@@ -66,6 +67,12 @@ function ExportDialog({
         customFilters.query?.trim(),
         ...(customFilters.includeTags ?? []),
         ...(customFilters.excludeTags ?? []).map(tag => `-${tag}`),
+        customFilters.openWeightsOnly && 'is:open',
+        customFilters.toolsOnly && 'has:tools',
+        customFilters.minContext && `context:>=${shortCount(customFilters.minContext)}`,
+        customFilters.maxPrice != null && `price:<=${customFilters.maxPrice}`,
+        customFilters.maxParameters && `size:<=${shortCount(customFilters.maxParameters)}`,
+        customFilters.fitsMemoryGb && `${customFilters.fitsMemoryGb} GB`,
     ].filter(Boolean).join(', ');
 
     const bgCard = theme === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200';

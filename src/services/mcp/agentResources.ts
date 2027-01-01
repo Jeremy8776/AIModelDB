@@ -13,7 +13,7 @@
  *   which the main process turns into JSON-RPC error -32602.
  */
 import { MCPServer, Model, Skill } from '../../types';
-import { missingModelFields } from './agentRows';
+import { missingModelFields } from '../../utils/missingFields';
 import { RecordKind, validationKey, ValidationMap } from './agentValidation';
 
 export const RESOURCE_PAGE = 100;
@@ -77,5 +77,5 @@ export function readResource(data: ResourceData, args: Record<string, unknown>) 
     const entry = data.validations?.get(validationKey(kind, id));
     const extra: Record<string, unknown> = { last_validated: entry ? { at: entry.at, verdict: entry.verdict } : null };
     if (kind === 'model') extra.missing = missingModelFields(record as Model);
-    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ ...record, ...extra }, null, 2) }] };
+    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ ...record, ...extra }) }] };
 }

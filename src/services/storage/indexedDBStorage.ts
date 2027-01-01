@@ -29,17 +29,17 @@ interface StorageMetadata {
     updatedAt: string;
 }
 
-let dbInstance: IDBDatabase | null = null;
+let dbPromise: Promise<IDBDatabase> | null = null;
 
 /**
- * Opens or creates the IndexedDB database
+ * Opens or creates the IndexedDB database. Calls at the same time share one
+ * connection: a second one that nobody closes makes `deleteDatabase` wait forever.
  */
-async function openDatabase(): Promise<IDBDatabase> {
-    if (dbInstance && dbInstance.name === DB_NAME) {
-        return dbInstance;
-    }
+function openDatabase(): Promise<IDBDatabase> {
+    if (dbPromise) return dbPromise;
 
-    return new Promise((resolve, reject) => {
+    const forget = () => { if (dbPromise === opening) dbPromise = null; };
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
 
         request.onerror = () => {
@@ -48,7 +48,13 @@ async function openDatabase(): Promise<IDBDatabase> {
         };
 
         request.onsuccess = () => {
-            dbInstance = request.result;
+            // The browser can close the connection itself, for example after a disk error.
+            request.result.onclose = forget;
+            // Let a delete or an upgrade go on instead of blocking it.
+            request.result.onversionchange = () => {
+                request.result.close();
+                forget();
+            };
             logger.debug('Database opened successfully');
             resolve(request.result);
         };
@@ -83,6 +89,15 @@ async function openDatabase(): Promise<IDBDatabase> {
             }
         };
     });
+    dbPromise = opening;
+    opening.catch(forget); // a later call can try again
+    return opening;
+}
+
+/** Drops the connection, so the next call opens a new one. */
+export function closeDatabase(): void {
+    void dbPromise?.then(db => db.close(), () => { /* it never opened */ });
+    dbPromise = null;
 }
 
 /**
@@ -382,11 +397,7 @@ export async function migrateFromLocalStorage(): Promise<{ success: boolean; mod
  * Delete the entire database (for hard reset)
  */
 export async function deleteDatabase(): Promise<void> {
-    // Close existing connection
-    if (dbInstance) {
-        dbInstance.close();
-        dbInstance = null;
-    }
+    closeDatabase();
 
     return new Promise((resolve, reject) => {
         const request = indexedDB.deleteDatabase(DB_NAME);

@@ -1,7 +1,7 @@
 import { useDialog } from '../hooks/useDialog';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brain, Box, Route, Shapes, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Wrench, X } from 'lucide-react';
+import { Brain, Box, Route, Shapes, AudioLines, Image as ImageIcon, Video, Cpu, Globe, Layers, SlidersHorizontal, Tags, Waypoints, Wrench, X } from 'lucide-react';
 import { Domain } from '../types';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
@@ -13,6 +13,10 @@ export function DomainIcon({ d, className }: { d: Domain, className?: string }) 
       return <Shapes className={className || "h-4 w-4 align-middle"} />;
     case "Decision":
       return <Route className={className || "h-4 w-4 align-middle"} />;
+    case "Embedding":
+      return <Waypoints className={className || "h-4 w-4 align-middle"} />;
+    case "Classifier":
+      return <Tags className={className || "h-4 w-4 align-middle"} />;
     case "VLM":
       return <Globe className={className || "h-4 w-4 align-middle"} />;
     case "Vision":

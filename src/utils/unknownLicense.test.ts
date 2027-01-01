@@ -11,7 +11,7 @@ import { filterModels, FilterOptions } from './filterLogic';
 import { parseCSV, riskScore } from './format';
 import { toNormalizedModel } from './importNormalization';
 import { mergeRecords } from './mergeLogic';
-import { compileModelQuery } from './modelQuery';
+import { matchesModel } from './searchMatch';
 
 const unknown = model({ id: 'unknown' }); // the fixture licence is "Unknown" with commercial_use false
 const vague = model({ id: 'vague', license: licenseInfoFrom('Acme Terms') });
@@ -27,7 +27,7 @@ describe('a licence that is not known', () => {
         expect(ids(false)).toEqual(['no']);
         expect(ids(null)).toHaveLength(4);
         const oldClaim: Model = { ...unknown, license: { ...unknown.license, commercial_use: true } };
-        expect(compileModelQuery('is:commercial')(oldClaim)).toBe(false);
+        expect(matchesModel(oldClaim, 'is:commercial')).toBe(false);
     });
 
     it('is amber, not "no commercial rights"', () => {

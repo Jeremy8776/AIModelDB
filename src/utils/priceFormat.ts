@@ -5,6 +5,7 @@
  *
  * Invariants:
  *  - Token prices are always given per 1M tokens (units: see ./priceUnits).
+ *  - A price of zero reads "Free".
  *  - A blended price is labelled as blended, never as the input price.
  *  - Amounts are in the currency the caller asked for.
  */
@@ -46,6 +47,18 @@ export function readPrice(pricing: Pricing | null | undefined, currency: Currenc
     return { unit, input, output, flat, blended: input !== null && output !== null ? (input * 3 + output) / 4 : null };
 }
 
+/** What input costs that the host already has in its cache, and filling that cache. Per 1M tokens. */
+export function readCachePrices(pricing: Pricing, currency: CurrencyCode): { read: number | null; write: number | null } | null {
+    const unit = parsePriceUnit(pricing.unit);
+    if (unit.kind !== 'token') return null;
+    const read = (value: unknown): number | null => {
+        const amount = amountOf(value);
+        return amount === null ? null : convertCurrency(amount * unit.perMillion, detectCurrency(pricing), currency);
+    };
+    const prices = { read: read(pricing.cacheRead), write: read(pricing.cacheWrite) };
+    return prices.read === null && prices.write === null ? null : prices;
+}
+
 export interface PriceText {
     /** Badge text with the unit: "$6.00/1M blended", "$20.00/mo". */
     short: string;
@@ -58,6 +71,10 @@ export interface PriceText {
 export function formatPrice(view: PriceView, currency: CurrencyCode, t: TFunction): PriceText {
     const money = (amount: number) => formatCurrency(amount, currency);
     const { unit, input, output, flat, blended } = view;
+    if ([input, output, flat].every(amount => !amount)) {
+        const free = t('comparison.free', { defaultValue: 'Free' });
+        return { short: free, amounts: free, unit: '' };
+    }
 
     const amounts = input !== null && output !== null
         ? t('pricing.inputOutput', { defaultValue: '{{input}} input / {{output}} output', input: money(input), output: money(output) })
@@ -103,18 +120,27 @@ const isSubscription = (p: Pricing): boolean => parsePriceUnit(p.unit).kind === 
 const hasAmount = (p: Pricing): boolean => [p.input, p.output, p.flat].some(value => amountOf(value) !== null);
 
 /**
- * The pay-per-use entry that stands for the model: the first token price, else the first
- * other one. A free, batch or TEE offer only counts when there is no standard price.
+ * The pay-per-use entry that stands for the model: the price of the maker, else the first
+ * token price, else the first other one. A free, batch or TEE offer only counts when there is no standard price.
  */
 export function mainApiPrice(model: Pick<Model, 'pricing'>): Pricing | undefined {
     const all = (model.pricing || []).filter(p => hasAmount(p) && !isSubscription(p));
     const standard = all.filter(p => !openRouterPage(p.url)?.isVariant);
     const entries = standard.length > 0 ? standard : all;
-    return entries.find(p => parsePriceUnit(p.unit).kind === 'token') ?? entries[0];
+    return entries.find(p => p.byMaker) ?? entries.find(p => parsePriceUnit(p.unit).kind === 'token') ?? entries[0];
 }
 
 export function mainSubscription(model: Pick<Model, 'pricing'>): Pricing | undefined {
     return (model.pricing || []).find(p => hasAmount(p) && isSubscription(p));
+}
+
+/** USD per 1M tokens, in and out. Null when the model has no token price. A flat token price counts for both. */
+export function tokenPrices(model: Pick<Model, 'pricing'>): { input: number | null; output: number | null } | null {
+    const view = readPrice(mainApiPrice(model), 'USD');
+    if (!view || view.unit.kind !== 'token') return null;
+    // Per-token prices times a million leave tails such as 0.15000000000000002.
+    const clean = (amount: number | null) => (amount === null ? null : Number(amount.toPrecision(6)));
+    return { input: clean(view.input ?? view.flat), output: clean(view.output ?? view.flat) };
 }
 
 /**

@@ -14,7 +14,7 @@
  * same record (the preview and the merge both do it).
  */
 import { z } from 'zod';
-import { DOMAINS, Hosting, LicenseInfo, MCPServer, Model, Skill } from '../types';
+import { DOMAINS, Hosting, LicenseInfo, MCPServer, Model, Pricing, Skill } from '../types';
 import { MCPServerSchema, SkillSchema } from '../services/api/schemas';
 import { mapDomain } from './format';
 import { isUnsafeObjectKey, sanitizeMeta } from './sourceHelpers';
@@ -105,7 +105,12 @@ const pricingList = listOf(z.object({
     currency: soft(shortText),
     notes: soft(longText),
     url: soft(webUrl),
-}));
+    cacheRead: soft(z.number()),
+    cacheWrite: soft(z.number()),
+    source: soft(shortText),
+    checkedAt: soft(shortText),
+    byMaker: softPart(z.boolean()),
+} satisfies Record<keyof Pricing, z.ZodType>));
 
 // `satisfies` makes the build fail when a field is added to Model but not here,
 // because that field would be lost on re-import.
@@ -125,6 +130,13 @@ const modelShape = {
     tags: softPart(listOf(shortText)),
     parameters: soft(shortText),
     context_window: soft(shortText),
+    max_output: soft(z.number()),
+    knowledge_cutoff: soft(shortText),
+    retirements: softPart(listOf(z.object({
+        host: shortText,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        url: soft(webUrl),
+    }))),
     indemnity: softPart(z.enum(['None', 'VendorProgram', 'EnterpriseOnly', 'Unknown'])),
     data_provenance: soft(longText),
     usage_restrictions: softPart(listOf(longText)),

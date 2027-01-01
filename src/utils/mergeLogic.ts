@@ -3,15 +3,18 @@
  * (`mergeRecords`), and how a batch goes into a list (`performMergeBatch`).
  * Which records belong together is decided in ./modelMatch.
  */
+import { hasLicenseName, UNKNOWN_LICENSE } from '../services/api/utils/license-utils';
 import { Domain, LicenseInfo, Model, BenchmarkEntry } from '../types';
 import { AGENT_SOURCE, primarySource } from './agentSource';
 import { dateValue } from './compare';
 import { mergeDownloads } from './downloadStats';
 import { ModelMatchIndex } from './modelMatch';
+import { asSupplement } from './modelsDev';
 import { clearNsfw, markNsfw } from './nsfwOverride';
 import { baseOfVariantId } from './openRouterVariants';
 import { mergePricing } from './pricingMerge';
 import { withMergedIds } from './recordIds';
+import { mergeRetirements } from './retirement';
 
 export { AGENT_SOURCE, primarySource } from './agentSource';
 export { canonicalVendor, domainsCompatible, matchExistingIndex, providersAllowNameMerge } from './modelMatch';
@@ -66,10 +69,39 @@ export const isPlaceholderText = (value: string): boolean => /^(0|unknown|n\/a|n
  */
 const PLACEHOLDER_LICENSE_NAMES = /^(unknown|open weights|other|license:other)$/i;
 
+/**
+ * Hosts run other makers' models, often with a lower limit of their own, and Ollama lists every
+ * size of a family. They fill an empty size or context window, and never replace one that came
+ * from another source. Without this rule the source that answered last won.
+ */
+const HOST_SOURCES = new Set([
+    'Azure AI Foundry', 'AWS Bedrock', 'Groq', 'Cerebras', 'Together AI', 'Fireworks AI', 'DeepInfra', 'NVIDIA NIM', 'Ollama Library',
+]);
+const sourcesOf = (model: Model): string[] => (model.source || '').split(',').map(s => s.trim()).filter(Boolean);
+const isOnlyHosted = (model: Model): boolean => {
+    const sources = sourcesOf(model);
+    return sources.length > 0 && sources.every(source => HOST_SOURCES.has(source));
+};
+/** Hugging Face counts the weights. Nobody else's number is better. */
+const countsWeights = (model: Model): boolean => sourcesOf(model).includes('HuggingFace');
+
+/** The stand-in licence of a closed model that is sold through an API (COMMERCIAL_API_LICENSE). */
+export const isApiLicense = (license?: LicenseInfo | null): boolean =>
+    license?.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+
+/**
+ * The stand-in against the facts of the merged record: a model with open weights is not
+ * proprietary, and "closed, sold through an API" says more than "unknown" for one without.
+ */
+const settleApiLicense = (license: LicenseInfo, openWeights: boolean, candidates: (LicenseInfo | undefined)[]): LicenseInfo => {
+    if (openWeights) return isApiLicense(license) ? UNKNOWN_LICENSE : license;
+    return hasLicenseName(license) ? license : candidates.find(isApiLicense) ?? license;
+};
+
 /** True when a licence carries no real information about the model itself. */
 export const isPlaceholderLicense = (license?: LicenseInfo | null): boolean => {
     if (!license?.name || PLACEHOLDER_LICENSE_NAMES.test(license.name.trim())) return true;
-    return license.name === 'Proprietary' && (license.notes || '').startsWith('Commercial API access');
+    return isApiLicense(license);
 };
 
 /** The earlier or later of two dates. A real date always beats text that is not one. */
@@ -108,7 +140,8 @@ const applyNsfwDecision = (model: Model): Model => {
     return model.nsfwOverride === 'flagged' ? markNsfw(model) : clearNsfw(model);
 };
 
-export const mergeRecords = (existing: Model, incoming: Model): Model => {
+export const mergeRecords = (existing: Model, fetched: Model): Model => {
+    const incoming = asSupplement(existing, fetched, !isPlaceholderLicense(existing.license));
     // ═══════════════════════════════════════════════════════════════════════════
     // MERGE STRATEGY (V3):
     // 1. USER EDITS WIN: any field in existing.editedFields is preserved as-is.
@@ -190,8 +223,18 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
         : pickMergedDomain(existing.domain, incoming.domain);
 
     // 3. Dynamic single-value fields — incoming wins unless protected
-    merged.parameters = pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
-    merged.context_window = pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
+    const hostOnly = isOnlyHosted(incoming) && !isOnlyHosted(existing);
+    const keepsSize = hasNumericValue(existing.parameters) && !isIncomingProtected('parameters')
+        && (hostOnly || (countsWeights(existing) && !countsWeights(incoming)));
+    const keepsContext = hasNumericValue(existing.context_window) && !isIncomingProtected('context_window') && hostOnly;
+    merged.parameters = keepsSize ? existing.parameters : pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
+    merged.context_window = keepsContext ? existing.context_window : pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
+    if (incoming.max_output) merged.max_output = pick('max_output', existing.max_output, incoming.max_output);
+    if (incoming.knowledge_cutoff) merged.knowledge_cutoff = pick('knowledge_cutoff', existing.knowledge_cutoff, incoming.knowledge_cutoff);
+    if (incoming.retirements) {
+        merged.retirements = mergeRetirements(existing.retirements, incoming.retirements);
+        if (!merged.retirements) delete merged.retirements;
+    }
     merged.indemnity = pick('indemnity', existing.indemnity, incoming.indemnity);
     merged.data_provenance = pick('data_provenance', existing.data_provenance, incoming.data_provenance);
 
@@ -275,6 +318,10 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
             on_premise_friendly: Boolean(existing.hosting?.on_premise_friendly || incoming.hosting?.on_premise_friendly),
             providers: Array.from(new Set([...(existing.hosting?.providers || []), ...(incoming.hosting?.providers || [])]))
         };
+    }
+
+    if (!isExistingProtected('license')) {
+        merged.license = settleApiLicense(merged.license, merged.hosting.weights_available, [existing.license, incoming.license]);
     }
 
     // 10. Benchmarks & analytics — incoming wins (fresher)

@@ -278,7 +278,7 @@ Data sources are registered as pluggable fetchers:
         │ Contains
         ▼
 ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-│ HuggingFace  │ │  CivitasBay  │ │   Ollama     │ ...
+│ HuggingFace  │ │   Civitai    │ │   Ollama     │ ...
 │   Fetcher    │ │   Fetcher    │ │   Fetcher    │
 └──────────────┘ └──────────────┘ └──────────────┘
 ```

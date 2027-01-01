@@ -2,16 +2,19 @@
  * Pure filter and sort rules for the Skills table.
  *
  * Invariants:
- *  - Favourites always sort first, whatever the sort key or direction.
+ *  - Favourites always sort first, whatever the sort key or direction. A search by best match is the exception.
  *  - Skills without a family sort last when sorting by family ascending.
  *  - Skills without a date sort last in both directions.
  *  - No function changes its input array.
  */
 import type { Skill } from '../types';
 import type { SkillTypeFilter, SkillOriginFilter } from '../components/views/SkillsFiltersSidebar';
-import type { SkillSortKey } from '../components/views/SkillsTableHeader';
+import type { MATCH } from '../hooks/useListSort';
 import { compareNumbers, dateValue } from './compare';
-import { matchesSkill } from './searchMatch';
+import { searchRecords, sortByMatch } from './searchMatch';
+
+export const SKILL_SORT_KEYS = ['name', 'release_date', 'type', 'family', 'origin'] as const;
+export type SkillSortKey = typeof SKILL_SORT_KEYS[number];
 
 export interface SkillFilters {
   type: SkillTypeFilter;
@@ -28,19 +31,23 @@ export function distinctSkillFamilies(skills: Skill[]): string[] {
   return Array.from(set).sort();
 }
 
-/** Sidebar filters plus the global search query (matched on name, description, id and tags). */
+/** Sidebar filters plus the search box (see ./searchMatch). */
 export function filterSkills(skills: Skill[], filters: SkillFilters, query: string): Skill[] {
-  const q = query.trim();
+  return applySkillFilters(searchRecords('skills', skills, query), filters);
+}
+
+export function applySkillFilters(skills: Skill[], filters: SkillFilters): Skill[] {
   return skills.filter(s => {
     if (filters.favoritesOnly && !s.isFavorite) return false;
     if (filters.type !== 'all' && s.type !== filters.type) return false;
     if (filters.origin !== 'all' && s.origin !== filters.origin) return false;
     if (filters.family !== 'all' && s.family !== filters.family) return false;
-    return matchesSkill(s, q);
+    return true;
   });
 }
 
-export function sortSkills(skills: Skill[], sortKey: SkillSortKey, direction: 'asc' | 'desc'): Skill[] {
+export function sortSkills(skills: Skill[], sortKey: SkillSortKey | typeof MATCH, direction: 'asc' | 'desc', query = ''): Skill[] {
+  if (sortKey === 'match') return sortByMatch('skills', skills, query);
   const arr = [...skills];
   const dir = direction === 'asc' ? 1 : -1;
   return arr.sort((a, b) => {

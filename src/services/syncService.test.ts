@@ -9,9 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Mock the external API modules to avoid real network calls
 vi.mock('./api', () => ({
     fetchCivitai: vi.fn().mockResolvedValue([]),
-    fetchCivitasBay: vi.fn().mockResolvedValue([]),
     fetchArtificialAnalysisIndex: vi.fn().mockResolvedValue([]),
-    fetchPopularGenerativeRepos: vi.fn().mockResolvedValue([]),
     translateChineseModels: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     applyCorporateFilteringAsync: vi.fn().mockImplementation((m) => Promise.resolve({ safe: m, flagged: [] })),
     applyCorporateFiltering: vi.fn().mockImplementation((m) => ({ safeModels: m, flaggedModels: [] })),
@@ -123,12 +121,11 @@ describe('Data Source Configuration', () => {
             liblib: true,
             shakker: true,
             openmodeldb: true,
-            civitasbay: true,
         };
 
         // Count enabled sources
         const enabledCount = Object.values(dataSources).filter(v => v).length;
-        expect(enabledCount).toBe(11);
+        expect(enabledCount).toBe(10);
     });
 
     it('should handle empty data sources gracefully', () => {

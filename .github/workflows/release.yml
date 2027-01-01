@@ -62,6 +62,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+
   build:
     name: Build (${{ matrix.name }})
     needs: check
@@ -85,9 +88,9 @@ jobs:
           - name: macOS
             os: macos-15
             script: electron:build:mac
-            # No Apple Developer ID is available, and a non-Apple certificate in the keychain fails
-            # to unlock on recent runners. With no certificate electron-builder falls back to an
+            # No Apple Developer ID is available. `mac.identity: "-"` in package.json asks for an
             # ad-hoc signature, which Apple Silicon requires in order to launch the app at all.
+            # Without it electron-builder leaves the app unsigned (since 26.15) and the build still passes.
 
     steps:
       - name: Checkout
@@ -110,6 +113,15 @@ jobs:
       # Trust comes from the update signature and the attestation in the `sign` job below.
       - name: Build Electron app
         run: npm run ${{ matrix.script }} -- --publish never
+        env:
+          # electron-builder does not sign on a pull request, so the check below would always fail there.
+          # Safe to force: the signature is ad-hoc, this job has no secrets, and forks do not build.
+          CSC_FOR_PULL_REQUEST: ${{ matrix.name == 'macOS' }}
+
+      # An unsigned app builds without an error, but does not open on Apple Silicon.
+      - name: Check the macOS signature
+        if: matrix.name == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "release/mac-arm64/AI Model DB.app"
 
       - name: Upload build output
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -228,8 +240,12 @@ jobs:
 
             ### Downloads
             - **Windows**: `AI-Model-DB-Setup.exe` (not code signed, so SmartScreen will warn on first run)
-            - **macOS** (Apple Silicon): `.dmg` (ad-hoc signed, not notarized: right-click the app and choose Open the first time)
+            - **macOS (Apple Silicon)**: `.dmg` (not notarized, see below). It does not run on Intel Macs.
             - **Linux**: `.AppImage`
+
+            ### First start on macOS
+            Move the app to Applications and open it once. When macOS refuses, go to System Settings > Privacy & Security and choose **Open Anyway**.
+            If it says the app is damaged, run `xattr -cr "/Applications/AI Model DB.app"` in Terminal.
 
             ### Verify a download
             Each installer has a build provenance attestation. With the GitHub CLI:

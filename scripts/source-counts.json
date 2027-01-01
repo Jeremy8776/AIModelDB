@@ -1,0 +1,702 @@
+{
+ "mcp/apify": {
+  "count": 117,
+  "fields": [
+   "description",
+   "downloads",
+   "id",
+   "name",
+   "source",
+   "tags",
+   "websiteUrl"
+  ]
+ },
+ "mcp/awesome-mcp": {
+  "count": 5053,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "repository",
+   "source",
+   "tags"
+  ]
+ },
+ "mcp/cloudflare": {
+  "count": 18,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "remotes",
+   "repository",
+   "source",
+   "tags",
+   "websiteUrl"
+  ]
+ },
+ "mcp/crates": {
+  "count": 166,
+  "fields": [
+   "description",
+   "downloads",
+   "id",
+   "name",
+   "packages",
+   "publishedAt",
+   "repository",
+   "source",
+   "tags",
+   "updatedAt",
+   "version",
+   "websiteUrl"
+  ]
+ },
+ "mcp/docker": {
+  "count": 313,
+  "fields": [
+   "capabilities",
+   "description",
+   "downloads",
+   "id",
+   "license",
+   "name",
+   "packages",
+   "publishedAt",
+   "remotes",
+   "repository",
+   "source",
+   "tags",
+   "websiteUrl"
+  ]
+ },
+ "mcp/docker-hub-mcp": {
+  "count": 100,
+  "fields": [
+   "description",
+   "downloads",
+   "id",
+   "name",
+   "packages",
+   "publishedAt",
+   "source",
+   "tags",
+   "updatedAt",
+   "websiteUrl"
+  ]
+ },
+ "mcp/github": {
+  "count": 274,
+  "fields": [
+   "description",
+   "downloads",
+   "id",
+   "license",
+   "name",
+   "publishedAt",
+   "repository",
+   "source",
+   "tags",
+   "updatedAt",
+   "websiteUrl"
+  ]
+ },
+ "mcp/mcp-registry": {
+  "count": 1071,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "packages",
+   "publishedAt",
+   "remotes",
+   "repository",
+   "source",
+   "updatedAt",
+   "version",
+   "websiteUrl"
+  ]
+ },
+ "mcp/microsoft": {
+  "count": 33,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "remotes",
+   "repository",
+   "source",
+   "tags",
+   "websiteUrl"
+  ]
+ },
+ "mcp/packages": {
+  "count": 500,
+  "fields": [
+   "description",
+   "id",
+   "license",
+   "name",
+   "packages",
+   "repository",
+   "source",
+   "tags",
+   "updatedAt",
+   "version",
+   "websiteUrl"
+  ]
+ },
+ "mcp/pulsemcp": {
+  "count": 5000,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "packages",
+   "remotes",
+   "repository",
+   "source",
+   "version",
+   "websiteUrl"
+  ]
+ },
+ "mcp/pypi": {
+  "count": 58,
+  "fields": [
+   "description",
+   "downloads",
+   "id",
+   "license",
+   "name",
+   "packages",
+   "publishedAt",
+   "repository",
+   "source",
+   "tags",
+   "updatedAt",
+   "version",
+   "websiteUrl"
+  ]
+ },
+ "mcp/reference-servers": {
+  "count": 7,
+  "fields": [
+   "description",
+   "id",
+   "name",
+   "repository",
+   "source",
+   "tags",
+   "websiteUrl"
+  ]
+ },
+ "models/apple-coreml": {
+  "count": 39,
+  "fields": [
+   "analytics",
+   "data_provenance",
+   "domain",
+   "downloads",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "parameters",
+   "provider",
+   "release_date",
+   "repo",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/azure-ai-foundry": {
+  "count": 268,
+  "fields": [
+   "context_window",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/huggingface": {
+  "count": 10935,
+  "fields": [
+   "analytics",
+   "data_provenance",
+   "domain",
+   "downloads",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "parameters",
+   "provider",
+   "release_date",
+   "repo",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/kaggle": {
+  "count": 223,
+  "fields": [
+   "analytics",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/livebench": {
+  "count": 26,
+  "fields": [
+   "benchmarks",
+   "domain",
+   "name",
+   "provider"
+  ]
+ },
+ "models/lmarena": {
+  "count": 897,
+  "fields": [
+   "benchmarks",
+   "domain",
+   "name",
+   "provider"
+  ]
+ },
+ "models/modelsdev": {
+  "count": 741,
+  "fields": [
+   "context_window",
+   "data_provenance",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "knowledge_cutoff",
+   "license",
+   "max_output",
+   "name",
+   "pricing",
+   "provider",
+   "release_date",
+   "repo",
+   "source",
+   "tags",
+   "url"
+  ]
+ },
+ "models/mteb": {
+  "count": 343,
+  "fields": [
+   "benchmarks",
+   "domain",
+   "hubId",
+   "name",
+   "provider"
+  ]
+ },
+ "models/nvidia-ngc": {
+  "count": 33,
+  "fields": [
+   "context_window",
+   "data_provenance",
+   "domain",
+   "hosting",
+   "id",
+   "indemnity",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "url"
+  ]
+ },
+ "models/ollamaLibrary": {
+  "count": 287,
+  "fields": [
+   "analytics",
+   "context_window",
+   "description",
+   "domain",
+   "downloads",
+   "hosting",
+   "id",
+   "license",
+   "name",
+   "parameters",
+   "provider",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/onnx-model-zoo": {
+  "count": 116,
+  "fields": [
+   "analytics",
+   "data_provenance",
+   "domain",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "url"
+  ]
+ },
+ "models/open-llm-leaderboard": {
+  "count": 4494,
+  "fields": [
+   "benchmarks",
+   "domain",
+   "hubId",
+   "name",
+   "provider"
+  ]
+ },
+ "models/openmodeldb": {
+  "count": 678,
+  "fields": [
+   "analytics",
+   "data_provenance",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "provider",
+   "release_date",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/openrouter": {
+  "count": 622,
+  "fields": [
+   "context_window",
+   "data_provenance",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "knowledge_cutoff",
+   "license",
+   "max_output",
+   "name",
+   "pricing",
+   "provider",
+   "release_date",
+   "repo",
+   "retirements",
+   "source",
+   "tags",
+   "url"
+  ]
+ },
+ "models/qualcomm-ai-hub": {
+  "count": 306,
+  "fields": [
+   "analytics",
+   "data_provenance",
+   "domain",
+   "downloads",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "parameters",
+   "provider",
+   "release_date",
+   "repo",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/tensorflow-hub": {
+  "count": 134,
+  "fields": [
+   "analytics",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "license",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "updated_at",
+   "url"
+  ]
+ },
+ "models/torch-hub": {
+  "count": 52,
+  "fields": [
+   "data_provenance",
+   "description",
+   "domain",
+   "id",
+   "indemnity",
+   "links",
+   "name",
+   "provider",
+   "source",
+   "tags",
+   "url"
+  ]
+ },
+ "skills/agentskills-to": {
+  "count": 287,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/aider-conventions": {
+  "count": 7,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/anthropic-skills": {
+  "count": 19,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "type",
+   "updated_at"
+  ]
+ },
+ "skills/awesome-chatgpt-prompts": {
+  "count": 3259,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/awesome-cursorrules": {
+  "count": 257,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/claude-plugins-official": {
+  "count": 316,
+  "fields": [
+   "capabilities",
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/cline-rules": {
+  "count": 37,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/cowork-plugins": {
+  "count": 123,
+  "fields": [
+   "capabilities",
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "type",
+   "updated_at"
+  ]
+ },
+ "skills/github-skills": {
+  "count": 245,
+  "fields": [
+   "description",
+   "id",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type",
+   "updated_at"
+  ]
+ },
+ "skills/goose-extensions": {
+  "count": 57,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/huggingface-skills": {
+  "count": 18,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "install_command",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type",
+   "updated_at"
+  ]
+ },
+ "skills/skills-directory": {
+  "count": 993,
+  "fields": [
+   "description",
+   "family",
+   "id",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type"
+  ]
+ },
+ "skills/system-prompts-github": {
+  "count": 150,
+  "fields": [
+   "description",
+   "id",
+   "license",
+   "name",
+   "origin",
+   "redistributable",
+   "requires",
+   "source",
+   "source_repo",
+   "tags",
+   "type",
+   "updated_at"
+  ]
+ }
+}

@@ -50,6 +50,16 @@ export function normalizePackageId(identifier?: string | null): string {
     return identifier ? String(identifier).trim().toLowerCase() : '';
 }
 
+/**
+ * Identifies a package when records are matched and merged. Cargo crates and bundles were stored as
+ * "other" before those types existed, so they keep one key and an old record still finds its new data.
+ */
+export function packageKey(pkg: { registryType?: string | null; identifier?: string | null }): string {
+    const id = normalizePackageId(pkg.identifier);
+    const type = (pkg.registryType || 'other').toLowerCase();
+    return id ? `${type === 'cargo' || type === 'mcpb' ? 'other' : type}|${id}` : '';
+}
+
 export function isUnsafeObjectKey(key: string): boolean {
     return key === '__proto__' || key === 'constructor' || key === 'prototype';
 }

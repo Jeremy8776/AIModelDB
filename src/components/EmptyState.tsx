@@ -1,23 +1,25 @@
 /**
  * Empty State Component
  * 
- * Premium empty state design for when no models are loaded.
- * Features animated illustration and quick action cards.
+ * The welcome page of an empty database. The main button needs no setup; choosing sources and
+ * importing a file come second.
  * 
  * @module EmptyState
  */
 
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Database, Upload, RefreshCw, Sparkles } from 'lucide-react';
+import { Database, Download, Upload, RefreshCw, Sparkles } from 'lucide-react';
 
 interface EmptyStateProps {
+    /** Starts the first sync at once, with the sources that are on. Omit in the hosted build. */
+    onGetData?: () => void;
     /** Omit to hide the data sources card (the hosted offline build has no sources). */
     onSetupSources?: () => void;
     onImport: () => void;
 }
 
-export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
+export function EmptyState({ onGetData, onSetupSources, onImport }: EmptyStateProps) {
     const { t } = useTranslation();
 
     return (
@@ -71,6 +73,20 @@ export function EmptyState({ onSetupSources, onImport }: EmptyStateProps) {
             >
                 {t('emptyState.subtitle')}
             </p>
+
+            {onGetData && (
+                <div className="mb-8 flex flex-col items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={onGetData}
+                        className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 font-semibold text-white hover:bg-accent-dark"
+                    >
+                        <Download size={18} aria-hidden="true" />
+                        {t('emptyState.getData', { defaultValue: 'Get the data (no keys needed)' })}
+                    </button>
+                    <p className="text-sm text-text-secondary">{t('emptyState.getDataDesc', { defaultValue: 'The first sync takes a few minutes. You can use the app while it runs.' })}</p>
+                </div>
+            )}
 
             {/* Quick Action Cards */}
             <div className={onSetupSources ? "grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl w-full" : "grid grid-cols-1 gap-4 max-w-xs w-full"}>

@@ -1,142 +1,66 @@
 /**
- * UI State Hook
- * 
- * Manages all UI-related state for the AIModelDB component including
- * search, filters, sorting, pagination, and detail panel state.
- * 
- * @module useUIState
+ * State of the Models tab that is not data: the search text, the sidebar filters, the page
+ * size and the open model. The search text is shared by all tabs. The order of the list is
+ * kept by useListSort.
  */
+import { useCallback, useState } from 'react';
+import type { Model } from '../types';
+import type { SidebarFilters } from '../utils/filterLogic';
 
-import { useState } from 'react';
-import { Domain, Model } from '../types';
+export const NO_FILTERS: Required<SidebarFilters> = {
+    domainPick: 'All',
+    minDownloads: 0,
+    licenseTypes: [],
+    commercialAllowed: null,
+    includeTags: [],
+    excludeTags: [],
+    favoritesOnly: false,
+    hideNSFW: false,
+    openWeightsOnly: false,
+    toolsOnly: false,
+    minContext: null,
+    maxPrice: null,
+    maxParameters: null,
+    fitsMemoryGb: null,
+};
 
-export type SortKey = 'recent' | 'name' | 'provider' | 'downloads' | 'release_date' | 'domain' | 'parameters' | 'pricing' | 'license';
-
-/**
- * Available license type filters
- */
-export type LicenseType = 'Proprietary' | 'OSI' | 'Copyleft' | 'Non-Commercial' | 'Custom';
-
-/**
- * UI state interface containing all UI-related state and setters
- */
 export interface UIState {
-    // Search and domain
     query: string;
     setQuery: (query: string) => void;
-    domainPick: Domain | 'All';
-    setDomainPick: (domain: Domain | 'All') => void;
 
-    // Sorting
-    sortKey: SortKey;
-    setSortKey: (key: SortKey) => void;
-    sortDirection: 'asc' | 'desc';
-    setSortDirection: (dir: 'asc' | 'desc') => void;
+    filters: Required<SidebarFilters>;
+    /** Changes the given filters and keeps the others. */
+    setFilters: (changes: Partial<SidebarFilters>) => void;
+    clearFilters: () => void;
 
-    // Pagination
+    /** Null shows all rows. */
     pageSize: number | null;
     setPageSize: (size: number | null) => void;
-
-    // Filters
-    minDownloads: number;
-    setMinDownloads: (min: number) => void;
-    licenseTypes: LicenseType[];
-    setLicenseTypes: (types: LicenseType[]) => void;
-    commercialAllowed: boolean | null;
-    setCommercialAllowed: (allowed: boolean | null) => void;
-    includeTags: string[];
-    setIncludeTags: (tags: string[]) => void;
-    excludeTags: string[];
-    setExcludeTags: (tags: string[]) => void;
-    favoritesOnly: boolean;
-    setFavoritesOnly: (enabled: boolean) => void;
-    hideNSFW: boolean;
-    setHideNSFW: (enabled: boolean) => void;
 
     // Detail panel
     open: Model | null;
     setOpen: (model: Model | null) => void;
-    triggerElement: HTMLElement | null;
-    setTriggerElement: (element: HTMLElement | null) => void;
+    /** A second click on the open row closes the panel. */
+    toggleOpen: (model: Model) => void;
 }
 
-/**
- * Custom hook for managing UI state.
- * 
- * Provides centralized state management for all UI-related concerns including:
- * - Search query and domain filtering
- * - Table sorting (key and direction)
- * - Pagination (page size)
- * - Advanced filters (downloads, licenses, commercial use, tags)
- * - Detail panel (open model and trigger element)
- * 
- * @returns UIState object with all state values and setter functions
- * 
- * @example
- * ```tsx
- * const uiState = useUIState();
- * 
- * // Update search query
- * uiState.setQuery('gpt-4');
- * 
- * // Change sort order
- * uiState.setSortKey('downloads');
- * uiState.setSortDirection('desc');
- * ```
- */
-export function useUIState(options?: { initialHideNSFW?: boolean }): UIState {
-    // Search and domain state
-    const [query, setQuery] = useState("");
-    const [domainPick, setDomainPick] = useState<Domain | "All">("All");
+export const hasActiveFilters = (filters: SidebarFilters): boolean => JSON.stringify({ ...NO_FILTERS, ...filters }) !== JSON.stringify(NO_FILTERS);
 
-    // Sorting state
-    const [sortKey, setSortKey] = useState<SortKey>("release_date");
-    const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-
-    // Pagination state
+export function useUIState(): UIState {
+    const [query, setQuery] = useState('');
+    const [filters, setAllFilters] = useState(NO_FILTERS);
     const [pageSize, setPageSize] = useState<number | null>(50);
-
-    // Filter state
-    const [minDownloads, setMinDownloads] = useState<number>(0);
-    const [licenseTypes, setLicenseTypes] = useState<LicenseType[]>([]);
-    const [commercialAllowed, setCommercialAllowed] = useState<boolean | null>(null);
-    const [includeTags, setIncludeTags] = useState<string[]>([]);
-    const [excludeTags, setExcludeTags] = useState<string[]>([]);
-    const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
-    const [hideNSFW, setHideNSFW] = useState<boolean>(options?.initialHideNSFW ?? false); // Default to showing all, toggle to hide
-
-    // Detail panel state
     const [open, setOpen] = useState<Model | null>(null);
-    const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
+
+    const setFilters = useCallback((changes: Partial<SidebarFilters>) => setAllFilters(current => ({ ...current, ...changes })), []);
+    const clearFilters = useCallback(() => setAllFilters(NO_FILTERS), []);
+
+    const toggleOpen = useCallback((model: Model) => setOpen(current => (current?.id === model.id ? null : model)), []);
 
     return {
-        query,
-        setQuery,
-        domainPick,
-        setDomainPick,
-        sortKey,
-        setSortKey,
-        sortDirection,
-        setSortDirection,
-        pageSize,
-        setPageSize,
-        minDownloads,
-        setMinDownloads,
-        licenseTypes,
-        setLicenseTypes,
-        commercialAllowed,
-        setCommercialAllowed,
-        includeTags,
-        setIncludeTags,
-        excludeTags,
-        setExcludeTags,
-        favoritesOnly,
-        setFavoritesOnly,
-        hideNSFW,
-        setHideNSFW,
-        open,
-        setOpen,
-        triggerElement,
-        setTriggerElement,
+        query, setQuery,
+        filters, setFilters, clearFilters,
+        pageSize, setPageSize,
+        open, setOpen, toggleOpen,
     };
 }

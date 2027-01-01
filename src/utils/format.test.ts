@@ -56,6 +56,12 @@ describe('formatReleaseDateValue', () => {
         expect(fmtDate('2026-06-07')).toBe('Jun 7, 2026');
     });
 
+    it('shows a month without a day as a month', () => {
+        expect(fmtDate('2025-04')).toBe('Apr 2025');
+        expect(formatReleaseDateValue('2025-12')).toBe('Dec 2025');
+        expect(fmtDate('2025-13')).toBe('2025-13');
+    });
+
     it('formats a plain date string', () => {
         expect(formatReleaseDateValue('2025-01-15')).toBe('Jan 15, 2025');
     });

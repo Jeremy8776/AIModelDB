@@ -10,9 +10,11 @@
  * Each entity only syncs the sources enabled in Settings, and each hook
  * guards its own in-flight state, so clicking again mid-sync is a no-op.
  *
+ * `R` does the same as the button. "Sync now" in Settings, "Get the data" on the welcome page and
+ * the end of the setup wizard use `syncNow`, which never opens the wizard.
+ *
  * With an empty database the button opens the setup wizard. MCP and Skills then
  * wait until it closes, because the user may switch their sources off in it.
- * Finishing the wizard starts all three, however it was opened.
  *
  * Cancel stops all three. What they already merged stays, and no toast is shown.
  */
@@ -20,7 +22,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { useDashboardController } from './useDashboardController';
 import type { useMCPServers } from './useMCPServers';
 import type { useSkills } from './useSkills';
+import { noteCancelled } from '../services/recordHistory';
 import { cancelModelSync } from '../services/sync/syncSession';
+import { isHostedBuild } from '../utils/hosted';
 
 type Controller = ReturnType<typeof useDashboardController>;
 
@@ -95,13 +99,15 @@ export function useGlobalSync(
 
   /** Global sync. Models may open the setup wizard instead when the database is empty. */
   const handleSync = () => {
+    if (anyGlobalSyncing || isHostedBuild()) return; // `R` also gets here during a sync
     recordSyncStart();
     handleSyncWithApiCheck();          // Models (full sync; may open the wizard)
     setEntitySyncWaiting(true);        // MCP and Skills, at once or when the wizard closes
   };
 
-  /** "Start syncing" in the setup wizard. MCP and Skills start when the wizard has closed. */
-  const handleFirstSync = () => {
+  /** All three lists, with the sources as they are set. MCP and Skills wait until an open wizard has closed. */
+  const syncNow = () => {
+    if (anyGlobalSyncing || isHostedBuild()) return;
     recordSyncStart();
     syncAll(true);
     setEntitySyncWaiting(true);
@@ -122,6 +128,7 @@ export function useGlobalSync(
     setEntitySyncWaiting(false);
     globalSyncStartCounts.current = null;
     globalSyncWasSyncing.current = false;
+    noteCancelled();
     cancelModelSync();
     mcp.cancelSync();
     skills.cancelSync();
@@ -130,5 +137,5 @@ export function useGlobalSync(
   // Saving also counts as busy, but it cannot be cancelled.
   const canCancelSync = syncState.isSyncing || mcp.isSyncing || skills.isSyncing;
 
-  return { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync };
+  return { anyGlobalSyncing, handleSync, syncNow, handleFullSync, canCancelSync, handleCancelSync };
 }

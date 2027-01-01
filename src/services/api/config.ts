@@ -3,9 +3,8 @@ import { API_PROVIDERS, getProviderDefinition } from "../../constants/apiProvide
 
 // Environment flags
 export const forceProd = (import.meta.env.VITE_FORCE_PROD === 'true' || import.meta.env.VITE_FORCE_PROD === '1');
-// Allow forcing proxy mode in prod via env
-export const forceProxy = (import.meta.env.VITE_USE_PROXY === 'true' || import.meta.env.VITE_USE_PROXY === '1');
-export const useProxy = (import.meta.env.DEV && !forceProd) || forceProxy;
+/** The Vite dev server passes some requests on, see PROXY_PATHS in utils/source-http. */
+export const useProxy = import.meta.env.DEV && !forceProd;
 
 /**
  * Helper function to determine URL based on environment

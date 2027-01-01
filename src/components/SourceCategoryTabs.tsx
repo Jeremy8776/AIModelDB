@@ -41,7 +41,7 @@ export function SourceCategoryTabs({ activeCategory, onChange }: SourceCategoryT
                         aria-controls={`source-panel-${tab.id}`}
                         title={[
                             tab.description,
-                            t('settings.dataSources.countReady', { defaultValue: '{{total}} ready', total: summary.available }),
+                            t('settings.dataSources.countTotal', { defaultValue: '{{total}} total', total: summary.total }),
                             summary.planned > 0 && t('settings.dataSources.countPlanned', { defaultValue: '{{total}} planned', total: summary.planned }),
                         ].filter(Boolean).join(' · ')}
                         onClick={() => onChange(tab.id)}

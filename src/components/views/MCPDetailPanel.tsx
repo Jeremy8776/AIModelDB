@@ -1,138 +1,60 @@
-import React, { useState } from 'react';
-import { X, ExternalLink, Star, Trash2, ShieldCheck, Box, Globe, Copy, Check, Terminal, Wrench, FileText, MessageSquare } from 'lucide-react';
+import { DeprecatedBadge } from './McpChecks';
+import { verifiedBy } from '../../utils/mcpStatus';
+import { ShieldCheck, Box, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, MCPPackage } from '../../types';
-import { openExternalUrl } from '../../utils/electron';
-import { describeRuntimeArg, getInstallCommand } from '../../utils/mcpDisplay';
+import { argsToWords } from '../../utils/mcpArgs';
+import { hasQuickStart, McpQuickStart } from '../detail/McpQuickStart';
+import { LastConfirmed } from '../detail/LastConfirmed';
 import { SourceBadges } from '../detail/SourceBadges';
-import { confirmDelete } from '../detail/confirmDelete';
+import { DetailShell } from '../detail/DetailShell';
+import { Capabilities, Fact, LinkRow, Section, TagList } from '../detail/parts';
 import { fmtDate } from '../../utils/format';
 
 interface MCPDetailPanelProps {
-    server: MCPServer | null;
+    server: MCPServer;
     onClose: () => void;
-    onToggleFavorite: (id: string) => void;
-    onDelete: (id: string) => void;
-    className?: string;
+    onToggleFavorite: () => void;
+    onDelete: () => void;
 }
 
-/**
- * MCP Server detail panel. Same visual shell as the Models DetailPanel —
- * sticky right column, rounded card, header row with title + actions,
- * scrollable body. Renders MCP-specific fields: install commands, transport
- * endpoints, environment requirements, provenance badges.
- */
-export function MCPDetailPanel({
-    server,
-    onClose,
-    onToggleFavorite,
-    onDelete,
-    className = '',
-}: MCPDetailPanelProps) {
+/** Detail panel of the open MCP server: how to run it, where it comes from and what it needs. */
+export function MCPDetailPanel({ server, ...actions }: MCPDetailPanelProps) {
     const { t } = useTranslation();
-
-    if (!server) return null;
-
-    const installablePackages = (server.packages || []).map(p => ({ pkg: p, command: getInstallCommand(p) }));
-    const hasQuickStart = installablePackages.some(p => p.command) || (server.remotes && server.remotes.length > 0);
-    const hasMeta = (server.tags && server.tags.length > 0)
-        || (server.license && server.license.name && server.license.name !== 'Unknown')
-        || (server.downloads != null && server.downloads > 0);
+    const checks = verifiedBy(server);
+    const license = server.license?.name && server.license.name !== 'Unknown' ? server.license.name : null;
+    const downloads = server.downloads && server.downloads > 0 ? server.downloads : null;
+    const tags = server.tags ?? [];
 
     return (
-        <div className={`rounded-2xl border border-border bg-bg-card flex flex-col ${className}`}>
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <h2 className="text-lg font-semibold truncate">{server.name}</h2>
-                        {server.namespaceVerified && (
-                            <span title={t('mcpDetail.namespaceVerified', { defaultValue: 'Publisher namespace ownership signal. Not a security audit.' })} className="text-emerald-600">
-                                <ShieldCheck size={16} />
-                            </span>
-                        )}
-                        {server.version && (
-                            <span className="text-xs text-text-secondary">v{server.version}</span>
-                        )}
-                    </div>
-                    <div className="text-xs text-text-secondary font-mono break-all">{server.id}</div>
-                    {server.capabilities && server.capabilities.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                            {server.capabilities.map(cap => (
-                                <CapabilityChip key={cap} cap={cap} />
-                            ))}
-                        </div>
+        <DetailShell
+            {...actions}
+            record={server}
+            deleteTitle={t('mcpDetail.deleteTitle', { defaultValue: 'Delete MCP server' })}
+            badges={(
+                <>
+                    <DeprecatedBadge server={server} />
+                    {checks.includes('namespace') && (
+                        <span title={t('mcpDetail.namespaceVerified', { defaultValue: 'Publisher namespace ownership signal. Not a security audit.' })} className="text-emerald-600">
+                            <ShieldCheck size={16} />
+                        </span>
                     )}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                    <button
-                        onClick={() => onToggleFavorite(server.id)}
-                        className="p-2 rounded-lg hover:bg-bg-input text-text-secondary"
-                        title={t('common.favorite', { defaultValue: 'Favorite' })}
-                        aria-label={t('common.favorite', { defaultValue: 'Favorite' })}
-                        aria-pressed={!!server.isFavorite}
-                    >
-                        <Star size={16} className={server.isFavorite ? 'fill-amber-500 text-amber-500' : ''} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => confirmDelete(t, t('mcpDetail.deleteTitle', { defaultValue: 'Delete MCP server' }), server.name, () => onDelete(server.id))}
-                        className="p-2 rounded-lg hover:bg-red-500/10 text-text-secondary hover:text-red-500"
-                        title={t('common.delete')}
-                        aria-label={t('common.delete')}
-                    >
-                        <Trash2 size={16} />
-                    </button>
-                    <button
-                        onClick={onClose}
-                        className="p-2 rounded-lg hover:bg-bg-input text-text-secondary"
-                        title={t('common.close', { defaultValue: 'Close' })}
-                        aria-label={t('common.close', { defaultValue: 'Close' })}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            </div>
-
-            {/* Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[calc(100vh-200px)]">
-                {server.description && (
-                    <div>
-                        <div className="text-xs font-semibold text-text-secondary mb-1">
-                            {t('mcpDetail.description', { defaultValue: 'Description' })}
-                        </div>
-                        <p className="text-sm text-text leading-relaxed">{server.description}</p>
-                    </div>
-                )}
-
-                {/* Quick start — synthesized install/run commands */}
-                {hasQuickStart && (
+                    {server.version && <span className="text-xs text-text-secondary">v{server.version}</span>}
+                </>
+            )}
+        >
+            <Capabilities names={server.capabilities} />
+            <div className="mt-4 space-y-4">
+                {hasQuickStart(server) && (
                     <Section title={t('mcpDetail.quickStart', { defaultValue: 'Quick start' })}>
-                        <p className="mb-2 text-xs text-text-secondary leading-relaxed">
-                            {t('mcpDetail.quickStartHelp', { defaultValue: 'Paste into your MCP client config. Add any required env vars / headers from below before running.' })}
-                        </p>
-                        <div className="space-y-2">
-                            {installablePackages.filter(p => p.command).map((p, i) => (
-                                <CommandBlock
-                                    key={`pkg-${i}`}
-                                    label={`${p.pkg.registryType.toUpperCase()} · ${p.pkg.identifier}${p.pkg.version ? ` @ ${p.pkg.version}` : ''}`}
-                                    command={p.command!}
-                                />
-                            ))}
-                            {server.remotes?.map((r, i) => r.url && (
-                                <CommandBlock
-                                    key={`remote-${i}`}
-                                    label={t('mcpDetail.endpoint', { defaultValue: '{{type}} endpoint', type: r.type.toUpperCase() })}
-                                    command={r.url}
-                                />
-                            ))}
-                        </div>
+                        <McpQuickStart server={server} />
                     </Section>
                 )}
 
                 {/* Source attribution */}
                 <Section title={t('mcpDetail.sources', { defaultValue: 'Sources' })}>
                     <SourceBadges entity={server} />
+                    <LastConfirmed kind="mcp" record={server} />
                 </Section>
 
                 {/* Repository / website links */}
@@ -205,45 +127,28 @@ export function MCPDetailPanel({
                     <div className="space-y-1 text-xs">
                         <VerificationRow
                             label={t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher namespace' })}
-                            value={!!server.namespaceVerified}
+                            value={checks.includes('namespace')}
                         />
                         <VerificationRow
                             label={t('mcpFilters.imageVerified', { defaultValue: 'Docker image' })}
-                            value={!!server.imageVerified}
+                            value={checks.includes('image')}
                         />
                         <VerificationRow
                             label={t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' })}
-                            value={!!server.directoryVerified}
+                            value={checks.includes('directory')}
                         />
                     </div>
                 </Section>
 
-                {/* Meta — license / tags / downloads (only if present and non-default) */}
-                {hasMeta && (
+                {(license || downloads || tags.length > 0) && (
                     <Section title={t('mcpDetail.meta', { defaultValue: 'Other' })}>
                         <div className="space-y-1.5 text-xs">
-                            {server.license && server.license.name && server.license.name !== 'Unknown' && (
-                                <div className="flex items-center justify-between">
-                                    <span className="text-text-secondary">{t('mcpDetail.license', { defaultValue: 'License' })}</span>
-                                    <span className="text-text font-mono">{server.license.name}</span>
-                                </div>
-                            )}
-                            {server.downloads != null && server.downloads > 0 && (
-                                <div className="flex items-center justify-between">
-                                    <span className="text-text-secondary">{t('mcpDetail.downloads', { defaultValue: 'Downloads' })}</span>
-                                    <span className="text-text">{server.downloads.toLocaleString()}</span>
-                                </div>
-                            )}
-                            {server.tags && server.tags.length > 0 && (
+                            {license && <Fact label={t('mcpDetail.license', { defaultValue: 'License' })} className="font-mono text-text">{license}</Fact>}
+                            {downloads && <Fact label={t('mcpDetail.downloads', { defaultValue: 'Downloads' })}>{downloads.toLocaleString()}</Fact>}
+                            {tags.length > 0 && (
                                 <div>
                                     <div className="text-text-secondary mb-1">{t('mcpDetail.tags', { defaultValue: 'Tags' })}</div>
-                                    <div className="flex flex-wrap gap-1">
-                                        {server.tags.map(tag => (
-                                            <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input text-text-secondary">
-                                                {tag}
-                                            </span>
-                                        ))}
-                                    </div>
+                                    <TagList tags={tags} />
                                 </div>
                             )}
                         </div>
@@ -268,61 +173,14 @@ export function MCPDetailPanel({
                     </Section>
                 )}
             </div>
-        </div>
-    );
-}
-
-function CapabilityChip({ cap }: { cap: string }) {
-    const c = cap.toLowerCase();
-    const icon = c === 'tools' ? <Wrench size={11} />
-        : c === 'resources' ? <FileText size={11} />
-            : c === 'prompts' ? <MessageSquare size={11} />
-                : null;
-    return (
-        <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent font-medium">
-            {icon}
-            {cap}
-        </span>
-    );
-}
-
-function CommandBlock({ label, command }: { label: string; command: string }) {
-    const { t } = useTranslation();
-    const [copied, setCopied] = useState(false);
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(command);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        } catch {
-            // clipboard write can fail in some sandboxed contexts; user can select+copy manually
-        }
-    };
-    return (
-        <div className="rounded-lg border border-border bg-bg overflow-hidden">
-            <div className="flex items-center justify-between px-2.5 py-1 text-[10px] text-text-secondary border-b border-border">
-                <span className="truncate" title={label}>{label}</span>
-                <button
-                    onClick={copy}
-                    className="ms-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-bg-input shrink-0"
-                    title={t('common.copyToClipboard', { defaultValue: 'Copy to clipboard' })}
-                >
-                    {copied ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                    {copied ? t('common.copied', { defaultValue: 'Copied' }) : t('common.copy', { defaultValue: 'Copy' })}
-                </button>
-            </div>
-            <div className="flex items-start gap-1.5 px-2.5 py-2 font-mono text-xs">
-                <Terminal size={12} className="mt-0.5 text-text-secondary shrink-0" />
-                <span dir="ltr" className="break-all text-text">{command}</span>
-            </div>
-        </div>
+        </DetailShell>
     );
 }
 
 function PackageCard({ pkg }: { pkg: MCPPackage }) {
     const { t } = useTranslation();
     const envVars = pkg.environmentVariables || [];
-    const args = (pkg.runtimeArguments || []).map(describeRuntimeArg).filter(Boolean);
+    const args = argsToWords([...(pkg.runtimeArguments || []), ...(pkg.packageArguments || [])]);
     const transportLabel = pkg.transport?.type;
     return (
         <div className="rounded-lg border border-border bg-bg p-2.5">
@@ -390,39 +248,11 @@ function PackageCard({ pkg }: { pkg: MCPPackage }) {
     );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-    return (
-        <div>
-            <div className="text-xs font-semibold text-text-secondary mb-1.5 uppercase tracking-wide">{title}</div>
-            {children}
-        </div>
-    );
-}
-
-function LinkRow({ icon, label, url }: { icon: React.ReactNode; label: string; url: string }) {
-    return (
-        <button
-            onClick={() => openExternalUrl(url)}
-            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg border border-border bg-bg hover:bg-bg-input text-start text-sm"
-        >
-            <span className="text-text-secondary">{icon}</span>
-            <span className="flex-1 min-w-0">
-                <span className="font-medium">{label}</span>
-                <span className="text-xs text-text-secondary block truncate">{url}</span>
-            </span>
-            <ExternalLink size={12} className="text-text-secondary shrink-0" />
-        </button>
-    );
-}
-
 function VerificationRow({ label, value }: { label: string; value: boolean }) {
     const { t } = useTranslation();
     return (
-        <div className="flex items-center justify-between">
-            <span className="text-text-secondary">{label}</span>
-            <span className={value ? 'text-emerald-600 font-medium' : 'text-text-secondary'}>
-                {value ? t('mcpDetail.found', { defaultValue: 'Found' }) : t('mcpDetail.notFound', { defaultValue: 'Not found' })}
-            </span>
-        </div>
+        <Fact label={label} className={value ? 'text-emerald-600 font-medium' : 'text-text-secondary'}>
+            {value ? t('mcpDetail.found', { defaultValue: 'Found' }) : t('mcpDetail.notFound', { defaultValue: 'Not found' })}
+        </Fact>
     );
 }

@@ -15,9 +15,9 @@ describe('lockConnectSrc', () => {
     });
 
     it('keeps the style and font directives as they were', () => {
-        const out = lockConnectSrc("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src https://huggingface.co");
-        expect(out).toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
-        expect(out).toContain("font-src 'self' https://fonts.gstatic.com data:");
+        const out = lockConnectSrc("style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src https://huggingface.co");
+        expect(out).toContain("style-src 'self' 'unsafe-inline';");
+        expect(out).toContain("font-src 'self' data:");
         expect(out).not.toContain('huggingface');
     });
 
@@ -44,8 +44,7 @@ describe('rewriteCspForHosted', () => {
         const policy = cspOf(rewriteCspForHosted(html));
         const connect = policy.split(';').map(d => d.trim()).find(d => d.startsWith('connect-src'));
         expect(connect).toBe("connect-src 'self'");
-        expect(policy).toContain('https://fonts.googleapis.com');
-        expect(policy).toContain('https://fonts.gstatic.com');
+        expect(html).not.toMatch(/fonts\.(googleapis|gstatic)/); // the fonts are in the app
         expect(policy).not.toMatch(/openai|anthropic|huggingface|localhost|127\.0\.0\.1|ws:/);
     });
 });

@@ -1,3 +1,5 @@
+import { COMMERCIAL_API_LICENSE } from '../services/api/fetchers/providers/_shared';
+import { UNKNOWN_LICENSE } from '../services/api/utils/license-utils';
 import { describe, it, expect } from 'vitest';
 import { dedupe, domainsCompatible, isPlaceholderLicense, matchExistingIndex, mergeRecords, performMergeBatch, pickMergedDomain, pickRicherDescription } from '../utils/mergeLogic';
 import { Model, LicenseInfo, Hosting } from '../types';
@@ -490,5 +492,47 @@ describe('descriptions from several sources', () => {
         expect(pickRicherDescription('same  length', 'SAME length')).toBe('SAME length');
         expect(pickRicherDescription('short', 'short      ')).toBe('short      ');
         expect(pickRicherDescription('a longer text', 'short')).toBe('a longer text');
+    });
+});
+
+describe('the stand-in licence of closed API models', () => {
+    const hosting = (weights_available: boolean) => ({ weights_available, api_available: true, on_premise_friendly: weights_available });
+    const closed = createModel({ license: COMMERCIAL_API_LICENSE, hosting: hosting(false) });
+    const unknownOpen = createModel({ license: UNKNOWN_LICENSE, hosting: hosting(true) });
+    const unknownHost = createModel({ license: UNKNOWN_LICENSE, hosting: hosting(false) });
+
+    it('goes when the weights turn out to be open, in either order', () => {
+        expect(mergeRecords(closed, unknownOpen).license.name).toBe('Unknown');
+        expect(mergeRecords(unknownOpen, closed).license.name).toBe('Unknown');
+    });
+
+    it('stays when a host only does not know, in either order', () => {
+        expect(mergeRecords(closed, unknownHost).license.name).toBe('Proprietary');
+        expect(mergeRecords(unknownHost, closed).license.name).toBe('Proprietary');
+    });
+
+    it('never touches a licence the user edited', () => {
+        expect(mergeRecords({ ...closed, editedFields: ['license'] }, unknownOpen).license.name).toBe('Proprietary');
+    });
+});
+
+describe('size and context window from several sources', () => {
+    const from = (source: string, parameters: string | null, context_window: string | null) => createModel({ source, parameters, context_window });
+    const facts = (a: Model, b: Model) => { const m = mergeRecords(a, b); return [m.parameters, m.context_window]; };
+
+    it('a host fills a gap and never replaces a value, in either order', () => {
+        const openRouter = from('OpenRouter', null, '1000000');
+        const azure = from('Azure AI Foundry', null, '200000');
+        expect(facts(openRouter, azure)[1]).toBe('1000000');
+        expect(facts(azure, openRouter)[1]).toBe('1000000');
+        expect(facts(from('OpenRouter', null, null), azure)[1]).toBe('200000');
+        expect(facts(azure, from('Azure AI Foundry', null, '400000'))[1]).toBe('400000');
+    });
+
+    it('keeps the size that Hugging Face counted', () => {
+        const hub = from('HuggingFace', '8.03B', null);
+        expect(facts(hub, from('Ollama Library', '8B, 70B, 405B', '128K'))).toEqual(['8.03B', '128K']);
+        expect(facts(hub, from('ArtificialAnalysis', '8B', null))[0]).toBe('8.03B');
+        expect(facts(hub, from('HuggingFace', '8.1B', null))[0]).toBe('8.1B');
     });
 });

@@ -44,7 +44,6 @@
         "local": "本地",
         "saveAndApprove": "保存并批准",
         "runCheck": "运行检查",
-        "favorite": "收藏",
         "favorited": "已收藏",
         "flag": "标记",
         "flagged": "已标记",
@@ -55,8 +54,7 @@
         "notAllowed": "不允许",
         "other": "其他",
         "dismiss": "关闭",
-        "copied": "已复制",
-        "copyToClipboard": "复制到剪贴板"
+        "copied": "已复制"
     },
     "header": {
         "searchPlaceholder": "搜索模型...",
@@ -68,7 +66,11 @@
         "searchPlaceholderMcp": "搜索 MCP 服务器、模型和技能…",
         "searchPlaceholderSkills": "搜索技能、模型和 MCP 服务器…",
         "cancelSync": "取消同步",
-        "cancelSyncHint": "停止同步。已添加的模型会保留。"
+        "cancelSyncHint": "停止同步。已添加的模型会保留。",
+        "clearSearch": "清除搜索",
+        "suggestions": "建议",
+        "unknownFilter": "“{{filter}}:”不是筛选项。可用：{{list}}",
+        "unreadableFilter": "无法读取“{{text}}”的值，已忽略。"
     },
     "toolbar": {
         "models": "个模型",
@@ -84,7 +86,9 @@
         "justNow": "刚刚",
         "modelTotal": "{{total}} 个模型",
         "serverTotal": "{{total}} 个服务器",
-        "skillTotal": "{{total}} 项技能"
+        "skillTotal": "{{total}} 项技能",
+        "modelsShown": "{{total}} 个模型中的 {{shown}} 个",
+        "unknownLeftOut": "已排除 {{total}} 个：数值未知"
     },
     "filters": {
         "title": "筛选器",
@@ -101,7 +105,23 @@
         "hideNSFW": "隐藏NSFW",
         "clearFilters": "清除所有筛选",
         "excludeTagsPlaceholder": "例如：deprecated, beta",
-        "includeTagsPlaceholder": "例如：transformers, diffusion"
+        "includeTagsPlaceholder": "例如：transformers, diffusion",
+        "any": "不限",
+        "atLeast": "{{value}} 及以上",
+        "atMost": "不超过 {{value}}",
+        "fitsOnly": "仅显示装得下的模型",
+        "hide": "隐藏筛选",
+        "maxPrice": "每百万词元价格",
+        "maxSize": "规模（参数量）",
+        "memoryHelp": "设置后可查看哪些开放模型应能装下。在 Mac 上请使用总内存。",
+        "memoryNotSet": "未设置",
+        "memoryNote": "每个开放模型都会显示是否应能装下。这只是估计，不代表运行速度。",
+        "minContext": "上下文窗口",
+        "myMemory": "我的显存",
+        "openWeights": "开放权重",
+        "priceNote": "按 3 份输入、1 份输出混合计算。",
+        "show": "显示筛选",
+        "toolUse": "工具调用"
     },
     "table": {
         "name": "名称",
@@ -116,7 +136,10 @@
         "scrollToTop": "回到顶部",
         "selectRow": "选择 {{name}}",
         "unknownModel": "未知模型",
-        "unreleased": "未发布"
+        "unreleased": "未发布",
+        "localHint": "可以下载权重。允许的用途请查看许可证。",
+        "contextShort": "{{value}} 上下文",
+        "selectPage": "选择此页的所有行"
     },
     "domains": {
         "All": "全部",
@@ -135,7 +158,9 @@
         "FineTune": "微调",
         "BackgroundRemoval": "背景移除",
         "Upscaler": "超分辨率",
-        "Other": "其他"
+        "Other": "其他",
+        "Embedding": "嵌入",
+        "Classifier": "分类器"
     },
     "licenses": {
         "Proprietary": "专有",
@@ -164,34 +189,35 @@
         },
         "history": {
             "title": "同步历史与回滚",
-            "description": "管理数据库快照。如果同步导致问题，您可以回滚到以前的状态。",
+            "description": "模型、MCP 服务器和技能的快照。如果同步或代理造成问题，可以恢复到某个快照。",
             "createSnapshot": "创建快照",
             "recentSnapshots": "最近的快照",
             "clickToConfirm": "点击确认",
             "clearAll": "清除全部",
             "noSnapshots": "未找到历史快照。",
-            "autoCreatedHint": "快照在同步期间自动创建。",
-            "models": "模型",
+            "autoCreatedHint": "同步之前以及代理首次编辑之前会自动创建快照。",
             "restore": "恢复",
             "manualSnapshot": "手动快照",
             "createdManual": "创建了手动历史快照",
             "restored": "已恢复快照：{{desc}}",
             "restoreFailed": "恢复快照失败：{{id}}",
             "clearedAll": "已清除所有历史快照",
-            "confirmRestore": "您确定要恢复 {{date}} 的快照吗？这将覆盖当前数据。",
-            "warning": "恢复快照将用快照数据替换整个当前数据库。快照存储在浏览器的本地存储中，如果清除浏览器数据，可能会被清除。",
-            "beforeSync": "同步前备份（{{total}} 个模型）",
+            "confirmRestore": "用 {{date}} 的快照替换当前列表（{{list}}）？当前列表会先保存到历史记录。",
+            "warning": "每个快照包含一个列表。恢复时只替换该列表。较旧的自动快照会被删除。你创建的快照会一直保留，直到你将其删除。",
+            "beforeSync": "同步前的备份",
             "beforeAgent": "智能体编辑之前（MCP）",
             "createFailed": "快照未保存。磁盘可能已满。请删除旧快照或释放一些空间，然后重试。",
             "restoreFailedTitle": "无法恢复快照",
             "restoreFailedMessage": "您当前的数据没有变化。",
-            "deleteSnapshot": "删除快照"
+            "deleteSnapshot": "删除快照",
+            "beforeRestore": "恢复之前",
+            "waitForSync": "同步完成后即可恢复"
         },
         "dataSources": {
             "title": "数据源",
             "description": "启用或禁用模型同步的数据源",
-            "syncModels": "同步模型",
-            "syncModelsDesc": "从启用的源获取最新模型",
+            "syncModels": "全部同步",
+            "syncModelsDesc": "从已启用的来源获取模型、MCP 服务器和技能",
             "incremental": "增量同步",
             "incrementalDesc": "仅获取每个来源自上次同步以来的更改，最新的优先。完整刷新仍会每 14 天自动运行一次。",
             "syncNow": "立即同步",
@@ -215,7 +241,10 @@
             "keyRequired": "API 密钥（必填）",
             "tokenOptional": "令牌（可选）",
             "saved": "已保存",
-            "categoryLabel": "来源类别"
+            "categoryLabel": "来源类别",
+            "countNeedKey": "{{total}} 个需要密钥",
+            "translate": "使用 Google 翻译",
+            "translateDesc": "同步时，中文、日文或韩文的模型文本会发送到 Google 翻译，并以英文返回。关闭后，文本保持原样，不会向 Google 发送任何内容。"
         },
         "security": {
             "title": "安全与内容过滤",
@@ -280,7 +309,9 @@
             "presets": {
                 "default": "默认",
                 "sketch": "手绘",
-                "retro": "复古"
+                "retro": "复古",
+                "light": "浅色",
+                "system": "跟随系统"
             },
             "customSuffix": "（自定义）",
             "stylePresetHint": "选择应用程序的预定义视觉风格。",
@@ -442,7 +473,9 @@
                 "title": "资源",
                 "github": "GitHub 仓库",
                 "releaseNotes": "发布说明",
-                "reportIssue": "报告问题"
+                "reportIssue": "报告问题",
+                "openLogs": "打开日志文件夹",
+                "reportHint": "打开 GitHub 表单，其中只填入应用版本和系统信息。不会发送其他内容。"
             },
             "maintenance": {
                 "title": "维护",
@@ -451,7 +484,7 @@
             },
             "updates": {
                 "title": "更新",
-                "description": "检查 AI Model DB Pro 的新版本。",
+                "description": "检查 AI Model DB 的新版本。",
                 "check": "检查更新",
                 "checking": "正在检查更新...",
                 "newVersion": "发现新版本！",
@@ -483,16 +516,16 @@
             "showToken": "显示令牌",
             "hideToken": "隐藏令牌",
             "newToken": "新令牌",
-            "tokenHint": "请像密码一样保管。生成新令牌会断开所有使用旧令牌的智能体。",
+            "tokenHint": "请像密码一样对待它。它用于手动设置的代理。新令牌会断开所有使用旧令牌的代理。",
             "connectTitle": "手动连接",
             "claudeCode": "Claude Code（在终端中运行）",
             "otherClients": "Cursor、VS Code、Windsurf 及其他 MCP 客户端（添加到客户端的 MCP 配置）",
             "copy": "复制",
             "copied": "已复制",
-            "toolsHint": "智能体可以搜索模型、MCP 服务器和技能，补全缺失字段，并对照来源核对记录。手动编辑不会被覆盖，智能体首次修改前数据库会保存到历史记录，可随时回滚。",
+            "toolsHint": "代理可以搜索模型、MCP 服务器和技能，补全缺失字段，并对照来源核对记录。手动编辑永远不会被覆盖。代理首次更改某个列表之前，该列表会保存到历史记录，因此你可以撤销代理的编辑。",
             "desktopOnly": "智能体访问需要桌面应用。",
             "agentsTitle": "你的智能体",
-            "agentsHint": "在这台电脑上找到的智能体。点击“连接”会把 AI Model DB 连同令牌写入该智能体的 MCP 配置。文件中的其他设置保持不变，首次写入时会保存备份。",
+            "agentsHint": "在此电脑上找到的代理。“连接”会将 AI Model DB 连同专用令牌添加到该代理的 MCP 配置，因此可以单独限制或撤销每个代理。文件中的其他设置会保留，首次会保存备份。",
             "statusConnected": "已连接",
             "statusStale": "使用旧的令牌或端口连接，请更新。",
             "statusUnreadable": "配置文件包含注释，无法安全修改。请手动连接。",
@@ -517,19 +550,20 @@
                 "kiro": "文件变化时 Kiro 会重新加载 MCP 服务器。",
                 "lm-studio": "在 LM Studio 聊天的 Integrations 中开启该服务器。",
                 "codex": "开启新的 Codex 会话。",
-                "hermes": "开启新的 Hermes 会话。"
+                "hermes": "开启新的 Hermes 会话。",
+                "antigravity": "在 Antigravity 中打开 MCP 服务器列表并重启该服务器。在 CLI 中运行 /mcp。"
             },
             "statusLauncher": "用于运行其他智能体。连接 Claude Code、Codex 或 Hermes 后，它们通过 Ollama 运行时同样可用。",
             "trust": {
                 "title": "信任",
                 "editsLegend": "智能体的修改",
                 "direct": "直接应用智能体的修改",
-                "directHint": "已核实的信息会立即保存。历史记录保留首次修改前的快照。",
+                "directHint": "已核实的信息会立即生效。历史记录会保留每个列表首次更改之前的快照。",
                 "review": "放入我的审核队列",
                 "reviewHint": "智能体的修改会在下方审核列表中等待，直到你逐条批准或拒绝。",
                 "connections": "连接",
-                "staticToken": "固定令牌",
-                "staticTokenHint": "通过连接按钮或复制的配置设置的智能体。",
+                "staticToken": "共享令牌",
+                "staticTokenHint": "手动设置的代理，或在各代理拥有专用令牌之前连接的代理。",
                 "accessFor": "{{name}} 的权限",
                 "readWrite": "读写",
                 "readOnly": "只读",
@@ -576,7 +610,15 @@
             "tokenLocked": "访问令牌被锁定在系统钥匙串中。请解锁钥匙串并重启应用，或创建新令牌。",
             "tokenUnencrypted": "此系统没有钥匙串，因此令牌以未加密的方式保存。",
             "portInvalid": "请使用 1024 到 65535 之间的整数。",
-            "snippetHidden": "此处隐藏了令牌。复制时仍会复制完整文本。"
+            "snippetHidden": "此处隐藏了令牌。复制时仍会复制完整文本。",
+            "paused": "已从托盘图标暂停",
+            "background": {
+                "keep": "在后台继续运行",
+                "keepHint": "关闭窗口只会将其隐藏，代理保持连接。可通过托盘图标打开或退出应用。数据库会保留在内存中。",
+                "signIn": "登录此电脑时启动",
+                "signInHint": "应用以隐藏方式启动，不打开窗口。"
+            },
+            "statusShared": "使用共享令牌连接。更新后将拥有自己的令牌。"
         },
         "saveFailed": "无法保存到磁盘。此设置在关闭应用前有效。"
     },
@@ -628,7 +670,8 @@
         "ordering": {
             "incomplete": "最不完整的优先",
             "recent": "最新优先",
-            "oldest": "最旧优先"
+            "oldest": "最旧优先",
+            "popular": "下载量最多优先"
         },
         "defaultSettings": "默认设置",
         "advanced": "高级",
@@ -640,7 +683,6 @@
         "modelsVia": "通过 {{provider}} 处理 {{count}} 个模型的估算",
         "free": "免费",
         "cancel": "取消",
-        "configureProvider": "请配置提供商",
         "failedMessage": "验证请求失败",
         "batchSize": "批次大小",
         "pauseMs": "暂停（毫秒）",
@@ -651,7 +693,10 @@
         "priceUnknown": "价格未知",
         "resultCancelled": "已提前停止。目前为止的更改会保留。",
         "resultErrors": "{{failed}} 条记录未获得可用的回答。{{reason}}",
-        "resultFilled": "已在 {{total}} 条记录中的 {{updated}} 条里填写空白字段。"
+        "resultFilled": "已在 {{total}} 条记录中的 {{updated}} 条里填写空白字段。",
+        "needsProvider": "验证需要 AI 提供商。",
+        "needsProviderDesc": "添加提供商的密钥，或启用 Ollama 使用本机模型。完整同步不需要提供商：它会重新读取所有来源，并填补能填补的空白。",
+        "openApiConfig": "设置提供商"
     },
     "validationResults": {
         "title": "验证结果",
@@ -678,15 +723,7 @@
         "searchSyntax": "高级搜索语法",
         "searchSyntaxDesc": "在搜索栏中使用这些运算符筛选结果：",
         "operators": {
-            "domain": "按领域筛选",
-            "license": "按许可证筛选",
-            "downloads": "最小下载量 (>, <, >=, <=)",
-            "tag": "包含标签",
             "excludeTag": "排除标签",
-            "source": "按来源筛选",
-            "provider": "按提供者筛选",
-            "isFavorite": "仅收藏",
-            "isCommercial": "允许商业使用",
             "exactPhrase": "精确短语匹配"
         },
         "pressEsc": "按 Esc 关闭",
@@ -696,7 +733,7 @@
         "navClose": "关闭弹窗/面板",
         "selToggle": "切换模型选择",
         "actFocus": "聚焦搜索栏",
-        "actRefresh": "刷新/同步模型",
+        "actRefresh": "同步全部三个列表",
         "genHelp": "显示此帮助",
         "genSettings": "打开设置",
         "example": "示例：",
@@ -827,11 +864,9 @@
         "localAIStatus": "本地 AI 状态",
         "sourceDescs": {
             "huggingface": "流行的开源模型",
-            "github": "AI 仓库和项目",
             "artificialanalysis": "模型基准测试",
             "civitai": "社区 AI 模型",
             "openmodeldb": "开放模型数据库",
-            "civitasbay": "AI 模型市场",
             "ollamaLibrary": "Ollama 库中的热门模型"
         },
         "discovery": {
@@ -841,7 +876,8 @@
             "apiTitle": "AI 云端发现",
             "localTitle": "本地发现",
             "localDesc": "查找安装在您机器上的模型。",
-            "skip": "您可以跳过此步骤，稍后在设置中添加 API 密钥。"
+            "skip": "您可以跳过此步骤，稍后在设置中添加 API 密钥。",
+            "translateTitle": "将中文、日文和韩文文本翻译成英文？"
         },
         "apiKeys": {
             "noneNeeded": "您选择的数据源都不需要 API 密钥。点击下一步继续。",
@@ -869,7 +905,6 @@
     },
     "detailPanel": {
         "loadingDetails": "加载详细信息...",
-        "viewOnCivitAI": "在 CivitAI 上查看",
         "deleteTitle": "删除模型",
         "license": "许可证",
         "type": "类型",
@@ -896,7 +931,14 @@
             "context": "上下文",
             "benchmarks": "基准测试",
             "analytics": "分析",
-            "perSource": "各来源统计"
+            "perSource": "各来源统计",
+            "canDo": "支持",
+            "knowledge": "训练数据截至",
+            "maxOutput": "最长回答",
+            "memory": "运行所需内存（估计）",
+            "memoryFourBit": "4 位时约 {{needed}} GB",
+            "memorySixteenBit": "16 位时约 {{needed}} GB",
+            "tokens": "{{total}} 个词元"
         },
         "licenseIPDeployment": "许可证、知识产权与部署",
         "dataProvenance": "数据来源",
@@ -942,7 +984,9 @@
         "downloadTotal": "{{total}} 次下载",
         "onPremHint": "可在本地或自有服务器上运行",
         "previewAlt": "预览 {{index}}",
-        "weightsHint": "可下载模型权重"
+        "weightsHint": "可下载模型权重",
+        "lastConfirmed": "来源最近确认于 {{date}}",
+        "lastConfirmedHint": "来源最近一次发送此记录的时间。多数来源只发送有变化的内容。"
     },
     "modelEditor": {
         "title": "编辑模型：{{name}}",
@@ -1000,7 +1044,19 @@
         "reloadApp": "重新加载应用",
         "resetHint": "如果错误持续出现，您可以重置应用数据：",
         "showDetails": "显示错误详情",
-        "tryAgain": "重试"
+        "tryAgain": "重试",
+        "dbTitle": "无法读取您的数据库",
+        "dbMessage": "没有删除任何内容。在问题解决之前,应用不会保存任何内容。请重新启动计算机,然后重试。",
+        "dbLists": "无法读取:{{lists}}",
+        "dbRestore": "恢复 {{date}} 的模型备份({{number}})",
+        "dbRestoreFailed": "备份也无法读取。",
+        "dbEmpty": "从空列表开始",
+        "dbEmptyConfirm": "这会用空列表替换已保存的数据:{{lists}}。此操作无法撤消。同步可以找回公开记录,但无法找回您的收藏和编辑。",
+        "dbEmptyButton": "替换为空列表",
+        "report": "报告问题",
+        "reportHint": "打开 GitHub 表单，其中只填入应用版本和系统信息。不会发送其他内容。",
+        "copyDetails": "复制错误详情",
+        "copyFailed": "无法复制"
     },
     "confirmations": {
         "deleteSelected": "确定要删除 {{count}} 个选中的模型吗？",
@@ -1009,7 +1065,9 @@
         "deleteDatabaseConfirm": "删除所有数据",
         "deleteAllSelected": "全部删除（{{total}} 个）",
         "deleteSelectedHidden": "其中 {{hidden}} 个被筛选条件隐藏。它们也会被删除。",
-        "deleteVisibleOnly": "仅删除显示的 {{visible}} 个"
+        "deleteVisibleOnly": "仅删除显示的 {{visible}} 个",
+        "deleteSelectedServers": "确定要删除 {{count}} 个选中的 MCP 服务器吗？",
+        "deleteSelectedSkills": "确定要删除 {{count}} 个选中的技能吗？"
     },
     "updates": {
         "checking": "正在检查更新...",
@@ -1034,20 +1092,11 @@
     },
     "comparison": {
         "title": "比较模型",
-        "comparing_count": "正在比较 {{count}} 个模型",
-        "tabs": {
-            "overview": "概览",
-            "capabilities": "能力",
-            "technical": "技术规格",
-            "pricing": "价格与费用"
-        },
         "downloads": "下载量",
         "license": "许可证",
-        "capability": "能力",
         "capabilities": {
             "weights": "模型权重",
-            "api": "API 访问",
-            "on_prem": "支持本地部署"
+            "api": "API 访问"
         },
         "specification": "规格",
         "technical": {
@@ -1055,13 +1104,28 @@
             "context": "上下文窗口",
             "domain": "领域"
         },
-        "estimated_cost": "预估费用",
-        "currency": "货币",
-        "license_type": "许可证类型",
         "free": "免费",
         "done": "完成",
         "attributes": {
             "attributionRequired": "需署名"
+        },
+        "best": "最佳",
+        "hint": "勾号表示该行最佳值。短横线表示没有来源提供该值。",
+        "copyMarkdown": "复制为 Markdown",
+        "copyFailed": "无法复制",
+        "perMillion": "每百万词元",
+        "inputPrice": "输入",
+        "outputPrice": "输出",
+        "cachedPrice": "缓存输入",
+        "otherPrice": "其他价格",
+        "commercialUse": "商业用途",
+        "retirement": "停用",
+        "groups": {
+            "price": "价格",
+            "limits": "规模与限制",
+            "scores": "评分",
+            "use": "使用",
+            "about": "概况"
         }
     },
     "entityTabs": {
@@ -1082,7 +1146,6 @@
         }
     },
     "mcpDetail": {
-        "description": "描述",
         "downloads": "下载量",
         "license": "许可证",
         "links": "链接",
@@ -1092,7 +1155,6 @@
         "provenanceHelp": "这些检查显示来源或所有权信号。它们不保证服务器安全或经过审计。",
         "published": "发布时间",
         "quickStart": "快速开始",
-        "quickStartHelp": "粘贴到您的 MCP 客户端配置中。运行前请添加下方所需的环境变量或请求头。",
         "remotes": "远程端点",
         "repository": "代码仓库",
         "sources": "来源",
@@ -1111,17 +1173,31 @@
         "notFound": "未找到",
         "optional": "可选",
         "required": "必填",
-        "secret": "机密"
+        "secret": "机密",
+        "copyCommand": "复制命令",
+        "copyConfig": "复制配置",
+        "copyAddress": "复制地址",
+        "configFor": "配置目标",
+        "configHelp": "要添加到代理，请选择代理并复制配置。将每个 <NAME> 替换为你自己的值。",
+        "clientClaudeCode": "Claude Code（命令）",
+        "clientJson": "Claude Desktop、Cursor 等（JSON）",
+        "clientVsCode": "VS Code（JSON）",
+        "noSafeCommand": "此服务器包含在命令行中不安全的字符。请使用 JSON 配置。",
+        "optionalSettings": "可选设置（未包含）：{{names}}",
+        "runFirst": "先运行此命令",
+        "downloadBundle": "下载捆绑包（.mcpb）"
     },
     "mcpFilters": {
         "directoryVerified": "已列入目录",
-        "hasPackages": "可安装的软件包",
+        "hasPackages": "有软件包",
         "hasRemotes": "有远程端点",
         "imageVerified": "Docker 镜像",
         "namespaceVerified": "发布者命名空间",
         "registry": "软件包注册表",
         "transport": "传输方式",
-        "verified": "来源证明"
+        "verified": "来源证明",
+        "installable": "仅可安装",
+        "showDeprecated": "显示已弃用（{{total}}）"
     },
     "mcpTable": {
         "name": "名称",
@@ -1130,7 +1206,8 @@
         "runtimeHint": "本地安装（node、python、docker 等）或远程端点（HTTP、SSE、WebSocket）。",
         "setup": "设置",
         "setupHint": "运行前需要提供的内容：API 密钥、环境变量或请求头。“无”表示不需要额外内容。",
-        "verified": "来源证明"
+        "verified": "来源证明",
+        "verifiedHint": "顺序：官方或 Docker 签名优先，其次是可安装、来源更多、最近更新、安装量更高。不代表安全审计。"
     },
     "skills": {
         "empty": {
@@ -1144,7 +1221,6 @@
         "category": "类别",
         "classification": "分类",
         "commercialUse": "商业用途",
-        "description": "描述",
         "homepage": "主页",
         "install": "安装",
         "license": "许可证",
@@ -1183,9 +1259,9 @@
     },
     "emptyState": {
         "title": "欢迎使用 AI Model Database",
-        "subtitle": "集中跟踪、整理和管理来自多个提供商和平台的 AI 模型。",
-        "setupSources": "设置数据源",
-        "setupSourcesDesc": "连接 Hugging Face、CivitAI 等平台",
+        "subtitle": "AI 模型、MCP 服务器和智能体技能的本地数据库。您自己的智能体也可以搜索它。",
+        "setupSources": "选择来源",
+        "setupSourcesDesc": "选择数据来源，如有密钥可一并添加",
         "importFile": "从文件导入",
         "importFileDesc": "从 JSON、CSV 或 Excel 文件加载模型",
         "shortcutHint": "按 <kbd>?</kbd> 查看键盘快捷键",
@@ -1193,7 +1269,10 @@
         "importCustom": "导入自定义数据",
         "noMatch": "没有符合当前筛选条件的模型。",
         "noModelsDesc": "使用“全部同步”刷新所有已启用的来源；如果想手动管理此部分，请导入自定义数据。",
-        "noModelsTitle": "本地数据库中没有模型"
+        "noModelsTitle": "本地数据库中没有模型",
+        "unknownNote": "有 {{total}} 个模型因数值未知而未显示。",
+        "getData": "获取数据（无需密钥）",
+        "getDataDesc": "首次同步需要几分钟，期间可以继续使用应用。"
     },
     "backup": {
         "continueWithout": "不备份并继续",
@@ -1216,13 +1295,18 @@
         "keysRequired": "需要密钥",
         "localHint": "通过 {{runtime}} 在本地安装",
         "noChecks": "无检查",
-        "noSetup": "无需设置",
         "optionalConfig": "可选配置",
         "optionalName": "{{name}}（可选）",
         "publisherVerified": "发布者已验证",
         "remote": "远程",
         "remoteHint": "通过 {{protocol}} 访问的远程端点",
-        "unknownHint": "没有安装或端点信息"
+        "unknownHint": "没有安装或端点信息",
+        "noKeysListed": "未列出密钥",
+        "deprecated": "已弃用",
+        "deprecatedHint": "发布者已从官方注册表撤回此服务器。",
+        "official": "官方",
+        "officialHint": "由供应商自己发布。不代表安全审计。",
+        "sources": "{{total}} 个来源"
     },
     "pricing": {
         "apiAccess": "API 访问",
@@ -1244,7 +1328,13 @@
         "perYearShort": "{{price}}/年",
         "subscriptionPlan": "订阅",
         "tokensShort": "{{price}}/1M token",
-        "variable": "价格不固定"
+        "variable": "价格不固定",
+        "sourceOnly": "{{source}} 价格",
+        "sourceOn": "{{source}} 价格,读取于 {{date}}",
+        "ratesFrom": "按 {{date}} 的汇率换算。",
+        "cacheRead": "{{price}} 缓存输入",
+        "cacheWrite": "{{price}} 写入缓存",
+        "byMaker": "开发方价格"
     },
     "providerErrors": {
         "no-key": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“API配置”中添加。",
@@ -1275,14 +1365,27 @@
         "source": "来源",
         "sourceDesc": "按来源目录筛选",
         "tag": "标签",
-        "tagDesc": "按标签筛选"
+        "tagDesc": "按标签筛选",
+        "context": "上下文",
+        "contextDesc": "上下文不小于该值的模型，例如 context:>200k",
+        "downloads": "下载量",
+        "downloadsDesc": "下载次数，例如 downloads:>1m",
+        "has": "具备",
+        "hasDesc": "支持工具调用、推理或结构化输出的模型",
+        "is": "属性",
+        "isDesc": "收藏、可商用、开放权重或即将停用",
+        "price": "价格",
+        "priceDesc": "每百万词元的美元价格，例如 price:<1",
+        "size": "规模",
+        "sizeDesc": "参数数量，例如 size:<32b"
     },
     "selectionBar": {
         "clear": "清除选择",
         "compare": "比较（{{total}}）",
         "delete": "删除所选项",
         "export": "导出所选项",
-        "selected": "已选择 {{total}} 个"
+        "selected": "已选择 {{total}} 个",
+        "compareLimit": "选择 {{min}} 到 {{max}} 个模型进行比较"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 规范",
@@ -1328,6 +1431,74 @@
         "validationFailed": "{{failed}} 个失败",
         "validationUpdated": "{{updated}} 个已更新",
         "webSearchUsed": "使用了网络搜索",
-        "deletedModels": "已删除 {{count}} 个模型"
+        "deletedModels": "已删除 {{count}} 个模型",
+        "deletedServers": "已删除 {{count}} 个 MCP 服务器",
+        "deletedSkills": "已删除 {{count}} 个技能"
+    },
+    "capabilities": {
+        "reasoning": "推理",
+        "structured": "结构化输出",
+        "tools": "工具调用"
+    },
+    "memoryFit": {
+        "estimate": "估计：约需 {{needed}} GB，您有 {{memory}} GB。不代表运行速度。",
+        "fits": "装得下",
+        "tight": "勉强",
+        "tooBig": "太大"
+    },
+    "noMatches": {
+        "inMcp": "MCP 服务器中有 {{total}} 个",
+        "inModels": "模型中有 {{total}} 个",
+        "inSkills": "技能中有 {{total}} 个"
+    },
+    "retirement": {
+        "retiredOn": "已于 {{date}} 停用",
+        "retiresOn": "将于 {{date}} 停用"
+    },
+    "sort": {
+        "cheapest": "最便宜",
+        "context": "上下文最大",
+        "downloads": "下载最多",
+        "label": "排序方式",
+        "match": "最佳匹配",
+        "name": "名称 A 到 Z",
+        "newest": "最新发布",
+        "provider": "提供商 A 到 Z",
+        "smallest": "规模最小",
+        "updated": "最近更新"
+    },
+    "whatIsNew": {
+        "title": "最新内容",
+        "lastSync": "上次同步",
+        "days": "最近 {{days}} 天",
+        "close": "显示全部",
+        "nothing": "此期间没有新内容。",
+        "favourites": "收藏的变化",
+        "priceChange": "价格从 {{from}} 变为 {{to}}",
+        "retirementGone": "不再有停用日期",
+        "showCopies": "显示 {{total}} 个重新打包的副本（GGUF、4 位等）",
+        "hideCopies": "隐藏 {{total}} 个重新打包的副本（GGUF、4 位等）"
+    },
+    "tray": {
+        "open": "打开 AI Model DB",
+        "pause": "暂停代理",
+        "resume": "恢复代理",
+        "quit": "退出",
+        "hiddenTitle": "AI Model DB 仍在运行",
+        "hiddenBody": "代理仍可使用数据库。可通过托盘图标打开或退出应用。",
+        "crashTitle": "AI Model DB 反复停止运行",
+        "crashBody": "应用在几分钟内多次停止。您保存的数据仍在这台电脑上。您可以重新加载应用或退出。",
+        "crashReload": "重新加载"
+    },
+    "registrySearch": {
+        "title": "官方 MCP 注册表",
+        "hint": "此列表只包含官方 MCP 注册表的一部分。",
+        "button": "搜索完整注册表",
+        "failed": "注册表没有响应。请稍后再试。",
+        "none": "注册表中没有与这些词匹配的服务器。",
+        "more": "注册表中还有更多匹配项。添加一个词以缩小范围。",
+        "stored": "已在列表中",
+        "add": "添加",
+        "addNamed": "添加 {{name}}"
     }
 }

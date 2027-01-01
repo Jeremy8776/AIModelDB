@@ -1,5 +1,47 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mergeRecords } from '../../../../utils/mergeLogic';
 import { mapOpenRouterModel, openRouterFetcher } from './openrouter';
+
+describe('mapOpenRouterModel licences', () => {
+    it('makes no licence claim for open weights, and says closed for the rest', () => {
+        const open = mapOpenRouterModel({ id: 'z-ai/glm', is_open_weight: true, hugging_face_id: 'zai-org/GLM' });
+        expect(open.license.name).toBe('Unknown');
+        expect(open.hosting).toMatchObject({ weights_available: true, api_available: true });
+        const closed = mapOpenRouterModel({ id: 'openai/gpt', is_open_weight: false });
+        expect(closed.license.name).toBe('Proprietary');
+        expect(closed.hosting.weights_available).toBe(false);
+    });
+});
+
+describe('mapOpenRouterModel limits, abilities and dates', () => {
+    const raw = {
+        id: 'acme/widget',
+        supported_parameters: ['tools', 'temperature', 'reasoning', 'structured_outputs'],
+        top_provider: { max_completion_tokens: 64000 },
+        knowledge_cutoff: '2026-01-31',
+        expiration_date: '2027-03-30',
+        pricing: { prompt: '0.000003', completion: '0.000015', input_cache_read: '0.0000003', input_cache_write: '0.00000375' },
+    };
+
+    it('keeps what the model can do, its limits and its cache prices', () => {
+        const model = mapOpenRouterModel(raw);
+        expect(model.tags).toEqual(expect.arrayContaining(['tool-calling', 'reasoning', 'structured-output']));
+        expect(model).toMatchObject({ max_output: 64000, knowledge_cutoff: '2026-01-31' });
+        expect(model.retirements).toEqual([{ host: 'OpenRouter', date: '2027-03-30', url: 'https://openrouter.ai/acme/widget' }]);
+        expect(model.pricing?.[0]).toMatchObject({ input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 });
+    });
+
+    it('a withdrawn date clears the stored one, and a new date replaces it', () => {
+        const stored = mapOpenRouterModel(raw);
+        expect(mergeRecords(stored, mapOpenRouterModel({ ...raw, expiration_date: null })).retirements).toBeUndefined();
+        expect(mergeRecords(stored, mapOpenRouterModel({ ...raw, expiration_date: '2027-05-01' })).retirements?.[0].date).toBe('2027-05-01');
+    });
+
+    it('keeps the stored limits when a later answer leaves them out', () => {
+        const merged = mergeRecords(mapOpenRouterModel(raw), mapOpenRouterModel({ id: 'acme/widget' }));
+        expect(merged).toMatchObject({ max_output: 64000, knowledge_cutoff: '2026-01-31' });
+    });
+});
 
 describe('mapOpenRouterModel', () => {
     it('maps pricing, source, provider, and release date', () => {
@@ -31,8 +73,8 @@ describe('mapOpenRouterModel', () => {
         ['inworld/inworld-tts-2', ['text'], ['speech'], 'TTS'],
         ['openai/whisper-1', ['audio'], ['transcription'], 'ASR'],
         ['google/gemini-decision-2', ['text', 'image', 'audio'], ['decisions'], 'Decision'],
-        ['cohere/embed-5-pro', ['text', 'image'], ['embeddings'], 'Other'],
-        ['nvidia/nemotron-3.5-rerank-8b', ['text', 'image'], ['rerank'], 'Other'],
+        ['cohere/embed-5-pro', ['text', 'image'], ['embeddings'], 'Embedding'],
+        ['nvidia/nemotron-3.5-rerank-8b', ['text', 'image'], ['rerank'], 'Embedding'],
         ['google/gemini-2.5-flash-image', ['image', 'text'], ['image', 'text'], 'ImageGen'],
         ['openai/gpt-audio', ['text', 'audio'], ['text', 'audio'], 'Multimodal'],
     ])('maps %s to its domain', (id, input, output, domain) => {
@@ -77,6 +119,12 @@ describe('openRouterFetcher', () => {
         const result = await openRouterFetcher.fetch({ dataSources: { openrouter: true } });
         expect(result.complete).toHaveLength(1);
         expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get('output_modalities')).toBe('all');
+    });
+
+    it('leaves out an alias, which points at another model in the list', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'a/b', name: 'A: B' }, { id: '~a/b-latest', name: 'A: B Latest' }] }))));
+        const result = await openRouterFetcher.fetch({ dataSources: { openrouter: true } });
+        expect(result.complete.map(m => m.id)).toEqual(['openrouter:a/b']);
     });
 
     it('fails loudly instead of returning an empty list', async () => {

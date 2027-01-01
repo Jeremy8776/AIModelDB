@@ -1,0 +1,52 @@
+{
+    "manifest_version": "0.3",
+    "name": "ai-model-db",
+    "display_name": "AI Model DB (local app)",
+    "version": "1.0.0",
+    "description": "Search your own local database of AI models, MCP servers and agent skills.",
+    "long_description": "Connects to the AI Model DB desktop app on this computer. The app must be installed and open, with **Settings > Agent Access** switched on. Copy the token from the same place.\n\nThe connection stays on this computer.",
+    "author": { "name": "Jeremy8776", "url": "https://github.com/Jeremy8776" },
+    "repository": { "type": "git", "url": "https://github.com/Jeremy8776/AIModelDB" },
+    "homepage": "https://github.com/Jeremy8776/AIModelDB",
+    "documentation": "https://github.com/Jeremy8776/AIModelDB/blob/main/docs/AGENT-ACCESS.md",
+    "support": "https://github.com/Jeremy8776/AIModelDB/issues",
+    "icon": "icon.png",
+    "license": "MIT",
+    "keywords": ["ai models", "mcp servers", "agent skills", "local-first"],
+    "server": {
+        "type": "node",
+        "entry_point": "server/index.js",
+        "mcp_config": {
+            "command": "node",
+            "args": ["${__dirname}/server/index.js"],
+            "env": {
+                "AI_MODEL_DB_TOKEN": "${user_config.token}",
+                "AI_MODEL_DB_PORT": "${user_config.port}"
+            }
+        }
+    },
+    "tools_generated": true,
+    "prompts_generated": true,
+    "user_config": {
+        "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "From Settings > Agent Access in the AI Model DB app",
+            "sensitive": true,
+            "required": true
+        },
+        "port": {
+            "type": "number",
+            "title": "Port",
+            "description": "Change it only if you changed the port in the app",
+            "default": 47821,
+            "min": 1024,
+            "max": 65535,
+            "required": false
+        }
+    },
+    "compatibility": {
+        "platforms": ["darwin", "win32", "linux"],
+        "runtimes": { "node": ">=18.0.0" }
+    }
+}

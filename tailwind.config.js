@@ -1,34 +1,44 @@
+/**
+ * A colour from a theme variable that also works with an opacity ("bg-accent/10").
+ * A plain 'var(--accent)' gives no CSS at all for such a class.
+ */
+const themed = name => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  // The dark styles follow the colours of the app, not the setting of Windows.
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        accent: 'var(--accent)',
-        'accent-hover': 'var(--accentHover)',
-        bg: 'var(--bg)',
-        'bg-card': 'var(--bgCard)',
-        'bg-input': 'var(--bgInput)',
-        border: 'var(--border)',
-        'border-input': 'var(--borderInput)',
-        text: 'var(--text)',
-        'text-secondary': 'var(--textSecondary)',
-        'text-subtle': 'var(--textSubtle)',
+        accent: themed('accent'),
+        'accent-hover': themed('accentHover'),
+        'accent-dark': themed('accentDark'),
+        bg: themed('bg'),
+        'bg-card': themed('bgCard'),
+        'bg-input': themed('bgInput'),
+        'bg-elevated': themed('bgElevated'),
+        border: themed('border'),
+        'border-input': themed('borderInput'),
+        text: themed('text'),
+        'text-secondary': themed('textSecondary'),
+        'text-subtle': themed('textSubtle'),
       },
       backgroundColor: {
-        primary: 'var(--bg)',
-        card: 'var(--bgCard)',
-        input: 'var(--bgInput)',
+        primary: themed('bg'),
+        card: themed('bgCard'),
+        input: themed('bgInput'),
       },
       borderColor: {
         DEFAULT: 'var(--border)',
-        input: 'var(--borderInput)',
+        input: themed('borderInput'),
       },
       textColor: {
         DEFAULT: 'var(--text)',
-        primary: 'var(--text)',
-        secondary: 'var(--textSecondary)',
-        subtle: 'var(--textSubtle)',
+        primary: themed('text'),
+        secondary: themed('textSecondary'),
+        subtle: themed('textSubtle'),
       },
     },
   },

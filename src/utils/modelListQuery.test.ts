@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import type { Model, Pricing } from '../types';
-import { filterModels, FilterOptions, parseParameterCount } from './filterLogic';
-import { countQueryMatches } from './searchMatch';
+import { filterModels, FilterOptions } from './filterLogic';
+import { parseParameterCount } from './modelNumbers';
+import { searchRecords } from './searchMatch';
 import { sortMcpServers } from './mcpListLogic';
 
 const base: FilterOptions = { query: '', domainPick: 'All', sortKey: 'name', minDownloads: 0, pageSize: null };
@@ -49,7 +50,7 @@ describe('search', () => {
 
     it.each(['alpha', 'fast vision', 'vision fast', 'provider:acme', 'source:openrouter', 'tag:chat', '-tag:chat', 'is:favorite', 'downloads:>100', 'zed', '  beta  ', 'nothing'])(
         'the tab count for "%s" equals the rows shown', query => {
-            expect(countQueryMatches(list, [], [], query).models).toBe(ids(list, { query }).length);
+            expect(searchRecords('models', list, query).length).toBe(ids(list, { query }).length);
         });
 
     it('lets the user\'s NSFW decision beat the flag and the tags', () => {

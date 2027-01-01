@@ -19,15 +19,17 @@ export const dateLocale = (): string => {
   return language.includes('-') ? language : regional ?? language;
 };
 
-/** "7 Jun 2026", or null when there is no valid date. */
+/** "7 Jun 2026", or "Jun 2026" for a month without a day. Null when there is no valid date. */
 const formatDay = (value?: string | null): string | null => {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
   // A date with no time is a calendar day, parsed as UTC. Shown in local time it
   // would move to the day before anywhere west of London.
-  const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? 'UTC' : undefined;
-  return d.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric', timeZone });
+  const [, day] = /^\d{4}-\d{2}(-\d{2})?$/.exec(value.trim()) ?? [null, 'with a time'];
+  return d.toLocaleDateString(dateLocale(), {
+    year: 'numeric', month: 'short', day: day ? 'numeric' : undefined, timeZone: day === 'with a time' ? undefined : 'UTC',
+  });
 };
 
 export const fmtDate = (iso?: string | null) => (iso ? formatDay(iso) ?? iso : "—");
@@ -223,12 +225,13 @@ export function mapDomain(v?: unknown, sheetName?: string): Domain {
   const s = String(v || sheetName || '').toLowerCase();
   if (s.includes('multimodal') || s.includes('multi-modal') || s.includes('omni')) return 'Multimodal';
   if (s.includes('decision') || s.includes('reinforcement') || s.includes('tabular') || s.includes('forecast') || s.includes('recommend') || s.includes('robot')) return 'Decision';
+  if (s.includes('embed') || s.includes('rerank')) return 'Embedding';
+  if (s.includes('classif') || s.includes('detect') || s.includes('segment')) return 'Classifier';
   if (s.includes('vlm') || s.includes('vision')) return 'VLM';
   if (s.includes('llm') || s.includes('language') || s.includes('chat')) return 'LLM';
   if (s.includes('text-to-image') || s.includes('image')) return 'ImageGen';
   if (s.includes('video')) return 'VideoGen';
   if (s.includes('audio') || s.includes('asr') || s.includes('speech') || s.includes('tts')) return s.includes('tts') ? 'TTS' : 'ASR';
-  if (s.includes('detect') || s.includes('segment')) return 'VLM';
   if (s.includes('3d') || s.includes('mesh') || s.includes('nerf')) return '3D';
   if (s.includes('world') || s.includes('sim')) return 'World/Sim';
   return 'Other';

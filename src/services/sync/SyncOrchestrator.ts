@@ -6,6 +6,8 @@
  *  - Every record passes the source gate (ignored ids, keyword safety check)
  *    before `onModelsUpdate`, because that callback stores what it is given.
  *  - A failing source does not stop the others; it ends up in `sourceErrors`.
+ *  - A source can give its records first and slow facts about them later (`details`). Scores do not
+ *    wait for those, but everything after the scores does.
  *  - Cancelling is not an error. The sync stops waiting at once and returns what
  *    the finished sources delivered, with `cancelled: true`. Results and messages
  *    that arrive after that are dropped.
@@ -17,11 +19,13 @@ import { toSourceError } from "./sourceError";
 import { createSourceGate } from "./sourceGate";
 import { createModelMatcher } from "./modelMatcher";
 import { runBenchmarks } from "./BenchmarkService";
+import { runHubLookup } from "./HubLookupService";
 import { runLLMDiscovery } from "./DiscoveryService";
 import { runTranslation } from "./TranslationService";
 import { runAiSafetyCheck } from "./SafetyService";
 import { raceAbort } from "./syncSession";
 import { performMergeBatch } from "../../utils/mergeLogic";
+import { stampPrices } from "../../utils/priceSource";
 
 export async function orchestrateSync(
     options: SyncOptions,
@@ -42,13 +46,12 @@ export async function orchestrateSync(
     const collected: Model[] = [];
     const flagged: Model[] = [];
     const sourceErrors: SourceError[] = [];
+    const laterDetails: Promise<Model[]>[] = [];
     let ignored = 0;
 
     let completedSources = 0;
     const activeSources = new Set<string>();
-    const fetchers = createModelSources((source, statusMessage) => live.onProgress?.({
-        current: completedSources, total: fetchers.length, source, statusMessage,
-    })).filter(fetcher => fetcher.isEnabled(options));
+    const fetchers = createModelSources().filter(fetcher => fetcher.isEnabled(options));
 
     const reportProgress = (name?: string, found?: number) => live.onProgress?.({
         current: completedSources,
@@ -56,6 +59,21 @@ export async function orchestrateSync(
         source: activeSources.size > 0 ? [...activeSources].join(', ') : (name || 'Completed'),
         found,
     });
+
+    /** Reads a source's slow facts. Never rejects: the records are already in, so a failure is only reported. */
+    const readDetails = async (fetcher: Fetcher, details: () => Promise<SyncResult>): Promise<Model[]> => {
+        try {
+            const raw = await raceAbort(details(), abortSignal);
+            (raw.warnings ?? []).forEach(message => sourceErrors.push({ source: fetcher.name, message }));
+            const detailed = passGate(raw).complete.map(model => stampPrices(model));
+            // Stored at once: the source has moved its cursor, so a cancel during the scores must not lose them.
+            if (detailed.length > 0) callbacks.onModelsUpdate?.(detailed);
+            return detailed;
+        } catch (error) {
+            if (!isAborted()) sourceErrors.push(toSourceError(fetcher, error));
+            return [];
+        }
+    };
 
     const runFetcher = async (fetcher: Fetcher): Promise<void> => {
         const { name } = fetcher;
@@ -66,17 +84,19 @@ export async function orchestrateSync(
         try {
             const raw = await raceAbort(fetcher.fetch(options, live), abortSignal);
             const passed = passGate(raw ?? { complete: [], flagged: [] });
-            found = passed.complete.length;
+            const priced = passed.complete.map(model => stampPrices(model));
+            found = priced.length;
             ignored += passed.ignored;
-            collected.push(...passed.complete);
+            collected.push(...priced);
             flagged.push(...passed.flagged);
             (raw?.warnings ?? []).forEach(message => {
                 log(`${name}: ${message}`);
                 sourceErrors.push({ source: name, message });
             });
+            if (raw?.details) laterDetails.push(readDetails(fetcher, raw.details));
             if (found > 0) {
                 log(`${name}: Found ${found} models`);
-                callbacks.onModelsUpdate?.(passed.complete);
+                callbacks.onModelsUpdate?.(priced);
             }
         } catch (error) {
             if (isAborted()) return;
@@ -110,13 +130,21 @@ export async function orchestrateSync(
         duplicates = collected.length - complete.length;
         if (isAborted()) return finish(complete, duplicates);
 
+        const applyChanges = (changed: Model[]) => {
+            if (changed.length === 0) return;
+            const byId = new Map(changed.map(model => [model.id, model]));
+            complete = complete.map(model => byId.get(model.id) ?? model);
+            callbacks.onModelsUpdate?.(changed);
+        };
+        applyChanges(await raceAbort(runHubLookup(complete, options, live), abortSignal));
+
         // Scores need the models first, so leaderboards run after the other sources.
         const scored = await raceAbort(runBenchmarks(complete, options, live), abortSignal);
         sourceErrors.push(...scored.errors);
-        if (scored.models.length > 0) {
-            const byId = new Map(scored.models.map(model => [model.id, model]));
-            complete = complete.map(model => byId.get(model.id) ?? model);
-            callbacks.onModelsUpdate?.(scored.models);
+        applyChanges(scored.models);
+
+        for (const detailed of await Promise.all(laterDetails)) {
+            complete = performMergeBatch(complete, detailed, true).models;
         }
 
         const discovery = await runLLMDiscovery(options, live);

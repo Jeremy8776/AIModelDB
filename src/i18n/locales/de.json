@@ -44,7 +44,6 @@
         "local": "Lokal",
         "saveAndApprove": "Speichern und genehmigen",
         "runCheck": "Überprüfung durchführen",
-        "favorite": "Favorit",
         "favorited": "In Favoriten",
         "flag": "Markieren",
         "flagged": "Markiert",
@@ -55,8 +54,7 @@
         "notAllowed": "Nicht erlaubt",
         "other": "Sonstiges",
         "dismiss": "Schließen",
-        "copied": "Kopiert",
-        "copyToClipboard": "In die Zwischenablage kopieren"
+        "copied": "Kopiert"
     },
     "header": {
         "searchPlaceholder": "Modelle suchen...",
@@ -68,7 +66,11 @@
         "searchPlaceholderMcp": "MCP-Server, Modelle und Skills suchen…",
         "searchPlaceholderSkills": "Skills, Modelle und MCP-Server suchen…",
         "cancelSync": "Synchronisierung abbrechen",
-        "cancelSyncHint": "Synchronisierung anhalten. Bereits hinzugefügte Modelle bleiben erhalten."
+        "cancelSyncHint": "Synchronisierung anhalten. Bereits hinzugefügte Modelle bleiben erhalten.",
+        "clearSearch": "Suche löschen",
+        "suggestions": "Vorschläge",
+        "unknownFilter": "„{{filter}}:“ ist kein Filter. Filter: {{list}}",
+        "unreadableFilter": "„{{text}}“ wurde ignoriert, weil der Wert nicht lesbar ist."
     },
     "toolbar": {
         "models": "Modellen",
@@ -84,7 +86,9 @@
         "justNow": "gerade eben",
         "modelTotal": "{{total}} Modelle",
         "serverTotal": "{{total}} Server",
-        "skillTotal": "{{total}} Skills"
+        "skillTotal": "{{total}} Skills",
+        "modelsShown": "{{shown}} von {{total}} Modellen",
+        "unknownLeftOut": "{{total}} ausgelassen: kein Wert bekannt"
     },
     "filters": {
         "title": "Filter",
@@ -101,7 +105,23 @@
         "hideNSFW": "NSFW ausblenden",
         "clearFilters": "Alle Filter löschen",
         "excludeTagsPlaceholder": "z. B. deprecated, beta",
-        "includeTagsPlaceholder": "z. B. transformers, diffusion"
+        "includeTagsPlaceholder": "z. B. transformers, diffusion",
+        "any": "Alle",
+        "atLeast": "{{value}} oder mehr",
+        "atMost": "Bis {{value}}",
+        "fitsOnly": "Nur passende Modelle",
+        "hide": "Filter ausblenden",
+        "maxPrice": "Preis pro 1 Mio. Tokens",
+        "maxSize": "Größe (Parameter)",
+        "memoryHelp": "Einstellen, um zu sehen, welche offenen Modelle passen sollten. Auf einem Mac den gesamten Speicher angeben.",
+        "memoryNotSet": "Nicht festgelegt",
+        "memoryNote": "Jedes offene Modell zeigt, ob es passen sollte. Das ist eine Schätzung und sagt nichts über die Geschwindigkeit.",
+        "minContext": "Kontextfenster",
+        "myMemory": "Mein Grafikspeicher",
+        "openWeights": "Offene Gewichte",
+        "priceNote": "Mischung aus 3 Teilen Eingabe und 1 Teil Ausgabe.",
+        "show": "Filter einblenden",
+        "toolUse": "Werkzeugnutzung"
     },
     "table": {
         "name": "Name",
@@ -116,7 +136,10 @@
         "scrollToTop": "Nach oben scrollen",
         "selectRow": "{{name}} auswählen",
         "unknownModel": "Unbekanntes Modell",
-        "unreleased": "Unveröffentlicht"
+        "unreleased": "Unveröffentlicht",
+        "localHint": "Die Gewichte können heruntergeladen werden. Was erlaubt ist, steht in der Lizenz.",
+        "contextShort": "{{value}} Kontext",
+        "selectPage": "Alle Zeilen dieser Seite auswählen"
     },
     "domains": {
         "All": "Alle",
@@ -135,7 +158,9 @@
         "FineTune": "Feinabstimmung",
         "BackgroundRemoval": "Hintergrundentfernung",
         "Upscaler": "Hochskalierer",
-        "Other": "Andere"
+        "Other": "Andere",
+        "Embedding": "Embedding",
+        "Classifier": "Klassifikator"
     },
     "licenses": {
         "Proprietary": "Proprietär",
@@ -164,34 +189,35 @@
         },
         "history": {
             "title": "Synchronisierungsverlauf & Rollback",
-            "description": "Verwalten Sie Schnappschüsse Ihrer Datenbank. Sie können zu früheren Zuständen zurückkehren, wenn eine Synchronisierung Probleme verursacht.",
+            "description": "Snapshots der Listen mit Modellen, MCP-Servern und Skills. Stellen Sie einen wieder her, wenn ein Sync oder ein Agent Probleme verursacht.",
             "createSnapshot": "Schnappschuss erstellen",
             "recentSnapshots": "Aktuelle Schnappschüsse",
             "clickToConfirm": "Zum Bestätigen klicken",
             "clearAll": "Alle löschen",
             "noSnapshots": "Keine Verlaufsschnappschüsse gefunden.",
-            "autoCreatedHint": "Schnappschüsse werden während der Synchronisierung automatisch erstellt.",
-            "models": "Modelle",
+            "autoCreatedHint": "Snapshots werden automatisch vor einem Sync und vor der ersten Änderung eines Agenten erstellt.",
             "restore": "Wiederherstellen",
             "manualSnapshot": "Manueller Schnappschuss",
             "createdManual": "Manueller Verlaufsschnappschuss erstellt",
             "restored": "Schnappschuss wiederhergestellt: {{desc}}",
             "restoreFailed": "Wiederherstellung fehlgeschlagen: {{id}}",
             "clearedAll": "Alle Verlaufsschnappschüsse gelöscht",
-            "confirmRestore": "Möchten Sie den Schnappschuss vom {{date}} wirklich wiederherstellen? Dies überschreibt die aktuellen Daten.",
-            "warning": "Das Wiederherstellen eines Schnappschusses ersetzt Ihre gesamte aktuelle Datenbank durch die Daten des Schnappschusses. Schnappschüsse werden im lokalen Speicher Ihres Browsers gespeichert und können gelöscht werden, wenn Sie die Browserdaten löschen.",
-            "beforeSync": "Sicherung vor der Synchronisierung ({{total}} Modelle)",
+            "confirmRestore": "Die aktuelle Liste ({{list}}) durch den Snapshot vom {{date}} ersetzen? Die aktuelle Liste wird zuerst im Verlauf gespeichert.",
+            "warning": "Jeder Snapshot enthält eine Liste. Beim Wiederherstellen wird nur diese Liste ersetzt. Ältere automatische Snapshots werden entfernt. Ihre eigenen bleiben, bis Sie sie löschen.",
+            "beforeSync": "Backup vor einem Sync",
             "beforeAgent": "Vor Agent-Änderungen (MCP)",
             "createFailed": "Der Schnappschuss wurde nicht gespeichert. Möglicherweise ist der Datenträger voll. Löschen Sie alte Schnappschüsse oder schaffen Sie Platz und versuchen Sie es dann erneut.",
             "restoreFailedTitle": "Der Schnappschuss konnte nicht wiederhergestellt werden",
             "restoreFailedMessage": "Ihre aktuellen Daten wurden nicht geändert.",
-            "deleteSnapshot": "Schnappschuss löschen"
+            "deleteSnapshot": "Schnappschuss löschen",
+            "beforeRestore": "Vor einer Wiederherstellung",
+            "waitForSync": "Wiederherstellen ist möglich, wenn der Sync fertig ist"
         },
         "dataSources": {
             "title": "Datenquellen",
             "description": "Datenquellen für die Modellsynchronisierung aktivieren oder deaktivieren",
-            "syncModels": "Modelle synchronisieren",
-            "syncModelsDesc": "Neueste Modelle von aktivierten Quellen abrufen",
+            "syncModels": "Alles abgleichen",
+            "syncModelsDesc": "Modelle, MCP-Server und Skills aus den aktiven Quellen holen",
             "incremental": "Inkrementelle Synchronisierung",
             "incrementalDesc": "Ruft nur ab, was sich seit der letzten Synchronisierung jeder Quelle geändert hat, das Neueste zuerst. Eine vollständige Aktualisierung läuft weiterhin automatisch alle 14 Tage.",
             "syncNow": "Jetzt synchronisieren",
@@ -215,7 +241,10 @@
             "keyRequired": "API-Schlüssel (erforderlich)",
             "tokenOptional": "Token (optional)",
             "saved": "Gespeichert",
-            "categoryLabel": "Quellkategorie"
+            "categoryLabel": "Quellkategorie",
+            "countNeedKey": "{{total}} brauchen einen Schlüssel",
+            "translate": "Mit Google übersetzen",
+            "translateDesc": "Modelltexte auf Chinesisch, Japanisch oder Koreanisch gehen bei einer Synchronisierung an Google Translate und kommen auf Englisch zurück. Ausgeschaltet bleiben sie, wie sie sind, und nichts geht an Google."
         },
         "security": {
             "title": "Sicherheit & Inhaltsfilterung",
@@ -280,7 +309,9 @@
             "presets": {
                 "default": "Standard",
                 "sketch": "Skizze",
-                "retro": "Retro"
+                "retro": "Retro",
+                "light": "Hell",
+                "system": "Hell oder dunkel, wie das System"
             },
             "customSuffix": " (Benutzerdefiniert)",
             "stylePresetHint": "Wählen Sie einen vordefinierten visuellen Stil für die Anwendung.",
@@ -444,7 +475,9 @@
                 "title": "Ressourcen",
                 "github": "GitHub-Repository",
                 "releaseNotes": "Versionshinweise",
-                "reportIssue": "Problem melden"
+                "reportIssue": "Problem melden",
+                "openLogs": "Protokollordner öffnen",
+                "reportHint": "Öffnet ein Formular auf GitHub mit App-Version und System. Sonst wird nichts gesendet."
             },
             "maintenance": {
                 "title": "Wartung",
@@ -453,7 +486,7 @@
             },
             "updates": {
                 "title": "Updates",
-                "description": "Auf neue Versionen von AI Model DB Pro prüfen.",
+                "description": "Auf neue Versionen von AI Model DB prüfen.",
                 "check": "Nach Updates suchen",
                 "checking": "Suche nach Updates...",
                 "newVersion": "Neue Version erkannt!",
@@ -485,7 +518,7 @@
             "showToken": "Token anzeigen",
             "hideToken": "Token ausblenden",
             "newToken": "Neues Token",
-            "tokenHint": "Wie ein Passwort behandeln. Ein neues Token trennt jeden Agenten, der das alte nutzt.",
+            "tokenHint": "Behandeln Sie es wie ein Passwort. Ein neues Token trennt alle Agenten, die von Hand mit dem alten eingerichtet wurden.",
             "tokenLocked": "Das Zugriffstoken liegt gesperrt im Schlüsselbund des Systems. Entsperren Sie ihn und starten Sie die App neu, oder erstellen Sie ein neues Token.",
             "tokenUnencrypted": "Dieses System hat keinen Schlüsselbund, daher wird das Token unverschlüsselt gespeichert.",
             "portInvalid": "Eine ganze Zahl von 1024 bis 65535 verwenden.",
@@ -495,10 +528,10 @@
             "otherClients": "Cursor, Windsurf und andere MCP-Clients mit einem mcpServers-Block (in die MCP-Konfiguration des Clients einfügen)",
             "copy": "Kopieren",
             "copied": "Kopiert",
-            "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, fehlende Felder füllen und Einträge mit ihren Quellen abgleichen. Manuelle Änderungen werden nie überschrieben, und vor der ersten Änderung eines Agenten an der Modellliste wird sie im Verlauf gesichert, damit Sie Modelländerungen zurücksetzen können.",
+            "toolsHint": "Agenten können Modelle, MCP-Server und Skills durchsuchen, fehlende Felder ergänzen und Einträge mit ihren Quellen abgleichen. Eigene Änderungen werden nie überschrieben. Jede Liste wird vor der ersten Änderung durch einen Agenten im Verlauf gespeichert, sodass Sie seine Änderungen zurücknehmen können.",
             "desktopOnly": "Agentenzugriff erfordert die Desktop-App.",
             "agentsTitle": "Ihre Agenten",
-            "agentsHint": "Auf diesem Computer gefundene Agenten. Verbinden fügt AI Model DB mit dem Token zur MCP-Konfiguration des Agenten hinzu. Andere Einstellungen in der Datei bleiben erhalten, beim ersten Mal wird eine Sicherung gespeichert.",
+            "agentsHint": "Auf diesem Computer gefundene Agenten. „Verbinden“ trägt AI Model DB mit einem eigenen Token in die MCP-Konfiguration des Agenten ein. So können Sie jeden einzeln beschränken oder sperren. Andere Einstellungen bleiben erhalten, beim ersten Mal wird eine Sicherung angelegt.",
             "statusConnected": "Verbunden",
             "statusStale": "Mit altem Token oder Port verbunden. Bitte aktualisieren.",
             "statusUnreadable": "Die Konfigurationsdatei enthält Kommentare und kann nicht sicher bearbeitet werden. Bitte manuell verbinden.",
@@ -523,19 +556,20 @@
                 "kiro": "Kiro lädt MCP-Server neu, wenn sich die Datei ändert.",
                 "lm-studio": "Schalten Sie den Server im LM-Studio-Chat unter Integrations ein.",
                 "codex": "Starten Sie eine neue Codex-Sitzung.",
-                "hermes": "Starten Sie eine neue Hermes-Sitzung."
+                "hermes": "Starten Sie eine neue Hermes-Sitzung.",
+                "antigravity": "Öffnen Sie in Antigravity die Liste der MCP-Server und starten Sie den Server neu. In der CLI: /mcp."
             },
             "statusLauncher": "Startet andere Agenten. Verbinden Sie Claude Code, Codex oder Hermes, dann haben auch deren Ollama-Läufe Zugriff.",
             "trust": {
                 "title": "Vertrauen",
                 "editsLegend": "Änderungen von Agenten",
                 "direct": "Änderungen von Agenten direkt übernehmen",
-                "directHint": "Geprüfte Fakten werden sofort gespeichert. Der Verlauf hält einen Stand der Modellliste vor der ersten Modelländerung.",
+                "directHint": "Geprüfte Fakten werden sofort übernommen. Der Verlauf behält von jeder Liste einen Snapshot von vor der ersten Änderung.",
                 "review": "Zur Prüfung vormerken",
                 "reviewHint": "Änderungen von Agenten warten in der Prüfliste unten, bis Sie jede einzeln annehmen oder ablehnen.",
                 "connections": "Verbindungen",
-                "staticToken": "Statisches Token",
-                "staticTokenHint": "Agenten, die mit Verbinden oder der kopierten Konfiguration eingerichtet wurden.",
+                "staticToken": "Gemeinsames Token",
+                "staticTokenHint": "Von Hand eingerichtete Agenten und solche, die vor den eigenen Token verbunden wurden.",
                 "accessFor": "Zugriff für {{name}}",
                 "readWrite": "Lesen und schreiben",
                 "readOnly": "Nur lesen",
@@ -578,7 +612,15 @@
                 },
                 "open": "Prüfung öffnen",
                 "modalHint": "Änderungen von Agenten warten hier, bis Sie sie annehmen. Bei einer Markierung entscheiden Sie, ob der Eintrag bleibt oder entfernt wird."
-            }
+            },
+            "paused": "Über das Symbol im Infobereich pausiert",
+            "background": {
+                "keep": "Im Hintergrund weiterlaufen",
+                "keepHint": "Beim Schließen wird das Fenster nur ausgeblendet, damit Ihre Agenten verbunden bleiben. Öffnen oder beenden Sie die App über ihr Symbol im Infobereich. Die Datenbank bleibt im Arbeitsspeicher.",
+                "signIn": "Beim Anmelden am Computer starten",
+                "signInHint": "Die App startet ausgeblendet, ohne Fenster."
+            },
+            "statusShared": "Mit dem gemeinsamen Token verbunden. Aktualisieren Sie, damit er ein eigenes bekommt."
         },
         "saveFailed": "Dies konnte nicht auf dem Datenträger gespeichert werden. Es gilt, bis Sie die App schließen."
     },
@@ -630,7 +672,8 @@
         "ordering": {
             "incomplete": "Unvollständigste zuerst",
             "recent": "Neueste zuerst",
-            "oldest": "Älteste zuerst"
+            "oldest": "Älteste zuerst",
+            "popular": "Meiste Downloads zuerst"
         },
         "defaultSettings": "Standardeinstellungen",
         "advanced": "Erweitert",
@@ -644,7 +687,6 @@
         "modelsVia_other": "Schätzung für {{count}} Modelle über {{provider}}",
         "free": "Kostenlos",
         "cancel": "Abbrechen",
-        "configureProvider": "Bitte richten Sie einen Anbieter ein",
         "failedMessage": "Die Validierungsanfrage ist fehlgeschlagen",
         "batchSize": "Stapelgröße",
         "pauseMs": "Pause (ms)",
@@ -655,7 +697,10 @@
         "priceUnknown": "Preis nicht bekannt",
         "resultCancelled": "Vorzeitig beendet. Die bisherigen Änderungen bleiben erhalten.",
         "resultErrors": "Einträge ohne brauchbare Antwort: {{failed}}. {{reason}}",
-        "resultFilled": "Leere Felder in {{updated}} von {{total}} Einträgen ausgefüllt."
+        "resultFilled": "Leere Felder in {{updated}} von {{total}} Einträgen ausgefüllt.",
+        "needsProvider": "Die Prüfung braucht einen KI-Anbieter.",
+        "needsProviderDesc": "Fügen Sie den Schlüssel eines Anbieters hinzu oder schalten Sie Ollama ein, um ein Modell auf diesem Computer zu nutzen. Ein vollständiger Abgleich braucht keinen Anbieter: Er liest alle Quellen neu und füllt die Lücken, die sie füllen können.",
+        "openApiConfig": "Anbieter einrichten"
     },
     "validationResults": {
         "title": "Validierungsergebnisse",
@@ -683,15 +728,7 @@
         "searchSyntax": "Erweiterte Suchsyntax",
         "searchSyntaxDesc": "Verwenden Sie diese Operatoren in der Suchleiste, um Ergebnisse zu filtern:",
         "operators": {
-            "domain": "Filtern nach Domäne",
-            "license": "Filtern nach Lizenz",
-            "downloads": "Mindest-Downloads (>, <, >=, <=)",
-            "tag": "Modelle mit Tag einschließen",
             "excludeTag": "Modelle mit Tag ausschließen",
-            "source": "Filtern nach Quelle",
-            "provider": "Filtern nach Anbieter",
-            "isFavorite": "Nur Favoriten",
-            "isCommercial": "Kommerzielle Nutzung erlaubt",
             "exactPhrase": "Genaue Phrase"
         },
         "pressEsc": "Drücken Sie Esc zum Schließen",
@@ -701,7 +738,7 @@
         "navClose": "Modal/Panel schließen",
         "selToggle": "Modellauswahl umschalten",
         "actFocus": "Suchleiste fokussieren",
-        "actRefresh": "Modelle aktualisieren/synchronisieren",
+        "actRefresh": "Alle drei Listen abgleichen",
         "genHelp": "Diese Hilfe anzeigen",
         "genSettings": "Einstellungen öffnen",
         "example": "Beispiel:",
@@ -834,11 +871,9 @@
         "localAIStatus": "Status der lokalen KI",
         "sourceDescs": {
             "huggingface": "Beliebte Open-Source-Modelle",
-            "github": "KI-Repositories und Projekte",
             "artificialanalysis": "Modell-Benchmarks",
             "civitai": "Community-KI-Modelle",
             "openmodeldb": "Offene Modelldatenbank",
-            "civitasbay": "KI-Modell-Marktplatz",
             "ollamaLibrary": "Top-Modelle der Ollama-Bibliothek"
         },
         "discovery": {
@@ -848,7 +883,8 @@
             "apiTitle": "KI-Cloud-Erkennung",
             "localTitle": "Lokale Erkennung",
             "localDesc": "Auf Ihrem Computer installierte Modelle finden.",
-            "skip": "Sie können diesen Schritt überspringen und API-Schlüssel später in den Einstellungen hinzufügen."
+            "skip": "Sie können diesen Schritt überspringen und API-Schlüssel später in den Einstellungen hinzufügen.",
+            "translateTitle": "Chinesische, japanische und koreanische Texte ins Englische übersetzen?"
         },
         "apiKeys": {
             "noneNeeded": "Keine Ihrer ausgewählten Quellen benötigt API-Schlüssel. Klicken Sie auf Weiter, um fortzufahren.",
@@ -876,7 +912,6 @@
     },
     "detailPanel": {
         "loadingDetails": "Details werden geladen...",
-        "viewOnCivitAI": "Auf CivitAI ansehen",
         "deleteTitle": "Modell löschen",
         "license": "Lizenz",
         "type": "Typ",
@@ -903,7 +938,14 @@
             "context": "Kontext",
             "benchmarks": "Benchmarks",
             "analytics": "Analytik",
-            "perSource": "Statistiken pro Quelle"
+            "perSource": "Statistiken pro Quelle",
+            "canDo": "Unterstützt",
+            "knowledge": "Trainingsdaten bis",
+            "maxOutput": "Längste Antwort",
+            "memory": "Speicher zum Ausführen (Schätzung)",
+            "memoryFourBit": "Etwa {{needed}} GB bei 4 Bit",
+            "memorySixteenBit": "Etwa {{needed}} GB bei 16 Bit",
+            "tokens": "{{total}} Tokens"
         },
         "licenseIPDeployment": "Lizenz, IP & Bereitstellung",
         "dataProvenance": "Datenherkunft",
@@ -949,7 +991,9 @@
         "downloadTotal": "{{total}} Downloads",
         "onPremHint": "Kann lokal oder On-Premise betrieben werden",
         "previewAlt": "Vorschau {{index}}",
-        "weightsHint": "Die Modellgewichte können heruntergeladen werden"
+        "weightsHint": "Die Modellgewichte können heruntergeladen werden",
+        "lastConfirmed": "Zuletzt von einer Quelle bestätigt am {{date}}",
+        "lastConfirmedHint": "Wann eine Quelle diesen Eintrag zuletzt gesendet hat. Die meisten Quellen senden nur Änderungen."
     },
     "modelEditor": {
         "title": "Modell bearbeiten: {{name}}",
@@ -1007,7 +1051,19 @@
         "reloadApp": "App neu laden",
         "resetHint": "Wenn der Fehler bestehen bleibt, können Sie die App-Daten zurücksetzen:",
         "showDetails": "Fehlerdetails anzeigen",
-        "tryAgain": "Erneut versuchen"
+        "tryAgain": "Erneut versuchen",
+        "dbTitle": "Ihre Datenbank konnte nicht gelesen werden",
+        "dbMessage": "Es wurde nichts gelöscht. Die App speichert nichts, bis das Problem gelöst ist. Starten Sie den Computer neu und versuchen Sie es noch einmal.",
+        "dbLists": "Nicht lesbar: {{lists}}",
+        "dbRestore": "Modell-Backup vom {{date}} wiederherstellen ({{number}})",
+        "dbRestoreFailed": "Das Backup konnte auch nicht gelesen werden.",
+        "dbEmpty": "Mit einer leeren Liste beginnen",
+        "dbEmptyConfirm": "Dies ersetzt die gespeicherten Daten durch eine leere Liste: {{lists}}. Es kann nicht rückgängig gemacht werden. Eine Synchronisierung holt öffentliche Einträge zurück, aber nicht Ihre Favoriten und Änderungen.",
+        "dbEmptyButton": "Durch leere Liste ersetzen",
+        "report": "Problem melden",
+        "reportHint": "Öffnet ein Formular auf GitHub mit App-Version und System. Sonst wird nichts gesendet.",
+        "copyDetails": "Fehlerdetails kopieren",
+        "copyFailed": "Kopieren nicht möglich"
     },
     "confirmations": {
         "deleteSelected_one": "Möchten Sie das ausgewählte Modell ({{count}}) wirklich löschen?",
@@ -1017,7 +1073,11 @@
         "deleteDatabaseConfirm": "Alle Daten löschen",
         "deleteAllSelected": "Alle {{total}} löschen",
         "deleteSelectedHidden": "Ihre Filter blenden {{hidden}} davon aus. Diese würden ebenfalls gelöscht.",
-        "deleteVisibleOnly": "Nur die {{visible}} angezeigten löschen"
+        "deleteVisibleOnly": "Nur die {{visible}} angezeigten löschen",
+        "deleteSelectedServers_one": "Möchten Sie den ausgewählten MCP-Server ({{count}}) wirklich löschen?",
+        "deleteSelectedServers_other": "Möchten Sie die {{count}} ausgewählten MCP-Server wirklich löschen?",
+        "deleteSelectedSkills_one": "Möchten Sie den ausgewählten Skill ({{count}}) wirklich löschen?",
+        "deleteSelectedSkills_other": "Möchten Sie die {{count}} ausgewählten Skills wirklich löschen?"
     },
     "updates": {
         "checking": "Suche nach Updates...",
@@ -1042,20 +1102,11 @@
     },
     "comparison": {
         "title": "Modelle vergleichen",
-        "comparing_count": "{{count}} Modelle im Vergleich",
-        "tabs": {
-            "overview": "Übersicht",
-            "capabilities": "Fähigkeiten",
-            "technical": "Technische Daten",
-            "pricing": "Preise und Kosten"
-        },
         "downloads": "Downloads",
         "license": "Lizenz",
-        "capability": "Fähigkeit",
         "capabilities": {
             "weights": "Modellgewichte",
-            "api": "API-Zugriff",
-            "on_prem": "Für On-Premise geeignet"
+            "api": "API-Zugriff"
         },
         "specification": "Angabe",
         "technical": {
@@ -1063,13 +1114,28 @@
             "context": "Kontextfenster",
             "domain": "Domäne"
         },
-        "estimated_cost": "Geschätzte Kosten",
-        "currency": "Währung",
-        "license_type": "Lizenztyp",
         "free": "Kostenlos",
         "done": "Fertig",
         "attributes": {
             "attributionRequired": "Attributierung erforderlich"
+        },
+        "best": "Bester Wert",
+        "hint": "Ein Häkchen markiert den besten Wert einer Zeile. Ein Strich heißt, dass keine Quelle einen Wert nennt.",
+        "copyMarkdown": "Als Markdown kopieren",
+        "copyFailed": "Kopieren nicht möglich",
+        "perMillion": "pro 1 Mio. Tokens",
+        "inputPrice": "Eingabe",
+        "outputPrice": "Ausgabe",
+        "cachedPrice": "Gecachte Eingabe",
+        "otherPrice": "Andere Preise",
+        "commercialUse": "Kommerzielle Nutzung",
+        "retirement": "Abschaltung",
+        "groups": {
+            "price": "Preis",
+            "limits": "Größe und Grenzen",
+            "scores": "Bewertungen",
+            "use": "Nutzung",
+            "about": "Übersicht"
         }
     },
     "entityTabs": {
@@ -1090,7 +1156,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Beschreibung",
         "downloads": "Downloads",
         "license": "Lizenz",
         "links": "Links",
@@ -1100,7 +1165,6 @@
         "provenanceHelp": "Diese Prüfungen zeigen Herkunfts- oder Besitzsignale. Sie garantieren nicht, dass der Server sicher oder geprüft ist.",
         "published": "Veröffentlicht",
         "quickStart": "Schnellstart",
-        "quickStartHelp": "In die Konfiguration Ihres MCP-Clients einfügen. Fügen Sie vor dem Start die unten genannten Umgebungsvariablen oder Header hinzu.",
         "remotes": "Remote-Endpunkte",
         "repository": "Repository",
         "sources": "Quellen",
@@ -1119,17 +1183,31 @@
         "notFound": "Nicht gefunden",
         "optional": "optional",
         "required": "erforderlich",
-        "secret": "geheim"
+        "secret": "geheim",
+        "copyCommand": "Befehl kopieren",
+        "copyConfig": "Konfiguration kopieren",
+        "copyAddress": "Adresse kopieren",
+        "configFor": "Konfiguration für",
+        "configHelp": "Wählen Sie den Agenten und kopieren Sie die Konfiguration, um den Server hinzuzufügen. Ersetzen Sie jedes <NAME> durch Ihren eigenen Wert.",
+        "clientClaudeCode": "Claude Code (Befehl)",
+        "clientJson": "Claude Desktop, Cursor und andere (JSON)",
+        "clientVsCode": "VS Code (JSON)",
+        "noSafeCommand": "Dieser Server enthält Zeichen, die in einer Befehlszeile nicht sicher sind. Verwenden Sie die JSON-Konfiguration.",
+        "optionalSettings": "Optionale Einstellungen, nicht enthalten: {{names}}",
+        "runFirst": "Zuerst ausführen",
+        "downloadBundle": "Paket herunterladen (.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "Im Verzeichnis gelistet",
-        "hasPackages": "Installierbare Pakete",
+        "hasPackages": "Mit Paketen",
         "hasRemotes": "Hat Remote-Endpunkte",
         "imageVerified": "Docker-Image",
         "namespaceVerified": "Herausgeber-Namensraum",
         "registry": "Paketregistry",
         "transport": "Transport",
-        "verified": "Herkunft"
+        "verified": "Herkunft",
+        "installable": "Nur installierbare",
+        "showDeprecated": "Veraltete anzeigen ({{total}})"
     },
     "mcpTable": {
         "name": "Name",
@@ -1138,7 +1216,8 @@
         "runtimeHint": "Lokale Installation (node, python, docker, …) oder Remote-Endpunkt (HTTP, SSE, WebSocket).",
         "setup": "Einrichtung",
         "setupHint": "Was Sie vor dem Start bereitstellen müssen: API-Schlüssel, Umgebungsvariablen oder Header. Keine bedeutet, dass nichts weiter nötig ist.",
-        "verified": "Herkunft"
+        "verified": "Herkunft",
+        "verifiedHint": "Reihenfolge: zuerst offiziell oder von Docker signiert, dann installierbar, mehr Quellen, kürzlich aktualisiert, mehr Installationen. Keine Sicherheitsprüfung."
     },
     "skills": {
         "empty": {
@@ -1152,7 +1231,6 @@
         "category": "Kategorie",
         "classification": "Klassifizierung",
         "commercialUse": "Kommerzielle Nutzung",
-        "description": "Beschreibung",
         "homepage": "Homepage",
         "install": "Installieren",
         "license": "Lizenz",
@@ -1191,9 +1269,9 @@
     },
     "emptyState": {
         "title": "Willkommen bei AI Model Database",
-        "subtitle": "Ihre zentrale Anlaufstelle zum Verfolgen, Organisieren und Verwalten von KI-Modellen verschiedener Anbieter und Plattformen.",
-        "setupSources": "Datenquellen einrichten",
-        "setupSourcesDesc": "Mit Hugging Face, CivitAI und anderen Plattformen verbinden",
+        "subtitle": "Eine lokale Datenbank mit KI-Modellen, MCP-Servern und Agenten-Skills. Auch Ihre eigenen Agenten können sie durchsuchen.",
+        "setupSources": "Quellen auswählen",
+        "setupSourcesDesc": "Festlegen, woher die Daten kommen, und Schlüssel hinzufügen",
         "importFile": "Aus Datei importieren",
         "importFileDesc": "Modelle aus JSON-, CSV- oder Excel-Dateien laden",
         "shortcutHint": "<kbd>?</kbd> drücken für Tastaturkürzel",
@@ -1201,7 +1279,10 @@
         "importCustom": "Eigene Daten importieren",
         "noMatch": "Keine Modelle entsprechen den aktuellen Filtern.",
         "noModelsDesc": "Mit \"Alle synchronisieren\" aktualisieren Sie alle aktivierten Quellen. Oder importieren Sie eigene Daten, wenn Sie diesen Bereich selbst verwalten möchten.",
-        "noModelsTitle": "Keine Modelle in der lokalen Datenbank"
+        "noModelsTitle": "Keine Modelle in der lokalen Datenbank",
+        "unknownNote": "{{total}} Modelle wurden ausgelassen, weil der Wert nicht bekannt ist.",
+        "getData": "Daten holen (keine Schlüssel nötig)",
+        "getDataDesc": "Der erste Abgleich dauert ein paar Minuten. Sie können die App dabei schon nutzen."
     },
     "backup": {
         "continueWithout": "Ohne Sicherung fortfahren",
@@ -1224,13 +1305,18 @@
         "keysRequired": "Schlüssel nötig",
         "localHint": "Lokale Installation über {{runtime}}",
         "noChecks": "Keine Prüfungen",
-        "noSetup": "Keine Einrichtung",
         "optionalConfig": "Optionale Einrichtung",
         "optionalName": "{{name}} (optional)",
         "publisherVerified": "Herausgeber bestätigt",
         "remote": "Remote",
         "remoteHint": "Remote-Endpunkt über {{protocol}}",
-        "unknownHint": "Keine Angaben zu Installation oder Endpunkt vorhanden"
+        "unknownHint": "Keine Angaben zu Installation oder Endpunkt vorhanden",
+        "noKeysListed": "Keine Schlüssel genannt",
+        "deprecated": "Veraltet",
+        "deprecatedHint": "Der Herausgeber hat diesen Server aus der offiziellen Registry zurückgezogen.",
+        "official": "Offiziell",
+        "officialHint": "Vom Anbieter selbst veröffentlicht. Keine Sicherheitsprüfung.",
+        "sources": "{{total}} Quellen"
     },
     "pricing": {
         "apiAccess": "API-Zugriff",
@@ -1252,7 +1338,13 @@
         "perYearShort": "{{price}}/Jahr",
         "subscriptionPlan": "Abonnement",
         "tokensShort": "{{price}}/1M Tokens",
-        "variable": "Variabler Preis"
+        "variable": "Variabler Preis",
+        "sourceOnly": "Preis von {{source}}",
+        "sourceOn": "Preis von {{source}}, abgerufen am {{date}}",
+        "ratesFrom": "Umgerechnet mit Wechselkursen vom {{date}}.",
+        "cacheRead": "{{price}} gecachte Eingabe",
+        "cacheWrite": "{{price}} zum Füllen des Caches",
+        "byMaker": "Preis des Herstellers"
     },
     "providerErrors": {
         "no-key": "Für {{provider}} ist kein API-Schlüssel gespeichert. Fügen Sie einen unter Einstellungen, API-Konfiguration hinzu.",
@@ -1283,14 +1375,27 @@
         "source": "Quelle",
         "sourceDesc": "Nach Quellkatalog filtern",
         "tag": "Tag",
-        "tagDesc": "Nach Tag filtern"
+        "tagDesc": "Nach Tag filtern",
+        "context": "Kontext",
+        "contextDesc": "Modelle mit mindestens diesem Kontext, etwa context:>200k",
+        "downloads": "Downloads",
+        "downloadsDesc": "Anzahl der Downloads, etwa downloads:>1m",
+        "has": "Kann",
+        "hasDesc": "Modelle mit Werkzeugnutzung, Schlussfolgern oder strukturierter Ausgabe",
+        "is": "Ist",
+        "isDesc": "Favorit, kommerzielle Nutzung, offene Gewichte oder bald abgeschaltet",
+        "price": "Preis",
+        "priceDesc": "US-Dollar pro 1 Mio. Tokens, etwa price:<1",
+        "size": "Größe",
+        "sizeDesc": "Anzahl der Parameter, etwa size:<32b"
     },
     "selectionBar": {
         "clear": "Auswahl aufheben",
         "compare": "Vergleichen ({{total}})",
         "delete": "Auswahl löschen",
         "export": "Auswahl exportieren",
-        "selected": "{{total}} ausgewählt"
+        "selected": "{{total}} ausgewählt",
+        "compareLimit": "{{min}} bis {{max}} Modelle zum Vergleichen auswählen"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills-Spezifikation",
@@ -1337,6 +1442,76 @@
         "validationUpdated": "{{updated}} aktualisiert",
         "webSearchUsed": "mit Websuche",
         "deletedModels_one": "{{count}} Modell gelöscht",
-        "deletedModels_other": "{{count}} Modelle gelöscht"
+        "deletedModels_other": "{{count}} Modelle gelöscht",
+        "deletedServers_one": "{{count}} MCP-Server gelöscht",
+        "deletedServers_other": "{{count}} MCP-Server gelöscht",
+        "deletedSkills_one": "{{count}} Skill gelöscht",
+        "deletedSkills_other": "{{count}} Skills gelöscht"
+    },
+    "capabilities": {
+        "reasoning": "Schlussfolgern",
+        "structured": "Strukturierte Ausgabe",
+        "tools": "Werkzeugnutzung"
+    },
+    "memoryFit": {
+        "estimate": "Schätzung: braucht etwa {{needed}} GB, Sie haben {{memory}} GB. Sie sagt nichts über die Geschwindigkeit.",
+        "fits": "Passt",
+        "tight": "Knapp",
+        "tooBig": "Zu groß"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} in MCP-Server",
+        "inModels": "{{total}} in Modelle",
+        "inSkills": "{{total}} in Skills"
+    },
+    "retirement": {
+        "retiredOn": "Abgeschaltet am {{date}}",
+        "retiresOn": "Wird am {{date}} abgeschaltet"
+    },
+    "sort": {
+        "cheapest": "Günstigste",
+        "context": "Größter Kontext",
+        "downloads": "Meiste Downloads",
+        "label": "Sortieren nach",
+        "match": "Beste Treffer",
+        "name": "Name A bis Z",
+        "newest": "Neueste",
+        "provider": "Anbieter A bis Z",
+        "smallest": "Kleinste Größe",
+        "updated": "Zuletzt aktualisiert"
+    },
+    "whatIsNew": {
+        "title": "Neuigkeiten",
+        "lastSync": "In der letzten Synchronisierung",
+        "days": "In den letzten {{days}} Tagen",
+        "close": "Alles anzeigen",
+        "nothing": "In diesem Zeitraum gibt es hier nichts Neues.",
+        "favourites": "Änderungen bei Ihren Favoriten",
+        "priceChange": "Preis war {{from}}, jetzt {{to}}",
+        "retirementGone": "hat kein Abschaltdatum mehr",
+        "showCopies": "{{total}} neu verpackte Kopien anzeigen (GGUF, 4 Bit und ähnliche)",
+        "hideCopies": "{{total}} neu verpackte Kopien ausblenden (GGUF, 4 Bit und ähnliche)"
+    },
+    "tray": {
+        "open": "AI Model DB öffnen",
+        "pause": "Agenten pausieren",
+        "resume": "Agenten fortsetzen",
+        "quit": "Beenden",
+        "hiddenTitle": "AI Model DB läuft weiter",
+        "hiddenBody": "Ihre Agenten können die Datenbank weiter nutzen. Über das Symbol im Infobereich öffnen oder beenden Sie die App.",
+        "crashTitle": "AI Model DB stürzt immer wieder ab",
+        "crashBody": "Die App ist in wenigen Minuten mehrmals abgestürzt. Ihre gespeicherten Daten sind weiterhin auf diesem Computer. Sie können die App neu laden oder beenden.",
+        "crashReload": "Neu laden"
+    },
+    "registrySearch": {
+        "title": "Offizielle MCP-Registry",
+        "hint": "Diese Liste enthält nur einen Teil der offiziellen MCP-Registry.",
+        "button": "Ganze Registry durchsuchen",
+        "failed": "Die Registry hat nicht geantwortet. Versuchen Sie es später erneut.",
+        "none": "Die Registry hat keinen Server für diese Wörter.",
+        "more": "Die Registry hat mehr Treffer als diese. Fügen Sie ein Wort hinzu, um die Suche einzugrenzen.",
+        "stored": "In Ihrer Liste",
+        "add": "Hinzufügen",
+        "addNamed": "{{name}} hinzufügen"
     }
 }

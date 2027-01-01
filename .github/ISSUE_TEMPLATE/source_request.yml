@@ -1,0 +1,26 @@
+name: Ask for a data source
+description: A place with models, MCP servers or skills that the app should read.
+labels: [enhancement]
+body:
+  - type: input
+    id: address
+    attributes:
+      label: Address of the source
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What does it list?
+      options:
+        - Models
+        - MCP servers
+        - Skills
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+      description: What does it have that the current sources do not? Does it have a public API or data file?

@@ -5,9 +5,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Filter, Search, X } from 'lucide-react';
-import type { MissingField, TargetFilter, TargetOrder } from '../../services/validationTargets';
+import type { TargetFilter, TargetOrder } from '../../services/validationTargets';
+import type { MissingField } from '../../utils/missingFields';
 
-const DEFAULT_LIMIT = 50;
+/** A first run is small: the user sees what it does before it costs much. */
+export const DEFAULT_LIMIT = 25;
 const bgInput = 'border border-border bg-input text-text';
 const cardBg = 'bg-card border-border';
 
@@ -104,6 +106,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
               { id: 'license', label: t('simpleValidation.missingFields.license') },
               { id: 'release_date', label: t('simpleValidation.missingFields.date') },
               { id: 'description', label: t('simpleValidation.missingFields.description') },
+              { id: 'context_window', label: t('comparison.technical.context') },
             ] as { id: MissingField; label: string }[]).map(f => (
               <button
                 key={f.id}
@@ -168,6 +171,7 @@ export function ValidationFilters({ filter, onChange, providers, matches }: Vali
                   onChange={(e) => onChange({ ...filter, order: e.target.value as TargetOrder })}
                   className={`w-full ${bgInput} text-xs rounded-lg p-2 outline-none focus:ring-1 focus:ring-violet-500`}
                 >
+                  <option value="popular">{t('simpleValidation.ordering.popular', { defaultValue: 'Most downloads first' })}</option>
                   <option value="incomplete">{t('simpleValidation.ordering.incomplete')}</option>
                   <option value="recent">{t('simpleValidation.ordering.recent')}</option>
                   <option value="oldest">{t('simpleValidation.ordering.oldest')}</option>

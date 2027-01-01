@@ -22,8 +22,6 @@ const { isNeverApprovableAddress } = require('./net-guard');
 const { errorSnippet, nextPageUrl, retryAfterSeconds } = require('./proxy-response');
 
 const MAX_API_BYTES = 50 * 1024 * 1024;
-// The PyPI index of every project name is one document of about 45 MB and growing.
-const MAX_BYTES_BY_URL = new Map([['https://pypi.org/simple/', 100 * 1024 * 1024]]);
 const MAX_ERROR_BYTES = 256 * 1024;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -46,6 +44,10 @@ const SAFE_IMAGE_MIMES = [
     'image/vnd.microsoft.icon',
 ];
 
+/** The app's name on a request, unless the user set a User-Agent for their own provider. */
+const withUserAgent = (headers, userAgent) =>
+    Object.keys(headers || {}).some((name) => name.toLowerCase() === 'user-agent') ? headers : { ...headers, 'User-Agent': userAgent };
+
 /** The body of an HTTP error, or '' when it is too large or breaks off. The status still counts. */
 async function readErrorText(response) {
     try {
@@ -57,9 +59,10 @@ async function readErrorText(response) {
 
 /**
  * @param {{ ipcMain: object, isDev: boolean, isApprovedOrigin?: (origin: string) => boolean,
- *   fetchImpl?: Function, lookup?: Function }} deps  fetchImpl and lookup are for tests.
+ *   userAgent?: string, fetchImpl?: Function, lookup?: Function }} deps  userAgent is how the app names
+ *   itself to every server. fetchImpl and lookup are for tests.
  */
-function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false, fetchImpl, lookup }) {
+function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false, userAgent = 'AIModelDB', fetchImpl, lookup }) {
     const inject = { ...(fetchImpl && { fetchImpl }), ...(lookup && { lookup }) };
     const trusted = (event) => isTrustedSenderUrl(event.senderFrame && event.senderFrame.url, { isDev });
     const denied = { success: false, error: 'Untrusted sender' };
@@ -107,7 +110,7 @@ function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false,
                 isBlockedAddress: isNeverApprovableAddress,
                 init: {
                     method: safe.method,
-                    headers: safe.headers,
+                    headers: withUserAgent(safe.headers, userAgent),
                     body: safe.body ? JSON.stringify(safe.body) : undefined,
                     signal: controller.signal,
                 },
@@ -118,7 +121,7 @@ function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false,
                 console.error(`[Proxy] Error ${status}: ${(errorBody || '').slice(0, 200)}`);
                 return { success: false, status, error: `Request failed: ${status}`, errorBody, retryAfter: retryAfterSeconds(headers) };
             }
-            const text = (await readCapped(response, MAX_BYTES_BY_URL.get(finalUrl) || MAX_API_BYTES)).toString('utf8');
+            const text = (await readCapped(response, MAX_API_BYTES)).toString('utf8');
             const contentType = headers.get('content-type') || '';
             return {
                 success: true,
@@ -151,9 +154,8 @@ function registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin = () => false,
                 validate: validateImageUrl,
                 init: {
                     headers: {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                        'User-Agent': userAgent,
                         'Accept': 'image/webp,image/apng,image/*,*/*;q=0.8',
-                        'Referer': 'https://civitasbay.org/',
                     },
                 },
             });

@@ -36,15 +36,13 @@ export {
 // Core platform fetchers
 export {
     huggingFaceFetcher,
-    fetchPopularGenerativeRepos,
     fetchArtificialAnalysisIndex
 } from './fetchers';
 
 
 // Image generation platform fetchers
 export {
-    fetchCivitai,
-    fetchCivitasBay
+    fetchCivitai
 } from './fetchers';
 
 // Registry fetchers
@@ -56,6 +54,7 @@ export {
 // Hosted provider model catalogs
 export {
     openRouterFetcher,
+    modelsDevFetcher,
     anthropicFetcher,
     mistralFetcher,
     geminiFetcher,
@@ -109,7 +108,6 @@ export {
     determineCommercialUse,
     inferLicenseFromTags,
     determineDomain,
-    determineDomainFromTopics,
     inferParametersFromNameTags,
     mapSpdxToType,
     safeFetch

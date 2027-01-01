@@ -35,6 +35,8 @@ export interface SyncPlan {
     cutoffMs: number | null;
     /** The same cutoff as an ISO string, for APIs that take a date. */
     cutoffIso: string | null;
+    /** Start of the last successful pull less the margin, also for a full pull. Null when there was none. */
+    lastPullIso: string | null;
     /** Why this mode was chosen, for the console log. */
     reason: string;
 }
@@ -55,29 +57,29 @@ function writeAll(cursors: Record<string, SyncCursor>) {
     } catch { /* storage full or disabled: the next sync is simply a full one */ }
 }
 
-const FULL: Omit<SyncPlan, 'reason'> = { mode: 'full', cutoffMs: null, cutoffIso: null };
+const FULL: Omit<SyncPlan, 'reason'> = { mode: 'full', cutoffMs: null, cutoffIso: null, lastPullIso: null };
 
 export function planSourceSync(
     sourceId: string,
     options: { fullRefresh?: boolean; now?: number } = {}
 ): SyncPlan {
     const now = options.now ?? Date.now();
-    if (options.fullRefresh) return { ...FULL, reason: 'full refresh requested' };
-
     const cursor = readAll()[sourceId];
     const since = cursor ? Date.parse(cursor.since) : NaN;
     const fullAt = cursor ? Date.parse(cursor.fullAt) : NaN;
     if (!cursor || !Number.isFinite(since) || !Number.isFinite(fullAt)) {
-        return { ...FULL, reason: 'first sync of this source' };
-    }
-    if (now - fullAt > FULL_REFRESH_DAYS * 24 * 60 * 60 * 1000) {
-        return { ...FULL, reason: `last full refresh was over ${FULL_REFRESH_DAYS} days ago` };
+        return { ...FULL, reason: options.fullRefresh ? 'full refresh requested' : 'first sync of this source' };
     }
     if (since > now + MARGIN_MS) {
         return { ...FULL, reason: 'saved sync time is in the future' }; // clock was changed
     }
     const cutoffMs = since - MARGIN_MS;
-    return { mode: 'incremental', cutoffMs, cutoffIso: new Date(cutoffMs).toISOString(), reason: `changes since ${new Date(since).toLocaleString()}` };
+    const lastPullIso = new Date(cutoffMs).toISOString();
+    if (options.fullRefresh) return { ...FULL, lastPullIso, reason: 'full refresh requested' };
+    if (now - fullAt > FULL_REFRESH_DAYS * 24 * 60 * 60 * 1000) {
+        return { ...FULL, lastPullIso, reason: `last full refresh was over ${FULL_REFRESH_DAYS} days ago` };
+    }
+    return { mode: 'incremental', cutoffMs, cutoffIso: lastPullIso, lastPullIso, reason: `changes since ${new Date(since).toLocaleString()}` };
 }
 
 /**

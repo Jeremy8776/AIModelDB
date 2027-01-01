@@ -40,6 +40,7 @@ export function AddModelModal({ isOpen, onClose, onAddModel, domains, addConsole
     addConsoleLog(`AddModelModal: Added model ${model.name}`);
     onAddModel(model);
     setDraft(emptyDraft());
+    onClose();
   };
 
   return (

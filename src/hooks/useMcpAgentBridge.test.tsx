@@ -15,6 +15,7 @@ vi.mock('../services/storage/historyStorage', () => ({
         history.snapshots.push(meta);
     }),
     getSnapshots: vi.fn(async () => history.snapshots),
+    deleteSnapshot: vi.fn(),
 }));
 vi.mock('../services/storage/entityStorage', () => ({
     loadEntityList: vi.fn(async () => null),
@@ -27,7 +28,7 @@ vi.mock('../context/SettingsContext', () => ({ useSettings: () => settingsContex
 import { useMcpAgentBridge } from './useMcpAgentBridge';
 import { addPending, resetReviewStoreForTests, resolveFlag } from '../services/mcp/agentReviewStore';
 import { buildFlagChange } from '../services/mcp/agentReview';
-import { EVIDENCE, model } from '../services/mcp/agentFixtures.test-utils';
+import { EVIDENCE, model, server, skill } from '../services/mcp/agentFixtures.test-utils';
 import { saveSnapshot } from '../services/storage/historyStorage';
 import type { Model } from '../types';
 
@@ -92,6 +93,19 @@ describe('agent bridge writes', () => {
         const afterSync: Model[] = [model({ id: 'other' })]; // the record is gone, so the re-run throws
         expect(updater(afterSync)).toBe(afterSync);
     });
+});
+
+it('saves each list before the first change to it', async () => {
+    const setServers = vi.fn();
+    renderHook(() => useMcpAgentBridge({
+        models: stored, setModels: vi.fn(), servers: [server()], setServers, skills: [skill()], setSkills: vi.fn(), isLoading: false, log: () => {},
+    }));
+    const edit = (callId: string, name: string, id: string) => onCall({ callId, name, args: { id, fields: { tags: [callId] }, evidence_url: EVIDENCE } });
+    await edit('1', 'enrich_mcp_server', 'io.github.acme/fs');
+    await edit('2', 'enrich_mcp_server', 'io.github.acme/fs');
+    await edit('3', 'enrich_skill', 'anthropic/skills/pdf');
+    expect(saveSnapshot).toHaveBeenCalledTimes(2);
+    expect(setServers).toHaveBeenCalledTimes(2);
 });
 
 describe('removing a record an agent flagged', () => {

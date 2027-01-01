@@ -18,14 +18,14 @@ beforeEach(() => {
 
 describe('planSourceSync', () => {
     it('is a full pull the first time, with no cutoff', () => {
-        const plan = planSourceSync('civitasbay', { now: NOW });
+        const plan = planSourceSync('ollama-library', { now: NOW });
         expect(plan).toMatchObject({ mode: 'full', cutoffMs: null, cutoffIso: null });
     });
 
     it('is incremental after a successful pull, with the cutoff pulled back by the safety margin', () => {
-        const plan0 = planSourceSync('civitasbay', { now: NOW });
-        commitSourceSync('civitasbay', plan0, NOW - 2 * DAY);
-        const plan = planSourceSync('civitasbay', { now: NOW });
+        const plan0 = planSourceSync('ollama-library', { now: NOW });
+        commitSourceSync('ollama-library', plan0, NOW - 2 * DAY);
+        const plan = planSourceSync('ollama-library', { now: NOW });
         expect(plan.mode).toBe('incremental');
         expect(plan.cutoffMs).toBe(NOW - 2 * DAY - MARGIN_MS);
         expect(plan.cutoffIso).toBe(new Date(NOW - 3 * DAY).toISOString());
@@ -34,9 +34,12 @@ describe('planSourceSync', () => {
     it('goes back to a full pull when asked, or when the last full pull is too old', () => {
         commitSourceSync('s', planSourceSync('s', { now: NOW }), NOW - 20 * DAY); // full, 20 days ago
         commitSourceSync('s', planSourceSync('s', { now: NOW - 19 * DAY }), NOW - DAY); // incremental yesterday
-        expect(planSourceSync('s', { now: NOW, fullRefresh: true }).mode).toBe('full');
+        // A full pull still knows when the last one was: what changed since then must be read.
+        const lastPullIso = new Date(NOW - DAY - MARGIN_MS).toISOString();
+        expect(planSourceSync('s', { now: NOW, fullRefresh: true })).toMatchObject({ mode: 'full', cutoffIso: null, lastPullIso });
+        expect(planSourceSync('new', { now: NOW, fullRefresh: true }).lastPullIso).toBeNull();
         const stale = planSourceSync('s', { now: NOW });
-        expect(stale.mode).toBe('full');
+        expect(stale).toMatchObject({ mode: 'full', lastPullIso });
         expect(stale.reason).toContain(`${FULL_REFRESH_DAYS} days`);
     });
 

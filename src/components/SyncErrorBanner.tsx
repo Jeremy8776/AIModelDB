@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MCP_SOURCES, SKILL_SOURCES } from '../services/sources/entitySources';
 import { blockedSourceIn, splitSyncErrors } from '../services/sync/sourceError';
 import type { SourceError } from '../services/syncService';
+import { ProblemActions } from './ProblemActions';
 
 /**
  * Sync error banner shared by the Models, MCP and Skills tabs.
@@ -117,6 +118,7 @@ export function SyncErrorBanner({ message: text = '', errors = [], theme, onRetr
                         )}
                     </div>
                 ))}
+                <ProblemActions className="pt-1" details={[...splitSyncErrors(text), ...errors.map(error => `${error.source}: ${error.message}`)].join('\n')} />
             </div>
             {onRetry && (
                 <button

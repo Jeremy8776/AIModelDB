@@ -1,8 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import {
     createFetchInterceptor,
-    createConsoleInterceptor,
-    createWebhookStream
+    createConsoleInterceptor
 } from '../services/consoleService';
 
 export interface ConsoleLogging {
@@ -17,7 +16,7 @@ export interface ConsoleLogging {
  * Custom hook for managing console logging state and interceptors
  * 
  * This hook manages the terminal console state and integrates with the console service
- * to capture fetch requests, console logs, and webhook events for debugging.
+ * to capture fetch requests and console logs for debugging.
  * 
  * @returns ConsoleLogging state and methods
  */
@@ -49,13 +48,6 @@ export function useConsoleLogging(): ConsoleLogging {
         consoleInterceptor.install();
         return () => consoleInterceptor.uninstall();
     }, [addConsoleLog, showConsole]);
-
-    // Live stream (SSE) webhook logs into the in-app console with a polling fallback
-    useEffect(() => {
-        const webhookStream = createWebhookStream(addConsoleLog);
-        webhookStream.start();
-        return () => webhookStream.stop();
-    }, [addConsoleLog]);
 
     return {
         showConsole,

@@ -5,15 +5,107 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **One search for all three tabs.** Each tab shows how many entries match, and the suggestions work with the keyboard. New filters: `context:`, `price:`, `size:`, `has:tools`, `is:open` and `is:retiring`. Agents search by the same rules.
+- **A "What is new" view.** After a sync it shows what was added, and price or retirement changes of your favourites.
+- **Sort by price, context, size and more**, and filter by context, price, size, open weights and tool use. The app says how many models were left out because no source gives the value.
+- **Fits my memory.** Enter the memory of your computer, and models show if they should run on it. This is an estimate.
+- More facts from OpenRouter: longest answer, tool use, cached prices, what the model was trained up to, and the day it retires.
+- **Compare up to six models in one table**, with their scores and a mark on the best values. You can select them on different pages, and copy the table as Markdown.
+- **Light theme**, and a theme that is light or dark with your system.
+- **Get the data with one button.** The first sync needs no setup and no keys.
+- **Embedding and Classifier domains.** About 2,200 models, most of them under Other, VLM or Fine-tune before, now have a domain that says what they do.
+- **Each price names its source and the day it was read**, with a link. Prices for one model can differ a lot between its maker and a host.
+- Ollama models name their maker and their licence.
+- **Keep running in the background.** A switch in Settings > Agent Access keeps the app in the tray when you close the window, so your agents keep the database. It can also start when you sign in. Both are off at first.
+- **Each agent has its own token and access level.** You can limit or remove one agent without the others. Agents you connected before keep working, and get their own token when you press Update.
+- **Antigravity** can be connected with one button.
+- **Copy the config of an MCP server** for Claude Code, for VS Code, or as the JSON block that most other programs read. The keys it needs are blanks to fill in. Agents can ask for the same config.
+- Agents find records faster: they can search by the same filters as you, and ask for only the fields they need.
+- **History for MCP servers and skills.** The app saves a copy before each sync and before the first edit of an agent, and you can go back to it. It also saves your current list before you restore an older one.
+- **Search the whole MCP registry.** When your list does not have a server, a button looks in the official registry. Nothing is sent before you press it.
+- **models.dev as a source.** It gives the maker's own price, the context size and the longest answer of 741 models. It fills blanks and never replaces a fact.
+- A message with Try again, Restore and Start empty when the database cannot be read.
+- **Select and delete MCP servers and skills**, as you can with models. The bar at the bottom exports or deletes what you selected, and Undo brings it back. Deleted entries do not return with the next sync.
+- **Report a problem.** A button on the error screens, on failed syncs and in Settings > System opens a form on GitHub with your app version and system. You read it before you send it. Nothing is sent by itself.
+- **A log file on your computer.** It holds errors and the progress of syncs, without keys or your name. Settings > System opens its folder.
+- The app remembers the size and place of its window.
+- The app looks for a new version once a day while it is open, not only at the start.
+- A switch for Google Translate in Settings > Data Sources.
+- A [privacy page](docs/PRIVACY.md) and a [code signing policy](docs/CODE-SIGNING.md).
+
+### Removed
+- **Smithery.** The service closed on 31/10/2026. Servers that only Smithery listed are removed, and so are its dead addresses on other servers.
+- **CivitasBay.** It is a torrent index with a lot of adult content. Models that only it listed are removed.
+- **GitHub as a source of models.** It listed tools such as PyTorch and LangChain, and not models. GitHub stays a source of MCP servers and skills.
+- The cursor-rules-awesome source, which held one file, and Apify servers with fewer than five users.
+- Personal uploads on Kaggle, which are mostly copies, and the "latest" entries of OpenRouter, which point at another model.
+- In all of these, favourites and entries you edited stay.
+
 ### Changed
+- **MCP servers are in order of trust**: servers from their own vendor first, then those that several sources list. Retired servers are hidden, with a filter to show them.
+- **The MCP registry is read by usefulness.** The app reads the main vendors, the changes since the last sync (three days on a first one) and up to 1,000 new servers, and not the first 10,000 names.
+- **Syncs are faster.** MCP servers and skills are read from four sources at a time. In a test, all MCP sources took 11 seconds and not 28. Ollama models show at once, and their context sizes and licences follow.
+- OpenModelDB and the closed Open LLM Leaderboard are read again only where something changed.
+- PyPI now gives the most downloaded MCP servers, with their downloads, and GitHub the most starred ones. Before, they came in the order of the alphabet or of the last change.
+- **AgentSkills.to and Awesome ChatGPT Prompts are off for new users.** Together they made up almost three quarters of the skills. Your own setting does not change.
+- The app gives its own name and version to every server it reads. For pictures it posed as a browser before.
+- When GitHub asks for a short wait, the sync waits and goes on.
+- `R` and Sync Now in Settings sync models, MCP servers and skills, like the Sync button. They synced only models before.
+- Validate starts with the 25 most downloaded records that miss something, not with the whole database. Without an AI provider it says so, and takes you to the settings.
+- Delete Database is only in Settings now, not in the toolbar.
+- After Add Model, the form closes and the new model opens.
+- In a small window, the details lie over the table. A narrow table hides columns, so that names stay readable.
+- **The three tabs work the same.** Table, keyboard, empty and loading screens, and the details of an entry look and behave alike. The buttons of the details stay at the top when you scroll.
+- The box in the table header selects the page you see. Selected rows on other pages stay selected.
+- **Translation is off for new users**, and the setup asks once. Model texts go to Google only when it is on. Your own setting does not change.
+- **Windows installs without administrator rights**, for your own user. An install for all users stays as it is.
+- The fonts of the Retro and Sketch themes are inside the app. It no longer contacts Google Fonts.
+- The app runs on Electron 45, and keeps your saved keys.
+- The macOS app has an ad-hoc signature. The README and the release page give the steps that work on current macOS.
+- The page details and `llms.txt` say what the app is now: a local database of AI models, MCP servers and agent skills.
+- **Civitai is off for new users**, because much of its content is for adults. Your own setting does not change.
+- The licence is now the plain MIT licence. The notes on data sources are information only, in [docs/DISCLAIMER.md](docs/DISCLAIMER.md).
+- Exchange rates are from 01/01/2027, and Settings shows that date. The yen rate was far off.
 - **Turn off a blocked source from the sync message.** When a source is not available in your country, as Civitai is in the UK, the message has a button that turns it off.
 - The sync message no longer lists Kaggle, TensorFlow Hub, Replicate, PulseMCP, Skills Directory and AgentSkills.to only because they hold more than the app reads. Settings > Data Sources gives the limit of each one, and the log of a Models sync still says when one is reached.
 
 ### Fixed
+- Dark styles followed the setting of Windows, not the theme of the app. Many coloured borders and tints did not show at all.
+- The Retro theme was too wide for its table, and Sketch had a grey header.
+- Sketch and Retro did not show which tab and which row was open, and some buttons had text in the colour of their background. A corrected theme now also reaches you when it was already switched on.
+- In Arabic, long names lost their start and not their end.
+- Typing in the search was slow in a large database.
+- **A database that could not be read looked empty**, and the next save could replace it. The app now tries again, saves nothing until the data is read, and tells you.
+- A model you removed could come back after a restart when a save was slow.
+- Sizes such as 0.6B were read as 6B. The app now reads decimals and uses the count that Hugging Face publishes.
+- Open models from OpenRouter, Mistral, Cohere, AWS Bedrock and other hosts said "Proprietary". They now show their own licence, or Unknown.
+- Speech, audio, video and 3D models from Hugging Face were often filed under the wrong domain.
+- The "stdio" filter for MCP servers found nothing. It now reads the packages too.
+- MCP servers without any setup information had a green "No setup" label. They now show a dash.
+- A server whose registry entry had an empty repository field was left out, such as those of Hugging Face and New Relic.
+- Many MCP servers had a name such as "mcp" or "server" that did not say what they are. They now show their publisher too.
+- Free models showed a price of $0.000000, and "webgpu" and similar tags showed as a memory size.
+- The context window of a model depended on which source answered last. Image and video models no longer show one.
+- More than 500 older models on Hugging Face had 02/03/2022 as their release date, which is only the day the site started to record dates.
+- When an MCP server moved to a new address, the old one stayed in the list.
+- The app corrects the entries you already have when it starts. Fields you edited stay as they are.
 - Leaderboard scores from Hugging Face (MTEB, LMArena, Open LLM Leaderboard) could go missing when the server left one request open. The app now asks again after 15 seconds, up to three times.
 - A source that was slow to answer was reported as "Check your internet connection". The message now says that it did not answer in time, and says so when only part of the list is missing.
 - The description and pictures from Hugging Face did not load for a model that another source, such as OpenRouter, had listed first.
 - In the review of agent changes, the headings Field, Now and Proposed, and the headings of the change log in the validation results, did not line up with their columns.
+- **When the page of the app crashes, it loads again by itself.** After three crashes in ten minutes it asks you first. Before, the window stayed empty.
+- **Delete DB could do nothing and say nothing**, when two parts of the app had opened the database at the same moment.
+- A saved key that could not be opened was lost at the next save. It is now kept.
+- Screen readers hear the three lists as tables, with the row number, the sort order and what is selected. The tabs are one stop for the Tab key, and the arrow keys move between them.
+- With the keyboard, the current row could hide under the table header or the bar at the bottom. When more rows loaded, the highlight could jump to another entry.
+- Hidden buttons of the selection bar could get the focus.
+
+### Removed from the code
+- The web server in `server/`, which nothing used, and the packages it needed.
+
+### Security
+- Updated `js-yaml` to 4.3.3. A release now stops when a part of the app has a known serious problem.
 
 ## [0.11.1] - 2026-12-27
 

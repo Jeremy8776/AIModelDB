@@ -8,11 +8,10 @@
 
 // Core platform fetchers
 export * from './huggingface';
-export { fetchPopularGenerativeRepos } from './github';
 export { fetchArtificialAnalysisIndex } from './artificial-analysis';
 
 // Image generation platform fetchers
-export { fetchCivitai, isInventedCivitaiModel, fetchCivitasBay } from './image-platforms';
+export { fetchCivitai, isInventedCivitaiModel } from './image-platforms';
 
 // Registry fetchers
 export * from './registries/openmodeldb';
@@ -23,6 +22,7 @@ export { qualcommAiHubFetcher, appleCoreMlFetcher } from './registries/hub-orgs'
 export { torchHubFetcher } from './registries/torch-hub';
 
 // Hosted provider model catalogs
+export { modelsDevFetcher } from './providers/models-dev';
 export { openRouterFetcher, fetchOpenRouterModels, mapOpenRouterModel } from './providers/openrouter';
 export { anthropicFetcher, fetchAnthropicModels, mapAnthropicModel } from './providers/anthropic';
 export { mistralFetcher, fetchMistralModels, mapMistralModel } from './providers/mistral';

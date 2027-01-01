@@ -70,8 +70,8 @@ describe('Toolbar labels', () => {
     it('are translated', () => {
         const noop = () => { };
         render(<Toolbar isSyncing={false} syncProgress={null} pageSize={50} onPageSizeChange={noop} page={1} totalPages={1}
-            onPageChange={noop} onExport={noop} onDeleteDatabase={noop} onValidateModels={noop} theme="dark" />);
-        for (const key of ['toolbar.export', 'toolbar.deleteDatabase', 'toolbar.validate']) {
+            onPageChange={noop} onExport={noop} onValidateModels={noop} />);
+        for (const key of ['toolbar.export', 'toolbar.validate']) {
             expect(screen.getByRole('button', { name: key })).toBeInTheDocument();
         }
     });

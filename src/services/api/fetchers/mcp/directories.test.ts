@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { mapSmitheryServer } from './smithery';
 import { isMCPCrate, mapCrateToMCPServer } from './crates';
 import { parseAwesomeMCPReadme } from './awesome-mcp';
 import { mapReferenceServer } from './reference-servers';
@@ -10,22 +9,6 @@ describe('gitHubServerId', () => {
         expect(gitHubServerId('https://github.com/Owner/Repo.git')).toBe('io.github.owner/repo');
         expect(gitHubServerId('https://gitlab.com/owner/repo')).toBeNull();
         expect(gitHubServerId(null)).toBeNull();
-    });
-});
-
-describe('mapSmitheryServer', () => {
-    it('maps verified flag, use count and listing url', () => {
-        const server = mapSmitheryServer({
-            qualifiedName: '@Acme/Search', displayName: 'Acme Search', verified: true, useCount: 4200, remote: true,
-            createdAt: '2025-09-05T18:07:47.018Z',
-        });
-        expect(server.id).toBe('ai.smithery/@acme/search');
-        expect(server.name).toBe('Acme Search');
-        expect(server.directoryVerified).toBe(true);
-        expect(server.namespaceVerified).toBe(false);
-        expect(server.downloads).toBe(4200);
-        expect(server.tags).toContain('remote');
-        expect(server.websiteUrl).toBe('https://smithery.ai/server/@Acme/Search');
     });
 });
 

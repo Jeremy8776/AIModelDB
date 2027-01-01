@@ -17,15 +17,11 @@ import type { MCPServer } from '../types';
 import { realSources } from './agentSource';
 import { addToBucket, setFirst } from './modelMatch';
 import { isAnotherRecordOfSameSource, knownIds } from './recordIds';
-import { normalizePackageId, normalizeRepoUrl } from './sourceHelpers';
+import { normalizeRepoUrl, packageKey } from './sourceHelpers';
 
 function mcpPackageKeys(server: MCPServer): string[] {
     return (server.packages || [])
-        .map(pkg => {
-            const id = normalizePackageId(pkg.identifier);
-            if (!id) return '';
-            return `${(pkg.registryType || 'other').toLowerCase()}|${id}`;
-        })
+        .map(packageKey)
         .filter(Boolean);
 }
 

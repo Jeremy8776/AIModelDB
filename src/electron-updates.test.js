@@ -1,7 +1,7 @@
-/** Update controller: one background check, quiet background failures, reasons, verified installs only. */
+/** Update controller: background checks at launch and daily, quiet background failures, reasons, verified installs only. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'events';
-import { createUpdateController, BACKGROUND_CHECK_DELAY_MS } from '../electron/updates.js';
+import { createUpdateController, BACKGROUND_CHECK_DELAY_MS, BACKGROUND_CHECK_EVERY_MS } from '../electron/updates.js';
 
 const INFO = { version: '9.9.9', downloadedFile: '/tmp/AI-Model-DB-Setup.exe' };
 
@@ -20,13 +20,25 @@ beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('checks', () => {
-    it('runs one background check per launch', () => {
+    it('runs one background check after launch', () => {
         vi.useFakeTimers();
         const { updates, autoUpdater } = setup();
         updates.scheduleBackgroundCheck();
         updates.scheduleBackgroundCheck();
         vi.advanceTimersByTime(BACKGROUND_CHECK_DELAY_MS * 3);
         expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+    });
+
+    it('checks again every day, until a verified update waits', async () => {
+        vi.useFakeTimers();
+        const { updates, autoUpdater } = setup();
+        updates.scheduleBackgroundCheck();
+        vi.advanceTimersByTime(BACKGROUND_CHECK_EVERY_MS * 2);
+        expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(3);
+        autoUpdater.emit('update-downloaded', INFO);
+        await flush();
+        vi.advanceTimersByTime(BACKGROUND_CHECK_EVERY_MS * 2);
+        expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(3);
     });
 
     it('marks a failed background check as background and a failed manual one as not', () => {

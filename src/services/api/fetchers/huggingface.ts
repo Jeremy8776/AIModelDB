@@ -5,13 +5,16 @@
  * The API returns at most 1000 models per page, whatever `limit` says, and names the next page
  * in the Link header. `expand[]` replaces the default fields, so every field we read is listed;
  * without it `lastModified` is never sent.
- * Limit: 500 requests per 5 minutes. A full pull needs 11.
+ * The licence tag is only "other" for a named licence. Its name is in the model card, which is
+ * too large to ask for on every row (4 MB a page), so a second short list gets those alone.
+ * Limit: 500 requests per 5 minutes. A full pull needs 13.
  */
 
-import { Model } from '../../../types';
+import { isHubStartDate } from '../../../utils/sourceCleanup';
+import { LicenseInfo, Model } from '../../../types';
 import { loggers } from '../../../utils/logger';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../sync/SyncTypes';
-import { normalizeDate, inferLicenseFromTags, determineDomain, inferParametersFromNameTags, licenseInfoFrom } from '../utils';
+import { normalizeDate, inferLicenseFromTags, determineDomain, domainFromTask, licenseInfoFrom, modelSize, type PublishedWeights } from '../utils';
 import { fetchSourcePage, withRateLimitRetry } from '../utils/source-http';
 import { requireList, toSyncResult, trackParts } from '../utils/source-result';
 
@@ -21,7 +24,8 @@ const PAGE_SIZE = 1000;
 const MODEL_CAP = 10_000;
 const DECISION_TAG = 'decision-model';
 const DECISION_CAP = 1000;
-const FIELDS = ['author', 'createdAt', 'downloads', 'lastModified', 'likes', 'pipeline_tag', 'tags'];
+const FIELDS = ['author', 'createdAt', 'downloads', 'lastModified', 'likes', 'pipeline_tag', 'safetensors', 'tags'];
+const NAMED_LICENSE_PAGES = 2;
 
 export interface RawHuggingFaceModel {
     id: string;
@@ -32,12 +36,24 @@ export interface RawHuggingFaceModel {
     likes?: number | null;
     pipeline_tag?: string | null;
     tags?: string[] | null;
+    safetensors?: PublishedWeights | null;
+    cardData?: { license_name?: unknown; license_link?: unknown } | null;
 }
 
-export function huggingFaceListUrl(limit = PAGE_SIZE, tag?: string): string {
+/** The licence of a row: its tag, or the name on the model card when the tag says "other". Pure. */
+export function huggingFaceLicense({ id, tags, cardData }: RawHuggingFaceModel): LicenseInfo {
+    const tagged = inferLicenseFromTags(tags || []);
+    const name = typeof cardData?.license_name === 'string' ? cardData.license_name.trim() : '';
+    if (!name || (tagged && tagged.toLowerCase() !== 'other')) return licenseInfoFrom(tagged);
+    const link = typeof cardData?.license_link === 'string' ? cardData.license_link.trim() : '';
+    const file = /^[\w][\w.-]*$/.test(link) ? `https://huggingface.co/${id}/blob/main/${link}` : null;
+    return licenseInfoFrom(name, /^https:\/\//i.test(link) ? link : file);
+}
+
+export function huggingFaceListUrl(limit = PAGE_SIZE, tag?: string, fields = FIELDS): string {
     const params = new URLSearchParams({ sort: 'downloads', direction: '-1', limit: String(limit) });
     if (tag) params.set('filter', tag);
-    FIELDS.forEach(field => params.append('expand[]', field));
+    fields.forEach(field => params.append('expand[]', field));
     return `https://huggingface.co/api/models?${params}`;
 }
 
@@ -49,17 +65,17 @@ export function mapHuggingFaceModel(item: RawHuggingFaceModel): Model {
         id: item.id,
         name: item.id,
         provider: item.author || (item.id.includes('/') ? item.id.split('/')[0] : null),
-        domain: determineDomain(tags),
+        domain: domainFromTask(item.pipeline_tag, item.id, tags) ?? determineDomain(tags),
         source: SOURCE,
         url,
         repo: url,
-        license: licenseInfoFrom(inferLicenseFromTags(tags)),
+        license: huggingFaceLicense(item),
         downloads: item.downloads ?? null,
         updated_at: normalizeDate(item.lastModified),
-        release_date: normalizeDate(item.createdAt),
+        release_date: isHubStartDate(item.createdAt) ? null : normalizeDate(item.createdAt),
         tags: item.pipeline_tag ? [...tags, `task:${item.pipeline_tag}`] : tags,
         hosting: { weights_available: true, api_available: false, on_premise_friendly: true },
-        parameters: inferParametersFromNameTags(item.id, tags) || null,
+        parameters: modelSize(item.id, tags, item.safetensors),
         context_window: null,
         indemnity: 'None',
         data_provenance: 'Open Source',
@@ -67,6 +83,29 @@ export function mapHuggingFaceModel(item: RawHuggingFaceModel): Model {
         analytics: { likes: item.likes || 0, downloads: item.downloads || 0 },
         pricing: [],
     };
+}
+
+type Parts = ReturnType<typeof trackParts>;
+
+/** One page of rows. An answer that is not a list counts as a failed part, so what was read before stays. */
+const readRows = (parts: Parts, url: string, signal?: AbortSignal) => parts.attempt(async () => {
+    const { data, nextUrl } = await withRateLimitRetry(() => fetchSourcePage<unknown>(url, { signal }), signal);
+    return { rows: requireList<RawHuggingFaceModel>(data, SOURCE), nextUrl };
+});
+
+/** Licences with a name of their own, by model id, for the most downloaded models that have one. */
+async function fetchNamedLicenses(parts: Parts, signal?: AbortSignal): Promise<Map<string, LicenseInfo>> {
+    const named = new Map<string, LicenseInfo>();
+    let url: string | undefined = huggingFaceListUrl(PAGE_SIZE, 'license:other', ['cardData']);
+    for (let page = 0; url && page < NAMED_LICENSE_PAGES; page++) {
+        const answer: Awaited<ReturnType<typeof readRows>> = await readRows(parts, url, signal);
+        if (!answer) break;
+        for (const row of answer.rows) {
+            if (row?.id && row.cardData?.license_name) named.set(row.id, huggingFaceLicense(row));
+        }
+        url = answer.nextUrl;
+    }
+    return named;
 }
 
 export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCallbacks): Promise<SyncResult> {
@@ -80,10 +119,9 @@ export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCa
     while (url && models.size < cap && !visited.has(url)) {
         const pageUrl: string = url;
         visited.add(pageUrl);
-        const page = await parts.attempt(() =>
-            withRateLimitRetry(() => fetchSourcePage<unknown>(pageUrl, { signal }), signal));
+        const page = await readRows(parts, pageUrl, signal);
         if (!page) break;
-        const rows = requireList<RawHuggingFaceModel>(page.data, SOURCE);
+        const { rows } = page;
         for (const row of rows) if (row?.id && !models.has(row.id)) models.set(row.id, mapHuggingFaceModel(row));
         callbacks?.onLog?.(`[HuggingFace] ${models.size} models so far`);
 
@@ -94,14 +132,14 @@ export async function fetchHuggingFaceModels(cap = MODEL_CAP, callbacks?: SyncCa
     }
     const popular = Array.from(models.values()).slice(0, cap);
 
-    const decisionUrl = huggingFaceListUrl(DECISION_CAP, DECISION_TAG);
-    const decisionPage = await parts.attempt(() =>
-        withRateLimitRetry(() => fetchSourcePage<unknown>(decisionUrl, { signal }), signal));
+    const decisionPage = await readRows(parts, huggingFaceListUrl(DECISION_CAP, DECISION_TAG), signal);
     const known = new Set(popular.map(model => model.id));
-    const decisions = decisionPage
-        ? requireList<RawHuggingFaceModel>(decisionPage.data, SOURCE).filter(row => row?.id && !known.has(row.id)).map(mapHuggingFaceModel)
-        : [];
-    const found = [...popular, ...decisions];
+    const decisions = (decisionPage?.rows ?? []).filter(row => row?.id && !known.has(row.id)).map(mapHuggingFaceModel);
+    const named = popular.length > 0 ? await fetchNamedLicenses(parts, signal) : new Map<string, LicenseInfo>();
+    const found = [...popular, ...decisions].map(model => {
+        const license = named.get(model.id);
+        return license ? { ...model, license } : model;
+    });
 
     if (!found.length && !parts.failed) throw new Error(`${SOURCE} returned no models.`);
     logger.info(`[HuggingFace] Processed ${found.length} models in ${visited.size + 1} pages`);

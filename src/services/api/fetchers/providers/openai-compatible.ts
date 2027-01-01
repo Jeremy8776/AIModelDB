@@ -7,6 +7,7 @@
  * payloads (Together, Fireworks) extend the raw type and pass a custom `enrich`.
  */
 
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { Model, Pricing, Domain } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
@@ -51,6 +52,8 @@ export interface ProviderConfig {
     url: string;
     /** Default domain when id-inference is inconclusive. */
     defaultDomain?: Domain;
+    /** Every model on this list is closed. Hosts of open models leave it out: their lists do not say which are. */
+    closedWeights?: boolean;
     /** Brand/provider attributed to each model when `owned_by` is missing. */
     providerLabel?: string;
     /** Set false for public catalogs: the fetch runs without a key, and sends one only if set. Default true. */
@@ -82,7 +85,7 @@ export function mapOpenAICompatModel(raw: OpenAICompatModel, cfg: ProviderConfig
         source: cfg.source,
         url: null,
         repo: null,
-        license: COMMERCIAL_API_LICENSE,
+        license: cfg.closedWeights ? COMMERCIAL_API_LICENSE : UNKNOWN_LICENSE,
         pricing: [],
         updated_at: null,
         release_date: unixToIsoDate(raw.created),

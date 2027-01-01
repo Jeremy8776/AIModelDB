@@ -11,7 +11,10 @@ import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { baseOfVariantId, withoutVariantLabel } from '../../../../utils/openRouterVariants';
+import { capabilityTag, type ModelCapability } from '../../../../utils/modelCapabilities';
+import { hasNoContext, isOpenRouterAlias } from '../../../../utils/sourceCleanup';
 import {
     fetchProviderJson,
     inferDomainFromId,
@@ -29,6 +32,7 @@ interface RawOpenRouterModel {
     id: string;                       // e.g. "anthropic/claude-3.5-sonnet"
     canonical_slug?: string;
     hugging_face_id?: string | null;  // e.g. "zai-org/GLM-5.3", for models with open weights
+    is_open_weight?: boolean;
     name?: string;                    // e.g. "Anthropic: Claude 3.5 Sonnet"
     created?: number;                 // unix seconds
     description?: string;
@@ -46,8 +50,15 @@ interface RawOpenRouterModel {
         is_moderated?: boolean;
     };
     per_request_limits?: unknown;
-    supported_parameters?: string[];
+    supported_parameters?: string[];  // e.g. ["tools", "reasoning", "temperature"]
+    knowledge_cutoff?: string | null; // e.g. "2026-01-31"
+    expiration_date?: string | null;  // the day OpenRouter switches the model off
 }
+
+const CAPABILITY_BY_PARAMETER = new Map<string, ModelCapability>([['tools', 'tools'], ['reasoning', 'reasoning'], ['structured_outputs', 'structured']]);
+
+/** A date without its time. Anything that is not a date is left out. */
+const isoDay = (value: unknown): string | null => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]) || null;
 
 /** OpenRouter ids are "vendor/model". The vendor is the real model provider. */
 function providerFromId(id: string, name?: string): string | null {
@@ -63,8 +74,8 @@ const DOMAIN_BY_OUTPUT: Record<string, Model['domain']> = {
     speech: 'TTS',
     transcription: 'ASR',
     decisions: 'Decision',
-    embeddings: 'Other',
-    rerank: 'Other',
+    embeddings: 'Embedding',
+    rerank: 'Embedding',
 };
 
 function domainFromArchitecture(raw: RawOpenRouterModel): Model['domain'] {
@@ -94,37 +105,48 @@ function domainFromArchitecture(raw: RawOpenRouterModel): Model['domain'] {
  */
 export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
     const provider = providerFromId(raw.id, raw.name);
+    const openWeights = raw.is_open_weight ?? !!raw.hugging_face_id;
 
     const url = `https://openrouter.ai/${raw.id}`;
     const pricing = openRouterPricing(raw.name || raw.id, url, raw.pricing, raw.architecture?.output_modalities || ['text']);
     // 0 stands for "does not apply" (speech, image and video models).
-    const ctx = raw.context_length || raw.top_provider?.context_length || null;
+    const domain = domainFromArchitecture(raw);
+    const ctx = hasNoContext(domain) ? null : raw.context_length || raw.top_provider?.context_length || null;
 
-    const tags = ['api', 'commercial', 'openrouter'];
+    const tags = ['api', ...(openWeights ? [] : ['commercial']), 'openrouter'];
     if (raw.architecture?.tokenizer) tags.push(`tokenizer:${raw.architecture.tokenizer}`);
     if (raw.architecture?.modality) tags.push(`modality:${raw.architecture.modality}`);
+    for (const parameter of raw.supported_parameters ?? []) {
+        const capability = CAPABILITY_BY_PARAMETER.get(parameter);
+        if (capability) tags.push(capabilityTag(capability));
+    }
 
     return {
         id: namespacedId('openrouter', raw.id),
         name: raw.name || raw.id,
         description: raw.description ?? null,
         provider: provider,
-        domain: domainFromArchitecture(raw),
+        domain,
         source: SOURCE,
         url,
         // The same repository Hugging Face reports, so the merge joins the two records exactly.
         repo: raw.hugging_face_id ? `https://huggingface.co/${raw.hugging_face_id}` : null,
-        license: COMMERCIAL_API_LICENSE,
+        // The terms of an open model are on its repository. HubLookupService reads them there.
+        license: openWeights ? UNKNOWN_LICENSE : COMMERCIAL_API_LICENSE,
         pricing,
         updated_at: null,
         release_date: unixToIsoDate(raw.created),
         tags,
         parameters: null,
         context_window: ctx != null ? String(ctx) : null,
+        max_output: raw.top_provider?.max_completion_tokens || null,
+        knowledge_cutoff: isoDay(raw.knowledge_cutoff),
+        // Sent without a date too: that clears a date which OpenRouter has withdrawn.
+        retirements: [{ host: SOURCE, date: isoDay(raw.expiration_date), url }],
         indemnity: 'Unknown',
-        data_provenance: 'Commercial',
+        data_provenance: openWeights ? null : 'Commercial',
         usage_restrictions: [],
-        hosting: { ...COMMERCIAL_API_HOSTING },
+        hosting: { ...COMMERCIAL_API_HOSTING, weights_available: openWeights, on_premise_friendly: openWeights },
         downloads: null,
         analytics: {},
     };
@@ -152,7 +174,9 @@ export function foldVariants(models: Model[]): Model[] {
 
 export async function fetchOpenRouterModels(abortSignal?: AbortSignal): Promise<SyncResult> {
     const data = await fetchProviderJson<{ data?: unknown }>(OPENROUTER_MODELS_URL, {}, abortSignal);
-    return toSyncResult(foldVariants(requireList<RawOpenRouterModel>(data?.data, SOURCE).map(mapOpenRouterModel)));
+    // "~anthropic/claude-opus-latest" points at a model that is in the list under its own id.
+    const rows = requireList<RawOpenRouterModel>(data?.data, SOURCE).filter(row => !isOpenRouterAlias(row.id));
+    return toSyncResult(foldVariants(rows.map(mapOpenRouterModel)));
 }
 
 export const openRouterFetcher: Fetcher = {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import { UpdateProvider } from "./context/UpdateContext";
@@ -10,13 +10,16 @@ import { useSkills } from "./hooks/useSkills";
 import { useMcpListState } from "./hooks/useMcpListState";
 import { useSkillListState } from "./hooks/useSkillListState";
 import { useGlobalSync } from "./hooks/useGlobalSync";
+import { useNewRecordCounts, useWhatIsNew } from "./hooks/useWhatIsNew";
 import { useMcpAgentBridge } from "./hooks/useMcpAgentBridge";
+import { useTrayLabels } from './hooks/useTrayLabels';
 import { ModalManager } from "./components/ModalManager";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { DatabaseErrorScreen, type UnreadableList } from "./components/DatabaseErrorScreen";
 import { Header } from "./components/layout/Header";
 import { MainLayout } from "./components/layout/MainLayout";
 import { FloatingToolbar } from "./components/layout/FloatingToolbar";
-import { EntityTabs } from "./components/layout/EntityTabs";
+import { EntityPanel, EntityTabs } from "./components/layout/EntityTabs";
 import { EntitySidebar } from "./components/app/EntitySidebar";
 import { EntityContent } from "./components/app/EntityContent";
 import { EntityToolbar } from "./components/app/EntityToolbar";
@@ -24,16 +27,20 @@ import { EntityDetailPanel, hasOpenDetail } from "./components/app/EntityDetailP
 import { useEntityImport } from "./components/app/useEntityImport";
 import { useOpenModel } from "./components/app/useOpenModel";
 import { countFailedSources } from "./components/toasts/failedSources";
-import { requestDatabaseDelete, useDatabaseDelete } from "./hooks/useDatabaseDelete";
+import { useDatabaseDelete } from "./hooks/useDatabaseDelete";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
-import { countQueryMatches } from "./utils/searchMatch";
+import { WhatIsNewBar } from "./components/WhatIsNewBar";
+import { clearRecordHistory } from "./services/recordHistory";
+import { compileSearch } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
 import { isElectron } from "./utils/electron";
 import { isHostedBuild } from "./utils/hosted";
 import { HostedNotice } from "./components/HostedNotice";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
+import type { EntityType } from "./types";
 
 /**
  * Main content component for the AI Model Database application.
@@ -48,13 +55,25 @@ import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
  * across loading and loaded renders.
  */
 function AIModelDBContent() {
-  const { activeEntity } = useEntityType();
-  const controller = useDashboardController();
+  const { activeEntity, setActiveEntity } = useEntityType();
+  const whatIsNew = useWhatIsNew();
+  const controller = useDashboardController(activeEntity === 'models', whatIsNew.keep);
   const mcp = useMCPServers();
   const skills = useSkills();
-  const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
-  const skillList = useSkillListState(skills.skills, controller.uiState.query);
-  const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
+  const listContext = {
+    query: controller.searchQuery,
+    keep: whatIsNew.keep,
+    feedback: { setUndoToast: controller.modalState.setUndoToast, addConsoleLog: controller.consoleLogging.addConsoleLog },
+  };
+  const mcpList = useMcpListState(mcp, { ...listContext, visible: activeEntity === 'mcp' });
+  const skillList = useSkillListState(skills, { ...listContext, visible: activeEntity === 'skills' });
+  const { anyGlobalSyncing, handleSync, syncNow, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
+  const newRecords = useNewRecordCounts(
+    whatIsNew,
+    { models: controller.models, mcp: mcp.servers, skills: skills.skills },
+    controller.syncState.isSyncing || mcp.isSyncing || skills.isSyncing,
+  );
+  useTrayLabels();
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,
@@ -62,7 +81,7 @@ function AIModelDBContent() {
     setServers: mcp.setServers,
     skills: skills.skills,
     setSkills: skills.setSkills,
-    isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
+    isLoading: controller.isLoading || mcp.isLoading || skills.isLoading || Boolean(controller.loadError || mcp.loadError || skills.loadError),
     log: controller.consoleLogging.addConsoleLog,
   });
   const { importEntities, exportDatabase } = useEntityImport({
@@ -78,7 +97,7 @@ function AIModelDBContent() {
   useDatabaseDelete({
     stopSyncs: handleCancelSync,
     clearServers: mcp.clearAll,
-    clearSkills: skills.clearAll,
+    clearSkills: () => { skills.clearAll(); clearRecordHistory(); },
     log: controller.consoleLogging.addConsoleLog,
   });
   const openModel = useOpenModel(controller.models, controller.uiState);
@@ -127,38 +146,48 @@ function AIModelDBContent() {
     isLoading,
     validationProgress,
     filtered,
-    visibleItems,
-    handleLiveSync,
-    selectedIds,
-    handleSelectAll,
-    handleBulkDelete,
-    handleBulkExport,
     isSaving,
   } = controller;
 
-  // Cross-tab search match counts — must sit ABOVE the isLoading early return
-  // so hook order stays stable across loading/loaded renders.
-  const trimmedQuery = uiState.query.trim();
-  const hasActiveQuery = trimmedQuery.length > 0;
-  const matchCounts = useMemo(
-    () => countQueryMatches(models, mcp.servers, skills.skills, trimmedQuery),
-    [models, mcp.servers, skills.skills, trimmedQuery]
-  );
-  const searchSuggestions = useMemo(
-    () => buildSearchSuggestions({
-      query: uiState.query,
+  // Everything about the search uses the deferred text (`searchQuery`) and the matches that the
+  // lists already have, so each list is searched once. These hooks must sit ABOVE the isLoading
+  // early return so hook order stays stable across loading/loaded renders.
+  const { searchQuery, modelsMatched } = controller;
+  const mcpMatched = mcpList.matched;
+  const skillsMatched = skillList.matched;
+  const matchCounts = { models: modelsMatched.length, mcp: mcpMatched.length, skills: skillsMatched.length };
+  const suggest = useCallback(
+    (query: string, cursor: number) => buildSearchSuggestions({
+      query,
+      cursor,
       models,
       mcp: mcp.servers,
       skills: skills.skills,
+      matches: { models: modelsMatched, mcp: mcpMatched, skills: skillsMatched },
     }),
-    [uiState.query, models, mcp.servers, skills.skills]
+    [models, mcp.servers, skills.skills, modelsMatched, mcpMatched, skillsMatched]
   );
+  const openResult = (entity: EntityType, id: string) => {
+    setActiveEntity(entity);
+    if (entity === 'models') uiState.setOpen(models.find(m => m.id === id) ?? null);
+    else if (entity === 'mcp') mcpList.setOpenId(id);
+    else skillList.setOpenId(id);
+  };
+  // "qwen:7b" looks like a filter and finds a name, so an unknown filter only matters without results.
+  const searchIssues = compileSearch(activeEntity, searchQuery).issues
+    .filter(issue => issue.kind === 'value' || matchCounts[activeEntity] === 0);
   const databaseCounts = useMemo(() => ({
     models: models.length,
     mcp: mcp.servers.length,
     skills: skills.skills.length,
   }), [models.length, mcp.servers.length, skills.skills.length]);
   const showDatabaseWelcome = shouldShowDatabaseWelcome(databaseCounts, anyGlobalSyncing);
+
+  const loadFailed = Boolean(controller.loadError || mcp.loadError || skills.loadError);
+  useKeyboardShortcuts(searchRef, () => { if (!isLoading && !loadFailed) handleSync(); }, {
+    onShowShortcuts: () => setShowShortcutsModal(true),
+    onOpenSettings: () => modalState.setShowSync(true),
+  });
 
   // Loading screen
   if (isLoading) {
@@ -169,6 +198,29 @@ function AIModelDBContent() {
     );
   }
 
+  // A list that could not be read is not empty: nothing may sync into it or save over it.
+  const unreadable: UnreadableList[] = [
+    { name: t('entityTabs.models'), error: controller.loadError, startEmpty: () => controller.startWith([]) },
+    { name: t('entityTabs.mcp'), error: mcp.loadError, startEmpty: mcp.startEmpty },
+    { name: t('entityTabs.skills'), error: skills.loadError, startEmpty: skills.startEmpty },
+  ].flatMap(list => (list.error ? [{ ...list, error: list.error }] : []));
+  if (unreadable.length > 0) {
+    return (
+      <>
+        <TitleBar />
+        <DatabaseErrorScreen
+          lists={unreadable}
+          backup={controller.loadError ? controller.syncHistory.history.find(item => (item.kind ?? 'model') === 'model') : undefined}
+          onRestore={async id => {
+            const backup = await controller.syncHistory.readSnapshot(id);
+            if (backup) controller.startWith(backup);
+            return backup !== null;
+          }}
+        />
+      </>
+    );
+  }
+
   // Tabs sit directly above the content's own card; the active tab's bottom
   // edge overlaps (and effectively paints over) the table's top border so it
   // appears merged with the workspace beneath. No outer wrapper card: that
@@ -176,27 +228,41 @@ function AIModelDBContent() {
   // render their own card chrome.
   const contentNode = showDatabaseWelcome ? (
     <EmptyState
+      onGetData={isHostedBuild() ? undefined : syncNow}
       onSetupSources={isHostedBuild() ? undefined : () => modalState.setShowOnboarding(true)}
       onImport={() => modalState.setShowImport(true)}
     />
   ) : (
     <div>
-      <EntityTabs matchCounts={matchCounts} hasActiveQuery={hasActiveQuery} />
-      <EntityContent
-        activeEntity={activeEntity}
-        controller={controller}
-        mcp={mcp}
-        skills={skills}
-        mcpList={mcpList}
-        skillList={skillList}
-        handleSync={handleSync}
+      <WhatIsNewBar view={whatIsNew} entity={activeEntity} copies={newRecords.copies} onOpenModel={id => openResult('models', id)} />
+      <EntityTabs
+        matchCounts={matchCounts}
+        hasActiveQuery={searchQuery.length > 0 || whatIsNew.since !== null}
+        whatIsNew={isHostedBuild() ? undefined : {
+          total: newRecords.lastSyncTotal,
+          isOpen: whatIsNew.since !== null,
+          onToggle: () => whatIsNew.setSince(whatIsNew.since === null ? 'sync' : null),
+        }}
       />
+      <EntityPanel entity={activeEntity}>
+        <EntityContent
+          activeEntity={activeEntity}
+          controller={controller}
+          mcp={mcp}
+          skills={skills}
+          mcpList={mcpList}
+          skillList={skillList}
+          matchCounts={matchCounts}
+          emptyMessage={whatIsNew.since === null ? undefined : t('whatIsNew.nothing', { defaultValue: 'Nothing new here in this period.' })}
+          handleSync={handleSync}
+        />
+      </EntityPanel>
     </div>
   );
 
   // The layout widens the table when this slot is null, so pass null (not a
   // component that renders nothing) when no item is open.
-  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
+  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.openRecord, skillList.openRecord) ? (
     <EntityDetailPanel
       activeEntity={activeEntity}
       openModel={openModel}
@@ -208,17 +274,25 @@ function AIModelDBContent() {
     />
   ) : null;
 
-  // Floating bulk-action toolbar is Models-specific (multi-select). Only render on Models.
-  const floatingToolbarNode = activeEntity === 'models' && filtered.length > 0 ? (
+  // Each tab keeps its own selection. The bar is not there without one.
+  const { selection } = controller;
+  const bars = {
+    models: { ...selection, compare: selection.selected, askDelete: () => selection.deleteSelected(filtered) },
+    mcp: { ...mcpList.selection, compare: undefined, askDelete: () => mcpList.selection.deleteSelected(mcpList.filtered) },
+    skills: { ...skillList.selection, compare: undefined, askDelete: () => skillList.selection.deleteSelected(skillList.filtered) },
+  };
+  const bar = bars[activeEntity];
+  const floatingToolbarNode = (
     <FloatingToolbar
-      selectedIds={selectedIds}
-      models={visibleItems}
+      key={activeEntity}
+      count={bar.selected.length}
+      compare={bar.compare}
       theme={theme}
-      onBulkDelete={() => handleBulkDelete(filtered)}
-      onBulkExport={handleBulkExport}
-      onSelectAll={handleSelectAll}
+      onDelete={bar.askDelete}
+      onExport={bar.exportSelected}
+      onClear={bar.clear}
     />
-  ) : undefined;
+  );
 
   return (
     <>
@@ -248,7 +322,9 @@ function AIModelDBContent() {
           query={uiState.query}
           onQueryChange={uiState.setQuery}
           searchRef={searchRef}
-          searchSuggestions={searchSuggestions}
+          suggest={suggest}
+          onOpenResult={openResult}
+          searchIssues={searchIssues}
           searchPlaceholder={
             activeEntity === 'mcp'
               ? t('header.searchPlaceholderMcp', { defaultValue: 'Search MCP servers, models, and skills…' })
@@ -259,7 +335,7 @@ function AIModelDBContent() {
           isSyncing={syncState.isSyncing || mcp.isSyncing || skills.isSyncing || isSaving}
           onSync={isHostedBuild() ? undefined : handleSync}
           onCancelSync={canCancelSync ? handleCancelSync : undefined}
-          onAddModel={() => modalState.setShowAddModel(true)}
+          onAddModel={activeEntity === 'models' ? () => modalState.setShowAddModel(true) : undefined}
           onImport={() => modalState.setShowImport(true)}
           onSettings={() => modalState.setShowSync(true)}
           theme={theme}
@@ -281,14 +357,13 @@ function AIModelDBContent() {
             mcpList={mcpList}
             skillList={skillList}
             handleGlobalExport={() => modalState.setShowExportModal(true)}
-            handleGlobalDeleteDatabase={requestDatabaseDelete}
           />
         </div>
         )}
 
         <MainLayout
           sidebar={showDatabaseWelcome ? null : (
-            <EntitySidebar activeEntity={activeEntity} uiState={uiState} theme={theme} mcpList={mcpList} skillList={skillList} />
+            <EntitySidebar activeEntity={activeEntity} controller={controller} mcpList={mcpList} skillList={skillList} />
           )}
           content={contentNode}
           detailPanel={detailPanelNode}
@@ -319,12 +394,18 @@ function AIModelDBContent() {
           setFlagModalOpen={setFlagModalOpen}
           modelToFlag={modelToFlag}
           setModelToFlag={setModelToFlag}
-          onAddModel={addModel}
+          onAddModel={model => { addModel(model); uiState.setOpen(model); }}
           onImport={importModels}
           onImportEntities={importEntities}
+          lists={{
+            model: { items: controller.models, replace: controller.setModels },
+            mcp_server: { items: mcp.servers, replace: mcp.setServers },
+            skill: { items: skills.skills, replace: skills.setSkills },
+          }}
           onExportDatabase={exportDatabase}
-          onLiveSync={handleLiveSync}
-          onFirstSync={handleFirstSync}
+          onSyncNow={syncNow}
+          onCancelSync={canCancelSync ? handleCancelSync : undefined}
+          isSyncing={anyGlobalSyncing}
           onFullSync={handleFullSync}
           selectedModelForEdit={selectedModelForEdit}
           showModelEditor={showModelEditor}

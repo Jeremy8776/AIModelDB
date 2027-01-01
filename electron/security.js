@@ -16,16 +16,16 @@ const ALLOWED_PROXY_HOSTS = new Set([
     'api.together.xyz', 'api.fireworks.ai', 'api.deepinfra.com',
     'api.deepseek.com', 'api.cohere.com', 'generativelanguage.googleapis.com',
     'artificialanalysis.ai', 'civitai.com',
-    'civitasbay.org', 'github.com', 'huggingface.co', 'raw.githubusercontent.com',
-    'registry.modelcontextprotocol.io', 'registry.npmjs.org', 'ollama.com', 'openrouter.ai',
-    'pypi.org', 'glama.ai', 'integrate.api.nvidia.com', 'registry.smithery.ai', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
+    'github.com', 'huggingface.co', 'raw.githubusercontent.com',
+    'registry.modelcontextprotocol.io', 'registry.npmjs.org', 'ollama.com', 'openrouter.ai', 'models.dev',
+    'pypi.org', 'hugovk.dev', 'glama.ai', 'integrate.api.nvidia.com', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
     'www.kaggle.com', 'api.replicate.com', 'datasets-server.huggingface.co', 'desktop.docker.com',
     'hub.docker.com', 'api.apify.com', 'www.skillsdirectory.com', 'agentskills.to',
     'www.pulsemcp.com', 'api.catalog.azureml.ms', 'bedrock.us-east-1.amazonaws.com',
 ]);
 
 const ALLOWED_IMAGE_HOSTS = new Set([
-    'civitasbay.org', 'civitai.com', 'image.civitai.com', 'huggingface.co', 'raw.githubusercontent.com',
+    'civitai.com', 'image.civitai.com', 'huggingface.co', 'raw.githubusercontent.com',
 ]);
 
 // A locally running Ollama is the one plain-http, loopback destination we allow.

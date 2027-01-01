@@ -12,7 +12,7 @@ vi.mock('react-i18next', () => {
     return { useTranslation: () => ({ t }), initReactI18next: { type: '3rdParty', init: () => {} } };
 });
 vi.mock('../i18n', () => ({ translateToLanguage: vi.fn() }));
-const service = vi.hoisted(() => ({ syncAllSources: vi.fn(), syncWithLiveOptions: vi.fn() }));
+const service = vi.hoisted(() => ({ syncAllSources: vi.fn() }));
 vi.mock('../services/syncService', () => service);
 
 import { ModalProvider, useModal } from '../context/ModalContext';
@@ -39,14 +39,14 @@ function App() {
     const modalState = useModal();
     const { setShowOnboarding } = modalState;
     const { syncAll } = useSyncOperations({ models: [], settings, callbacks });
-    const { handleFirstSync } = useGlobalSync(
+    const { syncNow } = useGlobalSync(
         { models: [], syncState: { isSyncing: false }, isSaving: false, lastMergeStats: null, modalState, syncAll } as unknown as Args[0],
         { servers: [], isSyncing: false, syncAll: () => mcpSync(settings.mcpSources) } as unknown as Args[1],
         { skills: [], isSyncing: false, syncAll: () => skillSync(settings.skillSources) } as unknown as Args[2],
     );
     useEffect(() => { setShowOnboarding(true); }, [setShowOnboarding]);
     const props = {
-        models: [], settings, saveSettings, onFirstSync: handleFirstSync, theme: 'dark', uiState: {}, validationState: {},
+        models: [], settings, saveSettings, onSyncNow: syncNow, theme: 'dark', uiState: {}, validationState: {},
         consoleLogging: { addConsoleLog: vi.fn(), consoleLogs: [] },
     } as unknown as ComponentProps<typeof ModalManager>;
     return <ModalManager {...props} />;
@@ -67,7 +67,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 it('syncs Models, MCP and Skills, and never contacts a source that was switched off in the wizard', async () => {
     render(<SettingsProvider><ModalProvider><App /></ModalProvider></SettingsProvider>);
-    for (const label of [/^CivitasBay/, /^Civitai/]) {
+    for (const label of [/^Kaggle/, /^OpenRouter/]) {
         const box = await screen.findByRole('checkbox', { name: label }, { timeout: 10_000 });
         expect(box).toBeChecked(); // on by default, so a sync with the old settings would fetch it
         fireEvent.click(box);
@@ -80,10 +80,11 @@ it('syncs Models, MCP and Skills, and never contacts a source that was switched 
 
     expect(service.syncAllSources).toHaveBeenCalledTimes(1);
     const options = service.syncAllSources.mock.calls[0][0] as SyncOptions;
-    const contacted = createModelSources(() => {}).filter(source => source.isEnabled(options)).map(source => source.id);
-    expect(contacted).not.toContain('civitasBay');
-    expect(contacted).not.toContain('civitai');
-    expect(contacted).toContain('github'); // left on, so the wizard's other choices still sync
+    const contacted = createModelSources().filter(source => source.isEnabled(options)).map(source => source.id);
+    expect(contacted).not.toContain('kaggle');
+    expect(contacted).not.toContain('openrouter');
+    expect(contacted).not.toContain('civitai'); // off for a new user
+    expect(contacted).toContain('ollamaLibrary'); // left on, so the wizard's other choices still sync
 
     expect(mcpSync).toHaveBeenCalledTimes(1);
     expect(mcpSync.mock.calls[0][0]).toMatchObject({ packages: false, 'mcp-registry': true });

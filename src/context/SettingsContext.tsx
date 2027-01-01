@@ -6,13 +6,14 @@
  *  - Every change is applied to the settings as they are at that moment, not to the copy a
  *    component rendered with. Code that waits for a network reply passes a function.
  *  - Nothing is saved before the stored settings are loaded and decrypted.
+ *  - A saved key that could not be opened stays saved, until the user enters or removes one.
  *  - Only the newest state is written, so a slow save cannot bring back an older one.
  */
 import React, { createContext, useState, ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { defaultSettings, LATEST_CONFIG_VERSION, type Settings } from './settingsDefaults';
 import {
-  blankSecrets, decryptSecrets, dropsSecret, encryptSecrets, mergeSettings, parseStoredSettings,
-  removeOldCopies, SETTINGS_KEY, withoutApiProvider, type SettingsUpdate,
+  blankSecrets, decryptSecrets, dropsSecret, encryptSecrets, keepLocked, lockedSecrets, mergeSettings, parseStoredSettings,
+  removeOldCopies, SETTINGS_KEY, withoutApiProvider, withoutSecretsIn, type SettingsUpdate,
 } from './settingsStorage';
 
 export { LATEST_CONFIG_VERSION };
@@ -41,6 +42,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const settingsRef = useRef(defaultSettings);
   const saveVersionRef = useRef(0);
+  const lockedRef = useRef<Map<string, string>>(new Map());
   const loadPromiseRef = useRef<Promise<void>>(Promise.resolve());
 
   // Load settings from localStorage on initial mount
@@ -53,7 +55,9 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
         // Language and toggles do not have to wait for the keystore, and must survive its failure.
         settingsRef.current = await blankSecrets(encrypted);
         setSettings(settingsRef.current);
+        lockedRef.current = lockedSecrets(encrypted, settingsRef.current);
         settingsRef.current = await decryptSecrets(encrypted);
+        lockedRef.current = lockedSecrets(encrypted, settingsRef.current);
         setSettings(settingsRef.current);
       } catch (error) {
         console.error('Error loading settings from localStorage:', error);
@@ -82,12 +86,13 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     const previous = settingsRef.current;
     const next = change(previous);
     settingsRef.current = next;
+    lockedRef.current = withoutSecretsIn(next, lockedRef.current);
     setSettings(next);
     const saveVersion = ++saveVersionRef.current;
 
     try {
       if (dropsSecret(previous, next)) removeOldCopies();
-      const encrypted = await encryptSecrets(next);
+      const encrypted = keepLocked(await encryptSecrets(next), lockedRef.current);
       // A newer change holds this one too, and writes it.
       if (saveVersion !== saveVersionRef.current) return true;
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(encrypted));
@@ -102,12 +107,14 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     current => mergeSettings(current, typeof update === 'function' ? update(current) : update)
   ), [commit]);
 
-  const removeApiProvider = useCallback((key: string) => commit(
-    current => withoutApiProvider(current, key)
-  ), [commit]);
+  const removeApiProvider = useCallback((key: string) => commit(current => {
+    lockedRef.current = new Map([...lockedRef.current].filter(([place]) => !place.startsWith('[') || JSON.parse(place)[0] !== key));
+    return withoutApiProvider(current, key);
+  }), [commit]);
 
   const resetSettings = useCallback(() => {
     saveVersionRef.current++; // a save still being encrypted must not write the old settings back
+    lockedRef.current = new Map();
     localStorage.removeItem(SETTINGS_KEY);
     settingsRef.current = defaultSettings;
     setSettings(defaultSettings);

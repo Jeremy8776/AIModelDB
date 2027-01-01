@@ -39,7 +39,7 @@ describe('servers that live in one repository', () => {
 
     it('give the same answer from the index as from the plain scan', () => {
         const names = ['git', 'github', 'fs', 'files', 'acme', 'acme-fs', 'time'];
-        const sources = ['mcp-registry', 'glama', 'npm', 'smithery'];
+        const sources = ['mcp-registry', 'glama', 'npm', 'pulsemcp'];
         const base: MCPServer[] = [];
         const index = new MCPMatchIndex(base);
         for (let i = 0; i < 300; i++) {

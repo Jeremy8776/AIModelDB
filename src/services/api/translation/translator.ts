@@ -5,6 +5,7 @@
  * descriptions to English using Electron IPC -> Google Translate. Falls
  * back to "Keep Original Name" when the IPC bridge or Google Translate
  * is unavailable (e.g. running in the dev web shell).
+ * Runs only when the user switched it on (settings.translateWithGoogle, see TranslationService).
  */
 
 import { Model, ApiDir } from '../../../types';

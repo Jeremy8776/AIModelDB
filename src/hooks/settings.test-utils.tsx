@@ -1,6 +1,7 @@
 /** Settings for hook and component tests: kept in memory, saved asynchronously like the real provider. Only test files import it. */
 import { ReactNode, useRef, useState } from 'react';
 import SettingsContext, { LATEST_CONFIG_VERSION, Settings, SettingsUpdate } from '../context/SettingsContext';
+import { ModalProvider } from '../context/ModalContext';
 import { mergeSettings, withoutApiProvider } from '../context/settingsStorage';
 
 export function settingsWrapper(initial: Partial<Settings> = {}) {
@@ -22,7 +23,7 @@ export function settingsWrapper(initial: Partial<Settings> = {}) {
         });
         return (
             <SettingsContext.Provider value={{ ...value.current, settings, LATEST_CONFIG_VERSION }}>
-                {children}
+                <ModalProvider>{children}</ModalProvider>
             </SettingsContext.Provider>
         );
     }

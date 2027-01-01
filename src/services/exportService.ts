@@ -9,7 +9,7 @@
 
 import { Model, Pricing } from '../types';
 import { commercialUseOf } from './api/utils/license-utils';
-import { DatabaseExportBundle } from '../utils/exportBundle';
+import { buildDatabaseExportBundle, type DatabaseExportBundle } from '../utils/exportBundle';
 import { fmtDate, FORMULA_START, toCSV } from '../utils/format';
 
 /**
@@ -97,6 +97,13 @@ function exportJSON(models: Model[], filename: string): void {
  */
 export function exportDatabaseBundle(bundle: DatabaseExportBundle): void {
     downloadFile(JSON.stringify(bundle, null, 2), `ai-model-db-all-${bundle.exportedAt.slice(0, 10)}.json`, 'application/json');
+}
+
+/** Save some MCP servers or skills in the same file format, so "Import" reads them back. */
+export function exportRecords(records: Partial<Pick<DatabaseExportBundle, 'mcpServers' | 'skills'>>): void {
+    const bundle = buildDatabaseExportBundle([], records.mcpServers ?? [], records.skills ?? []);
+    const name = records.mcpServers ? 'mcp-servers' : 'skills';
+    downloadFile(JSON.stringify(bundle, null, 2), `${name}-${bundle.exportedAt.slice(0, 10)}.json`, 'application/json');
 }
 
 /**

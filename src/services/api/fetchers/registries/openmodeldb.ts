@@ -1,10 +1,13 @@
 /**
  * OpenModelDB fetcher: upscaling and image restoration models, one JSON file per model in the
- * project's GitHub repository.
+ * project's GitHub repository. The file list holds a hash of each file, so an incremental sync reads
+ * only the files that are new or changed.
  */
 
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
+import { commitSourceSync, planSourceSync } from '../../../sync/syncCursor';
+import { loadEntityList, saveEntityList } from '../../../storage/entityStorage';
 import { normalizeDate, licenseInfoFrom } from '../../utils';
 import { fetchSourceJson, sleep } from '../../utils/source-http';
 import { requireList, toSyncResult, trackParts } from '../../utils/source-result';
@@ -13,6 +16,9 @@ const TREE_URL = 'https://api.github.com/repos/OpenModelDB/open-model-database/g
 const RAW_URL = 'https://raw.githubusercontent.com/OpenModelDB/open-model-database/main/';
 const FOLDER = 'data/models/';
 const BATCH_SIZE = 50;
+const CURSOR_ID = 'openmodeldb';
+/** The hashes of the files read so far. */
+const HASHES_KEY = 'openModelDbHashes';
 
 export interface RawOpenModel {
     name?: string;
@@ -76,10 +82,15 @@ export const openModelDBFetcher: Fetcher = {
             signal,
             headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
-        const files = requireList<{ path: string }>(listing?.tree, 'OpenModelDB')
-            .map(entry => entry.path)
-            .filter(path => path.startsWith(FOLDER) && path.endsWith('.json'));
-        if (!files.length) throw new Error('OpenModelDB answered, but its model folder is empty or has moved.');
+        const listed = requireList<{ path: string; sha?: string }>(listing?.tree, 'OpenModelDB')
+            .filter(({ path }) => path.startsWith(FOLDER) && path.endsWith('.json'));
+        if (!listed.length) throw new Error('OpenModelDB answered, but its model folder is empty or has moved.');
+
+        const startedAt = Date.now();
+        const plan = planSourceSync(CURSOR_ID, { fullRefresh: options.fullRefresh });
+        const known = new Set(plan.mode === 'full' ? [] : await loadEntityList(HASHES_KEY).catch(() => null) ?? []);
+        const files = listed.filter(({ sha }) => !sha || !known.has(sha)).map(({ path }) => path);
+        callbacks?.onLog?.(`[OpenModelDB] ${files.length} of ${listed.length} models are new or changed`);
 
         const models: Model[] = [];
         const parts = trackParts();
@@ -90,6 +101,11 @@ export const openModelDBFetcher: Fetcher = {
             callbacks?.onLog?.(`[OpenModelDB] Read ${Math.min(i + BATCH_SIZE, files.length)} of ${files.length} models`);
             if (i + BATCH_SIZE < files.length) await sleep(100, signal);
         }
-        return toSyncResult(models, parts.finish(models.length));
+        const warnings = parts.finish(models.length);
+        if (!parts.failed && !signal?.aborted) {
+            await saveEntityList(HASHES_KEY, listed.map(({ sha }) => sha).filter(Boolean)).catch(() => undefined);
+            commitSourceSync(CURSOR_ID, plan, startedAt, signal);
+        }
+        return toSyncResult(models, warnings);
     }
 };

@@ -5,21 +5,38 @@ import '../i18n';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import type { Pricing } from '../types';
 import { settingsWrapper } from '../hooks/settings.test-utils';
-import { DetailHeader } from './detail/DetailHeader';
+import { DetailPanel } from './DetailPanel';
 import { PricingSection } from './detail/PricingSection';
 import { ModelRow } from './ModelRow';
-import { TableHeader } from './table/TableHeader';
+import { EntityTableHeader } from './table/EntityTableHeader';
+import { rowState } from './table/tableDom.test-utils';
 
 const pricing = [{ model: 'Sonnet', input: 3, output: 15, unit: '1M tokens', currency: 'USD' }, { flat: 20, unit: 'month', currency: 'USD' }] as Pricing[];
 const { Wrapper } = settingsWrapper({ currency: 'USD' });
 const row = (over: Parameters<typeof model>[0]) =>
-    render(<ModelRow m={model(over)} onOpen={() => { }} />, { wrapper: Wrapper }).container.textContent;
+    render(<ModelRow m={model(over)} {...rowState()} />, { wrapper: Wrapper }).container.textContent;
 
 describe('prices', () => {
     it('show the unit in the table row', () => {
         const text = row({ pricing });
         expect(text).toContain('$6.00/1M blended');
         expect(text).toContain('$20.00/mo');
+    });
+
+    it('say Free for zero, and Local only for weights that can be downloaded', () => {
+        const hosting = (weights_available: boolean) => ({ weights_available, api_available: true, on_premise_friendly: weights_available });
+        const zero = [{ input: 0, output: 0, unit: '1M tokens', currency: 'USD' }] as Pricing[];
+        expect(row({ pricing: zero, hosting: hosting(false) })).toContain('Free');
+        expect(row({ pricing: zero, hosting: hosting(false) })).not.toMatch(/Local|\$0/);
+        const local = row({ pricing: [], hosting: hosting(true), tags: ['webgpu', 'dataset:GBaker/MedQA', '24GB VRAM'] });
+        expect(local).toContain('Local24GB VRAM');
+        expect(local).not.toContain('Free');
+    });
+
+    it('name the source and the day in the detail panel, with a link', () => {
+        const sourced = [{ ...pricing[0], source: 'OpenRouter', checkedAt: '2027-01-01', url: 'https://openrouter.ai/acme/one' }] as Pricing[];
+        render(<PricingSection model={model({ pricing: sourced })} />, { wrapper: Wrapper });
+        expect(screen.getByRole('link', { name: /OpenRouter price, read on/ })).toHaveProperty('href', 'https://openrouter.ai/acme/one');
     });
 
     it('show input and output with the unit once in the detail panel', () => {
@@ -29,17 +46,25 @@ describe('prices', () => {
         expect(container.textContent).not.toMatch(/1K|request/);
     });
 
-    it('sort by price, not by size, from the price column', () => {
-        const onSortChange = vi.fn();
-        render(<TableHeader sortKey="recent" sortDirection="desc" onSortChange={onSortChange} theme="dark" />);
+    it('sort by price, cheapest first, from the price column', () => {
+        const setSort = vi.fn();
+        render(
+            <EntityTableHeader
+                columns={[{ key: 'pricing', label: 'Pricing', first: 'asc' }]}
+                sort={{ sortKey: 'match', sortDirection: 'desc', setSort }}
+                isPageSelected={false} onSelectPage={() => { }} theme="dark"
+            />
+        );
         fireEvent.click(screen.getByRole('button', { name: /pricing/i }));
-        expect(onSortChange).toHaveBeenCalledWith('pricing', 'desc');
+        expect(setSort).toHaveBeenCalledWith('pricing', 'asc');
     });
 });
 
 describe('download counts', () => {
+    const nothing = () => { };
+    const buttons = { onClose: nothing, onDelete: nothing, onToggleFavorite: nothing, onToggleNSFWFlag: nothing, onToggleImageNSFW: nothing };
     const header = (downloads: number | null) => render(
-        <DetailHeader model={model({ downloads })} modelDetails={null} loadingDetails={false} onClose={() => { }} onDelete={() => { }} />, { wrapper: Wrapper }
+        <DetailPanel model={model({ downloads })} hideNSFW {...buttons} />, { wrapper: Wrapper }
     ).container.textContent;
 
     it('show a dash when unknown and 0 when really 0', () => {

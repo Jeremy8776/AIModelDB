@@ -3,20 +3,22 @@
  * sync pages (append*), untrusted lists (merge*Lists) and the startup load
  * (restore*). Which MCP records belong together is decided in ./mcpMatch.
  */
-import { MCPServer, Skill } from '../types';
+import { MCPPackage, MCPServer, Skill } from '../types';
 import { MCPMatchIndex, isSelfDeclaredMCP, mcpSources } from './mcpMatch';
+import { withTellingName } from './mcpName';
 import { setFirst } from './modelMatch';
 import { knownIds, withMergedIds } from './recordIds';
 import {
     isUnsafeObjectKey,
     mergeSafeMeta,
     mergeSourceStrings,
-    normalizePackageId,
     normalizeRepoUrl,
+    packageKey,
     sanitizeMeta,
 } from './sourceHelpers';
 import { validateMCPServers, validateSkills } from '../services/api/schemas';
 import { repairLicense } from '../services/api/utils/license-repair';
+import { withoutClosedServices, withoutRemovedSkills } from './storedServerRepair';
 
 export { isSelfDeclaredMCP, matchMCPIndex } from './mcpMatch';
 
@@ -68,6 +70,13 @@ function safeEditedFields<T extends string>(fields: string[] | undefined, allowe
     return out;
 }
 
+/** One package from two records. Blanks are filled; stored facts only change when `replace` is set. */
+function mergePackage(stored: MCPPackage, incoming: MCPPackage, replace: boolean): MCPPackage {
+    const given = (pkg: MCPPackage) => Object.fromEntries(Object.entries(pkg).filter(([, value]) => hasValue(value)));
+    const merged = (replace ? { ...stored, ...given(incoming) } : { ...incoming, ...given(stored) }) as MCPPackage;
+    return { ...merged, registryType: stored.registryType === 'other' ? incoming.registryType : stored.registryType };
+}
+
 export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPServer {
     const existingEdited = safeEditedFields(existing.editedFields, MCP_EDITABLE_FIELDS);
     const incomingEdited = safeEditedFields(incoming.editedFields, MCP_EDITABLE_FIELDS);
@@ -112,18 +121,25 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
         merged.capabilities = capabilities.length > 0 ? capabilities : undefined;
     }
     if (!isProtected('packages')) {
-        type Package = NonNullable<MCPServer['packages']>[number];
-        const packages = new Map<string, Package>();
+        // The publisher's own entry, sent again: what it says now replaces what it said before.
+        const fromPublisher = existing.id.toLowerCase() === incoming.id.toLowerCase() && mcpSources(incoming).includes('mcp-registry');
+        const packages = new Map<string, MCPPackage>();
         for (const pkg of [...(existing.packages || []), ...(incoming.packages || [])]) {
-            const key = `${(pkg.registryType || 'other').toLowerCase()}|${normalizePackageId(pkg.identifier)}`;
-            if (!packages.has(key)) packages.set(key, pkg);
+            const key = packageKey(pkg);
+            const stored = packages.get(key);
+            packages.set(key, stored ? mergePackage(stored, pkg, fromPublisher) : pkg);
         }
         merged.packages = packages.size > 0 ? Array.from(packages.values()) : undefined;
     }
     if (!isProtected('remotes')) {
         type Remote = NonNullable<MCPServer['remotes']>[number];
         const remotes = new Map<string, Remote>();
-        for (const remote of [...(existing.remotes || []), ...(incoming.remotes || [])]) {
+        // The sources behind the stored record sent the same entry again, so their new list replaces the
+        // old one. Otherwise an address that the publisher changed would stay beside the new one for ever.
+        // An entry without addresses, or another entry of the same source, says nothing about the stored ones.
+        const resent = !!incoming.remotes?.length && existing.id.toLowerCase() === incoming.id.toLowerCase()
+            && mcpSources(existing).length > 0 && mcpSources(existing).every(source => mcpSources(incoming).includes(source));
+        for (const remote of [...(resent ? [] : existing.remotes || []), ...(incoming.remotes || [])]) {
             const key = `${remote.type}|${normalizeRepoUrl(remote.url)}`;
             if (!remotes.has(key)) remotes.set(key, remote);
         }
@@ -156,7 +172,7 @@ function collapseSameIds<T extends { id: string }>(records: T[], merge: (existin
 function mergeCleanMCP(base: MCPServer[], incoming: MCPServer[]): MCPServer[] {
     const index = new MCPMatchIndex(base);
     for (const server of incoming) {
-        const cleanServer: MCPServer = { ...server, editedFields: safeEditedFields(server.editedFields, MCP_EDITABLE_FIELDS), _meta: sanitizeMeta(server._meta) };
+        const cleanServer: MCPServer = withTellingName({ ...server, editedFields: safeEditedFields(server.editedFields, MCP_EDITABLE_FIELDS), _meta: sanitizeMeta(server._meta) });
         const idx = index.find(base, cleanServer);
         if (idx === -1) {
             base.push(cleanServer);
@@ -209,7 +225,7 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     if (!Array.isArray(stored)) return [];
     const records = stored.filter((item): item is MCPServer =>
         !!item && typeof item === 'object' && typeof (item as MCPServer).id === 'string' && typeof (item as MCPServer).name === 'string');
-    return collapseSameIds(records.map(cleanStoredMCP).map(repairLicense), mergeMCPRecords);
+    return collapseSameIds(withoutClosedServices(records.map(cleanStoredMCP)).map(repairLicense).map(withTellingName), mergeMCPRecords);
 }
 
 /**
@@ -379,5 +395,5 @@ export function restoreSkills(stored: unknown): Skill[] {
     const records = stored.filter((item): item is Skill =>
         !!item && typeof item === 'object' && typeof (item as Skill).id === 'string' && typeof (item as Skill).name === 'string'
         && typeof (item as Skill).type === 'string' && typeof (item as Skill).origin === 'string');
-    return collapseSameIds(records.map(cleanStoredSkill).map(repairLicense), mergeSkillRecords);
+    return collapseSameIds(withoutRemovedSkills(records.map(cleanStoredSkill)).map(repairLicense), mergeSkillRecords);
 }

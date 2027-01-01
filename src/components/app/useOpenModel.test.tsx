@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { model } from '../../services/mcp/agentFixtures.test-utils';
 import type { Model } from '../../types';
 import { useOpenModel } from './useOpenModel';
@@ -8,11 +8,10 @@ import { useOpenModel } from './useOpenModel';
 const a = model({ id: 'a', name: 'Alpha' });
 
 function mount() {
-    const setTriggerElement = vi.fn();
     const { result } = renderHook(() => {
         const [models, setModels] = useState([a]);
         const [open, setOpen] = useState<Model | null>(a);
-        return { live: useOpenModel(models, { open, setOpen, setTriggerElement }), open, setModels };
+        return { live: useOpenModel(models, { open, setOpen }), open, setModels };
     });
     return result;
 }

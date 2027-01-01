@@ -51,10 +51,12 @@ describe('OnboardingWizard', () => {
     it('saves the changes, then starts the first sync with them', async () => {
         const { live, onComplete } = mount({ gitHubToken: 'token' });
         await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: /^Hugging Face/ })); });
-        for (let i = 0; i < 4; i++) await press('onboarding.next');
+        for (let i = 0; i < 3; i++) await press('onboarding.next');
+        await press('Translate Chinese, Japanese and Korean texts into English?');
+        await press('onboarding.next');
         await press('onboarding.startSyncing');
-        expect(live.current).toMatchObject({ configVersion: LATEST_CONFIG_VERSION, gitHubToken: 'token', aiDiscoveryEnabled: false });
-        expect(live.current.dataSources).toMatchObject({ huggingface: false, github: true });
+        expect(live.current).toMatchObject({ configVersion: LATEST_CONFIG_VERSION, gitHubToken: 'token', translateWithGoogle: true, aiDiscoveryEnabled: false });
+        expect(live.current.dataSources).toMatchObject({ huggingface: false, kaggle: true });
         expect(live.current.apiConfig.ollama).toMatchObject({ enabled: true, model: 'llama3' });
         expect(onComplete).toHaveBeenCalledTimes(1);
         expect(onComplete.mock.calls[0][0].dataSources.huggingface).toBe(false);

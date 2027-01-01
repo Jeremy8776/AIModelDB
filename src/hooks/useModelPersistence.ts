@@ -3,7 +3,6 @@ import { Model, ApiDir } from '../types';
 import { useSettings } from '../context/SettingsContext';
 import { DEFAULT_API_DIR } from '../services/api';
 import {
-    isIndexedDBAvailable,
     saveModels as saveModelsToIDB,
     applyModelChanges,
     loadModels as loadModelsFromIDB,
@@ -11,17 +10,24 @@ import {
     saveMetadata,
     loadMetadata,
     deleteDatabase,
+    closeDatabase,
     migrateFromLocalStorage
 } from '../services/storage';
+import { clearSyncCursors } from '../services/sync/syncCursor';
 import { restoreStoredModels } from '../utils/storedModelRepair';
 import { diffModels, shouldRewriteAll } from '../services/storage/modelDiff';
+import { readFailure, readWithRetry } from '../services/storage/readWithRetry';
+import { createSaveQueue, type SaveQueue } from '../services/storage/saveQueue';
 
-// Storage threshold - use IndexedDB if more than 500 models (to stay well under localStorage limits)
-const INDEXEDDB_THRESHOLD = 500;
+const SAVE_DELAY_MS = 500;
+const LONGEST_WAIT_MS = 5000;
 
 /**
  * Hook for persisting models to IndexedDB (primary) with localStorage fallback
  * Handles migration from localStorage for existing users
+ *
+ * A database that cannot be read sets `loadError`. Nothing is saved then, because a save would
+ * replace the records on disk. `startWith` is the user's way out.
  */
 export function useModelPersistence() {
     const { settings } = useSettings();
@@ -32,12 +38,15 @@ export function useModelPersistence() {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [loadingProgress, setLoadingProgress] = useState<{ current: number; total: number } | null>(null);
     const [apiConfig, setApiConfig] = useState<ApiDir>(DEFAULT_API_DIR);
-    const [storageType, setStorageType] = useState<'indexeddb' | 'localstorage'>('indexeddb');
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const storageType = useRef<'indexeddb' | 'localstorage'>('indexeddb');
 
     const lastSavedModels = useRef<Model[]>([]);
 
     const initialized = useRef(false);
-    const pendingSave = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pendingSave = useRef<{ timer: ReturnType<typeof setTimeout>; since: number } | null>(null);
+    /** The list on disk is unknown: replace all of it, not only the differences. */
+    const rewriteAll = useRef(false);
 
     // Synchronize internal apiConfig with SettingsContext
     useEffect(() => {
@@ -49,7 +58,7 @@ export function useModelPersistence() {
     }, [settings?.apiConfig]);
 
     // Load from localStorage (fallback)
-    const loadFromLocalStorage = useCallback(async (): Promise<{ models: Model[]; lastSync: string | null }> => {
+    const loadFromLocalStorage = useCallback((): { models: Model[]; lastSync: string | null } => {
         const savedModels = localStorage.getItem('aiModelDB_models');
         const lastSyncTime = localStorage.getItem('aiModelDB_lastSync');
 
@@ -61,123 +70,93 @@ export function useModelPersistence() {
         return { models: restoreStoredModels(parsed), lastSync: lastSyncTime };
     }, []);
 
-    // Load from IndexedDB (primary)
-    const loadFromIndexedDB = useCallback(async (): Promise<{ stored: Model[]; models: Model[]; lastSync: string | null }> => {
-        const stored = await loadModelsFromIDB();
-        const lastSyncTime = await loadMetadata('lastSync');
-        return { stored, models: restoreStoredModels(stored), lastSync: lastSyncTime };
-    }, []);
-
     // Load models on initial mount
     useEffect(() => {
         if (initialized.current) return;
 
         const loadModels = async () => {
-            try {
-                setLoadingProgress({ current: 0, total: 100 });
+            setLoadingProgress({ current: 0, total: 100 });
+            if (typeof indexedDB === 'undefined') {
+                storageType.current = 'localstorage';
+                console.warn('[Persistence] IndexedDB not available, using localStorage');
+                const local = loadFromLocalStorage();
+                setModels(local.models);
+                setLastSync(local.lastSync);
+            } else {
+                const migration = await migrateFromLocalStorage();
+                if (migration.success && migration.modelCount > 0) {
+                    console.log(`[Persistence] Migrated ${migration.modelCount} models from localStorage to IndexedDB`);
+                }
+                setLoadingProgress({ current: 50, total: 100 });
 
-                // Check if IndexedDB is available
-                const idbAvailable = await isIndexedDBAvailable();
+                const { stored, lastSync: storedSync } = await readWithRetry(async () => ({
+                    stored: await loadModelsFromIDB(),
+                    lastSync: await loadMetadata('lastSync').catch(() => null),
+                }), closeDatabase);
 
-                if (idbAvailable) {
-                    setStorageType('indexeddb');
-
-                    // Try to migrate from localStorage if needed
-                    const migration = await migrateFromLocalStorage();
-                    if (migration.success && migration.modelCount > 0) {
-                        console.log(`[Persistence] Migrated ${migration.modelCount} models from localStorage to IndexedDB`);
-                    }
-
-                    setLoadingProgress({ current: 50, total: 100 });
-
-                    // Load from IndexedDB
-                    const { stored, models: loadedModels, lastSync: loadedSync } = await loadFromIndexedDB();
-
-                    if (loadedModels.length > 0) {
-                        // Remember what is on disk, so the first save writes the repaired and dropped records and nothing else.
-                        lastSavedModels.current = stored;
-                        setModels(loadedModels);
-                        setLastSync(loadedSync);
-                        console.log(`[Persistence] Loaded ${loadedModels.length} models from IndexedDB`);
-                    } else {
-                        // Fallback: try localStorage in case IndexedDB is empty
-                        const { models: lsModels, lastSync: lsSync } = await loadFromLocalStorage();
-                        if (lsModels.length > 0) {
-                            setModels(lsModels);
-                            setLastSync(lsSync);
-                            // Save to IndexedDB for next time
-                            await saveModelsToIDB(lsModels);
-                            console.log(`[Persistence] Loaded ${lsModels.length} models from localStorage, migrated to IndexedDB`);
-                        }
-                    }
+                // Remember what is on disk, so the first save writes the repaired and dropped records and nothing else.
+                lastSavedModels.current = stored;
+                if (stored.length > 0) {
+                    setModels(restoreStoredModels(stored));
+                    setLastSync(storedSync);
                 } else {
-                    // Fall back to localStorage
-                    setStorageType('localstorage');
-                    console.warn('[Persistence] IndexedDB not available, using localStorage');
-
-                    const { models: loadedModels, lastSync: loadedSync } = await loadFromLocalStorage();
-                    setModels(loadedModels);
-                    setLastSync(loadedSync);
+                    // An old localStorage list that could not be moved over. The first save tries again.
+                    const local = loadFromLocalStorage();
+                    setModels(local.models.length > 0 ? local.models : stored);
+                    setLastSync(storedSync ?? local.lastSync);
                 }
-
-                setLoadingProgress({ current: 100, total: 100 });
-                initialized.current = true;
-                setIsLoading(false);
-                setLoadingProgress(null);
-            } catch (error) {
-                console.error('Error loading models:', error);
-                // Last resort fallback to localStorage
-                try {
-                    const { models: lsModels, lastSync: lsSync } = await loadFromLocalStorage();
-                    setModels(lsModels);
-                    setLastSync(lsSync);
-                    setStorageType('localstorage');
-                } catch {
-                    lastSavedModels.current = [];
-            setModels([]);
-                }
-                initialized.current = true;
-                setIsLoading(false);
-                setLoadingProgress(null);
+                console.log(`[Persistence] Loaded ${stored.length} models from IndexedDB`);
             }
+            initialized.current = true;
         };
 
-        loadModels();
-    }, [loadFromIndexedDB, loadFromLocalStorage]);
+        loadModels()
+            .catch(error => {
+                // Not "empty": nothing is saved until a load worked or the user chose to start empty.
+                console.error('[Persistence] Could not read the models:', error);
+                setLoadError(readFailure(error));
+            })
+            .finally(() => {
+                setIsLoading(false);
+                setLoadingProgress(null);
+            });
+    }, [loadFromLocalStorage]);
 
-    // Internal save function to centralize logic
-    const saveModelsInternal = useCallback(async (modelsToSave: Model[]) => {
-        if (!initialized.current) return;
+    /**
+     * The user gave up on the stored models, or has a backup of them. Snapshots stay. The next sync
+     * reads every source in full, or records it has seen before would not come back.
+     */
+    const startWith = useCallback((replacement: Model[]) => {
+        lastSavedModels.current = [];
+        initialized.current = true;
+        rewriteAll.current = true;
+        setLoadError(null);
+        setModels(restoreStoredModels(replacement));
+        clearSyncCursors();
+    }, []);
 
+    const saveQueue = useRef<SaveQueue<Model[]> | null>(null);
+    saveQueue.current ??= createSaveQueue<Model[]>(async (modelsToSave) => {
+        if (modelsToSave === lastSavedModels.current && !rewriteAll.current) return;
         setIsSaving(true);
         try {
-            if (storageType === 'indexeddb') {
+            if (storageType.current === 'indexeddb') {
                 const changes = diffModels(lastSavedModels.current, modelsToSave);
-                if (shouldRewriteAll(lastSavedModels.current.length, modelsToSave.length, changes)) {
+                if (rewriteAll.current || shouldRewriteAll(lastSavedModels.current.length, modelsToSave.length, changes)) {
                     await saveModelsToIDB(modelsToSave);
                     console.log(`[Persistence] Saved ${modelsToSave.length} models to IndexedDB`);
                 } else {
                     await applyModelChanges(changes.puts, changes.deletes);
                     console.log(`[Persistence] Saved ${changes.puts.length} changed, removed ${changes.deletes.length} models`);
                 }
+                // The list from before IndexedDB is kept as a backup, and is read again when the database is empty.
+                // So it goes, once the save worked, when the user started over or removed every model.
+                if (rewriteAll.current || modelsToSave.length === 0) localStorage.removeItem('aiModelDB_models');
             } else {
-                // Fall back to localStorage (will fail if data is too large)
-                try {
-                    localStorage.setItem('aiModelDB_models', JSON.stringify(modelsToSave));
-                } catch (quotaError) {
-                    console.error('[Persistence] localStorage quota exceeded, attempting IndexedDB migration');
-                    // Try to upgrade to IndexedDB
-                    const idbAvailable = await isIndexedDBAvailable();
-                    if (idbAvailable) {
-                        await saveModelsToIDB(modelsToSave);
-                        setStorageType('indexeddb');
-                        console.log('[Persistence] Migrated to IndexedDB after localStorage quota exceeded');
-                    } else {
-                        throw quotaError;
-                    }
-                }
+                localStorage.setItem('aiModelDB_models', JSON.stringify(modelsToSave));
             }
             lastSavedModels.current = modelsToSave;
+            rewriteAll.current = false;
             setSaveError(null);
         } catch (error) {
             console.error('Error saving models:', error);
@@ -185,71 +164,43 @@ export function useModelPersistence() {
         } finally {
             setIsSaving(false);
         }
-    }, [storageType]);
+    });
+
+    /** Saves now, after any save that is still running. */
+    const saveNow = useCallback(async (modelsToSave: Model[]) => {
+        if (pendingSave.current) clearTimeout(pendingSave.current.timer);
+        pendingSave.current = null;
+        if (initialized.current) await saveQueue.current!.push(modelsToSave);
+    }, []);
 
     // Public manual save function to bypass debounce
-    const saveModelsNow = useCallback(async (modelsOverride?: Model[]) => {
-        if (pendingSave.current) {
-            clearTimeout(pendingSave.current);
-            pendingSave.current = null;
-        }
-        await saveModelsInternal(modelsOverride || models);
-    }, [models, saveModelsInternal]);
+    const saveModelsNow = useCallback((modelsOverride?: Model[]) => saveNow(modelsOverride || models), [models, saveNow]);
 
-    // Track the current models for cleanup to ensure we save on unmount
-    const modelsForCleanupRef = useRef(models);
+    // Save when the list has been quiet for a moment. A sync changes it all the time, so there is also a longest wait.
+    const latestModels = useRef(models);
     useEffect(() => {
-        modelsForCleanupRef.current = models;
-    }, [models]);
+        latestModels.current = models;
+        if (!initialized.current || (models === lastSavedModels.current && !rewriteAll.current)) return;
 
-    // Save models whenever they change (debounced)
-    useEffect(() => {
-        if (!initialized.current) return;
+        const since = pendingSave.current?.since ?? Date.now();
+        if (pendingSave.current) clearTimeout(pendingSave.current.timer);
+        const delay = Math.min(SAVE_DELAY_MS, Math.max(0, since + LONGEST_WAIT_MS - Date.now()));
+        pendingSave.current = { since, timer: setTimeout(() => { void saveNow(latestModels.current); }, delay) };
+    }, [models, saveNow]);
 
-        // Skip if nothing changed (reference check) or if we just saved this exact data
-        if (models === lastSavedModels.current) return;
-
-        // Clear any pending save
-        if (pendingSave.current) {
-            clearTimeout(pendingSave.current);
-        }
-
-        // Debounce saves to avoid excessive writes
-        pendingSave.current = setTimeout(() => {
-            saveModelsInternal(models);
-        }, 500);
-
-        return () => {
-            if (pendingSave.current) {
-                clearTimeout(pendingSave.current);
-                pendingSave.current = null;
-                // CRITICAL: Don't just cancel - save the data immediately!
-                // This ensures data isn't lost when the app closes
-                if (modelsForCleanupRef.current !== lastSavedModels.current) {
-                    // Fire and forget - we're unmounting so can't await
-                    saveModelsInternal(modelsForCleanupRef.current);
-                }
-            }
-        };
-    }, [models, saveModelsInternal]);
-
-    // Closing the window inside the debounce delay would otherwise drop the last edit.
+    // Closing the window, or unmounting, inside that wait would otherwise drop the last edit.
     useEffect(() => {
         const flush = () => {
-            if (!initialized.current || !pendingSave.current) return;
-            clearTimeout(pendingSave.current);
-            pendingSave.current = null;
-            if (modelsForCleanupRef.current !== lastSavedModels.current) {
-                void saveModelsInternal(modelsForCleanupRef.current);
-            }
+            if (pendingSave.current) void saveNow(latestModels.current);
         };
         window.addEventListener('pagehide', flush);
         window.addEventListener('beforeunload', flush);
         return () => {
             window.removeEventListener('pagehide', flush);
             window.removeEventListener('beforeunload', flush);
+            flush();
         };
-    }, [saveModelsInternal]);
+    }, [saveNow]);
 
     // Save lastSync when it changes
     useEffect(() => {
@@ -257,7 +208,7 @@ export function useModelPersistence() {
 
         const saveLastSync = async () => {
             try {
-                if (storageType === 'indexeddb') {
+                if (storageType.current === 'indexeddb') {
                     await saveMetadata('lastSync', lastSync);
                 }
                 // Always save to localStorage as backup for quick access
@@ -268,11 +219,19 @@ export function useModelPersistence() {
         };
 
         saveLastSync();
-    }, [lastSync, storageType]);
+    }, [lastSync]);
+
+    /** A save that is still running must not put back what is about to be deleted. */
+    const dropSaves = useCallback(async () => {
+        if (pendingSave.current) clearTimeout(pendingSave.current.timer);
+        pendingSave.current = null;
+        await saveQueue.current!.settle();
+    }, []);
 
     const clearAllModels = useCallback(async () => {
+        await dropSaves();
         try {
-            if (storageType === 'indexeddb') {
+            if (storageType.current === 'indexeddb') {
                 await clearModelsFromIDB();
             }
             localStorage.removeItem('aiModelDB_models');
@@ -281,11 +240,12 @@ export function useModelPersistence() {
         } catch (error) {
             console.error('Error clearing models:', error);
         }
-    }, [storageType]);
+    }, [dropSaves]);
 
     const resetToDefault = useCallback(async () => {
+        await dropSaves();
         try {
-            if (storageType === 'indexeddb') {
+            if (storageType.current === 'indexeddb') {
                 await clearModelsFromIDB();
             }
             localStorage.removeItem('aiModelDB_models');
@@ -298,9 +258,10 @@ export function useModelPersistence() {
         } catch (error) {
             console.error('Error resetting to default:', error);
         }
-    }, [storageType]);
+    }, [dropSaves]);
 
     const hardResetDatabase = useCallback(async () => {
+        await dropSaves();
         try {
             // Clear IndexedDB
             await deleteDatabase();
@@ -328,10 +289,10 @@ export function useModelPersistence() {
         } catch { /* best-effort cleanup — ignore failures */ }
 
         lastSavedModels.current = [];
-            setModels([]);
+        setModels([]);
         setLastSync(null);
         setApiConfig(DEFAULT_API_DIR);
-    }, []);
+    }, [dropSaves]);
 
     // Expose hard reset via custom event (cleaner than global window mutation)
     useEffect(() => {
@@ -343,40 +304,6 @@ export function useModelPersistence() {
             window.removeEventListener('hard-reset', onHardReset as EventListener);
         };
     }, [hardResetDatabase]);
-
-    // CRITICAL: Save any pending data before the window closes
-    useEffect(() => {
-        const handleBeforeUnload = () => {
-            // If there's a pending save, execute it immediately
-            if (pendingSave.current) {
-                clearTimeout(pendingSave.current);
-                pendingSave.current = null;
-            }
-            // Always save the current state on unload
-            if (initialized.current && modelsForCleanupRef.current !== lastSavedModels.current) {
-                // Use synchronous localStorage as a backup since async operations may not complete
-                try {
-                    // Primary: Fire the async save (may or may not complete)
-                    saveModelsInternal(modelsForCleanupRef.current);
-
-                    // Backup: Also save to localStorage synchronously for critical data
-                    // This ensures at least some persistence if the async operation doesn't complete
-                    const modelsJson = JSON.stringify(modelsForCleanupRef.current.slice(0, 100)); // First 100 models
-                    if (modelsJson.length < 4 * 1024 * 1024) { // Only if under 4MB
-                        localStorage.setItem('aiModelDB_models_backup', modelsJson);
-                        localStorage.setItem('aiModelDB_models_backup_timestamp', Date.now().toString());
-                    }
-                } catch (e) {
-                    console.error('[Persistence] Failed to save on beforeunload:', e);
-                }
-            }
-        };
-
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [saveModelsInternal]);
 
     return {
         models,
@@ -392,7 +319,8 @@ export function useModelPersistence() {
         clearAllModels,
         resetToDefault,
         hardResetDatabase,
-        storageType,
+        loadError,
+        startWith,
         saveModelsNow
     };
 }

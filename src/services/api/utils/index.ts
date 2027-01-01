@@ -21,11 +21,11 @@ export {
 // Domain utilities
 export {
     determineDomain,
-    determineDomainFromTopics
+    domainFromTask
 } from './domain-utils';
 
 // Parameter utilities
-export { inferParametersFromNameTags } from './parameter-utils';
+export { inferParametersFromNameTags, modelSize, type PublishedWeights } from './parameter-utils';
 
 // GitHub utilities
 export { mapSpdxToType } from './github-utils';

@@ -9,17 +9,20 @@
  * Invariants:
  * - A tool result links at most MAX_LINKS records, so a page of 200 rows does
  *   not double in size.
+ * - Search rows get no links: each row already has the id, and 25 links cost more than the rows say.
  * - A queued write (review mode) gets no link: the record may not exist yet.
  */
 
 const MAX_LINKS = 25;
 const SEGMENT = { model: 'model', mcp_server: 'mcp-server', skill: 'skill' };
 
+const SEARCH_TOOLS = new Set(['search_models', 'find_incomplete_models', 'search_mcp_servers', 'search_skills']);
+
 const TOOL_KIND = {
-    search_models: 'model', find_incomplete_models: 'model', get_model: 'model', compare_models: 'model',
+    get_model: 'model', compare_models: 'model',
     enrich_model: 'model', add_model: 'model',
-    search_mcp_servers: 'mcp_server', get_mcp_server: 'mcp_server', enrich_mcp_server: 'mcp_server', add_mcp_server: 'mcp_server',
-    search_skills: 'skill', get_skill: 'skill', enrich_skill: 'skill',
+    get_mcp_server: 'mcp_server', get_install_config: 'mcp_server', enrich_mcp_server: 'mcp_server', add_mcp_server: 'mcp_server',
+    get_skill: 'skill', enrich_skill: 'skill',
 };
 
 function resourceUri(kind, id) {
@@ -38,7 +41,7 @@ const RESOURCE_TEMPLATES = [
  * @param {object} value structured result
  */
 function resourceLinks(toolName, value) {
-    if (!value || typeof value !== 'object' || value.status === 'queued_for_review') return [];
+    if (!value || typeof value !== 'object' || value.status === 'queued_for_review' || SEARCH_TOOLS.has(toolName)) return [];
     const records = Array.isArray(value.items) ? value.items
         : Array.isArray(value.models) ? value.models
             : typeof value.id === 'string' ? [value] : [];

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // App info
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
     getPlatform: () => ipcRenderer.invoke('get-platform'),
+    getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
+    openLogFolder: () => ipcRenderer.send('open-log-folder'),
 
     // Tell the main process React has mounted, so it can reveal the window
     signalReady: () => ipcRenderer.send('renderer-ready'),
@@ -71,6 +73,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
             return () => ipcRenderer.removeListener('mcp-tool-call', listener);
         },
         sendToolResult: (result) => ipcRenderer.send('mcp-tool-result', result),
+    },
+
+    // Settings > Agent Access: keep running in the background (electron/background.js)
+    background: {
+        get: () => ipcRenderer.invoke('background-get'),
+        set: (patch) => ipcRenderer.invoke('background-set', patch),
+        setLabels: (labels) => ipcRenderer.send('background-labels', labels),
     },
 
     // Window Controls

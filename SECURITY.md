@@ -39,13 +39,13 @@ AI Model DB stores all data locally on your machine:
 - **Models, MCP servers, skills and history snapshots**: Stored in IndexedDB
 - **Settings**: Stored in localStorage
 - **Agent Access settings and the approved AI addresses**: Files in the app's data folder
+- **A log**: `app.log` and `app.old.log`, about 1 MB each. Keys and tokens are removed before a line is written, and your home folder becomes `~`. The app never sends the log. Read it before you share it
 
 **The app sends data only to:**
 - The data sources you enabled (Hugging Face, OpenRouter, the MCP registry and others)
 - The AI providers you set up, when you start a validation or switch on an AI feature for syncs (see "AI Features")
-- Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean
-- GitHub, to check for app updates
-- Google Fonts (fonts.googleapis.com and fonts.gstatic.com), to load the app's fonts when it starts. The request holds none of your models, settings or keys, but Google sees your IP address, as with any web request
+- Google Translate, for model texts from a sync that are in Chinese, Japanese or Korean, if you switch it on (Settings > Data Sources). It is off for new users. Settings from before version 0.12 keep it on, because it had no switch
+- GitHub, to check for app updates: after the start, and once a day while the app is open
 - An agent you connect yourself, if you turn on Agent Access. It is off by default and listens on this computer only
 
 ### AI Features
@@ -76,8 +76,8 @@ The desktop app sends AI requests only to the built-in providers, to Ollama on i
 ### Third-Party Services
 
 When you enable data sources, the application connects to:
-- Model sources, such as Hugging Face (huggingface.co), OpenRouter (openrouter.ai), Civitai (civitai.com), CivitasBay (civitasbay.org), OpenModelDB (openmodeldb.info), Ollama Library (ollama.com) and Artificial Analysis (artificialanalysis.ai, needs a key)
-- MCP sources, such as the official MCP registry (registry.modelcontextprotocol.io), npm, PyPI, crates.io, Smithery and Glama (needs a key)
+- Model sources, such as Hugging Face (huggingface.co), OpenRouter (openrouter.ai), models.dev, Civitai (civitai.com, off until you switch it on), OpenModelDB (openmodeldb.info), Ollama Library (ollama.com) and Artificial Analysis (artificialanalysis.ai, needs a key)
+- MCP sources, such as the official MCP registry (registry.modelcontextprotocol.io), npm, PyPI, crates.io, Docker and Glama (needs a key)
 - GitHub (api.github.com and raw.githubusercontent.com), for repositories, skills and rules
 
 Settings > Data Sources lists every source and has a switch for each one.
@@ -130,7 +130,7 @@ A build with no public key set refuses every update. It never falls back to "all
 
 ### Limits
 
-- **This does not remove the Windows SmartScreen warning**, or the macOS Gatekeeper prompt. Those need a certificate from a recognised authority. [SignPath Foundation](https://signpath.org/) offers free code signing to open source projects that meet its conditions. This project has not applied and may or may not qualify.
+- **This does not remove the Windows SmartScreen warning**, or the macOS Gatekeeper prompt. Those need a certificate from a recognised authority. [SignPath Foundation](https://signpath.org/) offers free code signing to open source projects that meet its conditions. This project has not applied and may or may not qualify. See the [code signing policy](docs/CODE-SIGNING.md).
 - The private update key is stored as a GitHub Actions secret. The check protects against an edited release and a tampered download. It does not protect against a full takeover of the GitHub account or of the release workflow, because that would give access to the key.
 - macOS has no auto-update (the release has a `.dmg` only). The app tells you about a new version and opens the download page. Check the download with `gh attestation verify`.
 

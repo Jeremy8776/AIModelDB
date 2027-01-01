@@ -1,56 +1,27 @@
 # AI Model DB
 
-> The ultimate desktop application for tracking, managing, and validating AI models from multiple sources.
+> A free desktop app that keeps a local database of AI models, MCP servers and agent skills. Your own AI agents can search it over MCP. Open source (MIT), for Windows, macOS (Apple Silicon) and Linux.
 
-## Overview
+Not to be confused with the website aimodeldb.com, which is another product.
 
-AI Model DB is a cross-platform Electron desktop application that aggregates AI model information from multiple data sources (Hugging Face, Civitai, OpenModelDB, Artificial Analysis) into a unified, searchable database. It features LLM-powered validation, advanced filtering, and a beautiful modern UI.
+## What it does
 
-## Key Features
+- **Three lists in one place.** AI models, MCP servers, and agent skills and rules, from 60 public sources. 44 of them need no key. A first sync on 28/12/2026 gave about 12,000 models, 21,900 MCP servers and 8,500 skills.
+- **Search and compare.** Filter by licence, price, context window, size, tool use and open weights. Compare up to six models in one table. See what a sync added or changed.
+- **Use it from an agent.** Settings > Agent Access starts an MCP server at `http://127.0.0.1:47821/mcp`. It is off by default, needs a token, and only this computer can reach it while the app runs. Claude Code, Claude Desktop, Codex, Cursor, VS Code and others connect with one button.
+- **Let an agent help.** It can fill gaps and check facts, each with a link to the evidence. Edits apply at once or wait for your review.
+- **Your data stays with you.** There is no account and no telemetry. API keys are encrypted with the key store of the system when there is one.
 
-- **Multi-Source Aggregation**: Sync models from Hugging Face, Civitai, OpenModelDB, and more
-- **LLM-Powered Validation**: Use OpenAI, Anthropic, Google, or DeepSeek to validate and enrich model metadata
-- **Advanced Filtering**: Filter by domain (LLM, ImageGen, Audio), license type, commercial usage, tags
-- **Auto-Updates**: Built-in update notifications with one-click install
-- **Secure Storage**: The desktop app encrypts API keys with the operating system's key store, when there is one. Each key is sent only to the service it belongs to, or to an address you approved for it
-- **Beautiful UI**: Dark mode by default with customizable themes
+## Agent tools
 
-## Installation
+Read: `db_stats`, `search_models`, `get_model`, `compare_models`, `find_incomplete_models`, `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill`, `get_install_config`, `get_validation_queue`.
+Write: `enrich_model`, `enrich_mcp_server`, `enrich_skill`, `add_model`, `add_mcp_server`, `submit_validation`.
 
-Download from: https://github.com/Jeremy8776/AIModelDB/releases
+## Docs
 
-- Windows: AI-Model-DB-Setup.exe
-- macOS: AI-Model-DB.dmg  
-- Linux: AI-Model-DB.AppImage
-
-## Technology Stack
-
-- Electron (Desktop framework)
-- React 19 + TypeScript
-- Vite (Build tool)
-- TailwindCSS (Styling)
-
-## API Integrations
-
-- Hugging Face API
-- Civitai API
-- OpenModelDB
-- Artificial Analysis API
-- OpenAI API (for validation)
-- Anthropic API (for validation)
-- Google AI API (for validation)
-- DeepSeek API (for validation)
-
-## License
-
-MIT License - Open source and free to use.
-
-## Links
-
-- Repository: https://github.com/Jeremy8776/AIModelDB
-- Releases: https://github.com/Jeremy8776/AIModelDB/releases
-- Issues: https://github.com/Jeremy8776/AIModelDB/issues
-
-## For More Information
-
-See llms-full.txt for comprehensive technical documentation.
+- [README](https://github.com/Jeremy8776/AIModelDB/blob/main/README.md): what it is, and how to start
+- [Agent Access](https://github.com/Jeremy8776/AIModelDB/blob/main/docs/AGENT-ACCESS.md): connect an agent, every tool, access levels
+- [Technical reference](https://github.com/Jeremy8776/AIModelDB/blob/main/docs/REFERENCE.md): how the code is laid out
+- [Security](https://github.com/Jeremy8776/AIModelDB/blob/main/SECURITY.md) and [privacy](https://github.com/Jeremy8776/AIModelDB/blob/main/docs/PRIVACY.md)
+- [Changelog](https://github.com/Jeremy8776/AIModelDB/blob/main/CHANGELOG.md)
+- [Downloads](https://github.com/Jeremy8776/AIModelDB/releases/latest)

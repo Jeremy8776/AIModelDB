@@ -1,0 +1,34 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "name": "io.github.Jeremy8776/ai-model-db-local",
+    "title": "AI Model DB (local app)",
+    "description": "Search your own local database of AI models, MCP servers and agent skills. Needs the desktop app.",
+    "version": "1.0.0",
+    "websiteUrl": "https://github.com/Jeremy8776/AIModelDB",
+    "repository": {
+        "url": "https://github.com/Jeremy8776/AIModelDB",
+        "source": "github",
+        "subfolder": "mcp-bridge"
+    },
+    "packages": [
+        {
+            "registryType": "mcpb",
+            "identifier": "https://github.com/Jeremy8776/AIModelDB/releases/download/mcp-bridge-v1.0.0/ai-model-db-mcp.mcpb",
+            "fileSha256": "REPLACE_WITH_THE_SHA256_OF_THE_PUBLISHED_FILE",
+            "transport": { "type": "stdio" },
+            "environmentVariables": [
+                {
+                    "name": "AI_MODEL_DB_TOKEN",
+                    "description": "The token from Settings > Agent Access in the app",
+                    "isRequired": true,
+                    "isSecret": true
+                },
+                {
+                    "name": "AI_MODEL_DB_PORT",
+                    "description": "The port from the same place, if you changed it",
+                    "default": "47821"
+                }
+            ]
+        }
+    ]
+}

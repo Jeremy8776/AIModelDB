@@ -1,11 +1,15 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Model } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { LATEST_CONFIG_VERSION, useSettings } from "../context/SettingsContext";
 import { useUpdate } from "../context/UpdateContext";
-import { useModels, isModelIncomplete } from "./useModels";
+import { useModels } from "./useModels";
+import { missingModelFields } from "../utils/missingFields";
 import { useModelFiltering } from "./useModelFiltering";
+import { useListSort } from "./useListSort";
+import type { KeepNew } from "./useWhatIsNew";
+import { MODEL_SORT_KEYS } from "../utils/filterLogic";
 import { useLazyLoad } from "./useLazyLoad";
 import { ValidationSummary } from "../types/validation";
 import type { ValidateDatabaseOptions } from "./useModelValidation";
@@ -17,7 +21,6 @@ import { useUIState } from "./useUIState";
 import { useSyncState } from "./useSyncState";
 import { useValidationState } from "./useValidationState";
 import { useModal } from "../context/ModalContext";
-import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useWindowEvents } from "./useWindowEvents";
 import { useConsoleLogging } from "./useConsoleLogging";
 import { useOnlineStatus } from "./useOnlineStatus";
@@ -31,8 +34,11 @@ import { useMergeToast } from "./useMergeToast";
  * Main controller hook for the AI Model Database dashboard.
  * Extracts all business logic and state management from AIModelDB.tsx
  * to create a clean separation of concerns.
+ *
+ * @param modelsVisible False while another tab is open.
+ * @param keep The "What is new" view: leaves the new records while it is open.
  */
-export function useDashboardController() {
+export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     const { t } = useTranslation();
     const { theme } = useTheme();
     const { settings, saveSettings } = useSettings();
@@ -105,6 +111,8 @@ export function useDashboardController() {
         isLoading,
         isSaving,
         saveError,
+        loadError,
+        startWith,
         loadingProgress,
         validationProgress,
         setLastMergeStats,
@@ -113,22 +121,21 @@ export function useDashboardController() {
     } = modelsHook;
 
     // Filtering and pagination
-    const filteringResult = useModelFiltering(models, {
-        query: uiState.query,
-        domainPick: uiState.domainPick,
-        sortKey: uiState.sortKey,
-        sortDirection: uiState.sortDirection,
-        minDownloads: uiState.minDownloads,
+    // The box shows every key at once; the lists follow when there is time. All tabs use this text.
+    const searchQuery = useDeferredValue(uiState.query.trim());
+    const modelSort = useListSort('models', MODEL_SORT_KEYS, { key: 'release_date', direction: 'desc' }, searchQuery);
+    const filteringResult = useModelFiltering({
+        records: models,
+        query: searchQuery,
+        filters: uiState.filters,
+        sortKey: modelSort.sortKey,
+        sortDirection: modelSort.sortDirection,
         pageSize: uiState.pageSize,
-        licenseTypes: uiState.licenseTypes,
-        commercialAllowed: uiState.commercialAllowed,
-        includeTags: uiState.includeTags,
-        excludeTags: uiState.excludeTags,
-        favoritesOnly: uiState.favoritesOnly,
-        hideNSFW: uiState.hideNSFW
+        visible: modelsVisible,
+        keep,
     });
 
-    const { filtered, total, page, setPage, totalPages, pageItems } = filteringResult;
+    const { matched: modelsMatched, unknownCount, filtered, page, setPage, totalPages, pageItems } = filteringResult;
 
     // Lazy loading for "All" mode
     const lazyLoadResult = useLazyLoad({
@@ -138,10 +145,10 @@ export function useDashboardController() {
         enabled: uiState.pageSize === null,
     });
 
-    const { visibleItems, hasMore, displayCount, totalCount, sentinelRef } = lazyLoadResult;
+    const { visibleItems, hasMore, totalCount, sentinelRef } = lazyLoadResult;
 
     // Sync operations hook
-    const { syncAll, handleLiveSync } = useSyncOperations({
+    const { syncAll } = useSyncOperations({
         models,
         settings,
         callbacks: {
@@ -161,8 +168,7 @@ export function useDashboardController() {
             setPage,
             setFlaggedModels: modalState.setFlaggedModels,
             setShowFlaggedModal: modalState.setShowFlaggedModal,
-            saveSnapshot: syncHistory.saveSnapshot,
-            setShowSync: modalState.setShowSync
+            saveSnapshot: syncHistory.saveSnapshot
         }
     });
 
@@ -177,7 +183,7 @@ export function useDashboardController() {
     });
 
     // Model selection hook
-    const selectionHook = useModelSelection({
+    const selection = useModelSelection({
         models,
         pageItems,
         setModels,
@@ -186,17 +192,6 @@ export function useDashboardController() {
         settings,
         saveSettings
     });
-
-    const {
-        selectedIds,
-        handleSelect,
-        handleSelectAll,
-        handleUndoableDelete,
-        handleBulkDelete,
-        handleBulkExport,
-        clearSelection,
-        selectedCount
-    } = selectionHook;
 
     // NSFW scanning
     useNSFWScan({
@@ -233,12 +228,6 @@ export function useDashboardController() {
         }
     }, [models.length, modalState, syncAll]);
 
-    // Keyboard shortcuts
-    useKeyboardShortcuts(searchRef, () => syncAll(true), {
-        onShowShortcuts: () => setShowShortcutsModal(true),
-        onOpenSettings: () => modalState.setShowSync(true)
-    });
-
     // Window events
     useWindowEvents({
         onEditModel: openModelEditor,
@@ -251,9 +240,9 @@ export function useDashboardController() {
     useEffect(() => {
         if (settings?.apiConfig && hasApiProvider) {
             setApiConfig(settings.apiConfig);
-            const incompleteModels = models.filter(isModelIncomplete);
-            if (incompleteModels.length > 0) {
-                addConsoleLog(`Found ${incompleteModels.length} models with incomplete data.`);
+            const incomplete = models.filter(model => missingModelFields(model).length > 0).length;
+            if (incomplete > 0) {
+                addConsoleLog(`Found ${incomplete} models with incomplete data.`);
             }
         }
     }, [settings?.apiConfig, hasApiProvider, models, setApiConfig, addConsoleLog]);
@@ -396,12 +385,18 @@ export function useDashboardController() {
         validateEntireDatabase,
         isLoading,
         isSaving,
+        loadError,
+        startWith,
         loadingProgress,
         validationProgress,
 
         // Filtering results
+        searchQuery,
+        modelSort,
+        /** Every model that the search finds, before the sidebar filters. */
+        modelsMatched,
+        unknownCount,
         filtered,
-        total,
         page,
         setPage,
         totalPages,
@@ -410,24 +405,15 @@ export function useDashboardController() {
         // Lazy load results
         visibleItems,
         hasMore,
-        displayCount,
         totalCount,
         sentinelRef,
 
         // Sync operations
         syncAll,
-        handleLiveSync,
         handleSyncWithApiCheck,
 
         // Selection
-        selectedIds,
-        handleSelect,
-        handleSelectAll,
-        handleUndoableDelete,
-        handleBulkDelete,
-        handleBulkExport,
-        clearSelection,
-        selectedCount,
+        selection,
 
         // Toggle handlers
         handleToggleFavorite,

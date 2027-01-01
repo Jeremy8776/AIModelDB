@@ -99,7 +99,7 @@ describe('SettingsContext', () => {
   it('loads settings of an older version: the dead discovery switch does not turn paid discovery on', async () => {
     const result = await mount({ dataSources: { apiDiscovery: true, huggingface: false }, autoExpandSections: true, currency: 'GBP' });
     expect(result.current.settings).toMatchObject({ currency: 'GBP', aiDiscoveryEnabled: false, aiSafetyCheck: false, configVersion: 1 });
-    expect(result.current.settings.dataSources).toMatchObject({ huggingface: false, github: true, localDiscovery: true });
+    expect(result.current.settings.dataSources).toMatchObject({ huggingface: false, kaggle: true, localDiscovery: true });
     expect(result.current.settings.dataSources).not.toHaveProperty('apiDiscovery');
   });
 
@@ -112,6 +112,29 @@ describe('SettingsContext', () => {
     await act(async () => { fail(new Error('locked')); });
     await act(async () => { await result.current.saveSettings({ showImportToast: false }); });
     expect(saved()).toMatchObject({ currency: 'EUR', showImportToast: false });
+  });
+
+  it('keeps a saved key it could not open, until the user enters or removes one', async () => {
+    const stored = {
+      gitHubToken: encrypt('token-1'), glamaApiKey: encrypt('glama-1'),
+      apiConfig: { mine: { ...custom, apiKey: encrypt('secret-1'), headers: { 'X-Team': `sealed:${encrypt('blue')}` } }, other: { ...custom, apiKey: encrypt('secret-2') } },
+    };
+    for (const decryptString of [vi.fn(async () => null), vi.fn(async () => { throw new Error('locked'); })]) {
+      vi.stubGlobal('electronAPI', { encryptString: vi.fn(async (t: string) => encrypt(t)), decryptString });
+      const result = await mount(stored);
+      expect(result.current.settings.gitHubToken).toBe('');
+      await act(async () => { await result.current.saveSettings({ currency: 'GBP' }); });
+      expect(saved()).toMatchObject({ currency: 'GBP', gitHubToken: stored.gitHubToken, glamaApiKey: stored.glamaApiKey, apiConfig: stored.apiConfig });
+
+      await act(async () => { await result.current.saveSettings({ gitHubToken: 'token-2' }); });
+      expect(decrypt(saved().gitHubToken)).toBe('token-2');
+      await act(async () => { await result.current.saveSettings({ gitHubToken: '' }); });
+      expect(saved().gitHubToken).toBe('');
+
+      await act(async () => { await result.current.removeApiProvider('other'); });
+      expect(saved().apiConfig.other).toBeUndefined();
+      expect(saved().apiConfig.mine).toEqual(stored.apiConfig.mine);
+    }
   });
 
   it('says when a change could not be stored', async () => {

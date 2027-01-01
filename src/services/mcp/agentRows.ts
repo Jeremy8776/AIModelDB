@@ -8,10 +8,14 @@
  * - Every key a row can carry is declared in electron/mcp/output-schemas.js;
  *   a test checks the two stay in step.
  */
-import { isLanguageDomain, MCPServer, Model, Skill } from '../../types';
-import { isPlaceholderLicense } from '../../utils/mergeLogic';
-import { isVisionOnly } from '../api/utils/domain-utils';
+import { MCPServer, Model, Skill } from '../../types';
 import { commercialUseOf } from '../api/utils/license-utils';
+import { getRuntimeLabel, getSetupRequirement } from '../../utils/mcpDisplay';
+import { isDeprecated, verifiedBy } from '../../utils/mcpStatus';
+import { capabilitiesOf } from '../../utils/modelCapabilities';
+import { tokenPrices } from '../../utils/priceFormat';
+import { nextRetirement } from '../../utils/retirement';
+import { skillInstallCommand } from '../../utils/skillInstall';
 
 export interface OutputOptions {
     /** compact: short rows. full: rows also carry description, tags and last validation. */
@@ -22,34 +26,9 @@ export interface OutputOptions {
 
 export interface LastValidated { at: string; verdict: string }
 
-/** Every field name missingModelFields can report (find_incomplete_models' field values). */
-export const MISSING_MODEL_FIELDS = ['provider', 'description', 'license', 'parameters', 'context_window', 'release_date', 'tags'] as const;
-
-/**
- * Field names a model is missing. Close to the app's isModelIncomplete
- * (useModels.ts), with these deliberate differences: name and domain are not
- * listed (every agent-visible record has both), description is listed (agents
- * can fill it), and a placeholder licence ("Unknown", "Open Weights", "other")
- * counts as missing, because it says nothing about the terms. Parameters and
- * context window are expected of every chat-style domain, not only LLM, but a
- * computer vision model filed under VLM (ResNet) has no context window to find.
- */
-export function missingModelFields(model: Model): string[] {
-    const missing: string[] = [];
-    if (!model.provider) missing.push('provider');
-    if (!model.description) missing.push('description');
-    if (isPlaceholderLicense(model.license)) missing.push('license');
-    if (!model.parameters && (isLanguageDomain(model.domain) || model.domain === 'ImageGen')) missing.push('parameters');
-    if (!model.context_window && isLanguageDomain(model.domain)
-        && !(model.domain === 'VLM' && isVisionOnly(model.name, model.tags))) missing.push('context_window');
-    if (!model.release_date && !model.updated_at) missing.push('release_date');
-    if (!model.tags || model.tags.length === 0) missing.push('tags');
-    return missing;
-}
-
 /** Model row fields a user may choose from (id and name are always kept). */
 export const MODEL_ROW_FIELDS = [
-    'provider', 'domain', 'parameters', 'context_window', 'license', 'downloads', 'release_date', 'source', 'url',
+    'provider', 'domain', 'parameters', 'context_window', 'price_usd_per_1m', 'capabilities', 'license', 'downloads', 'release_date', 'retires', 'source', 'url',
     'description', 'tags', 'last_validated',
 ] as const;
 
@@ -67,9 +46,12 @@ export function modelRow(m: Model, options: OutputOptions = {}, lastValidated?: 
         domain: m.domain,
         parameters: m.parameters ?? null,
         context_window: m.context_window ?? null,
+        price_usd_per_1m: tokenPrices(m),
+        capabilities: capabilitiesOf(m), // what a source confirms; a missing one is not known, not absent
         license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
         downloads: m.downloads ?? null,
         release_date: m.release_date ?? null,
+        retires: nextRetirement(m)?.date ?? null, // the first host to switch it off; get_model names each host
         source: m.source,
         url: m.url ?? null,
         description: short(m.description),
@@ -86,9 +68,12 @@ export function modelRow(m: Model, options: OutputOptions = {}, lastValidated?: 
 }
 
 export function serverRow(s: MCPServer, options: OutputOptions = {}) {
+    const runtime = getRuntimeLabel(s);
     const row: Record<string, unknown> = {
         id: s.id, name: s.name, description: short(s.description), version: s.version ?? null,
         downloads: s.downloads ?? null, source: s.source, repository: s.repository?.url ?? null,
+        runs: runtime.kind, runtime: runtime.detail || null, setup: getSetupRequirement(s), verified: verifiedBy(s),
+        ...(isDeprecated(s) ? { deprecated: true } : {}),
     };
     if (options.detail === 'full') {
         row.license = s.license?.name ?? null;
@@ -100,6 +85,7 @@ export function serverRow(s: MCPServer, options: OutputOptions = {}) {
 export function skillRow(s: Skill, options: OutputOptions = {}) {
     const row: Record<string, unknown> = {
         id: s.id, name: s.name, type: s.type, origin: s.origin, description: short(s.description), source: s.source,
+        install_command: skillInstallCommand(s), updated_at: s.updated_at ?? null,
     };
     if (options.detail === 'full') {
         row.license = s.license?.name ?? null;

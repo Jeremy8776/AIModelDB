@@ -21,7 +21,7 @@ describe('mapGeminiModel', () => {
     });
 
     it('separates embedding, image and video models', () => {
-        expect(mapGeminiModel({ name: 'models/gemini-embedding-001', supportedGenerationMethods: ['embedContent'] }).domain).toBe('Other');
+        expect(mapGeminiModel({ name: 'models/gemini-embedding-001', supportedGenerationMethods: ['embedContent'] }).domain).toBe('Embedding');
         expect(mapGeminiModel({ name: 'models/imagen-4.0-generate-001', supportedGenerationMethods: ['predict'] }).domain).toBe('ImageGen');
         expect(mapGeminiModel({ name: 'models/veo-3.0-generate-001', supportedGenerationMethods: ['predictLongRunning'] }).domain).toBe('VideoGen');
     });
@@ -32,8 +32,8 @@ describe('mapCohereModel', () => {
         expect(mapCohereModel({ name: 'command-a-03-2025', endpoints: ['chat'], context_length: 256000 }).domain).toBe('LLM');
         expect(mapCohereModel({ name: 'command-a-vision-07-2025', endpoints: ['chat'], supports_vision: true }).domain).toBe('VLM');
         expect(mapCohereModel({ name: 'c4ai-aya-vision-32b', endpoints: ['chat'], supports_vision: true }).domain).toBe('VLM');
-        expect(mapCohereModel({ name: 'embed-english-v3.0', endpoints: ['embed', 'classify'] }).domain).toBe('Decision');
-        expect(mapCohereModel({ name: 'rerank-v3.5', endpoints: ['rerank'] }).domain).toBe('Other');
+        expect(mapCohereModel({ name: 'embed-english-v3.0', endpoints: ['embed', 'classify'] }).domain).toBe('Embedding');
+        expect(mapCohereModel({ name: 'rerank-v3.5', endpoints: ['rerank'] }).domain).toBe('Embedding');
     });
 
     it('keeps context length and endpoint tags', () => {

@@ -7,7 +7,7 @@ import { appleCoreMlFetcher, withoutUsageTags } from './hub-orgs';
 import { isTensorFlowModel, kaggleFetcher, KaggleModel, mapKaggleModel, tensorFlowHubFetcher } from './kaggle';
 import { mapTorchHubPage } from './torch-hub';
 
-const kaggle = (ref: string, over: Partial<KaggleModel> = {}): KaggleModel => ({ ref, title: ref.split('/')[1], author: 'Google', ...over });
+const kaggle = (ref: string, over: Partial<KaggleModel> = {}): KaggleModel => ({ ref, title: ref.split('/')[1], author: 'Google', authorImageUrl: 'https://storage.googleapis.com/kaggle-organizations/1/thumbnail.png', ...over });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,7 +18,7 @@ describe('domains', () => {
             mapTorchHubPage('resnet.md', page)!.domain,
             ...['image classification', 'object detection', 'image segmentation'].map(name => mapKaggleModel(kaggle('a/b', { tags: [{ name }] })).domain),
         ];
-        expect(domains).toEqual(['VLM', 'VLM', 'VLM', 'VLM']);
+        expect(domains).toEqual(['Classifier', 'Classifier', 'Classifier', 'Classifier']);
         expect(domains.every(domain => SELECTABLE_DOMAINS.includes(domain))).toBe(true);
     });
 
@@ -37,6 +37,12 @@ describe('fetching', () => {
         const result = await kaggleFetcher.fetch({ dataSources: {} });
         expect(result.complete.map(model => model.name)).toEqual(['one']);
         expect(result.warnings?.[0]).toMatch(/1 of 2 requests failed/);
+    });
+
+    it('leaves out uploads from personal Kaggle accounts', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => reply({ models: [kaggle('google/one'), kaggle('new-lab/two'), kaggle('someone/copy', { authorImageUrl: 'https://storage.googleapis.com/kaggle-avatars/1.png' })] })));
+        const result = await kaggleFetcher.fetch({ dataSources: {} });
+        expect(result.complete.map(m => m.id)).toEqual(['kaggle:google/one', 'kaggle:new-lab/two']);
     });
 
     it('leaves out a Kaggle row it cannot read, and keeps the rest', async () => {
@@ -85,9 +91,9 @@ describe('mapKaggleModel', () => {
             tags: [{ name: 'image classification' }], voteCount: 560,
             instances: [{ framework: 'tensorFlow2', licenseName: 'Apache 2.0' }, { framework: 'tensorFlow2', licenseName: 'Apache 2.0' }],
         }));
-        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'VLM', downloads: null, analytics: { votes: 560 } });
+        expect(model).toMatchObject({ id: 'kaggle:google/mobilenet-v2', domain: 'Classifier', downloads: null, analytics: { votes: 560 } });
         expect(model.license.name).toBe('Apache-2.0');
-        expect(model.tags).toEqual(['image classification', 'framework:tensorFlow2']);
+        expect(model.tags).toEqual(['image classification', 'kaggle:organization', 'framework:tensorFlow2']);
     });
 
     it('reads the licences Kaggle spells out, and leaves mixed or unnamed ones unknown', () => {

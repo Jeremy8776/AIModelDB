@@ -7,6 +7,7 @@
  *
  * - A page holds at most 50 models, whatever `pageSize` says, and is about 3 MB because every
  *   version comes with its full text. Hence the caps.
+ * - Only rows from organisations are kept. Personal accounts hold mostly copies and course work.
  * - Kaggle gives votes but no download count.
  * - TensorFlow Hub reads the two owners its models moved to, and keeps the TensorFlow ones.
  *   The ids are the same as those of the Kaggle source, so a model in both is one record.
@@ -15,6 +16,7 @@
 import { LicenseInfo, Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncResult } from '../../../sync/SyncTypes';
 import { normalizeDate } from '../../utils/date-utils';
+import { isKaggleOrganizationImage, isKaggleUpload, KAGGLE_ORGANIZATION_TAG } from '../../../../utils/sourceCleanup';
 import { determineDomain } from '../../utils/domain-utils';
 import { licenseInfoFrom, UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { withRateLimitRetry } from '../../utils/source-http';
@@ -33,6 +35,7 @@ export interface KaggleModel {
     title?: string;
     subtitle?: string;
     author?: string;
+    authorImageUrl?: string;
     isPrivate?: boolean;
     tags?: { name?: string; ref?: string }[];
     instances?: { framework?: string; licenseName?: string }[];
@@ -54,9 +57,9 @@ function kaggleDomain(name: string, tags: string[]): Model['domain'] {
     const domain = determineDomain(tags.map(tag => tag.toLowerCase().replace(/\s+/g, '-')));
     if (domain !== 'Other') return domain;
     const words = tags.join(' ').toLowerCase();
+    if (/\b(embedding|sentence similarity)/.test(words)) return 'Embedding';
     if (/\bimage (generat|style transfer)/.test(words)) return 'ImageGen';
-    // VLM is where the shared classifier files computer vision. "Vision" itself is a legacy label.
-    if (/\b(image|object detection|pose detection|segmentation)\b/.test(words)) return 'VLM';
+    if (/\b(image|object detection|pose detection|segmentation|classification)\b/.test(words)) return 'Classifier';
     if (/\b(audio|speech)\b/.test(words)) return 'Audio';
     const byName = inferDomainFromId(name, 'Other');
     return byName === 'Other' && /\btext\b/.test(words) && !/embed/i.test(`${name} ${words}`) ? 'LLM' : byName;
@@ -93,7 +96,7 @@ export function mapKaggleModel(raw: KaggleModel): Model {
         pricing: [],
         updated_at: normalizeDate(raw.updateTime),
         release_date: null,
-        tags: [...tags, ...frameworks.map(framework => `framework:${framework}`)],
+        tags: [...tags, ...(isKaggleOrganizationImage(raw.authorImageUrl) ? [KAGGLE_ORGANIZATION_TAG] : []), ...frameworks.map(framework => `framework:${framework}`)],
         parameters: null,
         context_window: null,
         indemnity: 'None',
@@ -140,7 +143,10 @@ export const kaggleFetcher: Fetcher = {
     async fetch(_options, callbacks): Promise<SyncResult> {
         const parts = trackParts(callbacks?.onLog);
         const { rows, capped } = await listKaggle(KAGGLE_CAP, parts, callbacks?.abortSignal);
-        const models = parts.mapEach(rows, mapKaggleModel);
+        const models = parts.mapEach(rows, row => {
+            const model = mapKaggleModel(row);
+            return isKaggleUpload(model) ? null : model;
+        });
         if (capped) parts.limit(`${SOURCE} lists more than the ${KAGGLE_CAP} models read in one sync, so the list is not complete.`);
         return toSyncResult(models, parts.finish(models.length));
     },

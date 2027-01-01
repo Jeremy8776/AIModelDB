@@ -16,6 +16,8 @@ export const DOMAINS = [
   "3D",
   "World/Sim",
   "Decision",
+  "Embedding",
+  "Classifier",
   "LoRA",
   "FineTune",
   "BackgroundRemoval",
@@ -57,6 +59,15 @@ export type Pricing = {
   currency?: string | null;
   notes?: string | null;
   url?: string | null;
+  /** Price of input that the host already has in its cache, in the same unit, and of putting it there. */
+  cacheRead?: number | null;
+  cacheWrite?: number | null;
+  /** The maker's own price, not that of a host. It is the headline price of the model. */
+  byMaker?: boolean;
+  /** The sync source that sent this price. */
+  source?: string | null;
+  /** The day it was last read there, YYYY-MM-DD. */
+  checkedAt?: string | null;
 };
 
 /**
@@ -136,6 +147,12 @@ export type Model = {
   images?: string[];
   links?: { label: string; url: string }[];
   source_stats?: Record<string, { downloads?: number; updated_at?: string }>;
+  /** Most tokens the model writes in one answer. */
+  max_output?: number | null;
+  /** The last day of its training data, YYYY-MM-DD or YYYY-MM. */
+  knowledge_cutoff?: string | null;
+  /** When a host switches the model off, YYYY-MM-DD. No date: the host gives none (utils/retirement.ts). */
+  retirements?: { host: string; date: string | null; url?: string | null }[];
   /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
   mergedIds?: string[];
 };
@@ -198,12 +215,14 @@ export type RiskScore = {
  * Package install metadata for an MCP server (one per package registry).
  */
 export type MCPPackage = {
-  registryType: "npm" | "pypi" | "oci" | "nuget" | "other";
+  registryType: "npm" | "pypi" | "oci" | "nuget" | "cargo" | "mcpb" | "other"; // mcpb: a bundle, and the identifier is its download URL
   identifier: string;             // e.g. "@modelcontextprotocol/server-filesystem"
   version?: string | null;
   runtimeHint?: "node" | "python" | "docker" | "binary" | null;
   transport?: { type: string };
-  runtimeArguments?: unknown[];   // canonical schema-defined args
+  runtimeArguments?: unknown[];   // for npx, uvx or docker (utils/mcpArgs.ts reads them)
+  packageArguments?: unknown[];   // for the server itself
+  fileSha256?: string;            // checksum of an mcpb bundle
   environmentVariables?: Array<{
     name: string;
     description?: string;
@@ -223,6 +242,7 @@ export type MCPRemote = {
     name: string;
     isRequired?: boolean;
     isSecret?: boolean;
+    value?: string;               // a fixed value or a template such as "Bearer {token}"
   }>;
 };
 
@@ -242,14 +262,14 @@ export type MCPServer = {
   remotes?: MCPRemote[];
   capabilities?: string[];        // typically ["tools", "resources", "prompts"]
 
-  source: string;                 // comma-separated: "mcp-registry, smithery, docker"
+  source: string;                 // comma-separated: "mcp-registry, glama, docker"
   publishedAt?: string | null;
   updatedAt?: string | null;
 
   // Verification flags — kept SEPARATE since each means a different thing
   namespaceVerified?: boolean;    // official registry GitHub OAuth / DNS check
   imageVerified?: boolean;        // Docker-signed
-  directoryVerified?: boolean;    // Smithery / PulseMCP / similar curation
+  directoryVerified?: boolean;    // Glama, Docker or similar curation
 
   license?: LicenseInfo;
   tags?: string[];

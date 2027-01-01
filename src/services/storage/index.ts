@@ -16,5 +16,6 @@ export {
     saveMetadata,
     loadMetadata,
     migrateFromLocalStorage,
-    deleteDatabase
+    deleteDatabase,
+    closeDatabase
 } from './indexedDBStorage';

@@ -1,0 +1,37 @@
+name: Report a problem
+description: Something in AI Model DB does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is public. Please do not paste API keys, tokens or private data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings > System shows it.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Error details
+      description: |
+        Use "Copy error details" in the app and paste here. For a crash, the last lines of app.log help
+        (Settings > System > Open log folder). Read them first and remove what you do not want to share.
+      render: text

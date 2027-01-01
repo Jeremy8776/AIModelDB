@@ -8,6 +8,7 @@
  *         deprecation }] }.
  */
 
+import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { Model } from '../../../../types';
 import { Fetcher, SyncOptions, SyncCallbacks, SyncResult } from '../../../sync/SyncTypes';
 import { requireList, skipWithoutKey, toSyncResult } from '../../utils/source-result';
@@ -17,7 +18,6 @@ import {
     inferDomainFromId,
     unixToIsoDate,
     namespacedId,
-    COMMERCIAL_API_LICENSE,
     COMMERCIAL_API_HOSTING,
 } from './_shared';
 
@@ -53,7 +53,7 @@ function mistralDomain(raw: RawMistralModel): Model['domain'] {
     // with a vision flag are Multimodal unless the family is a VLM (Pixtral).
     if (raw.capabilities?.ocr) return 'VLM';
     if (raw.capabilities?.vision) return classifyImageInput(raw.id);
-    if (/embed/i.test(raw.id)) return 'Other';
+    if (/embed/i.test(raw.id)) return 'Embedding';
     return inferDomainFromId(raw.id, 'LLM');
 }
 
@@ -79,7 +79,8 @@ export function mapMistralModel(raw: RawMistralModel): Model {
         url: null,
         links: [{ label: 'Mistral models', url: 'https://docs.mistral.ai/getting-started/models/models_overview/' }],
         repo: null,
-        license: COMMERCIAL_API_LICENSE,
+        // Some of these models have open weights, and the API does not say which, or on what terms.
+        license: UNKNOWN_LICENSE,
         pricing: [],
         updated_at: null,
         release_date: unixToIsoDate(raw.created),

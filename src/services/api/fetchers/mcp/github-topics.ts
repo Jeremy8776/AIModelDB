@@ -5,8 +5,7 @@
  * Useful for catching servers that haven't (yet) been listed in the official
  * registry — typically community work or unofficial implementations.
  *
- * GitHub search API returns ~1000 matches max per query. We fetch the most
- * recently updated batch — fresh, less spammy than star-sorted.
+ * Reads the 100 most starred repositories of each topic (searchGitHubRepos).
  */
 
 import { MCPServer } from '../../../../types';

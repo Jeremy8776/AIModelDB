@@ -27,7 +27,8 @@ export interface MainLayoutProps {
  * 
  * Features:
  * - Three-column layout (filters, table, detail panel)
- * - Responsive design (stacks on mobile)
+ * - In a window under 1024 px the filters stand above the table, and the detail panel lies
+ *   over the table, so a click on a row always shows its details
  * - Slot-based composition
  * 
  * @param props - MainLayout component props
@@ -56,7 +57,7 @@ export function MainLayout({
 
                 {/* Detail Panel */}
                 {detailPanel && (
-                    <div className="min-w-0 lg:w-2/5 relative transition-all duration-500 ease-out lg:sticky lg:top-[calc(var(--titlebar-h)_+_4rem)] lg:self-start">
+                    <div className="min-w-0 max-lg:fixed max-lg:bottom-0 max-lg:end-0 max-lg:top-[calc(var(--titlebar-h)_+_4rem)] max-lg:z-[46] max-lg:w-[min(36rem,100%)] max-lg:overflow-y-auto max-lg:border-s max-lg:border-border max-lg:bg-bg max-lg:p-3 max-lg:shadow-2xl lg:sticky lg:top-[calc(var(--titlebar-h)_+_4rem)] lg:w-2/5 lg:self-start">
                         {detailPanel}
                     </div>
                 )}

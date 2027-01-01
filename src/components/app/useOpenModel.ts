@@ -9,9 +9,9 @@ import { useEffect, useMemo } from 'react';
 import type { Model } from '../../types';
 import type { UIState } from '../../hooks/useUIState';
 
-type OpenState = Pick<UIState, 'open' | 'setOpen' | 'setTriggerElement'>;
+type OpenState = Pick<UIState, 'open' | 'setOpen'>;
 
-export function useOpenModel(models: Model[], { open, setOpen, setTriggerElement }: OpenState): Model | null {
+export function useOpenModel(models: Model[], { open, setOpen }: OpenState): Model | null {
     const openId = open?.id;
     const live = useMemo(
         () => (openId === undefined ? null : models.find(model => model.id === openId) ?? null),
@@ -19,10 +19,8 @@ export function useOpenModel(models: Model[], { open, setOpen, setTriggerElement
     );
 
     useEffect(() => {
-        if (openId === undefined || live) return;
-        setOpen(null);
-        setTriggerElement(null);
-    }, [openId, live, setOpen, setTriggerElement]);
+        if (openId !== undefined && !live) setOpen(null);
+    }, [openId, live, setOpen]);
 
     return live;
 }

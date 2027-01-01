@@ -2,6 +2,8 @@
 interface McpServerStatus {
     enabled: boolean;
     running: boolean;
+    /** Agents were paused from the tray icon. */
+    paused?: boolean;
     port: number;
     url: string;
     /** Empty while tokenLocked. */
@@ -29,8 +31,10 @@ interface McpClientAccess {
     id: string;
     name: string;
     access: 'read-write' | 'read-only' | 'approve-in-chat';
-    /** false for the static token from Settings. */
+    /** false for the static token from Settings, and for agents set up with Connect. */
     oauth: boolean;
+    /** An agent set up with Connect, with a token of its own. */
+    agent?: boolean;
 }
 
 interface McpAgent {
@@ -38,8 +42,16 @@ interface McpAgent {
     name: string;
     installed: boolean;
     configPath: string;
-    status: 'none' | 'current' | 'stale' | 'unreadable' | 'launcher';
+    status: 'none' | 'current' | 'shared' | 'stale' | 'unreadable' | 'launcher';
     restartHint: string;
+}
+
+/** electron/background.js */
+interface BackgroundStatus {
+    keepRunning: boolean;
+    startAtSignIn: boolean;
+    /** Only in the installed app, on Windows and macOS. */
+    canStartAtSignIn: boolean;
 }
 
 interface McpAgentChange {
@@ -92,6 +104,9 @@ interface UpdateStatusEvent {
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
+    getSystemInfo?: () => Promise<{ platform: string; version: string; arch: string }>;
+    /** Opens the folder of app.log (electron/app-log.js) in the file manager. */
+    openLogFolder?: () => void;
     openExternal: (url: string) => void;
     checkForUpdates: () => void;
     downloadUpdate: () => void;
@@ -131,6 +146,11 @@ interface ElectronAPI {
         setOutput: (output: McpOutputSettings) => Promise<McpServerStatus | null>;
         onToolCall: (callback: (request: McpToolCall) => void) => () => void;
         sendToolResult: (result: McpToolResult) => void;
+    };
+    background?: {
+        get: () => Promise<BackgroundStatus | null>;
+        set: (patch: { keepRunning?: boolean; startAtSignIn?: boolean }) => Promise<BackgroundStatus | null>;
+        setLabels: (labels: Record<string, string>) => void;
     };
     minimize: () => void;
     maximize: () => void;

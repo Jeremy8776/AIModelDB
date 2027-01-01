@@ -37,6 +37,28 @@ describe('SimpleValidationModal', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Filled blank fields in 1 of 2 records. 1 records got no usable answer. Cut off.');
   });
 
+  it('explains what is missing without a provider, and offers the way to add one', () => {
+    settings.apiConfig = {};
+    const onOpenApiConfig = vi.fn();
+    render(<SimpleValidationModal isOpen onClose={vi.fn()} onValidateAll={vi.fn()} models={[model('a')]} hasApiProvider={false} onOpenApiConfig={onOpenApiConfig} onFullSync={vi.fn()} />);
+    expect(screen.getByText('Validation needs an AI provider.')).toBeInTheDocument();
+    expect(screen.queryByText('simpleValidation.validateModels')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Full sync and fill gaps' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
+    expect(onOpenApiConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts with a small batch of the most downloaded records', async () => {
+    settings.apiConfig = { ollama: { enabled: true, model: 'qwen3' } };
+    const onValidateAll = vi.fn().mockResolvedValue({ success: true, summary: summary({}) });
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...model(`m${i}`), downloads: i }));
+    render(<SimpleValidationModal isOpen onClose={vi.fn()} onValidateAll={onValidateAll} models={many} hasApiProvider />);
+    await act(async () => { fireEvent.click(screen.getByText('simpleValidation.validateModels')); });
+    const sent: Model[] = onValidateAll.mock.calls[0][0].modelsOverride;
+    expect(sent).toHaveLength(25);
+    expect(sent[0].id).toBe('m39');
+  });
+
   it('says when a retired saved model is replaced', () => {
     open({ anthropic: { enabled: true, apiKey: 'k', model: 'claude-3-5-sonnet' } });
     expect(screen.getByText(/"claude-3-5-sonnet" is no longer offered, so "claude-haiku-5-5" will be used/)).toBeInTheDocument();

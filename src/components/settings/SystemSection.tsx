@@ -4,6 +4,7 @@ import { Settings, Activity, Database, RefreshCw, Trash2, Info, Download, CheckC
 import ThemeContext from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
 import { isElectron, getAppVersion, getPlatform, openExternalUrl, RELEASES_URL } from '../../utils/electron';
+import { openProblemReport } from '../../utils/problemReport';
 import { describeUpdateError } from '../updateErrorText';
 import { useUpdate } from '../../context/UpdateContext';
 import { requestDatabaseDelete } from '../../hooks/useDatabaseDelete';
@@ -157,14 +158,15 @@ export function SystemSection() {
             >
               {t('settings.system.resources.releaseNotes')}
             </a>
-            <a
-              href="https://github.com/Jeremy8776/AIModelDB/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-sm text-accent hover:underline"
-            >
+            <button type="button" onClick={() => { void openProblemReport(); }} className="block text-sm text-accent hover:underline">
               {t('settings.system.resources.reportIssue')}
-            </a>
+            </button>
+            {window.electronAPI?.openLogFolder && (
+              <button type="button" onClick={() => window.electronAPI?.openLogFolder?.()} className="block text-sm text-accent hover:underline">
+                {t('settings.system.resources.openLogs')}
+              </button>
+            )}
+            <p className="text-xs text-text-subtle">{t('settings.system.resources.reportHint')}</p>
           </div>
         </div>
       </div>
@@ -226,10 +228,10 @@ function UpdatesCard({ appVersion }: { appVersion: string }) {
             <Download size={24} />
           </div>
           <div className="flex-1">
-            <h4 className="font-semibold text-lg text-white mb-1">
+            <h4 className="font-semibold text-lg text-text mb-1">
               {t('settings.system.updates.newVersion')}
             </h4>
-            <p className="text-sm text-zinc-400 mb-3">
+            <p className="text-sm text-text-secondary mb-3">
               {t('settings.system.updates.available', { version: updateVersion, current: appVersion })}
             </p>
 

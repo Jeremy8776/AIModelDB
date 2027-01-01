@@ -160,7 +160,7 @@ function OnboardingDialog({ onClose, onComplete, initialStep = 1 }: Omit<Onboard
                         />
                     )}
                     {step === 3 && (
-                        <ApiKeysStep selectedSources={sources.getSelected('models')} choices={choices} onChange={change} />
+                        <ApiKeysStep selectedSources={[...sources.getSelected('models'), ...sources.getSelected('mcp')]} choices={choices} onChange={change} />
                     )}
                     {step === 4 && (
                         <DiscoveryStep choices={choices} onChange={change} />

@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { commercialUseOf } from '../utils/license-utils';
 import { fetchHuggingFaceModels, huggingFaceListUrl, mapHuggingFaceModel } from './huggingface';
 
 const NEXT = 'https://huggingface.co/api/models?cursor=';
 const rows = (page: number, count = 2) => Array.from({ length: count }, (_, i) => ({ id: `org/m${page}-${i}`, tags: [] }));
 
-/** Answers the main list with `answer`. The separate decision model list gives `decisions`. */
-function electron(answer: (call: number, url: string) => object, decisions: object[] = []) {
+/** Answers the main list with `answer`. The separate lists give `decisions` and `named` (licences with a name). */
+function electron(answer: (call: number, url: string) => object, decisions: object[] = [], named: object[] = []) {
     const main = vi.fn((url: string) => answer(main.mock.calls.length, url));
     const proxyRequest = async ({ url }: { url: string }) =>
-        (url.includes('filter=decision-model') ? { success: true, data: decisions } : main(url));
+        (url.includes('filter=decision-model') ? { success: true, data: decisions }
+            : url.includes('filter=license') ? { success: true, data: named } : main(url));
     window.electronAPI = { isElectron: true, proxyRequest, proxyCancel: vi.fn() } as unknown as Window['electronAPI'];
     return main;
 }
@@ -22,12 +24,37 @@ afterEach(() => {
 describe('mapHuggingFaceModel', () => {
     it('keeps the modified date and reads the licence tag', () => {
         const model = mapHuggingFaceModel({
-            id: 'sentence-transformers/all-MiniLM-L6-v2', lastModified: '2026-06-01T06:29:13.000Z', createdAt: '2022-03-02T23:29:05.000Z',
+            id: 'sentence-transformers/all-MiniLM-L6-v2', lastModified: '2026-06-01T06:29:13.000Z', createdAt: '2023-05-04T23:29:05.000Z',
             downloads: 5, likes: 2, pipeline_tag: 'sentence-similarity', tags: ['pytorch', 'license:cc-by-nc-4.0'],
         });
-        expect(model).toMatchObject({ provider: 'sentence-transformers', updated_at: '2026-06-01', release_date: '2022-03-02' });
+        expect(model).toMatchObject({ provider: 'sentence-transformers', updated_at: '2026-06-01', release_date: '2023-05-04' });
+        // The day the Hub started to record dates is not a release date.
+        expect(mapHuggingFaceModel({ id: 'bert-base', createdAt: '2022-03-02T23:29:04.000Z' }).release_date).toBeNull();
         expect(model.license).toMatchObject({ name: 'CC-BY-NC-4.0', type: 'Non-Commercial', commercial_use: false });
         expect(model.tags).toContain('task:sentence-similarity');
+    });
+});
+
+describe('mapHuggingFaceModel domains', () => {
+    const domain = (pipeline_tag: string, tags: string[] = [], id = 'org/one') => mapHuggingFaceModel({ id, pipeline_tag, tags: [pipeline_tag, ...tags] }).domain;
+
+    it('uses the stated task before any tag', () => {
+        expect(domain('automatic-speech-recognition', ['audio', 'base_model:finetune:openai/whisper-small'])).toBe('ASR');
+        expect(domain('image-to-video', ['diffusers', 'text-to-image'])).toBe('VideoGen');
+        expect(domain('text-to-speech', ['audio', 'multimodal'])).toBe('TTS');
+        expect(domain('text-generation', ['reinforcement-learning', 'diffusion'])).toBe('LLM');
+        expect(domain('sentence-similarity')).toBe('Embedding');
+        expect(domain('text-ranking')).toBe('Embedding');
+        expect(domain('token-classification', ['vision'])).toBe('Classifier');
+    });
+
+    it('lets the tags settle only what the task leaves open', () => {
+        expect(domain('image-to-video', ['lora'])).toBe('LoRA');
+        expect(domain('image-to-image', ['super-resolution'])).toBe('Upscaler');
+        expect(domain('image-segmentation', ['background-removal'])).toBe('BackgroundRemoval');
+        expect(domain('image-text-to-text', ['any-to-any'])).toBe('Multimodal');
+        expect(domain('text-classification', ['decision-model'])).toBe('Decision');
+        expect(domain('text-classification', [], 'meta-llama/Llama-Prompt-Guard-2-86M')).toBe('Decision');
     });
 });
 
@@ -60,6 +87,26 @@ describe('fetchHuggingFaceModels', () => {
         const { complete } = await fetchHuggingFaceModels();
         expect(complete.map(m => m.id)).toEqual(['org/m1-0', 'org/m1-1', 'org/decider']);
         expect(complete[2].domain).toBe('Decision');
+    });
+
+    it('names the licence that the tag only calls "other"', async () => {
+        electron(call => ({ success: true, data: rows(call) }), [], [
+            { id: 'org/m1-0', cardData: { license_name: 'qwen-research', license_link: 'LICENSE' } },
+            { id: 'org/m1-1', cardData: { license_name: 'acme-terms', license_link: 'javascript:alert(1)' } },
+        ]);
+        const { complete } = await fetchHuggingFaceModels();
+        expect(complete[0].license).toMatchObject({ name: 'Qwen Research License', commercial_use: false, url: 'https://huggingface.co/org/m1-0/blob/main/LICENSE' });
+        expect(complete[1].license).toMatchObject({ name: 'acme-terms', type: 'Custom' });
+        expect(complete[1].license.url).toBeUndefined();
+        expect(commercialUseOf(complete[1].license)).toBeNull();
+    });
+
+    it('keeps the models when an extra list answers with something that is not a list', async () => {
+        const odd = { error: 'try later' } as unknown as object[];
+        electron(call => ({ success: true, data: rows(call) }), odd, odd);
+        const { complete, warnings } = await fetchHuggingFaceModels();
+        expect(complete).toHaveLength(2);
+        expect(warnings?.[0]).toMatch(/2 of 3 requests failed/);
     });
 
     it('stops at the cap and never asks for the same page twice', async () => {

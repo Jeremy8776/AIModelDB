@@ -7,7 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { DollarSign } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { Model, Pricing } from '../../types';
-import { formatPrice, readPrice } from '../../utils/priceFormat';
+import { safeHref } from '../../utils/external-links';
+import { fmtDate } from '../../utils/format';
+import { formatCurrency } from '../../utils/currency';
+import { formatPrice, readCachePrices, readPrice } from '../../utils/priceFormat';
+import { priceSourceOf } from '../../utils/priceSource';
 import { groupPricingByType } from '../../utils/pricing';
 import { TEXT_SUBTLE as textSubtle } from './styles';
 
@@ -25,13 +29,28 @@ function PriceRow({ entry, fallbackName, highlighted }: PriceRowProps) {
   const text = price && formatPrice(price, settings.currency, t);
   // The blended figure is only useful next to the two prices it is made from.
   const hint = price?.unit.kind === 'token' && price.blended !== null ? text?.short : null;
-  const details = [hint, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
+  const cache = price?.unit.kind === 'token' ? readCachePrices(entry, settings.currency) : null;
+  const cacheText = cache && [
+    cache.read !== null && t('pricing.cacheRead', { defaultValue: '{{price}} cached input', price: formatCurrency(cache.read, settings.currency) }),
+    cache.write !== null && t('pricing.cacheWrite', { defaultValue: '{{price}} to fill the cache', price: formatCurrency(cache.write, settings.currency) }),
+  ].filter(Boolean).join(' / ');
+  const details = [entry.byMaker && t('pricing.byMaker', { defaultValue: 'Price of the maker' }), hint, cacheText, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
+  const source = priceSourceOf(entry);
+  const origin = source && (entry.checkedAt
+    ? t('pricing.sourceOn', { defaultValue: '{{source}} price, read on {{date}}', source, date: fmtDate(entry.checkedAt) })
+    : t('pricing.sourceOnly', { defaultValue: '{{source}} price', source }));
+  const link = safeHref(entry.url ?? undefined);
 
   return (
     <div className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 mb-1 ${highlighted ? 'border-accent/20 bg-accent/10' : 'border-border/50 bg-bg-card/50'}`}>
       <div className="min-w-0">
         <div className="truncate font-medium">{entry.model || fallbackName}</div>
         {details && <div className={`truncate text-xs ${textSubtle}`} title={details}>{details}</div>}
+        {origin && (
+          <div className={`truncate text-xs ${textSubtle}`}>
+            {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="underline hover:text-accent">{origin}</a> : origin}
+          </div>
+        )}
       </div>
       <div className="shrink-0 text-end">
         <div>{text?.amounts ?? '—'}</div>
@@ -48,7 +67,7 @@ export function PricingSection({ model }: { model: Model }) {
 
   const { apiPricing, subPricing, otherPricing } = groupPricingByType(model.pricing);
   const groups = [
-    { id: 'api', entries: apiPricing, title: t('detailPanel.pricing.apiUsage'), fallbackName: t('pricing.apiAccess', { defaultValue: 'API access' }) },
+    { id: 'api', entries: [...apiPricing].sort((a, b) => Number(!!b.byMaker) - Number(!!a.byMaker)), title: t('detailPanel.pricing.apiUsage'), fallbackName: t('pricing.apiAccess', { defaultValue: 'API access' }) },
     { id: 'sub', entries: subPricing, title: t('detailPanel.pricing.subscription'), fallbackName: t('pricing.subscriptionPlan', { defaultValue: 'Subscription' }) },
     { id: 'other', entries: otherPricing, title: t('detailPanel.pricing.other'), fallbackName: model.name },
   ].filter(group => group.entries.length > 0);

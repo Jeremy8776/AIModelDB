@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../types';
-import { missingModelFields, runAgentTool } from './agentTools';
+import { runAgentTool } from './agentTools';
+import { missingModelFields } from '../../utils/missingFields';
 import { AGENT_SOURCE } from './agentWrites';
 
 const model = (over: Partial<Model>): Model => ({

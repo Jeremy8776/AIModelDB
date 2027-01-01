@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyImageInput, determineDomain, determineDomainFromTopics, isVisionOnly } from './domain-utils';
+import { classifyImageInput, determineDomain, isVisionOnly } from './domain-utils';
 import { inferDomainFromId } from '../fetchers/providers/_shared';
 
 describe('classifyImageInput', () => {
@@ -60,15 +60,6 @@ describe('isVisionOnly', () => {
     });
 });
 
-describe('determineDomainFromTopics', () => {
-    it('maps decision and multimodal topics', () => {
-        expect(determineDomainFromTopics(['reinforcement-learning', 'pytorch'])).toBe('Decision');
-        expect(determineDomainFromTopics(['decision-transformer', 'transformers'])).toBe('Decision');
-        expect(determineDomainFromTopics(['multimodal', 'llm'])).toBe('Multimodal');
-        expect(determineDomainFromTopics(['llm'])).toBe('LLM');
-    });
-});
-
 describe('inferDomainFromId', () => {
     it('separates Multimodal, VLM and Decision from plain LLM ids', () => {
         expect(inferDomainFromId('gpt-4o-mini')).toBe('Multimodal');
@@ -86,7 +77,7 @@ describe('inferDomainFromId', () => {
     it('keeps the more specific audio, image and embedding rules first', () => {
         expect(inferDomainFromId('gpt-4o-transcribe')).toBe('ASR');
         expect(inferDomainFromId('gpt-image-1')).toBe('ImageGen');
-        expect(inferDomainFromId('text-embedding-3-small')).toBe('Other');
-        expect(inferDomainFromId('rerank-v3.5')).toBe('Other');
+        expect(inferDomainFromId('text-embedding-3-small')).toBe('Embedding');
+        expect(inferDomainFromId('rerank-v3.5')).toBe('Embedding');
     });
 });

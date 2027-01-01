@@ -12,111 +12,50 @@ import { ActiveEntity, DashboardController } from './types';
 
 interface EntitySidebarProps {
   activeEntity: ActiveEntity;
-  uiState: DashboardController['uiState'];
-  theme: DashboardController['theme'];
+  controller: DashboardController;
   mcpList: McpListState;
   skillList: SkillListState;
 }
 
-export function EntitySidebar({ activeEntity, uiState, theme, mcpList, skillList }: EntitySidebarProps) {
+export function EntitySidebar({ activeEntity, controller, mcpList, skillList }: EntitySidebarProps) {
   if (activeEntity === 'models') {
+    const { uiState } = controller;
     return (
       <ErrorBoundary name="Filters">
         <FiltersSidebar
-          domainPick={uiState.domainPick}
-          onDomainChange={uiState.setDomainPick}
-          minDownloads={uiState.minDownloads}
-          onMinDownloadsChange={uiState.setMinDownloads}
-          licenseTypes={uiState.licenseTypes}
-          onLicenseTypesChange={uiState.setLicenseTypes}
-          commercialAllowed={uiState.commercialAllowed}
-          onCommercialAllowedChange={uiState.setCommercialAllowed}
-          includeTags={uiState.includeTags}
-          onIncludeTagsChange={uiState.setIncludeTags}
-          excludeTags={uiState.excludeTags}
-          onExcludeTagsChange={uiState.setExcludeTags}
-          favoritesOnly={uiState.favoritesOnly}
-          onFavoritesOnlyChange={uiState.setFavoritesOnly}
-          hideNSFW={uiState.hideNSFW}
-          onHideNSFWChange={uiState.setHideNSFW}
-          onClearFilters={() => {
-            uiState.setLicenseTypes([]);
-            uiState.setCommercialAllowed(null);
-            uiState.setIncludeTags([]);
-            uiState.setExcludeTags([]);
-            uiState.setMinDownloads(0);
-            uiState.setDomainPick('All');
-            uiState.setFavoritesOnly(false);
-            uiState.setHideNSFW(false);
-          }}
-          theme={theme}
+          filters={uiState.filters}
+          onChange={uiState.setFilters}
+          onClear={uiState.clearFilters}
+          memoryGb={controller.settings.memoryGb ?? null}
+          onMemoryChange={memoryGb => { void controller.saveSettings({ memoryGb }); }}
         />
       </ErrorBoundary>
     );
   }
 
   if (activeEntity === 'mcp') {
-    const {
-      mcpTransport, setMcpTransport,
-      mcpRegistry, setMcpRegistry,
-      mcpVerified, setMcpVerified,
-      mcpFavoritesOnly, setMcpFavoritesOnly,
-      mcpHasPackagesOnly, setMcpHasPackagesOnly,
-      mcpHasRemotesOnly, setMcpHasRemotesOnly,
-    } = mcpList;
     return (
       <ErrorBoundary name="MCP Filters">
         <MCPFiltersSidebar
-          transport={mcpTransport}
-          onTransportChange={setMcpTransport}
-          registry={mcpRegistry}
-          onRegistryChange={setMcpRegistry}
-          verified={mcpVerified}
-          onVerifiedChange={setMcpVerified}
-          favoritesOnly={mcpFavoritesOnly}
-          onFavoritesOnlyChange={setMcpFavoritesOnly}
-          hasPackagesOnly={mcpHasPackagesOnly}
-          onHasPackagesOnlyChange={setMcpHasPackagesOnly}
-          hasRemotesOnly={mcpHasRemotesOnly}
-          onHasRemotesOnlyChange={setMcpHasRemotesOnly}
-          onClearFilters={() => {
-            setMcpTransport('all');
-            setMcpRegistry('all');
-            setMcpVerified('all');
-            setMcpFavoritesOnly(false);
-            setMcpHasPackagesOnly(false);
-            setMcpHasRemotesOnly(false);
-          }}
+          transports={mcpList.transports}
+          deprecatedCount={mcpList.deprecatedCount}
+          filters={mcpList.filters}
+          onChange={mcpList.setFilters}
+          hasFilters={mcpList.hasFilters}
+          onClear={mcpList.clearFilters}
         />
       </ErrorBoundary>
     );
   }
 
-  const {
-    skillType, setSkillType,
-    skillOrigin, setSkillOrigin,
-    skillFamily, setSkillFamily,
-    skillFamilies,
-    skillFavoritesOnly, setSkillFavoritesOnly,
-  } = skillList;
   return (
     <ErrorBoundary name="Skills Filters">
       <SkillsFiltersSidebar
-        type={skillType}
-        onTypeChange={setSkillType}
-        origin={skillOrigin}
-        onOriginChange={setSkillOrigin}
-        family={skillFamily}
-        onFamilyChange={setSkillFamily}
-        families={skillFamilies}
-        favoritesOnly={skillFavoritesOnly}
-        onFavoritesOnlyChange={setSkillFavoritesOnly}
-        onClearFilters={() => {
-          setSkillType('all');
-          setSkillOrigin('all');
-          setSkillFamily('all');
-          setSkillFavoritesOnly(false);
-        }}
+        families={skillList.families}
+        filters={skillList.filters}
+        onChange={skillList.setFilters}
+        hasFilters={skillList.hasFilters}
+        onClear={skillList.clearFilters}
       />
     </ErrorBoundary>
   );

@@ -15,6 +15,7 @@
 
 const nullable = (type) => ({ type: [type, 'null'] });
 const strList = { type: 'array', items: { type: 'string' } };
+const counts = { type: 'object', additionalProperties: { type: 'integer' } };
 const lastValidated = {
     type: ['object', 'null'],
     properties: { at: { type: 'string' }, verdict: { type: 'string', enum: ['confirmed', 'corrected', 'flagged'] } },
@@ -35,9 +36,13 @@ const modelRow = {
         domain: { type: 'string' },
         parameters: nullable('string'),
         context_window: nullable('string'),
+        // US dollars per 1M tokens. null when no source gives a token price.
+        price_usd_per_1m: { type: ['object', 'null'], properties: { input: nullable('number'), output: nullable('number') } },
+        capabilities: strList,
         license: licenceSummary,
         downloads: nullable('number'),
         release_date: nullable('string'),
+        retires: nullable('string'),
         source: { type: 'string' },
         url: nullable('string'),
         description: nullable('string'),
@@ -53,6 +58,8 @@ const serverRow = {
     properties: {
         id: { type: 'string' }, name: { type: 'string' }, description: nullable('string'), version: nullable('string'),
         downloads: nullable('number'), source: { type: 'string' }, repository: nullable('string'),
+        runs: { type: 'string', enum: ['local', 'remote', 'unknown'] }, runtime: nullable('string'),
+        setup: { type: 'string', enum: ['none', 'optional', 'required', 'unknown'] }, verified: strList, deprecated: { type: 'boolean' },
         license: nullable('string'), tags: strList,
     },
     required: ['id', 'name'],
@@ -62,7 +69,8 @@ const skillRow = {
     type: 'object',
     properties: {
         id: { type: 'string' }, name: { type: 'string' }, type: { type: 'string' }, origin: { type: 'string' },
-        description: nullable('string'), source: { type: 'string' }, license: nullable('string'), tags: strList,
+        description: nullable('string'), source: { type: 'string' }, install_command: nullable('string'), updated_at: nullable('string'),
+        license: nullable('string'), tags: strList,
     },
     required: ['id', 'name'],
 };
@@ -72,13 +80,15 @@ const paged = (row) => ({
     properties: {
         total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' },
         items: { type: 'array', items: row },
+        // Filters in the query that were not applied.
+        notes: strList,
     },
     required: ['total', 'offset', 'limit', 'items'],
 });
 
 const record = (extra = {}) => ({
     type: 'object',
-    properties: { id: { type: 'string' }, name: { type: 'string' }, source: { type: 'string' }, last_validated: lastValidated, ...extra },
+    properties: { id: { type: 'string' }, name: { type: 'string' }, source: { type: 'string' }, last_validated: lastValidated, shortened: counts, note: { type: 'string' }, ...extra },
     required: ['id', 'name'],
 });
 
@@ -125,8 +135,6 @@ const addResult = {
     required: ['id', 'status'],
 };
 
-const counts = { type: 'object', additionalProperties: { type: 'integer' } };
-
 const OUTPUT_SCHEMAS = {
     db_stats: {
         type: 'object',
@@ -151,6 +159,8 @@ const OUTPUT_SCHEMAS = {
                     properties: {
                         id: { type: 'string' }, name: { type: 'string' }, provider: nullable('string'), domain: { type: 'string' },
                         parameters: nullable('string'), context_window: nullable('string'), license: licenceSummary,
+                        max_output: nullable('number'), capabilities: strList, knowledge_cutoff: nullable('string'),
+                        retirements: { type: 'array', items: { type: 'object', properties: { host: { type: 'string' }, date: { type: 'string' } }, required: ['host', 'date'] } },
                         release_date: nullable('string'), downloads: nullable('number'),
                         hosting: { type: ['object', 'null'] },
                         pricing: { type: 'array', items: { type: 'object' } },
@@ -163,7 +173,27 @@ const OUTPUT_SCHEMAS = {
         required: ['fields', 'models'],
     },
     search_mcp_servers: paged(serverRow),
-    get_mcp_server: record(),
+    get_mcp_server: record({ installable: { type: 'boolean' }, setup: { type: 'string' }, verified: strList, deprecated: { type: 'boolean' } }),
+    get_install_config: {
+        type: 'object',
+        properties: {
+            id: { type: 'string' }, name: { type: 'string' }, client: { type: 'string', enum: ['claude-code', 'json', 'vscode'] },
+            options: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    properties: {
+                        label: { type: 'string' }, format: { type: 'string', enum: ['json', 'command'] }, config: { type: 'string' },
+                        run_command: nullable('string'), run_first: { type: 'string' }, fill_in: strList, optional_settings: strList,
+                    },
+                    required: ['label', 'format', 'config', 'fill_in'],
+                },
+            },
+            downloads: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, sha256: nullable('string') }, required: ['url'] } },
+            notes: strList,
+        },
+        required: ['id', 'client', 'options', 'notes'],
+    },
     search_skills: paged(skillRow),
     get_skill: record({ type: { type: 'string' } }),
     enrich_model: enrichResult,

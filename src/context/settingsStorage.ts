@@ -36,6 +36,10 @@ export function parseStoredSettings(json: string): Settings {
   const stored: unknown = JSON.parse(json);
   if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return defaultSettings;
   const settings = mergeSettings(defaultSettings, stored as Partial<Settings>);
+  // Civitai starts off for new users since 0.12. Settings from before it had a switch meant "on".
+  if ((stored as Partial<Settings>).dataSources?.civitai === undefined) settings.dataSources.civitai = true;
+  // The same for the translation, which had no switch before 0.12 and always ran.
+  if ((stored as Partial<Settings>).translateWithGoogle === undefined) settings.translateWithGoogle = true;
   // Replaced by aiDiscoveryEnabled, which costs money and so starts off whatever this one said.
   delete settings.dataSources.apiDiscovery;
   return settings;
@@ -90,6 +94,47 @@ async function mapSecrets(settings: Settings, change: Change, changeHeader: Chan
   next.apiConfig = apiConfig;
   for (const field of SECRET_FIELDS) {
     if (settings[field]) next[field] = await change(settings[field]);
+  }
+  return next;
+}
+
+/** Every secret that has a value, by place. A key and a header of the same provider differ in place. */
+function secretsByPlace(settings: Settings): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const field of SECRET_FIELDS) if (settings[field]) found.set(field, settings[field]);
+  for (const [key, config] of Object.entries(settings.apiConfig)) {
+    if (config?.apiKey) found.set(JSON.stringify([key]), config.apiKey);
+    for (const [name, value] of Object.entries(config?.headers ?? {})) if (value) found.set(JSON.stringify([key, name]), value);
+  }
+  return found;
+}
+
+/**
+ * Stored secrets that could not be opened, for example while the system key store is locked. The
+ * app shows them as empty, so a save would remove them for good without this copy.
+ */
+export const lockedSecrets = (stored: Settings, opened: Settings) => withoutSecretsIn(opened, secretsByPlace(stored));
+
+/** The locked secrets that `settings` has no value for. One that the user replaced is not kept. */
+export function withoutSecretsIn(settings: Settings, locked: Map<string, string>): Map<string, string> {
+  if (locked.size === 0) return locked;
+  const readable = secretsByPlace(settings);
+  return new Map([...locked].filter(([place]) => !readable.has(place)));
+}
+
+/** `encrypted`, with each locked secret put back unless the user has entered a new one or removed its place. */
+export function keepLocked(encrypted: Settings, locked: ReadonlyMap<string, string>): Settings {
+  if (locked.size === 0) return encrypted;
+  const next = { ...encrypted, apiConfig: { ...encrypted.apiConfig } };
+  for (const field of SECRET_FIELDS) next[field] ||= locked.get(field) ?? next[field];
+  for (const [key, config] of Object.entries(next.apiConfig)) {
+    if (!config) continue;
+    const headers = Object.entries(config.headers ?? {}).map(([name, value]) => [name, (value !== SEALED && value) || locked.get(JSON.stringify([key, name])) || value]);
+    next.apiConfig[key] = {
+      ...config,
+      ...(config.apiKey ? {} : { apiKey: locked.get(JSON.stringify([key])) ?? config.apiKey }),
+      ...(config.headers ? { headers: Object.fromEntries(headers) } : {}),
+    };
   }
   return next;
 }

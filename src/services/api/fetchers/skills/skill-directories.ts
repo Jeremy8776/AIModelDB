@@ -6,7 +6,8 @@
  *   It lists over 800,000 skills, so the cap keeps the best voted.
  * - https://agentskills.to/api/skills (no key, up to 1,000 a page, `offset`): { skills: [{ slug,
  *   name, description, total_install, category, github_json: { owner, repo }, metadata:
- *   { install_command } }] }. A skill without its own text carries the site's slogan.
+ *   { install_command } }] }, most installed first. A skill without its own text carries the site's
+ *   slogan. The site fails from offset 3,000, so the app stops there.
  *
  * Both index skills from GitHub, so ids are "owner/repo/slug" and one skill in both is one record.
  * Neither gives a licence. Both are only read, and link back to the listing.
@@ -154,5 +155,6 @@ async function readPages<T extends { slug: string }>(
 export const fetchSkillsDirectory = (options: SkillFetchOptions = {}): Promise<Skill[]> => readPages<SkillsDirectoryEntry>(
     offset => `${SKILLS_DIRECTORY_URL}?limit=100&offset=${offset}&sort=votes`, 100, 1000, 'Skills Directory', mapSkillsDirectoryEntry, options);
 
-export const fetchAgentSkillsTo = (options: SkillFetchOptions = {}): Promise<Skill[]> => readPages<AgentSkillsEntry>(
-    offset => `${AGENT_SKILLS_URL}?limit=1000&offset=${offset}`, 1000, 5000, 'AgentSkills.to', mapAgentSkillsEntry, options);
+/** Nine in ten have no description. Such a row is only a name, so it is left out. */
+export const fetchAgentSkillsTo = async (options: SkillFetchOptions = {}): Promise<Skill[]> => (await readPages<AgentSkillsEntry>(
+    offset => `${AGENT_SKILLS_URL}?limit=1000&offset=${offset}`, 1000, 3000, 'AgentSkills.to', mapAgentSkillsEntry, options)).filter(skill => skill.description);

@@ -35,7 +35,7 @@ describe('mapOnnxManifest', () => {
         expect(style.domain).toBe('ImageGen');
         expect(text.domain).toBe('LLM');
         expect(sr.domain).toBe('Upscaler');
-        expect(cls.domain).toBe('VLM');
+        expect(cls.domain).toBe('Classifier');
         expect(cls.license.name).toBe('Apache-2.0');
         expect(cls.hosting.weights_available).toBe(true);
     });

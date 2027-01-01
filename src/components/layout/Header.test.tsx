@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Header } from './Header';
 
 const props = {
-    query: '', onQueryChange: () => {}, searchRef: createRef<HTMLInputElement>(), isSyncing: true,
+    query: '', onQueryChange: () => {}, suggest: () => [], onOpenResult: () => {}, searchRef: createRef<HTMLInputElement>(), isSyncing: true,
     onSync: () => {}, onAddModel: () => {}, onImport: () => {}, onSettings: () => {}, theme: 'dark' as const,
 };
 

@@ -44,7 +44,6 @@
         "local": "Local",
         "saveAndApprove": "Save & Approve",
         "runCheck": "Run Check",
-        "favorite": "Favorite",
         "favorited": "Favorited",
         "flag": "Flag",
         "flagged": "Flagged",
@@ -55,8 +54,7 @@
         "notAllowed": "Not allowed",
         "other": "Other",
         "dismiss": "Dismiss",
-        "copied": "Copied",
-        "copyToClipboard": "Copy to clipboard"
+        "copied": "Copied"
     },
     "header": {
         "searchPlaceholder": "Search models...",
@@ -68,7 +66,11 @@
         "searchPlaceholderMcp": "Search MCP servers, models, and skills…",
         "searchPlaceholderSkills": "Search skills, models, and MCP servers…",
         "cancelSync": "Cancel sync",
-        "cancelSyncHint": "Stop the sync. Models that were already added stay."
+        "cancelSyncHint": "Stop the sync. Models that were already added stay.",
+        "clearSearch": "Clear search",
+        "suggestions": "Suggestions",
+        "unknownFilter": "\"{{filter}}:\" is not a filter. Filters: {{list}}",
+        "unreadableFilter": "\"{{text}}\" was ignored, because its value could not be read."
     },
     "toolbar": {
         "models": "models",
@@ -84,7 +86,9 @@
         "justNow": "just now",
         "modelTotal": "{{total}} models",
         "serverTotal": "{{total}} servers",
-        "skillTotal": "{{total}} skills"
+        "skillTotal": "{{total}} skills",
+        "modelsShown": "{{shown}} of {{total}} models",
+        "unknownLeftOut": "{{total}} left out: no value known"
     },
     "filters": {
         "title": "Filters",
@@ -101,7 +105,23 @@
         "hideNSFW": "Hide NSFW",
         "clearFilters": "Clear All Filters",
         "excludeTagsPlaceholder": "e.g. deprecated, beta",
-        "includeTagsPlaceholder": "e.g. transformers, diffusion"
+        "includeTagsPlaceholder": "e.g. transformers, diffusion",
+        "any": "Any",
+        "atLeast": "{{value}} or more",
+        "atMost": "Up to {{value}}",
+        "fitsOnly": "Only models that fit",
+        "hide": "Hide filters",
+        "maxPrice": "Price per 1M tokens",
+        "maxSize": "Size (parameters)",
+        "memoryHelp": "Set it to see which open models should fit. On a Mac, use the total memory.",
+        "memoryNotSet": "Not set",
+        "memoryNote": "Each open model shows if it should fit. This is an estimate, and it does not say how fast the model runs.",
+        "minContext": "Context window",
+        "myMemory": "My graphics memory",
+        "openWeights": "Open weights",
+        "priceNote": "A mix of 3 parts input and 1 part output.",
+        "show": "Show filters",
+        "toolUse": "Tool use"
     },
     "table": {
         "name": "Name",
@@ -116,7 +136,10 @@
         "scrollToTop": "Scroll to top",
         "selectRow": "Select {{name}}",
         "unknownModel": "Unknown Model",
-        "unreleased": "Unreleased"
+        "unreleased": "Unreleased",
+        "localHint": "The weights can be downloaded. See the licence for what is allowed.",
+        "contextShort": "{{value}} context",
+        "selectPage": "Select all rows on this page"
     },
     "domains": {
         "All": "All",
@@ -135,7 +158,9 @@
         "FineTune": "Fine-Tune",
         "BackgroundRemoval": "Background Removal",
         "Upscaler": "Upscaler",
-        "Other": "Other"
+        "Other": "Other",
+        "Embedding": "Embedding",
+        "Classifier": "Classifier"
     },
     "licenses": {
         "Proprietary": "Proprietary",
@@ -164,34 +189,35 @@
         },
         "history": {
             "title": "Sync History & Rollback",
-            "description": "Manage snapshots of your database. You can rollback to previous states if a sync causes issues.",
+            "description": "Snapshots of your models, MCP servers and skills. Go back to one if a sync or an agent causes problems.",
             "createSnapshot": "Create Snapshot",
             "recentSnapshots": "Recent Snapshots",
             "clickToConfirm": "Click to Confirm",
             "clearAll": "Clear All",
             "noSnapshots": "No history snapshots found.",
-            "autoCreatedHint": "Snapshots are created automatically during sync.",
-            "models": "models",
+            "autoCreatedHint": "Snapshots are made automatically before a sync and before the first edit of an agent.",
             "restore": "Restore",
             "manualSnapshot": "Manual Snapshot",
             "createdManual": "Created manual history snapshot",
             "restored": "Restored snapshot: {{desc}}",
             "restoreFailed": "Failed to restore snapshot: {{id}}",
             "clearedAll": "Cleared all history snapshots",
-            "confirmRestore": "Are you sure you want to restore the snapshot from {{date}}? This will overwrite current data.",
-            "warning": "Restoring a snapshot will replace your entire current database with the snapshot data. Snapshots are stored in your browser's local storage and may be cleared if you clear browser data.",
-            "beforeSync": "Pre-sync backup ({{total}} models)",
+            "confirmRestore": "Replace the current list ({{list}}) with the snapshot from {{date}}? The current list is saved to History first.",
+            "warning": "Each snapshot holds one list. Restoring replaces only that list. Older automatic snapshots are removed. The ones you create stay until you delete them.",
+            "beforeSync": "Backup before a sync",
             "beforeAgent": "Before agent edits (MCP)",
             "createFailed": "The snapshot is not saved. The disk may be full. Delete old snapshots or free some space, then try again.",
             "restoreFailedTitle": "The snapshot could not be restored",
             "restoreFailedMessage": "Your current data did not change.",
-            "deleteSnapshot": "Delete snapshot"
+            "deleteSnapshot": "Delete snapshot",
+            "beforeRestore": "Before a restore",
+            "waitForSync": "You can restore when the sync has finished"
         },
         "dataSources": {
             "title": "Data Sources",
             "description": "Enable or disable data sources for model synchronization",
-            "syncModels": "Sync Models",
-            "syncModelsDesc": "Fetch latest models from enabled sources",
+            "syncModels": "Sync everything",
+            "syncModelsDesc": "Get models, MCP servers and skills from the sources that are on",
             "incremental": "Incremental sync",
             "incrementalDesc": "Only fetch what changed since each source last synced, newest first. A full refresh still runs automatically every 14 days.",
             "syncNow": "Sync Now",
@@ -215,7 +241,10 @@
             "keyRequired": "API key (required)",
             "tokenOptional": "Token (optional)",
             "saved": "Saved",
-            "categoryLabel": "Source category"
+            "categoryLabel": "Source category",
+            "countNeedKey": "{{total}} need a key",
+            "translate": "Translate with Google",
+            "translateDesc": "Model texts in Chinese, Japanese or Korean go to Google Translate during a sync and come back in English. When this is off, they stay as they are and nothing goes to Google."
         },
         "security": {
             "title": "Security & Content Filtering",
@@ -280,7 +309,9 @@
             "presets": {
                 "default": "Default",
                 "sketch": "Sketch",
-                "retro": "Retro"
+                "retro": "Retro",
+                "light": "Light",
+                "system": "Light or dark, same as the system"
             },
             "customSuffix": " (Custom)",
             "stylePresetHint": "Choose a pre-defined visual style for the application.",
@@ -444,7 +475,9 @@
                 "title": "Resources",
                 "github": "GitHub Repository",
                 "releaseNotes": "Release Notes",
-                "reportIssue": "Report an Issue"
+                "reportIssue": "Report an Issue",
+                "openLogs": "Open log folder",
+                "reportHint": "Opens a form on GitHub with your app version and system. Nothing else is sent."
             },
             "maintenance": {
                 "title": "Maintenance",
@@ -453,7 +486,7 @@
             },
             "updates": {
                 "title": "Updates",
-                "description": "Check for new versions of AI Model DB Pro.",
+                "description": "Check for new versions of AI Model DB.",
                 "check": "Check for Updates",
                 "checking": "Checking for updates...",
                 "newVersion": "New Version Detected!",
@@ -485,7 +518,7 @@
             "showToken": "Show token",
             "hideToken": "Hide token",
             "newToken": "New token",
-            "tokenHint": "Treat this like a password. A new token disconnects every agent that uses the old one.",
+            "tokenHint": "Treat this like a password. It is for agents you set up by hand. A new token disconnects every agent that uses the old one.",
             "tokenLocked": "The access token is locked in the system keychain. Unlock the keychain and restart the app, or make a new token.",
             "tokenUnencrypted": "This system has no keychain, so the token is saved without encryption.",
             "portInvalid": "Use a whole number from 1024 to 65535.",
@@ -495,10 +528,10 @@
             "otherClients": "Cursor, Windsurf and other MCP clients that read an mcpServers block (add to the client's MCP config)",
             "copy": "Copy",
             "copied": "Copied",
-            "toolsHint": "Agents can search models, MCP servers and skills, fill missing fields, and check records against their sources. Hand edits are never overwritten, and the model list is saved to History before an agent's first change to it, so you can roll model edits back.",
+            "toolsHint": "Agents can search models, MCP servers and skills, fill missing fields, and check records against their sources. Hand edits are never overwritten, and each list is saved to History before an agent's first change to it, so you can roll its edits back.",
             "desktopOnly": "Agent Access needs the desktop app.",
             "agentsTitle": "Your agents",
-            "agentsHint": "Agents found on this computer. Connect adds AI Model DB to that agent's MCP config, with the token. Other settings in the file are kept, and a backup is saved the first time.",
+            "agentsHint": "Agents found on this computer. Connect adds AI Model DB to that agent's MCP config, with a token of its own, so you can limit or revoke each one alone. Other settings in the file are kept, and a backup is saved the first time.",
             "statusConnected": "Connected",
             "statusStale": "Connected with an old token or port. Update it.",
             "statusUnreadable": "Config file has comments, so it can't be edited safely. Use Connect by hand.",
@@ -523,19 +556,20 @@
                 "kiro": "Kiro reloads MCP servers when the file changes.",
                 "lm-studio": "Turn the server on under Integrations in LM Studio chat.",
                 "codex": "Start a new Codex session.",
-                "hermes": "Start a new Hermes session."
+                "hermes": "Start a new Hermes session.",
+                "antigravity": "In Antigravity, open the MCP servers list and restart the server. In the CLI, run /mcp."
             },
             "statusLauncher": "Runs other agents. Connect Claude Code, Codex or Hermes and their Ollama runs get it too.",
             "trust": {
                 "title": "Trust",
                 "editsLegend": "Agent edits",
                 "direct": "Apply agent edits directly",
-                "directHint": "Checked facts land at once. History keeps a snapshot of the model list from before the first model change.",
+                "directHint": "Checked facts land at once. History keeps a snapshot of each list from before its first change.",
                 "review": "Queue for my review",
                 "reviewHint": "Agent edits wait in the review list below until you approve or reject each one.",
                 "connections": "Connections",
-                "staticToken": "Static token",
-                "staticTokenHint": "Agents set up with Connect or the copied config.",
+                "staticToken": "Shared token",
+                "staticTokenHint": "Agents set up by hand, or connected before each agent had its own token.",
                 "accessFor": "Access for {{name}}",
                 "readWrite": "Read and write",
                 "readOnly": "Read only",
@@ -578,7 +612,15 @@
                 },
                 "open": "Open review",
                 "modalHint": "Agent edits wait here until you approve them. For a flag, choose whether to keep or remove the record."
-            }
+            },
+            "paused": "Paused from the tray icon",
+            "background": {
+                "keep": "Keep running in the background",
+                "keepHint": "Closing the window hides it, so your agents stay connected. Open or quit the app from its tray icon. The database stays in memory.",
+                "signIn": "Start when I sign in to this computer",
+                "signInHint": "The app starts hidden, without a window."
+            },
+            "statusShared": "Connected with the shared token. Update to give it its own."
         },
         "saveFailed": "This could not be saved to disk. It works until you close the app."
     },
@@ -630,7 +672,8 @@
         "ordering": {
             "incomplete": "Most Incomplete First",
             "recent": "Most Recent First",
-            "oldest": "Oldest First"
+            "oldest": "Oldest First",
+            "popular": "Most downloads first"
         },
         "defaultSettings": "Default Settings",
         "advanced": "Advanced",
@@ -644,7 +687,6 @@
         "modelsVia_other": "Estimating for {{count}} models via {{provider}}",
         "free": "Free",
         "cancel": "Cancel",
-        "configureProvider": "Please configure a provider",
         "failedMessage": "Validation request failed",
         "batchSize": "Batch Size",
         "pauseMs": "Pause (ms)",
@@ -656,7 +698,10 @@
         "priceUnknown": "Price not known",
         "resultCancelled": "Stopped early. The changes made so far are kept.",
         "resultErrors": "{{failed}} records got no usable answer. {{reason}}",
-        "resultFilled": "Filled blank fields in {{updated}} of {{total}} records."
+        "resultFilled": "Filled blank fields in {{updated}} of {{total}} records.",
+        "needsProvider": "Validation needs an AI provider.",
+        "needsProviderDesc": "Add the key of a provider, or switch on Ollama to use a model on this computer. A full sync needs no provider: it reads all sources again and fills the blanks they can fill.",
+        "openApiConfig": "Set up a provider"
     },
     "validationResults": {
         "title": "Validation Results",
@@ -684,15 +729,7 @@
         "searchSyntax": "Advanced Search Syntax",
         "searchSyntaxDesc": "Use these operators in the search bar to filter results:",
         "operators": {
-            "domain": "Filter by domain",
-            "license": "Filter by license",
-            "downloads": "Min downloads (>, <, >=, <=)",
-            "tag": "Include models with tag",
             "excludeTag": "Exclude models with tag",
-            "source": "Filter by source",
-            "provider": "Filter by provider",
-            "isFavorite": "Only favorites",
-            "isCommercial": "Commercial use allowed",
             "exactPhrase": "Match exact phrase"
         },
         "pressEsc": "Press Esc to close",
@@ -702,7 +739,7 @@
         "navClose": "Close modal/panel",
         "selToggle": "Toggle model selection",
         "actFocus": "Focus search bar",
-        "actRefresh": "Refresh/Sync models",
+        "actRefresh": "Sync all three lists",
         "genHelp": "Show this help",
         "genSettings": "Open settings",
         "example": "Example:",
@@ -835,11 +872,9 @@
         "localAIStatus": "Local AI Status",
         "sourceDescs": {
             "huggingface": "Popular open-source models",
-            "github": "AI repositories and projects",
             "artificialanalysis": "Model benchmarks",
             "civitai": "Community AI models",
             "openmodeldb": "Open model database",
-            "civitasbay": "AI model marketplace",
             "ollamaLibrary": "Top models from Ollama library"
         },
         "discovery": {
@@ -849,7 +884,8 @@
             "apiTitle": "AI Cloud Discovery",
             "localTitle": "Local Discovery",
             "localDesc": "Find models installed on your machine.",
-            "skip": "You can skip this step and add API keys later in Settings."
+            "skip": "You can skip this step and add API keys later in Settings.",
+            "translateTitle": "Translate Chinese, Japanese and Korean texts into English?"
         },
         "apiKeys": {
             "noneNeeded": "None of your selected sources need API keys. Click Next to continue.",
@@ -877,7 +913,6 @@
     },
     "detailPanel": {
         "loadingDetails": "Loading details...",
-        "viewOnCivitAI": "View on CivitAI",
         "deleteTitle": "Delete Model",
         "license": "License",
         "type": "Type",
@@ -904,7 +939,14 @@
             "context": "Context",
             "benchmarks": "Benchmarks",
             "analytics": "Analytics",
-            "perSource": "Per-source stats"
+            "perSource": "Per-source stats",
+            "canDo": "Supports",
+            "knowledge": "Trained on data until",
+            "maxOutput": "Longest answer",
+            "memory": "Memory to run it (estimate)",
+            "memoryFourBit": "About {{needed}} GB at 4-bit",
+            "memorySixteenBit": "About {{needed}} GB at 16-bit",
+            "tokens": "{{total}} tokens"
         },
         "licenseIPDeployment": "License, IP & Deployment",
         "dataProvenance": "Data Provenance",
@@ -950,7 +992,9 @@
         "downloadTotal": "{{total}} downloads",
         "onPremHint": "Can be run locally or on-premise",
         "previewAlt": "Preview {{index}}",
-        "weightsHint": "Model weights can be downloaded"
+        "weightsHint": "Model weights can be downloaded",
+        "lastConfirmed": "Last confirmed by a source on {{date}}",
+        "lastConfirmedHint": "The last time a source sent this record. Most sources only send what has changed."
     },
     "modelEditor": {
         "title": "Edit Model: {{name}}",
@@ -1008,7 +1052,19 @@
         "reloadApp": "Reload App",
         "resetHint": "If the error persists, you can reset the app data:",
         "showDetails": "Show error details",
-        "tryAgain": "Try Again"
+        "tryAgain": "Try Again",
+        "dbTitle": "Your database could not be read",
+        "dbMessage": "Nothing was deleted. The app saves nothing until this is solved. Restart your computer and try again.",
+        "dbLists": "Could not read: {{lists}}",
+        "dbRestore": "Restore the models backup of {{date}} ({{number}})",
+        "dbRestoreFailed": "The backup could not be read either.",
+        "dbEmpty": "Start with an empty list",
+        "dbEmptyConfirm": "This replaces the stored data with an empty list: {{lists}}. It cannot be undone. A sync brings public records back, but not your favourites and edits.",
+        "dbEmptyButton": "Replace with an empty list",
+        "report": "Report a problem",
+        "reportHint": "Opens a form on GitHub with your app version and system. Nothing else is sent.",
+        "copyDetails": "Copy error details",
+        "copyFailed": "Could not copy"
     },
     "confirmations": {
         "deleteSelected_one": "Are you sure you want to delete {{count}} selected model?",
@@ -1018,7 +1074,11 @@
         "deleteDatabaseConfirm": "Delete all data",
         "deleteAllSelected": "Delete all {{total}}",
         "deleteSelectedHidden": "Your filters hide {{hidden}} of them. They would be deleted too.",
-        "deleteVisibleOnly": "Delete only the {{visible}} shown"
+        "deleteVisibleOnly": "Delete only the {{visible}} shown",
+        "deleteSelectedServers_one": "Are you sure you want to delete {{count}} selected MCP server?",
+        "deleteSelectedServers_other": "Are you sure you want to delete {{count}} selected MCP servers?",
+        "deleteSelectedSkills_one": "Are you sure you want to delete {{count}} selected skill?",
+        "deleteSelectedSkills_other": "Are you sure you want to delete {{count}} selected skills?"
     },
     "updates": {
         "checking": "Checking for updates...",
@@ -1043,20 +1103,11 @@
     },
     "comparison": {
         "title": "Compare Models",
-        "comparing_count": "Comparing {{count}} models",
-        "tabs": {
-            "overview": "Overview",
-            "capabilities": "Capabilities",
-            "technical": "Technical Specs",
-            "pricing": "Pricing & Costs"
-        },
         "downloads": "Downloads",
         "license": "License",
-        "capability": "Capability",
         "capabilities": {
             "weights": "Model Weights",
-            "api": "API Access",
-            "on_prem": "On-Premise Friendly"
+            "api": "API Access"
         },
         "specification": "Specification",
         "technical": {
@@ -1064,13 +1115,28 @@
             "context": "Context Window",
             "domain": "Domain"
         },
-        "estimated_cost": "Estimated Cost",
-        "currency": "Currency",
-        "license_type": "License Type",
         "free": "Free",
         "done": "Done",
         "attributes": {
             "attributionRequired": "Attribution Required"
+        },
+        "best": "Best",
+        "hint": "A tick marks the best value in a row. A dash means that no source gives a value.",
+        "copyMarkdown": "Copy as Markdown",
+        "copyFailed": "Could not copy",
+        "perMillion": "per 1M tokens",
+        "inputPrice": "Input",
+        "outputPrice": "Output",
+        "cachedPrice": "Cached input",
+        "otherPrice": "Other prices",
+        "commercialUse": "Commercial use",
+        "retirement": "Retirement",
+        "groups": {
+            "price": "Price",
+            "limits": "Size and limits",
+            "scores": "Scores",
+            "use": "Use",
+            "about": "About"
         }
     },
     "entityTabs": {
@@ -1092,7 +1158,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Description",
         "downloads": "Downloads",
         "license": "License",
         "links": "Links",
@@ -1102,7 +1167,6 @@
         "provenanceHelp": "These checks show source or ownership signals. They do not guarantee the server is safe or audited.",
         "published": "Published",
         "quickStart": "Quick start",
-        "quickStartHelp": "Paste into your MCP client config. Add any required env vars / headers from below before running.",
         "remotes": "Remote endpoints",
         "repository": "Repository",
         "sources": "Sources",
@@ -1121,17 +1185,31 @@
         "notFound": "Not found",
         "optional": "optional",
         "required": "required",
-        "secret": "secret"
+        "secret": "secret",
+        "copyCommand": "Copy command",
+        "copyConfig": "Copy config",
+        "copyAddress": "Copy address",
+        "configFor": "Config for",
+        "configHelp": "To add it to an agent, choose the agent and copy the config. Replace each <NAME> with your own value.",
+        "clientClaudeCode": "Claude Code (command)",
+        "clientJson": "Claude Desktop, Cursor and others (JSON)",
+        "clientVsCode": "VS Code (JSON)",
+        "noSafeCommand": "This server has characters that are not safe in a command line. Use the JSON config.",
+        "optionalSettings": "Optional settings, not included: {{names}}",
+        "runFirst": "Run this first",
+        "downloadBundle": "Download bundle (.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "Directory listed",
-        "hasPackages": "Installable packages",
+        "hasPackages": "Has packages",
         "hasRemotes": "Has remote endpoints",
         "imageVerified": "Docker image",
         "namespaceVerified": "Publisher namespace",
         "registry": "Package registry",
         "transport": "Transport",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "installable": "Installable only",
+        "showDeprecated": "Show deprecated ({{total}})"
     },
     "mcpTable": {
         "name": "Name",
@@ -1140,7 +1218,8 @@
         "runtimeHint": "Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).",
         "setup": "Setup",
         "setupHint": "What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "verifiedHint": "Order: official or Docker signed first, then installable, listed by more sources, updated recently, more installs. Not a security audit."
     },
     "skills": {
         "empty": {
@@ -1154,7 +1233,6 @@
         "category": "Category",
         "classification": "Classification",
         "commercialUse": "Commercial use",
-        "description": "Description",
         "homepage": "Homepage",
         "install": "Install",
         "license": "License",
@@ -1193,9 +1271,9 @@
     },
     "emptyState": {
         "title": "Welcome to AI Model Database",
-        "subtitle": "Your centralized hub for tracking, organizing, and managing AI models from multiple providers and platforms.",
-        "setupSources": "Setup Data Sources",
-        "setupSourcesDesc": "Connect to Hugging Face, CivitAI, and other platforms",
+        "subtitle": "A local database of AI models, MCP servers and agent skills. Your own agents can search it too.",
+        "setupSources": "Choose sources",
+        "setupSourcesDesc": "Pick where the data comes from, and add keys if you have them",
         "importFile": "Import from File",
         "importFileDesc": "Load models from JSON, CSV, or Excel files",
         "shortcutHint": "Press <kbd>?</kbd> for keyboard shortcuts",
@@ -1203,7 +1281,10 @@
         "importCustom": "Import Custom Data",
         "noMatch": "No models match the current filters.",
         "noModelsDesc": "Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.",
-        "noModelsTitle": "No models in the local database"
+        "noModelsTitle": "No models in the local database",
+        "unknownNote": "{{total}} models were left out because the value is not known.",
+        "getData": "Get the data (no keys needed)",
+        "getDataDesc": "The first sync takes a few minutes. You can use the app while it runs."
     },
     "backup": {
         "continueWithout": "Go on without a backup",
@@ -1226,13 +1307,18 @@
         "keysRequired": "Keys required",
         "localHint": "Local install via {{runtime}}",
         "noChecks": "No checks",
-        "noSetup": "No setup",
         "optionalConfig": "Optional config",
         "optionalName": "{{name}} (optional)",
         "publisherVerified": "Publisher verified",
         "remote": "Remote",
         "remoteHint": "Remote endpoint over {{protocol}}",
-        "unknownHint": "No install or endpoint info on record"
+        "unknownHint": "No install or endpoint info on record",
+        "noKeysListed": "No keys listed",
+        "deprecated": "Deprecated",
+        "deprecatedHint": "The publisher withdrew this server from the official registry.",
+        "official": "Official",
+        "officialHint": "Published by the vendor itself. Not a security audit.",
+        "sources": "{{total}} sources"
     },
     "pricing": {
         "apiAccess": "API access",
@@ -1254,7 +1340,13 @@
         "perYearShort": "{{price}}/yr",
         "subscriptionPlan": "Subscription",
         "tokensShort": "{{price}}/1M tokens",
-        "variable": "Variable pricing"
+        "variable": "Variable pricing",
+        "sourceOnly": "{{source}} price",
+        "sourceOn": "{{source}} price, read on {{date}}",
+        "ratesFrom": "Converted with exchange rates from {{date}}.",
+        "cacheRead": "{{price}} cached input",
+        "cacheWrite": "{{price}} to fill the cache",
+        "byMaker": "Price of the maker"
     },
     "providerErrors": {
         "no-key": "No API key is saved for {{provider}}. Add one in Settings, API configuration.",
@@ -1285,14 +1377,27 @@
         "source": "Source",
         "sourceDesc": "Filter by source catalog",
         "tag": "Tag",
-        "tagDesc": "Filter by tag"
+        "tagDesc": "Filter by tag",
+        "context": "Context",
+        "contextDesc": "Models with at least this context, such as context:>200k",
+        "downloads": "Downloads",
+        "downloadsDesc": "Number of downloads, such as downloads:>1m",
+        "has": "Has",
+        "hasDesc": "Models with tool use, reasoning or structured output",
+        "is": "Is",
+        "isDesc": "Favourite, commercial use, open weights or retiring",
+        "price": "Price",
+        "priceDesc": "US dollars per 1M tokens, such as price:<1",
+        "size": "Size",
+        "sizeDesc": "Number of parameters, such as size:<32b"
     },
     "selectionBar": {
         "clear": "Clear selection",
         "compare": "Compare ({{total}})",
         "delete": "Delete selected",
         "export": "Export selected",
-        "selected": "{{total}} selected"
+        "selected": "{{total}} selected",
+        "compareLimit": "Select {{min}} to {{max}} models to compare them"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills spec",
@@ -1339,6 +1444,76 @@
         "validationUpdated": "{{updated}} updated",
         "webSearchUsed": "web search used",
         "deletedModels_one": "Deleted {{count}} model",
-        "deletedModels_other": "Deleted {{count}} models"
+        "deletedModels_other": "Deleted {{count}} models",
+        "deletedServers_one": "Deleted {{count}} MCP server",
+        "deletedServers_other": "Deleted {{count}} MCP servers",
+        "deletedSkills_one": "Deleted {{count}} skill",
+        "deletedSkills_other": "Deleted {{count}} skills"
+    },
+    "capabilities": {
+        "reasoning": "Reasoning",
+        "structured": "Structured output",
+        "tools": "Tool use"
+    },
+    "memoryFit": {
+        "estimate": "Estimate: needs about {{needed}} GB, you have {{memory}} GB. It does not say how fast the model runs.",
+        "fits": "Fits",
+        "tight": "Tight fit",
+        "tooBig": "Too big"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} in MCP Servers",
+        "inModels": "{{total}} in Models",
+        "inSkills": "{{total}} in Skills"
+    },
+    "retirement": {
+        "retiredOn": "Retired on {{date}}",
+        "retiresOn": "Retires on {{date}}"
+    },
+    "sort": {
+        "cheapest": "Cheapest",
+        "context": "Largest context",
+        "downloads": "Most downloaded",
+        "label": "Sort by",
+        "match": "Best match",
+        "name": "Name A to Z",
+        "newest": "Newest",
+        "provider": "Provider A to Z",
+        "smallest": "Smallest size",
+        "updated": "Recently updated"
+    },
+    "whatIsNew": {
+        "title": "What is new",
+        "lastSync": "In the last sync",
+        "days": "In the last {{days}} days",
+        "close": "Show everything",
+        "nothing": "Nothing new here in this period.",
+        "favourites": "Changes to your favourites",
+        "priceChange": "price was {{from}}, now {{to}}",
+        "retirementGone": "no longer has a retirement date",
+        "showCopies": "Show {{total}} repackaged copies (GGUF, 4-bit and similar)",
+        "hideCopies": "Hide {{total}} repackaged copies (GGUF, 4-bit and similar)"
+    },
+    "tray": {
+        "open": "Open AI Model DB",
+        "pause": "Pause agents",
+        "resume": "Resume agents",
+        "quit": "Quit",
+        "hiddenTitle": "AI Model DB is still running",
+        "hiddenBody": "Your agents can still use the database. Open or quit the app from its tray icon.",
+        "crashTitle": "AI Model DB keeps stopping",
+        "crashBody": "The app stopped several times in a few minutes. Your saved data is still on this computer. You can load the app again or quit it.",
+        "crashReload": "Load again"
+    },
+    "registrySearch": {
+        "title": "Official MCP registry",
+        "hint": "This list holds only a part of the official MCP registry.",
+        "button": "Search the full registry",
+        "failed": "The registry did not answer. Try again later.",
+        "none": "The registry has no server for these words.",
+        "more": "The registry has more matches than these. Add a word to narrow the search.",
+        "stored": "In your list",
+        "add": "Add",
+        "addNamed": "Add {{name}}"
     }
 }

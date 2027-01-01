@@ -30,7 +30,7 @@ describe('mapPulseEntry', () => {
             packages: [{ registryType: 'npm', identifier: 'x', runtimeHint: 'npx' }, { registryType: 'mcpb', identifier: 'y.mcpb' }, { identifier: 'no-type' } as never],
         } })!;
         expect(server.remotes?.map(remote => remote.type)).toEqual(['sse', 'streamable-http']);
-        expect(server.packages?.map(pkg => [pkg.registryType, pkg.runtimeHint])).toEqual([['npm', 'node'], ['other', null]]);
+        expect(server.packages?.map(pkg => [pkg.registryType, pkg.runtimeHint])).toEqual([['npm', 'node'], ['mcpb', null]]);
         expect(appendMCPServers([], [server])).toHaveLength(1);
     });
 

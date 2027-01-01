@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, screen, Menu, MenuItem, Tray, Notification } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
@@ -10,6 +10,11 @@ const { claimSingleInstance, focusWindow } = require('./single-instance');
 const { createUpdateController } = require('./updates');
 const { translateText } = require('./translate');
 const { registerMcpServer } = require('./mcp');
+const { createSecrets, registerSecretHandlers } = require('./secrets');
+const { createBackgroundMode, registerBackgroundHandlers } = require('./background');
+const { createAppLog } = require('./app-log');
+const { createCrashGuard, logMainProcessErrors } = require('./crash-guard');
+const { createWindowState, FILE_NAME: WINDOW_FILE, MIN_SIZE } = require('./window-state');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -18,8 +23,14 @@ const RENDERER_READY_TIMEOUT_MS = 6000;
 let mainWindow = null;
 let splashWindow = null;
 let revealState = null;
+// Size and place of the window from the last time (electron/window-state.js).
+let windowState = null;
 // Local MCP server for agents (electron/mcp). Off until the user enables it.
 let mcpServer = null;
+// Tray icon and hiding instead of closing (electron/background.js). Set when the app is ready.
+let background = null;
+// Started at sign-in: everything loads, but no window opens until the user asks for it.
+let quietStart = false;
 
 // Packaging alone decides dev mode. An installed app must never honour
 // NODE_ENV=development: it would load http://localhost:5173 and give whatever
@@ -29,18 +40,33 @@ const isDev = !app.isPackaged;
 // Before anything opens the profile: a second copy would show an empty database.
 const isFirstInstance = claimSingleInstance({
     app,
-    onSecondLaunch: () => {
-        if (!mainWindow) {
-            if (app.isReady()) createWindow();
-        } else if (revealState && !revealState.shown) {
-            focusWindow(splashWindow); // still loading; the main window follows by itself
-        } else {
-            focusWindow(mainWindow);
-        }
-    },
+    onSecondLaunch: showMainWindow,
 });
 
-autoUpdater.logger = isDev ? console : null;
+/** Opens the window or brings it forward, also from the tray or after a hidden start. */
+function showMainWindow() {
+    quietStart = false;
+    if (!mainWindow) {
+        if (app.isReady()) createWindow();
+    } else if (!revealState || revealState.shown) {
+        focusWindow(mainWindow);
+    } else if (revealState.ready) {
+        revealMainWindow();
+    } else {
+        focusWindow(splashWindow); // still loading; the main window follows by itself
+    }
+}
+
+// What went wrong, in a file on this computer only. A second copy quits at once and writes nothing.
+const log = createAppLog({ dir: app.getPath('logs'), home: app.getPath('home') });
+if (isFirstInstance) {
+    log.captureConsole(console);
+    logMainProcessErrors({ process, log });
+    log.write('info', `[App] Start ${app.getVersion()} on ${process.platform} ${process.arch}`);
+}
+const crashGuard = createCrashGuard({ app, dialog, log });
+
+autoUpdater.logger = isDev ? console : log.logger;
 const updates = createUpdateController({
     autoUpdater,
     isDev,
@@ -48,8 +74,14 @@ const updates = createUpdateController({
     send: sendStatusToWindow,
     // On Linux the updater starts the new version before this one has quit, so the lock must
     // be free by then or the new copy would quit at once.
-    beforeInstall: () => app.releaseSingleInstanceLock(),
-    installFailed: () => app.requestSingleInstanceLock(),
+    beforeInstall: () => {
+        if (background) background.allowClose(true);
+        app.releaseSingleInstanceLock();
+    },
+    installFailed: () => {
+        if (background) background.allowClose(false);
+        app.requestSingleInstanceLock();
+    },
 });
 
 function createSplashWindow() {
@@ -90,10 +122,16 @@ function createSplashWindow() {
 function revealMainWindow(force = false) {
     const state = revealState;
     if (!state || state.shown || !mainWindow || mainWindow.isDestroyed()) return;
-    if (!force && !(state.painted && state.mounted)) return;
-    state.shown = true;
+    if (force || (state.painted && state.mounted)) state.ready = true;
+    if (!state.ready) return;
     clearTimeout(state.timer);
+    if (quietStart) {
+        updates.scheduleBackgroundCheck();
+        return;
+    }
+    state.shown = true;
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
+    if (windowState.isMaximised()) mainWindow.maximize();
     mainWindow.show();
     mainWindow.focus();
     updates.scheduleBackgroundCheck();
@@ -101,11 +139,11 @@ function revealMainWindow(force = false) {
 
 function createWindow() {
     // Create the browser window with themed title bar
+    windowState = windowState || createWindowState({ file: path.join(app.getPath('userData'), WINDOW_FILE), screen });
     mainWindow = new BrowserWindow({
-        width: 1662,
-        height: 1070,
-        minWidth: 1000,
-        minHeight: 700,
+        ...windowState.bounds(),
+        minWidth: MIN_SIZE.width,
+        minHeight: MIN_SIZE.height,
         title: 'AI Model DB',
         icon: path.join(__dirname, '../public/favicon.svg'),
         backgroundColor: '#0a0a0b',
@@ -193,7 +231,7 @@ function createWindow() {
     // Show the window once Chromium has painted AND the renderer reports React has
     // mounted, so the user never sees an empty page. A timeout covers a renderer
     // that never reports (crash, script error).
-    revealState = { painted: false, mounted: false, shown: false, timer: null };
+    revealState = { painted: false, mounted: false, ready: false, shown: false, timer: null };
     revealState.timer = setTimeout(() => revealMainWindow(true), RENDERER_READY_TIMEOUT_MS);
     mainWindow.once('ready-to-show', () => {
         revealState.painted = true;
@@ -217,6 +255,10 @@ function createWindow() {
         if (safeUrl) shell.openExternal(safeUrl);
     });
 
+    log.watchPage(mainWindow.webContents);
+    crashGuard.watchWindow(mainWindow);
+    windowState.watch(mainWindow);
+    if (background) background.watchWindow(mainWindow);
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
@@ -255,10 +297,23 @@ if (isFirstInstance) app.whenReady().then(() => {
     installPermissionHandlers(session.defaultSession, { getMainWindow: () => mainWindow, isDev });
     const customOrigins = createCustomOrigins({ app, dialog, getMainWindow: () => mainWindow });
     registerCustomOriginHandlers({ ipcMain, isTrusted, customOrigins });
-    registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved });
+    registerProxyHandlers({
+        ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved,
+        userAgent: `AIModelDB/${app.getVersion()} (+https://github.com/Jeremy8776/AIModelDB)`,
+    });
+
+    const secrets = createSecrets(safeStorage);
+    registerSecretHandlers({ ipcMain, isTrusted, secrets });
+
+    background = createBackgroundMode({
+        app, Tray, Menu, Notification, platform: process.platform, argv: process.argv,
+        getMainWindow: () => mainWindow, showWindow: showMainWindow, getAgents: () => mcpServer,
+    });
+    registerBackgroundHandlers({ ipcMain, isTrusted, background });
+    quietStart = background.wantsHiddenStart();
 
     // Show splash in production, skip in dev for faster iteration
-    if (!isDev) {
+    if (!isDev && !quietStart) {
         createSplashWindow();
     }
 
@@ -266,17 +321,19 @@ if (isFirstInstance) app.whenReady().then(() => {
     // After the window exists, so an agent's first call does not meet "window
     // not open". A failure here must not stop the app from opening.
     try {
-        mcpServer = registerMcpServer({ app, ipcMain, safeStorage, dialog, getMainWindow: () => mainWindow, isTrusted });
+        mcpServer = registerMcpServer({ app, ipcMain, secrets, dialog, getMainWindow: () => mainWindow, isTrusted, onChange: () => background.agentsChanged() });
     } catch (error) {
         console.error('[MCP] Could not set up the local MCP server:', error);
     }
+    background.refreshTray();
+    if (quietStart) {
+        // Without agents to serve, or a tray icon to open it from, a hidden app is no use.
+        if (background.hasTray()) background.keepAwake(mainWindow, true);
+        else showMainWindow();
+    }
 
-    app.on('activate', () => {
-        // On macOS, re-create a window when dock icon is clicked
-        if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-        }
-    });
+    // On macOS, a click on the dock icon opens the window again, or shows it when it is hidden.
+    app.on('activate', showMainWindow);
 });
 
 app.on('will-quit', () => {
@@ -297,6 +354,20 @@ ipcMain.handle('get-app-version', () => {
 
 ipcMain.handle('get-platform', () => {
     return process.platform;
+});
+
+// For "Report a problem": what the user would have to look up.
+ipcMain.handle('get-system-info', () => ({
+    platform: process.platform, version: process.getSystemVersion(), arch: process.arch,
+}));
+
+ipcMain.on('open-log-folder', (event) => {
+    if (isTrusted(event)) shell.openPath(log.dir);
+});
+
+// The same message as the tray texts (background.js). Each side takes the texts it knows.
+ipcMain.on('background-labels', (event, labels) => {
+    if (isTrusted(event)) crashGuard.setLabels(labels);
 });
 
 // Privileged IPC is only for our own page (never a navigated-away frame).
@@ -352,42 +423,5 @@ ipcMain.handle('translate-text', async (event, text, targetLang = 'en') => {
     } catch (error) {
         console.error('Translation error:', error);
         return { text: null, error: error.message };
-    }
-});
-
-// SafeStorage IPC handlers
-ipcMain.handle('encrypt-string', async (event, plainText) => {
-    if (!isTrusted(event)) return null;
-    if (!safeStorage.isEncryptionAvailable()) {
-        console.warn('[SafeStorage] Encryption is not available');
-        return null;
-    }
-    try {
-        const prefixed = `ai-model-db-secret:${plainText}`;
-        const buffer = safeStorage.encryptString(prefixed);
-        return buffer.toString('hex');
-    } catch (error) {
-        console.error('[SafeStorage] Encryption failed:', error);
-        throw error;
-    }
-});
-
-ipcMain.handle('decrypt-string', async (event, encryptedHex) => {
-    if (!isTrusted(event)) return null;
-    if (!safeStorage.isEncryptionAvailable()) {
-        console.warn('[SafeStorage] Encryption is not available');
-        return null;
-    }
-    try {
-        const buffer = Buffer.from(encryptedHex, 'hex');
-        const decrypted = safeStorage.decryptString(buffer);
-        if (decrypted.startsWith('ai-model-db-secret:')) {
-            return decrypted.slice('ai-model-db-secret:'.length);
-        }
-        // Fallback for backward compatibility to avoid losing keys on upgrade
-        return decrypted;
-    } catch (error) {
-        console.error('[SafeStorage] Decryption failed:', error);
-        return null; // Return null on failure (e.g. wrong key, corrupted data)
     }
 });

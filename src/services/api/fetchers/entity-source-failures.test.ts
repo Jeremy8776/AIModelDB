@@ -12,7 +12,6 @@ import { fetchMCPServersFromGlama, mapGlamaServerToMCPServer } from './mcp/glama
 import { fetchMCPServersFromNpm, npmObjectToMCPServer } from './mcp/npm-registry';
 import { fetchMCPServersFromPyPI, mapPyPIPackageToMCPServer } from './mcp/pypi';
 import { fetchMCPReferenceServers } from './mcp/reference-servers';
-import { fetchMCPServersFromSmithery } from './mcp/smithery';
 import { fetchAnthropicSkills } from './skills/anthropic-skills';
 import { fetchCoworkPlugins } from './skills/cowork-plugins';
 import { CLINE_RULES_SOURCE, fetchRuleDirSkills } from './skills/github-rule-dirs';
@@ -32,7 +31,6 @@ const sources: Record<string, (options: Options) => Promise<unknown>> = {
     npm: fetchMCPServersFromNpm,
     pypi: fetchMCPServersFromPyPI,
     'reference servers': fetchMCPReferenceServers,
-    smithery: fetchMCPServersFromSmithery,
     'anthropic skills': fetchAnthropicSkills,
     'cowork plugins': fetchCoworkPlugins,
     'rule folders': options => fetchRuleDirSkills(CLINE_RULES_SOURCE, options),

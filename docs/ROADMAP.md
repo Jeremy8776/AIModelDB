@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 27/12/2026.
+Last updated: 01/01/2027.
 
 ## Done in 0.9.0
 
@@ -23,7 +23,7 @@ Last updated: 27/12/2026.
 | Models | Cohere | Cohere key (Settings > API Config) |
 | Models | NVIDIA NIM | No |
 | Models | ONNX Model Zoo | No |
-| MCP | Smithery (top 1,000 by use) | No |
+| MCP | Smithery. Removed in January 2027: the service closed on 31/10/2026 | No |
 | MCP | crates.io | No |
 | MCP | Awesome MCP Lists (about 5,000 servers) | No |
 | MCP | MCP Reference Servers | No (GitHub token raises the rate limit) |
@@ -55,13 +55,17 @@ Every planned source was checked on 27/12/2026. These 24 had data the app can us
 | MCP | Docker Hub (100 most pulled) | No |
 | MCP | Cloudflare | No |
 | MCP | Microsoft | No |
-| MCP | Apify (MCP servers only, not scrapers) | No |
+| MCP | Apify (MCP servers with at least five users, not scrapers) | No |
 | Skills | Hugging Face Skills | No (GitHub token raises the rate limit) |
 | Skills | Skills Directory (first 1,000) | No |
-| Skills | AgentSkills.to (first 5,000) | No |
-| Skills | Cursor Rules Awesome | No |
-| Skills | Awesome ChatGPT Prompts (an excerpt of each prompt) | No |
+| Skills | AgentSkills.to (only skills with a description, off for new users) | No |
+| Skills | Cursor Rules Awesome. Removed in January 2027: one npm package with one rule file | No |
+| Skills | Awesome ChatGPT Prompts (an excerpt of each prompt, off for new users) | No |
 | Skills | Aider Conventions | No (GitHub token raises the rate limit) |
+
+In January 2027 models.dev came in (models, no key): one record per model with the price of its maker, which only
+fills blanks. The GitHub source for models went, because it listed tools such as PyTorch and not models. No other
+source comes in unless it fills a gap that was measured.
 
 Score sources never add a model. They add scores to models that are already in the database.
 
@@ -71,7 +75,6 @@ Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can 
 
 - **MCP 2026-07-28.** The current spec drops the initialize handshake (stateless requests, `server/discover`, `resultType`, cache hints). The server speaks 2025-11-25 and earlier today, which current clients still negotiate. Add the new era alongside.
 - **Test the views in an MCP Apps host.** The views follow the 2026-01-26 extension spec and are unit-tested, but have not run inside a host yet.
-- **History for MCP servers and skills.** History snapshots cover the models list only. Review mode is the safety net for the other two lists today.
 - Agents as a benchmark source: a `record_benchmark` tool would cover other leaderboards without a dedicated source.
 
 ## Next
@@ -79,9 +82,8 @@ Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can 
 Ordered by value for effort.
 
 1. **Test the new sources in the app.** They are unit-tested and were read live from a script, but not yet run inside Electron. Check Gemini, Cohere, Replicate and Bedrock with real keys. Replicate and Bedrock have never been read live.
-2. **Full MCP registry.** The app reads the latest version of up to 10,000 servers and says the list is partial. The registry holds over 37,000, and PulseMCP over 20,000 (the app reads 5,000). The MCP list needs speed work first.
-3. **`cargo` package type** for crates.io servers, so the Quick Start panel can show `cargo install`.
-4. **Multimodal family list.** Sources with no capability data (bare OpenAI-style lists) use a hand-kept name pattern. Replace it when those sources expose modalities.
+2. **Full MCP registry.** The app reads the main vendors, the changes since the last sync (three days on a first one) and up to 1,000 new servers in each sync, and the search box can look in the whole registry. The registry holds about 114,000 servers, and PulseMCP over 20,000 (the app reads 5,000). Next is a full read with a filter: keep a server that another source also lists, and limit each publisher.
+3. **Multimodal family list.** Sources with no capability data (bare OpenAI-style lists) use a hand-kept name pattern. Replace it when those sources expose modalities.
 
 ## Not in the app
 
@@ -100,6 +102,6 @@ The app lists only sources that work, so there are no "Soon" entries (product de
 ## How to open a source
 
 1. Write the fetcher with a pure, exported mapper. Add a test for the mapper. A leaderboard is a `BenchmarkSource` in `src/services/api/fetchers/benchmarks/`: it returns scores, not models.
-2. Register it: `modelSources.ts` (models), `benchmarks/index.ts` (leaderboards), `useMCPServers.ts` (MCP) or `useSkills.ts` (skills).
+2. Register it: `modelSources.ts` (models), `benchmarks/index.ts` (leaderboards), `mcpSourceJobs.ts` (MCP) or `skillSourceJobs.ts` (skills).
 3. Add the host to `electron/security.js` and to `connect-src` in `index.html`.
 4. Add it to `src/services/sources/entitySources.ts` with `status: 'available'`. This is the switch that makes it run. Do not add a source before it works.

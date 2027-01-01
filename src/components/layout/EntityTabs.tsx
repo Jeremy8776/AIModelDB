@@ -1,7 +1,16 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Sparkles } from 'lucide-react';
 import { EntityType } from '../../types';
 import { useEntityType } from '../../context/EntityTypeContext';
+
+const tabId = (entity: EntityType) => `entity-tab-${entity}`;
+const panelId = (entity: EntityType) => `entity-panel-${entity}`;
+
+/** The content of the open tab. Only this panel exists, so only its tab points to one. */
+export function EntityPanel({ entity, children }: { entity: EntityType; children: React.ReactNode }) {
+    return <div role="tabpanel" id={panelId(entity)} aria-labelledby={tabId(entity)}>{children}</div>;
+}
 
 export interface EntityTabsProps {
     /**
@@ -13,6 +22,8 @@ export interface EntityTabsProps {
     matchCounts?: { models: number; mcp: number; skills: number };
     /** True when there's a non-empty search query — gates badge rendering. */
     hasActiveQuery?: boolean;
+    /** Opens and closes the "What is new" view. `total` is what the last sync brought in. */
+    whatIsNew?: { total: number; isOpen: boolean; onToggle: () => void };
 }
 
 /**
@@ -25,8 +36,11 @@ export interface EntityTabsProps {
  *
  * Designed to be rendered at the very top of MainLayout's content slot,
  * flush against the card it adjoins.
+ *
+ * Keyboard: one Tab stop for the strip. Left and Right open the next tab, Home and End the
+ * first and the last. In a right-to-left language Left is the next one.
  */
-export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}) {
+export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTabsProps = {}) {
     const { activeEntity, setActiveEntity } = useEntityType();
     const { t } = useTranslation();
 
@@ -48,16 +62,33 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
         },
     ];
 
+    const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+        const isRtl = document.documentElement.dir === 'rtl';
+        const last = tabs.length - 1;
+        const target = ({
+            ArrowRight: isRtl ? index - 1 : index + 1,
+            ArrowLeft: isRtl ? index + 1 : index - 1,
+            Home: 0,
+            End: last,
+        } as Record<string, number | undefined>)[event.key];
+        if (target === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+        event.preventDefault();
+        const next = tabs[target < 0 ? last : target > last ? 0 : target].id;
+        setActiveEntity(next);
+        document.getElementById(tabId(next))?.focus();
+    };
+
     return (
         // z-30 sits ABOVE the table's sticky header (z-20) so the active tab's
         // bottom edge paints over the table's top border, merging the two.
         // -mb-px pulls the table up by 1px so that overlap lands exactly on the border line.
+        <div className="flex items-end justify-between gap-2 -mb-px relative z-30">
         <div
-            className="flex items-end gap-1 -mb-px relative z-30"
+            className="flex min-w-0 flex-wrap items-end gap-1"
             role="tablist"
             aria-label={t('entityTabs.label', { defaultValue: 'Entity type' })}
         >
-            {tabs.map(tab => {
+            {tabs.map((tab, index) => {
                 const isActive = activeEntity === tab.id;
                 const count = matchCounts ? matchCounts[tab.id] : undefined;
                 const hasHits = hasActiveQuery && count !== undefined && count > 0;
@@ -65,9 +96,13 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
                 return (
                     <button
                         key={tab.id}
+                        id={tabId(tab.id)}
+                        type="button"
                         role="tab"
                         aria-selected={isActive}
-                        aria-controls={`entity-panel-${tab.id}`}
+                        aria-controls={isActive ? panelId(tab.id) : undefined}
+                        tabIndex={isActive ? 0 : -1}
+                        onKeyDown={event => onKeyDown(event, index)}
                         title={
                             hasActiveQuery && count !== undefined
                                 ? `${tab.description} · ${t('entityTabs.matches', { defaultValue: '{{count}} matches', defaultValue_one: '{{count}} match', count })}`
@@ -112,6 +147,19 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
                     </button>
                 );
             })}
+        </div>
+        {whatIsNew && (
+            <button
+                type="button"
+                aria-pressed={whatIsNew.isOpen}
+                onClick={whatIsNew.onToggle}
+                className={`mb-1.5 inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1 text-sm ${whatIsNew.isOpen ? 'border-accent text-text' : 'border-border text-text-secondary hover:border-accent hover:text-text'}`}
+            >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                <span>{t('whatIsNew.title', { defaultValue: 'What is new' })}</span>
+                {whatIsNew.total > 0 && <span className="rounded-full bg-accent/15 px-1.5 text-xs tabular-nums text-accent">{whatIsNew.total.toLocaleString()}</span>}
+            </button>
+        )}
         </div>
     );
 }

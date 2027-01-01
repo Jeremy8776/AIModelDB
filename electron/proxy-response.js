@@ -47,19 +47,31 @@ function hideSecret(text, secret) {
     return text.replace(new RegExp(`(?<![A-Za-z0-9])${literal}(?![A-Za-z0-9])`, 'g'), HIDDEN);
 }
 
+/** Removes everything that looks like a key or token. Also used for the log file (app-log.js). */
+function redactSecrets(text) {
+    let out = String(text || '');
+    for (const pattern of KEY_PATTERNS) out = out.replace(pattern, HIDDEN);
+    return out.replace(NAMED_SECRET, `$1${HIDDEN}`);
+}
+
 /** A short, redacted piece of an error body, or undefined when there is nothing to show. */
 function errorSnippet(text, request) {
     let out = String(text || '');
     for (const secret of sentSecrets(request)) out = hideSecret(out, secret);
-    for (const pattern of KEY_PATTERNS) out = out.replace(pattern, HIDDEN);
-    out = out.replace(NAMED_SECRET, `$1${HIDDEN}`).trim();
+    out = redactSecrets(out).trim();
     return out ? out.slice(0, MAX_SNIPPET_CHARS) : undefined;
 }
 
-/** Retry-After as whole seconds. The header holds seconds or an HTTP date. */
+/**
+ * How long to wait, in whole seconds. Retry-After holds seconds or an HTTP date. GitHub's main limit
+ * has no Retry-After: there `x-ratelimit-reset` is the time in Unix seconds at which it opens again.
+ */
 function retryAfterSeconds(headers, now = Date.now()) {
     const raw = (headers.get('retry-after') || '').trim();
-    if (!raw) return undefined;
+    if (!raw) {
+        const reset = Number(headers.get('x-ratelimit-reset'));
+        return headers.get('x-ratelimit-remaining') === '0' && reset > 1e9 ? Math.max(0, Math.ceil(reset - now / 1000)) : undefined;
+    }
     if (/^\d+(\.\d+)?$/.test(raw)) return Math.ceil(Number(raw));
     const at = Date.parse(raw);
     return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
@@ -86,4 +98,4 @@ function nextPageUrl(headers, { requestUrl, finalUrl, validate }) {
     return undefined;
 }
 
-module.exports = { errorSnippet, retryAfterSeconds, nextPageUrl, MAX_SNIPPET_CHARS };
+module.exports = { errorSnippet, redactSecrets, retryAfterSeconds, nextPageUrl, MAX_SNIPPET_CHARS };

@@ -44,7 +44,6 @@
         "local": "ローカル",
         "saveAndApprove": "保存して承認",
         "runCheck": "チェックを実行",
-        "favorite": "お気に入り",
         "favorited": "お気に入り済み",
         "flag": "フラグを付ける",
         "flagged": "フラグ付き",
@@ -55,8 +54,7 @@
         "notAllowed": "不許可",
         "other": "その他",
         "dismiss": "閉じる",
-        "copied": "コピーしました",
-        "copyToClipboard": "クリップボードにコピー"
+        "copied": "コピーしました"
     },
     "header": {
         "searchPlaceholder": "モデルを検索...",
@@ -68,7 +66,11 @@
         "searchPlaceholderMcp": "MCP サーバー、モデル、スキルを検索…",
         "searchPlaceholderSkills": "スキル、モデル、MCP サーバーを検索…",
         "cancelSync": "同期をキャンセル",
-        "cancelSyncHint": "同期を停止します。追加済みのモデルは残ります。"
+        "cancelSyncHint": "同期を停止します。追加済みのモデルは残ります。",
+        "clearSearch": "検索をクリア",
+        "suggestions": "候補",
+        "unknownFilter": "「{{filter}}:」はフィルターではありません。使えるもの：{{list}}",
+        "unreadableFilter": "値を読み取れないため「{{text}}」は無視されました。"
     },
     "toolbar": {
         "models": "モデル",
@@ -84,7 +86,9 @@
         "justNow": "たった今",
         "modelTotal": "モデル {{total}} 件",
         "serverTotal": "サーバー {{total}} 件",
-        "skillTotal": "スキル {{total}} 件"
+        "skillTotal": "スキル {{total}} 件",
+        "modelsShown": "{{total}}件中{{shown}}件のモデル",
+        "unknownLeftOut": "{{total}}件は値が不明なため除外"
     },
     "filters": {
         "title": "フィルター",
@@ -101,7 +105,23 @@
         "hideNSFW": "NSFW を非表示",
         "clearFilters": "すべてのフィルターをクリア",
         "excludeTagsPlaceholder": "例: deprecated, beta",
-        "includeTagsPlaceholder": "例: transformers, diffusion"
+        "includeTagsPlaceholder": "例: transformers, diffusion",
+        "any": "すべて",
+        "atLeast": "{{value}}以上",
+        "atMost": "{{value}}以下",
+        "fitsOnly": "収まるモデルのみ",
+        "hide": "フィルターを隠す",
+        "maxPrice": "100万トークンあたりの価格",
+        "maxSize": "サイズ（パラメータ数）",
+        "memoryHelp": "設定すると、収まる見込みのオープンモデルが分かります。Macでは合計メモリを使ってください。",
+        "memoryNotSet": "未設定",
+        "memoryNote": "各オープンモデルに収まる見込みかどうかを表示します。推定値であり、速度は示しません。",
+        "minContext": "コンテキスト長",
+        "myMemory": "自分のGPUメモリ",
+        "openWeights": "公開された重み",
+        "priceNote": "入力3に対して出力1の割合で計算。",
+        "show": "フィルターを表示",
+        "toolUse": "ツール使用"
     },
     "table": {
         "name": "名前",
@@ -116,7 +136,10 @@
         "scrollToTop": "トップに戻る",
         "selectRow": "{{name}} を選択",
         "unknownModel": "不明なモデル",
-        "unreleased": "未リリース"
+        "unreleased": "未リリース",
+        "localHint": "重みをダウンロードできます。許可される内容はライセンスをご確認ください。",
+        "contextShort": "コンテキスト{{value}}",
+        "selectPage": "このページのすべての行を選択"
     },
     "domains": {
         "All": "すべて",
@@ -135,7 +158,9 @@
         "FineTune": "ファインチューニング",
         "BackgroundRemoval": "背景除去",
         "Upscaler": "アップスケーラー",
-        "Other": "その他"
+        "Other": "その他",
+        "Embedding": "埋め込み",
+        "Classifier": "分類"
     },
     "licenses": {
         "Proprietary": "プロプライエタリ",
@@ -164,34 +189,35 @@
         },
         "history": {
             "title": "同期履歴とロールバック",
-            "description": "データベースのスナップショットを管理します。同期で問題が発生した場合、以前の状態にロールバックできます。",
+            "description": "モデル、MCP サーバー、スキルのスナップショットです。同期やエージェントで問題が起きたら、元に戻せます。",
             "createSnapshot": "スナップショットを作成",
             "recentSnapshots": "最近のスナップショット",
             "clickToConfirm": "クリックして確認",
             "clearAll": "すべてクリア",
             "noSnapshots": "履歴スナップショットが見つかりません。",
-            "autoCreatedHint": "スナップショットは同期中に自動的に作成されます。",
-            "models": "モデル",
+            "autoCreatedHint": "スナップショットは、同期の前とエージェントの最初の編集の前に自動で作成されます。",
             "restore": "復元",
             "manualSnapshot": "手動スナップショット",
             "createdManual": "手動履歴スナップショットを作成しました",
             "restored": "スナップショットを復元しました: {{desc}}",
             "restoreFailed": "スナップショットの復元に失敗しました: {{id}}",
             "clearedAll": "すべての履歴スナップショットをクリアしました",
-            "confirmRestore": "{{date}}のスナップショットを復元してもよろしいですか？現在のデータは上書きされます。",
-            "warning": "スナップショットを復元すると、現在のデータベース全体がスナップショットデータに置き換わります。スナップショットはブラウザのローカルストレージに保存されており、ブラウザデータをクリアすると削除される場合があります。",
-            "beforeSync": "同期前のバックアップ (モデル {{total}} 件)",
+            "confirmRestore": "現在のリスト（{{list}}）を {{date}} のスナップショットに置き換えますか？現在のリストは先に履歴へ保存されます。",
+            "warning": "各スナップショットには 1 つのリストが入っています。復元すると、そのリストだけが置き換わります。古い自動スナップショットは削除されます。自分で作成したものは、削除するまで残ります。",
+            "beforeSync": "同期前のバックアップ",
             "beforeAgent": "エージェントによる編集の前 (MCP)",
             "createFailed": "スナップショットは保存されていません。ディスクがいっぱいの可能性があります。古いスナップショットを削除するか空き容量を増やしてから、もう一度お試しください。",
             "restoreFailedTitle": "スナップショットを復元できませんでした",
             "restoreFailedMessage": "現在のデータは変わっていません。",
-            "deleteSnapshot": "スナップショットを削除"
+            "deleteSnapshot": "スナップショットを削除",
+            "beforeRestore": "復元の前",
+            "waitForSync": "同期が終わると復元できます"
         },
         "dataSources": {
             "title": "データソース",
             "description": "モデル同期のデータソースを有効または無効にする",
-            "syncModels": "モデルを同期",
-            "syncModelsDesc": "有効なソースから最新のモデルを取得",
+            "syncModels": "すべて同期",
+            "syncModelsDesc": "有効なソースからモデル、MCPサーバー、スキルを取得します",
             "incremental": "増分同期",
             "incrementalDesc": "各ソースの前回の同期以降に変更されたものだけを、新しい順に取得します。完全更新は引き続き 14 日ごとに自動で実行されます。",
             "syncNow": "今すぐ同期",
@@ -215,7 +241,10 @@
             "keyRequired": "API キー (必須)",
             "tokenOptional": "トークン (任意)",
             "saved": "保存しました",
-            "categoryLabel": "ソースのカテゴリ"
+            "categoryLabel": "ソースのカテゴリ",
+            "countNeedKey": "キーが必要: {{total}}",
+            "translate": "Google で翻訳する",
+            "translateDesc": "中国語、日本語、韓国語のモデルの文章を、同期中に Google 翻訳へ送り、英語に翻訳します。オフの場合は元のままで、Google には何も送信しません。"
         },
         "security": {
             "title": "セキュリティとコンテンツフィルタリング",
@@ -280,7 +309,9 @@
             "presets": {
                 "default": "デフォルト",
                 "sketch": "スケッチ",
-                "retro": "レトロ"
+                "retro": "レトロ",
+                "light": "ライト",
+                "system": "システムに合わせる"
             },
             "customSuffix": " (カスタム)",
             "stylePresetHint": "アプリケーションの定義済みビジュアルスタイルを選択します。",
@@ -442,7 +473,9 @@
                 "title": "リソース",
                 "github": "GitHubリポジトリ",
                 "releaseNotes": "リリースノート",
-                "reportIssue": "問題を報告"
+                "reportIssue": "問題を報告",
+                "openLogs": "ログフォルダーを開く",
+                "reportHint": "アプリのバージョンとシステム情報を入れた GitHub のフォームを開きます。ほかには何も送信しません。"
             },
             "maintenance": {
                 "title": "メンテナンス",
@@ -451,7 +484,7 @@
             },
             "updates": {
                 "title": "更新",
-                "description": "AI Model DB Proの新しいバージョンを確認します。",
+                "description": "AI Model DBの新しいバージョンを確認します。",
                 "check": "更新を確認",
                 "checking": "更新を確認中...",
                 "newVersion": "新しいバージョンが検出されました！",
@@ -483,16 +516,16 @@
             "showToken": "トークンを表示",
             "hideToken": "トークンを隠す",
             "newToken": "新しいトークン",
-            "tokenHint": "パスワードと同様に扱ってください。新しいトークンを発行すると、古いトークンを使うエージェントはすべて切断されます。",
+            "tokenHint": "パスワードと同じように扱ってください。手動で設定したエージェント用です。新しいトークンにすると、古いトークンを使うエージェントは切断されます。",
             "connectTitle": "手動で接続",
             "claudeCode": "Claude Code (ターミナルで実行)",
             "otherClients": "Cursor、VS Code、Windsurf などの MCP クライアント (クライアントの MCP 設定に追加)",
             "copy": "コピー",
             "copied": "コピーしました",
-            "toolsHint": "エージェントはモデル、MCP サーバー、スキルを検索し、欠けている項目を埋め、出典と照らしてレコードを確認できます。手動の編集は上書きされず、エージェントの最初の変更の前にデータベースが履歴に保存されるため、元に戻せます。",
+            "toolsHint": "エージェントは、モデル、MCP サーバー、スキルの検索、不足している項目の入力、情報源との照合ができます。手動の編集が上書きされることはありません。各リストは、エージェントが最初に変更する前に履歴へ保存されるため、編集を元に戻せます。",
             "desktopOnly": "エージェントアクセスにはデスクトップアプリが必要です。",
             "agentsTitle": "エージェント",
-            "agentsHint": "このコンピューターで見つかったエージェントです。「接続」で AI Model DB をトークン付きでエージェントの MCP 設定に追加します。ファイル内の他の設定は保持され、初回はバックアップが保存されます。",
+            "agentsHint": "このコンピューターで見つかったエージェントです。「接続」は、専用のトークンとともに AI Model DB をそのエージェントの MCP 設定に追加します。個別に制限や取り消しができます。ファイルの他の設定は保持され、初回はバックアップを保存します。",
             "statusConnected": "接続済み",
             "statusStale": "古いトークンまたはポートで接続されています。更新してください。",
             "statusUnreadable": "設定ファイルにコメントがあるため安全に編集できません。手動で接続してください。",
@@ -517,19 +550,20 @@
                 "kiro": "ファイルが変わると Kiro が MCP サーバーを再読み込みします。",
                 "lm-studio": "LM Studio のチャットの Integrations でサーバーをオンにしてください。",
                 "codex": "新しい Codex セッションを開始してください。",
-                "hermes": "新しい Hermes セッションを開始してください。"
+                "hermes": "新しい Hermes セッションを開始してください。",
+                "antigravity": "Antigravity で MCP サーバーの一覧を開き、サーバーを再起動してください。CLI では /mcp を実行します。"
             },
             "statusLauncher": "他のエージェントを起動するアプリです。Claude Code、Codex、Hermes を接続すれば、Ollama 経由の実行でも使えます。",
             "trust": {
                 "title": "信頼",
                 "editsLegend": "エージェントの編集",
                 "direct": "エージェントの編集をすぐに反映",
-                "directHint": "確認済みの情報はすぐに保存されます。履歴に最初の変更前のスナップショットが残ります。",
+                "directHint": "確認済みの情報はすぐに反映されます。履歴には、各リストの最初の変更前のスナップショットが残ります。",
                 "review": "確認待ちにする",
                 "reviewHint": "エージェントの編集は、下の確認リストで承認または却下するまで反映されません。",
                 "connections": "接続",
-                "staticToken": "固定トークン",
-                "staticTokenHint": "接続ボタンまたはコピーした設定で登録したエージェント。",
+                "staticToken": "共有トークン",
+                "staticTokenHint": "手動で設定した、または専用トークンの導入前に接続したエージェント。",
                 "accessFor": "{{name}} のアクセス",
                 "readWrite": "読み書き",
                 "readOnly": "読み取りのみ",
@@ -576,7 +610,15 @@
             "tokenLocked": "アクセストークンはシステムのキーチェーン内でロックされています。キーチェーンのロックを解除してアプリを再起動するか、新しいトークンを作成してください。",
             "tokenUnencrypted": "このシステムにはキーチェーンがないため、トークンは暗号化されずに保存されます。",
             "portInvalid": "1024 から 65535 までの整数を使用してください。",
-            "snippetHidden": "ここではトークンを非表示にしています。コピーすると全文がコピーされます。"
+            "snippetHidden": "ここではトークンを非表示にしています。コピーすると全文がコピーされます。",
+            "paused": "トレイアイコンから一時停止中",
+            "background": {
+                "keep": "バックグラウンドで実行を続ける",
+                "keepHint": "ウィンドウを閉じても非表示になるだけで、エージェントの接続は続きます。アプリを開く、終了するにはトレイアイコンを使います。データベースはメモリに残ります。",
+                "signIn": "コンピューターへのサインイン時に起動",
+                "signInHint": "アプリはウィンドウを開かず、非表示で起動します。"
+            },
+            "statusShared": "共有トークンで接続中です。更新すると専用のトークンになります。"
         },
         "saveFailed": "ディスクに保存できませんでした。アプリを閉じるまでは有効です。"
     },
@@ -628,7 +670,8 @@
         "ordering": {
             "incomplete": "不足の多い順",
             "recent": "新しい順",
-            "oldest": "古い順"
+            "oldest": "古い順",
+            "popular": "ダウンロードの多い順"
         },
         "defaultSettings": "デフォルト設定",
         "advanced": "詳細",
@@ -640,7 +683,6 @@
         "modelsVia": "{{provider}} で {{count}} 件のモデルを処理する場合の見積もり",
         "free": "無料",
         "cancel": "キャンセル",
-        "configureProvider": "プロバイダーを設定してください",
         "failedMessage": "検証リクエストに失敗しました",
         "batchSize": "バッチサイズ",
         "pauseMs": "待機時間 (ミリ秒)",
@@ -651,7 +693,10 @@
         "priceUnknown": "価格不明",
         "resultCancelled": "途中で停止しました。それまでの変更は残ります。",
         "resultErrors": "有効な回答を得られなかったレコード: {{failed}} 件。{{reason}}",
-        "resultFilled": "{{total}} 件中 {{updated}} 件のレコードで空欄を埋めました。"
+        "resultFilled": "{{total}} 件中 {{updated}} 件のレコードで空欄を埋めました。",
+        "needsProvider": "検証にはAIプロバイダーが必要です。",
+        "needsProviderDesc": "プロバイダーのキーを追加するか、Ollamaを有効にしてこのコンピューターのモデルを使ってください。完全同期にプロバイダーは不要です。すべてのソースを読み直し、埋められる空欄を埋めます。",
+        "openApiConfig": "プロバイダーを設定"
     },
     "validationResults": {
         "title": "検証結果",
@@ -678,15 +723,7 @@
         "searchSyntax": "高度な検索構文",
         "searchSyntaxDesc": "検索バーでこれらの演算子を使用して結果をフィルタリングします:",
         "operators": {
-            "domain": "ドメインでフィルタ",
-            "license": "ライセンスでフィルタ",
-            "downloads": "最小ダウンロード数 (>, <, >=, <=)",
-            "tag": "タグを含むモデル",
             "excludeTag": "タグを持つモデルを除外",
-            "source": "ソースでフィルタ",
-            "provider": "プロバイダーでフィルタ",
-            "isFavorite": "お気に入りのみ",
-            "isCommercial": "商用利用許可",
             "exactPhrase": "完全一致フレーズ"
         },
         "pressEsc": "Escキーで閉じる",
@@ -696,7 +733,7 @@
         "navClose": "モーダル/パネルを閉じる",
         "selToggle": "モデルの選択を切り替え",
         "actFocus": "検索バーにフォーカス",
-        "actRefresh": "モデルを更新/同期",
+        "actRefresh": "3つのリストをすべて同期",
         "genHelp": "このヘルプを表示",
         "genSettings": "設定を開く",
         "example": "例:",
@@ -827,11 +864,9 @@
         "localAIStatus": "ローカル AI の状態",
         "sourceDescs": {
             "huggingface": "人気のあるオープンソースモデル",
-            "github": "AIリポジトリとプロジェクト",
             "artificialanalysis": "モデルベンチマーク",
             "civitai": "コミュニティAIモデル",
             "openmodeldb": "オープンモデルデータベース",
-            "civitasbay": "AIモデルマーケットプレイス",
             "ollamaLibrary": "Ollamaライブラリのトップモデル"
         },
         "discovery": {
@@ -841,7 +876,8 @@
             "apiTitle": "AI クラウド検出",
             "localTitle": "ローカル検出",
             "localDesc": "このマシンにインストールされたモデルを見つけます。",
-            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。"
+            "skip": "このステップをスキップして、後で設定でAPIキーを追加できます。",
+            "translateTitle": "中国語、日本語、韓国語の文章を英語に翻訳しますか？"
         },
         "apiKeys": {
             "noneNeeded": "選択したソースにはAPIキーは不要です。「次へ」をクリックして続行してください。",
@@ -869,7 +905,6 @@
     },
     "detailPanel": {
         "loadingDetails": "詳細を読み込み中...",
-        "viewOnCivitAI": "CivitAIで表示",
         "deleteTitle": "モデルを削除",
         "license": "ライセンス",
         "type": "タイプ",
@@ -896,7 +931,14 @@
             "context": "コンテキスト",
             "benchmarks": "ベンチマーク",
             "analytics": "分析",
-            "perSource": "ソース別の統計"
+            "perSource": "ソース別の統計",
+            "canDo": "対応機能",
+            "knowledge": "学習データの期限",
+            "maxOutput": "最長の回答",
+            "memory": "実行に必要なメモリ（推定）",
+            "memoryFourBit": "4ビットで約{{needed}} GB",
+            "memorySixteenBit": "16ビットで約{{needed}} GB",
+            "tokens": "{{total}}トークン"
         },
         "licenseIPDeployment": "ライセンス、IP、および展開",
         "dataProvenance": "データの出所",
@@ -942,7 +984,9 @@
         "downloadTotal": "ダウンロード {{total}}",
         "onPremHint": "ローカルまたはオンプレミスで実行できます",
         "previewAlt": "プレビュー {{index}}",
-        "weightsHint": "モデルのウェイトをダウンロードできます"
+        "weightsHint": "モデルのウェイトをダウンロードできます",
+        "lastConfirmed": "情報源による最終確認：{{date}}",
+        "lastConfirmedHint": "情報源がこのレコードを最後に送った日です。多くの情報源は変更分だけを送ります。"
     },
     "modelEditor": {
         "title": "モデルを編集: {{name}}",
@@ -1000,7 +1044,19 @@
         "reloadApp": "アプリを再読み込み",
         "resetHint": "エラーが続く場合は、アプリのデータをリセットできます：",
         "showDetails": "エラーの詳細を表示",
-        "tryAgain": "もう一度試す"
+        "tryAgain": "もう一度試す",
+        "dbTitle": "データベースを読み込めませんでした",
+        "dbMessage": "何も削除されていません。解決するまで、アプリは何も保存しません。コンピューターを再起動して、もう一度お試しください。",
+        "dbLists": "読み込めないもの: {{lists}}",
+        "dbRestore": "{{date}} のモデルのバックアップを復元 ({{number}})",
+        "dbRestoreFailed": "バックアップも読み込めませんでした。",
+        "dbEmpty": "空のリストで始める",
+        "dbEmptyConfirm": "保存されたデータを空のリストに置き換えます: {{lists}}。元に戻すことはできません。同期すると公開レコードは戻りますが、お気に入りと編集内容は戻りません。",
+        "dbEmptyButton": "空のリストに置き換える",
+        "report": "問題を報告",
+        "reportHint": "アプリのバージョンとシステム情報を入れた GitHub のフォームを開きます。ほかには何も送信しません。",
+        "copyDetails": "エラーの詳細をコピー",
+        "copyFailed": "コピーできませんでした"
     },
     "confirmations": {
         "deleteSelected": "{{count}}個の選択したモデルを削除してもよろしいですか？",
@@ -1009,7 +1065,9 @@
         "deleteDatabaseConfirm": "すべてのデータを削除",
         "deleteAllSelected": "{{total}} 件すべて削除",
         "deleteSelectedHidden": "このうち {{hidden}} 件はフィルターで非表示になっています。これらも削除されます。",
-        "deleteVisibleOnly": "表示中の {{visible}} 件だけ削除"
+        "deleteVisibleOnly": "表示中の {{visible}} 件だけ削除",
+        "deleteSelectedServers": "{{count}}個の選択した MCP サーバーを削除してもよろしいですか？",
+        "deleteSelectedSkills": "{{count}}個の選択したスキルを削除してもよろしいですか？"
     },
     "updates": {
         "checking": "更新を確認中...",
@@ -1034,20 +1092,11 @@
     },
     "comparison": {
         "title": "モデル比較",
-        "comparing_count": "{{count}} 件のモデルを比較中",
-        "tabs": {
-            "overview": "概要",
-            "capabilities": "機能",
-            "technical": "技術仕様",
-            "pricing": "料金とコスト"
-        },
         "downloads": "ダウンロード数",
         "license": "ライセンス",
-        "capability": "機能",
         "capabilities": {
             "weights": "モデルのウェイト",
-            "api": "API アクセス",
-            "on_prem": "オンプレミス対応"
+            "api": "API アクセス"
         },
         "specification": "仕様",
         "technical": {
@@ -1055,13 +1104,28 @@
             "context": "コンテキストウィンドウ",
             "domain": "ドメイン"
         },
-        "estimated_cost": "推定コスト",
-        "currency": "通貨",
-        "license_type": "ライセンスの種類",
         "free": "無料",
         "done": "完了",
         "attributes": {
             "attributionRequired": "帰属表示必須"
+        },
+        "best": "最良",
+        "hint": "チェックは行の中で最良の値です。ダッシュは、どの情報源にも値がないことを示します。",
+        "copyMarkdown": "Markdownとしてコピー",
+        "copyFailed": "コピーできませんでした",
+        "perMillion": "100万トークンあたり",
+        "inputPrice": "入力",
+        "outputPrice": "出力",
+        "cachedPrice": "キャッシュ済み入力",
+        "otherPrice": "その他の価格",
+        "commercialUse": "商用利用",
+        "retirement": "提供終了",
+        "groups": {
+            "price": "価格",
+            "limits": "サイズと上限",
+            "scores": "スコア",
+            "use": "利用",
+            "about": "概要"
         }
     },
     "entityTabs": {
@@ -1082,7 +1146,6 @@
         }
     },
     "mcpDetail": {
-        "description": "説明",
         "downloads": "ダウンロード数",
         "license": "ライセンス",
         "links": "リンク",
@@ -1092,7 +1155,6 @@
         "provenanceHelp": "これらのチェックは出所や所有のシグナルを示します。サーバーが安全である、または監査済みであることを保証するものではありません。",
         "published": "公開日",
         "quickStart": "クイックスタート",
-        "quickStartHelp": "MCP クライアントの設定に貼り付けてください。実行前に、下記の必要な環境変数やヘッダーを追加してください。",
         "remotes": "リモートエンドポイント",
         "repository": "リポジトリ",
         "sources": "ソース",
@@ -1111,17 +1173,31 @@
         "notFound": "なし",
         "optional": "任意",
         "required": "必須",
-        "secret": "機密"
+        "secret": "機密",
+        "copyCommand": "コマンドをコピー",
+        "copyConfig": "設定をコピー",
+        "copyAddress": "アドレスをコピー",
+        "configFor": "設定の対象",
+        "configHelp": "エージェントに追加するには、エージェントを選んで設定をコピーします。各 <NAME> は自分の値に置き換えてください。",
+        "clientClaudeCode": "Claude Code（コマンド）",
+        "clientJson": "Claude Desktop、Cursor など（JSON）",
+        "clientVsCode": "VS Code（JSON）",
+        "noSafeCommand": "このサーバーには、コマンドラインで安全に使えない文字が含まれています。JSON 設定を使ってください。",
+        "optionalSettings": "任意の設定（含まれていません）：{{names}}",
+        "runFirst": "先にこれを実行",
+        "downloadBundle": "バンドルをダウンロード（.mcpb）"
     },
     "mcpFilters": {
         "directoryVerified": "ディレクトリ掲載",
-        "hasPackages": "インストール可能なパッケージ",
+        "hasPackages": "パッケージあり",
         "hasRemotes": "リモートエンドポイントあり",
         "imageVerified": "Docker イメージ",
         "namespaceVerified": "発行者の名前空間",
         "registry": "パッケージレジストリ",
         "transport": "トランスポート",
-        "verified": "来歴"
+        "verified": "来歴",
+        "installable": "インストール可能のみ",
+        "showDeprecated": "非推奨を表示（{{total}}）"
     },
     "mcpTable": {
         "name": "名前",
@@ -1130,7 +1206,8 @@
         "runtimeHint": "ローカルインストール（node、python、docker など）またはリモートエンドポイント（HTTP、SSE、WebSocket）。",
         "setup": "セットアップ",
         "setupHint": "実行前に用意するもの：API キー、環境変数、ヘッダー。「なし」は追加で何も必要ないことを意味します。",
-        "verified": "来歴"
+        "verified": "来歴",
+        "verifiedHint": "順序：公式または Docker 署名済みが先、次にインストール可能、情報源の多さ、最近の更新、インストール数。セキュリティ監査ではありません。"
     },
     "skills": {
         "empty": {
@@ -1144,7 +1221,6 @@
         "category": "カテゴリ",
         "classification": "分類",
         "commercialUse": "商用利用",
-        "description": "説明",
         "homepage": "ホームページ",
         "install": "インストール",
         "license": "ライセンス",
@@ -1183,9 +1259,9 @@
     },
     "emptyState": {
         "title": "AI Model Databaseへようこそ",
-        "subtitle": "複数のプロバイダーやプラットフォームのAIモデルを追跡、整理、管理するための一元的なハブです。",
-        "setupSources": "データソースを設定",
-        "setupSourcesDesc": "Hugging Face、CivitAIなどのプラットフォームに接続",
+        "subtitle": "AIモデル、MCP サーバー、エージェントスキルのローカルデータベースです。お使いのエージェントからも検索できます。",
+        "setupSources": "ソースを選ぶ",
+        "setupSourcesDesc": "データの取得元を選び、キーがあれば追加します",
         "importFile": "ファイルからインポート",
         "importFileDesc": "JSON、CSV、Excelファイルからモデルを読み込む",
         "shortcutHint": "<kbd>?</kbd> を押すとキーボードショートカットを表示",
@@ -1193,7 +1269,10 @@
         "importCustom": "カスタムデータをインポート",
         "noMatch": "現在のフィルターに一致するモデルはありません。",
         "noModelsDesc": "「すべて同期」で有効なソースをすべて更新できます。このセクションを手動で管理する場合は、独自のデータをインポートしてください。",
-        "noModelsTitle": "ローカルデータベースにモデルがありません"
+        "noModelsTitle": "ローカルデータベースにモデルがありません",
+        "unknownNote": "値が不明な{{total}}件のモデルは除外されました。",
+        "getData": "データを取得（キー不要）",
+        "getDataDesc": "最初の同期には数分かかります。その間もアプリを使えます。"
     },
     "backup": {
         "continueWithout": "バックアップなしで続行",
@@ -1216,13 +1295,18 @@
         "keysRequired": "キーが必要",
         "localHint": "{{runtime}} でローカルにインストール",
         "noChecks": "確認なし",
-        "noSetup": "設定不要",
         "optionalConfig": "任意の設定",
         "optionalName": "{{name}} (任意)",
         "publisherVerified": "発行者を確認済み",
         "remote": "リモート",
         "remoteHint": "{{protocol}} によるリモートエンドポイント",
-        "unknownHint": "インストールやエンドポイントの情報がありません"
+        "unknownHint": "インストールやエンドポイントの情報がありません",
+        "noKeysListed": "キーの記載なし",
+        "deprecated": "非推奨",
+        "deprecatedHint": "公開者がこのサーバーを公式レジストリから取り下げました。",
+        "official": "公式",
+        "officialHint": "ベンダー自身が公開しています。セキュリティ監査ではありません。",
+        "sources": "{{total}} 件の情報源"
     },
     "pricing": {
         "apiAccess": "API アクセス",
@@ -1244,7 +1328,13 @@
         "perYearShort": "{{price}}/年",
         "subscriptionPlan": "サブスクリプション",
         "tokensShort": "{{price}}/1M トークン",
-        "variable": "変動価格"
+        "variable": "変動価格",
+        "sourceOnly": "{{source}} の価格",
+        "sourceOn": "{{source}} の価格({{date}} 取得)",
+        "ratesFrom": "{{date}} の為替レートで換算しています。",
+        "cacheRead": "{{price}} キャッシュ済み入力",
+        "cacheWrite": "{{price}} キャッシュへの書き込み",
+        "byMaker": "開発元の価格"
     },
     "providerErrors": {
         "no-key": "{{provider}} の API キーが保存されていません。「設定」の「API設定」で追加してください。",
@@ -1275,14 +1365,27 @@
         "source": "ソース",
         "sourceDesc": "ソースカタログで絞り込む",
         "tag": "タグ",
-        "tagDesc": "タグで絞り込む"
+        "tagDesc": "タグで絞り込む",
+        "context": "コンテキスト",
+        "contextDesc": "この長さ以上のモデル。例：context:>200k",
+        "downloads": "ダウンロード数",
+        "downloadsDesc": "ダウンロード数。例：downloads:>1m",
+        "has": "機能",
+        "hasDesc": "ツール使用、推論、構造化出力に対応するモデル",
+        "is": "状態",
+        "isDesc": "お気に入り、商用利用、公開された重み、提供終了予定",
+        "price": "価格",
+        "priceDesc": "100万トークンあたりの米ドル。例：price:<1",
+        "size": "サイズ",
+        "sizeDesc": "パラメータ数。例：size:<32b"
     },
     "selectionBar": {
         "clear": "選択を解除",
         "compare": "比較 ({{total}})",
         "delete": "選択した項目を削除",
         "export": "選択した項目をエクスポート",
-        "selected": "{{total}} 件を選択中"
+        "selected": "{{total}} 件を選択中",
+        "compareLimit": "比較するには{{min}}～{{max}}件のモデルを選択してください"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 仕様",
@@ -1328,6 +1431,74 @@
         "validationFailed": "失敗 {{failed}} 件",
         "validationUpdated": "更新 {{updated}} 件",
         "webSearchUsed": "Web 検索を使用",
-        "deletedModels": "{{count}} 件のモデルを削除しました"
+        "deletedModels": "{{count}} 件のモデルを削除しました",
+        "deletedServers": "{{count}} 件の MCP サーバーを削除しました",
+        "deletedSkills": "{{count}} 件のスキルを削除しました"
+    },
+    "capabilities": {
+        "reasoning": "推論",
+        "structured": "構造化出力",
+        "tools": "ツール使用"
+    },
+    "memoryFit": {
+        "estimate": "推定：約{{needed}} GB必要、手元は{{memory}} GB。速度は示しません。",
+        "fits": "収まる",
+        "tight": "ぎりぎり",
+        "tooBig": "大きすぎる"
+    },
+    "noMatches": {
+        "inMcp": "MCPサーバーに{{total}}件",
+        "inModels": "モデルに{{total}}件",
+        "inSkills": "スキルに{{total}}件"
+    },
+    "retirement": {
+        "retiredOn": "{{date}}に提供終了",
+        "retiresOn": "{{date}}に提供終了予定"
+    },
+    "sort": {
+        "cheapest": "安い順",
+        "context": "コンテキストが長い順",
+        "downloads": "ダウンロード数順",
+        "label": "並べ替え",
+        "match": "一致度順",
+        "name": "名前順",
+        "newest": "新しい順",
+        "provider": "提供元順",
+        "smallest": "サイズが小さい順",
+        "updated": "更新順"
+    },
+    "whatIsNew": {
+        "title": "新着",
+        "lastSync": "前回の同期",
+        "days": "過去{{days}}日間",
+        "close": "すべて表示",
+        "nothing": "この期間の新着はありません。",
+        "favourites": "お気に入りの変更",
+        "priceChange": "価格が{{from}}から{{to}}に変更",
+        "retirementGone": "提供終了日がなくなりました",
+        "showCopies": "再パッケージ版{{total}}件を表示（GGUF、4ビットなど）",
+        "hideCopies": "再パッケージ版{{total}}件を隠す（GGUF、4ビットなど）"
+    },
+    "tray": {
+        "open": "AI Model DB を開く",
+        "pause": "エージェントを一時停止",
+        "resume": "エージェントを再開",
+        "quit": "終了",
+        "hiddenTitle": "AI Model DB は実行中です",
+        "hiddenBody": "エージェントは引き続きデータベースを使えます。トレイアイコンからアプリを開くか終了できます。",
+        "crashTitle": "AI Model DB が繰り返し停止しています",
+        "crashBody": "数分の間にアプリが何度も停止しました。保存したデータはこのコンピューターに残っています。アプリを再読み込みするか、終了できます。",
+        "crashReload": "再読み込み"
+    },
+    "registrySearch": {
+        "title": "公式 MCP レジストリ",
+        "hint": "このリストには公式 MCP レジストリの一部だけが入っています。",
+        "button": "レジストリ全体を検索",
+        "failed": "レジストリが応答しませんでした。後でもう一度お試しください。",
+        "none": "この語に合うサーバーはレジストリにありません。",
+        "more": "レジストリにはこれ以外にも一致があります。語を追加して絞り込んでください。",
+        "stored": "リストにあります",
+        "add": "追加",
+        "addNamed": "{{name}} を追加"
     }
 }

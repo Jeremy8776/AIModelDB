@@ -7,7 +7,7 @@ import type { SyncCallbacks, SyncOptions, SyncResult } from '../services/syncSer
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import { ModalProvider, useModal } from '../context/ModalContext';
 
-const service = vi.hoisted(() => ({ syncAllSources: vi.fn(), syncWithLiveOptions: vi.fn() }));
+const service = vi.hoisted(() => ({ syncAllSources: vi.fn() }));
 vi.mock('../services/syncService', () => service);
 
 import { useSyncOperations } from './useSyncOperations';
@@ -27,7 +27,7 @@ function mount() {
     const callbacks = {
         setIsSyncing: vi.fn(), setSyncProgress: vi.fn(), setSyncSummary: vi.fn(), addConsoleLog: vi.fn(),
         setModels: vi.fn(), mergeInModels: vi.fn(), setLastMergeStats: vi.fn(), setLastSync: vi.fn(), setPage: vi.fn(),
-        setFlaggedModels: vi.fn(), setShowFlaggedModal: vi.fn(), saveSnapshot: vi.fn(async () => true), setShowSync: vi.fn(),
+        setFlaggedModels: vi.fn(), setShowFlaggedModal: vi.fn(), saveSnapshot: vi.fn(async () => true),
     };
     const { result } = renderHook(
         () => ({ sync: useSyncOperations({ models: stored, settings, callbacks }), modal: useModal() }),
@@ -39,7 +39,6 @@ function mount() {
 beforeEach(() => {
     vi.useFakeTimers();
     service.syncAllSources.mockReset().mockResolvedValue(empty);
-    service.syncWithLiveOptions.mockReset().mockResolvedValue(empty);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -48,17 +47,13 @@ afterEach(() => {
 });
 
 describe('useSyncOperations', () => {
-    it('passes the ignore list, keywords, opt-ins and stored models to both kinds of sync', async () => {
+    it('passes the ignore list, keywords, opt-ins and stored models to the sync', async () => {
         const { result } = mount();
         await act(() => result.current.sync.syncAll());
-        act(() => { vi.runAllTimers(); });
-        await act(() => result.current.sync.handleLiveSync({ systemPrompt: 'p', apiConfig: {} as never }));
-        for (const start of [service.syncAllSources, service.syncWithLiveOptions]) {
-            expect(start).toHaveBeenCalledTimes(1);
-            expect(start.mock.calls[0][0]).toMatchObject({
-                ignoredModels: ['gone'], customNSFWKeywords: ['zorkblat'], aiSafetyCheck: true, aiDiscoveryEnabled: false, knownModels: stored,
-            });
-        }
+        expect(service.syncAllSources).toHaveBeenCalledTimes(1);
+        expect(service.syncAllSources.mock.calls[0][0]).toMatchObject({
+            ignoredModels: ['gone'], customNSFWKeywords: ['zorkblat'], aiSafetyCheck: true, aiDiscoveryEnabled: false, knownModels: stored,
+        });
     });
 
     it('does not start a second sync while one is running', async () => {
@@ -68,9 +63,7 @@ describe('useSyncOperations', () => {
         let first: Promise<void> = Promise.resolve();
         act(() => { first = result.current.sync.syncAll(); });
         await act(() => result.current.sync.syncAll());
-        await act(() => result.current.sync.handleLiveSync({ systemPrompt: 'p', apiConfig: {} as never }));
         expect(service.syncAllSources).toHaveBeenCalledTimes(1);
-        expect(service.syncWithLiveOptions).not.toHaveBeenCalled();
         expect(callbacks.setIsSyncing).not.toHaveBeenCalledWith(false);
 
         await act(async () => { finish(empty); await first; });

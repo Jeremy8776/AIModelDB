@@ -154,6 +154,7 @@ nav button,
 /* Search input specific styling for Sketch */
 .app-header input {
   font-family: 'Patrick Hand', 'Segoe Print', cursive !important;
+  padding-block: 2px !important; /* the header keeps its height, and what stands below it starts there */
 }
 
 /* Toolbar (Pagination, Export, etc.) Styling for Sketch */
@@ -174,7 +175,7 @@ main div[class*="flex flex-wrap items-center"] button:active {
 }
 
 /* Remove boxy style from Table Header Sort Buttons */
-.grid.grid-cols-12 > button {
+.grid.grid-cols-12 > [role="columnheader"] > button {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -182,13 +183,6 @@ main div[class*="flex flex-wrap items-center"] button:active {
   padding: 0 !important;
   font-weight: bold !important;
   transform: none !important;
-}
-
-/* Active Sort Header State - Map violet to theme accent */
-.grid.grid-cols-12 > button[class*="text-violet"] {
-  color: var(--accent) !important;
-  text-decoration: underline !important;
-  text-decoration-style: wavy !important;
 }
 
 /* Settings Modal Main Cards - High Padding */
@@ -214,6 +208,27 @@ main div[class*="flex flex-wrap items-center"] button:active {
 .bg-accent p,
 button.bg-accent {
   color: var(--bg) !important;
+}
+
+/* The "paper" look of buttons and boxes must not take the fill away, or the cream text is on cream.
+ * The two sync buttons are left out: they are black on paper. */
+button.bg-accent:not(#sync-now-btn):not(#header-update-db-btn),
+[class*='bg-purple-'],
+[class*='bg-violet-'] {
+  background-color: var(--accent) !important;
+}
+
+/* The open tab, and the row that is open in the details */
+[role='tab'][aria-selected='true'],
+[role='tab'][aria-selected='true'] span {
+  background-color: var(--accent) !important;
+  color: var(--bg) !important;
+}
+
+[role='row'][aria-current='true'] {
+  background-color: var(--accentFaint) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 3px 3px 0px var(--accent) !important;
 }
 
 /* Sketchy Icons filter */
@@ -282,9 +297,9 @@ svg:not(.no-sketch) {
 
 /* ELIMINATE PURE WHITE - Force all white backgrounds to match Cream Paper */
 .bg-white,
-.bg-white/95,
-.bg-white/90,
-.bg-white/80,
+.bg-white\\/95,
+.bg-white\\/90,
+.bg-white\\/80,
 .bg-slate-50,
 .bg-gray-50,
 .bg-gray-100,
@@ -341,7 +356,7 @@ nav button:hover {
 /* Modal backdrop - keep dark overlay */
 .fixed.inset-0.bg-black\\/50,
 .fixed.inset-0[class*='bg-black'],
-[class*='backdrop'] {
+.inset-0[class*='backdrop'] {
   background-color: rgba(0, 0, 0, 0.5) !important;
   background-image: none !important;
   box-shadow: none !important;
@@ -377,6 +392,5 @@ nav button:hover {
     text: '#1c1917',
     border: '#a8a29e'
   },
-  isSystem: true,
-  mode: 'light'
+  isSystem: true
 };

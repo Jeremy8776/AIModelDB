@@ -20,6 +20,8 @@ const RUNTIME_HINT_FROM_REGISTRY: Record<string, string> = {
     pypi: 'python',
     oci: 'docker',
     nuget: '.NET',
+    cargo: 'rust',
+    mcpb: 'bundle',
 };
 
 const REMOTE_PROTOCOL_LABEL: Record<string, string> = {
@@ -45,12 +47,20 @@ export function getRuntimeLabel(server: MCPServer): RuntimeLabel {
     return { kind: 'unknown', detail: '' };
 }
 
+/** Every transport on the record: of its endpoints and of its packages. */
+export const transportsOf = (server: MCPServer): string[] => [
+    ...(server.remotes || []).map(remote => remote.type),
+    ...(server.packages || []).flatMap(pkg => (pkg.transport?.type ? [pkg.transport.type] : [])),
+];
+
 /**
  * Whether the user has to plug anything in before this server will run.
+ * "none" means that it has an install or an endpoint and lists no keys. Without either,
+ * nothing is known about its setup: "unknown".
  * Required > optional > none. Folds env vars (local packages) and headers
  * (remote endpoints) together because both are "stuff the user must supply".
  */
-export type SetupRequirement = 'required' | 'optional' | 'none';
+export type SetupRequirement = 'required' | 'optional' | 'none' | 'unknown';
 
 export function getSetupRequirement(server: MCPServer): SetupRequirement {
     const envVars = (server.packages || []).flatMap(p => p.environmentVariables || []);
@@ -58,7 +68,7 @@ export function getSetupRequirement(server: MCPServer): SetupRequirement {
 
     if (envVars.some(v => v.isRequired) || headers.some(h => h.isRequired)) return 'required';
     if (envVars.length > 0 || headers.length > 0) return 'optional';
-    return 'none';
+    return server.packages?.length || server.remotes?.length ? 'none' : 'unknown';
 }
 
 /**
@@ -92,51 +102,5 @@ export const SETUP_SORT_WEIGHT: Record<SetupRequirement, number> = {
     none: 0,
     optional: 1,
     required: 2,
+    unknown: 3,
 };
-
-/**
- * Synthesize the bare runner command for a package. Arguments and env vars
- * are surfaced separately in the UI — this is the command the user copies
- * to verify install / run, not the full configured invocation.
- *
- * Returns null when we can't form a sensible command (registryType 'other'
- * with no runtimeHint).
- */
-export function getInstallCommand(pkg: {
-    registryType: string;
-    identifier: string;
-    runtimeHint?: string | null;
-}): string | null {
-    const hint = (pkg.runtimeHint || '').toLowerCase();
-    const id = pkg.identifier;
-
-    if (pkg.registryType === 'npm' || hint === 'node') return `npx -y ${id}`;
-    if (pkg.registryType === 'pypi' || hint === 'python') return `uvx ${id}`;
-    if (pkg.registryType === 'oci' || hint === 'docker') return `docker run --rm -i ${id}`;
-    if (pkg.registryType === 'nuget') return `dotnet tool run ${id}`;
-    if (hint === 'binary') return id;
-    return null;
-}
-
-/**
- * Try to extract a printable value out of one element of `runtimeArguments`.
- * The schema is loose (`unknown[]`); we render what we can without throwing.
- */
-export function describeRuntimeArg(arg: unknown): string {
-    if (arg == null) return '';
-    if (typeof arg === 'string' || typeof arg === 'number' || typeof arg === 'boolean') {
-        return String(arg);
-    }
-    if (typeof arg === 'object') {
-        const a = arg as Record<string, unknown>;
-        const name = typeof a.name === 'string' ? a.name : '';
-        const value = a.value != null ? String(a.value) : '';
-        const type = typeof a.type === 'string' ? a.type : '';
-        if (type === 'named' && name) return value ? `--${name}=${value}` : `--${name}`;
-        if (type === 'positional' && value) return value;
-        if (name && value) return `${name}=${value}`;
-        if (value) return value;
-        if (name) return name;
-    }
-    return '';
-}

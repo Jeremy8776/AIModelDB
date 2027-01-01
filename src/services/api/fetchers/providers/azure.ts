@@ -12,6 +12,7 @@
  */
 
 import { Domain, Model } from '../../../../types';
+import { hasNoContext } from '../../../../utils/sourceCleanup';
 import { Fetcher, SyncOptions, SyncResult } from '../../../sync/SyncTypes';
 import { normalizeDate } from '../../utils/date-utils';
 import { classifyImageInput } from '../../utils/domain-utils';
@@ -52,7 +53,7 @@ const TASK_DOMAINS: [task: string, domain: Domain][] = [
     ['text-to-image', 'ImageGen'], ['image-to-image', 'ImageGen'],
     ['video-generation', 'VideoGen'], ['text-to-video', 'VideoGen'],
     ['automatic-speech-recognition', 'ASR'], ['speech-to-text', 'ASR'],
-    ['text-to-speech', 'TTS'], ['audio-generation', 'Audio'], ['embeddings', 'Other'],
+    ['text-to-speech', 'TTS'], ['audio-generation', 'Audio'], ['embeddings', 'Embedding'],
 ];
 const CHAT_TASKS = ['chat-completion', 'messages', 'responses', 'completions', 'text-generation'];
 
@@ -94,7 +95,7 @@ export function mapAzureModel(raw: AzureModel): Model {
         release_date: null,
         tags: Array.from(new Set(['api', ...(raw.modelCapabilities || []), ...(raw.keywords || []).map(word => word.toLowerCase())])),
         parameters: null,
-        context_window: contextWindow ? String(contextWindow) : null,
+        context_window: contextWindow && !hasNoContext(domainOf(raw)) ? String(contextWindow) : null,
         indemnity: 'None',
         data_provenance: null,
         usage_restrictions: [],

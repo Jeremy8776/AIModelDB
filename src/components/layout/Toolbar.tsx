@@ -1,14 +1,14 @@
 /**
  * Toolbar Component
  * 
- * Status bar and controls for pagination, export, and database operations.
+ * Status bar and controls for order, pagination, export and validation.
  * Three-column layout matching Filters | Table | Details structure.
  * 
  * @module Toolbar
  */
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, ChevronLeft, ChevronRight, Download as DownloadIcon, Trash2, ShieldCheck } from "lucide-react";
+import { RefreshCw, ChevronLeft, ChevronRight, Download as DownloadIcon, ShieldCheck } from "lucide-react";
 import { useTranslation } from 'react-i18next';
 import { ThemedSelect } from "../ThemedSelect";
 import { isHostedBuild } from "../../utils/hosted";
@@ -32,11 +32,13 @@ export interface ToolbarProps {
     onPageChange: (page: number) => void;
     /** Total shown in the left status zone, as translated text, e.g. "1,204 models". */
     itemCount?: string;
+    /** A line under the total, for example how many models a filter could not judge. */
+    itemNote?: string;
+    /** The control that orders the list, left of the page size. */
+    sortMenu?: React.ReactNode;
     /** Action handlers — buttons render only when their handler is provided. */
     onExport?: () => void;
-    onDeleteDatabase?: () => void;
     onValidateModels?: () => void;
-    theme: "light" | "dark";
 }
 
 /**
@@ -91,8 +93,9 @@ export function Toolbar({
     totalPages,
     onPageChange,
     itemCount,
+    itemNote,
+    sortMenu,
     onExport,
-    onDeleteDatabase,
     onValidateModels,
 }: ToolbarProps) {
     const { t } = useTranslation();
@@ -148,6 +151,7 @@ export function Toolbar({
                                     <span className="opacity-70">• {itemCount}</span>
                                 )}
                             </div>
+                            {itemNote && <div className="ps-3 truncate" title={itemNote}>{itemNote}</div>}
                             {!isHostedBuild() && (
                             <div
                                 className="ps-3 opacity-60 truncate"
@@ -170,6 +174,7 @@ export function Toolbar({
 
             {/* Right Zone - Pagination + Action buttons */}
             <div className="flex flex-wrap lg:flex-nowrap lg:flex-shrink-0 items-center justify-end gap-2 ms-auto whitespace-nowrap">
+                {sortMenu}
                 {/* Pagination */}
                 <label className="text-xs text-text">{t('toolbar.pageSize')}</label>
                 <div className="min-w-[80px]">
@@ -208,7 +213,7 @@ export function Toolbar({
                 </button>
 
                 {/* Separator */}
-                {(onExport || onDeleteDatabase || onValidateModels) && (
+                {(onExport || onValidateModels) && (
                     <div className="h-4 w-px bg-border mx-1"></div>
                 )}
 
@@ -220,16 +225,6 @@ export function Toolbar({
                     >
                         <DownloadIcon className="size-3" />
                         {t('toolbar.export')}
-                    </button>
-                )}
-                {onDeleteDatabase && (
-                    <button
-                        onClick={onDeleteDatabase}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors border bg-bg-card border-border text-text hover:bg-bg/10"
-                        title={t('toolbar.deleteDatabase')}
-                    >
-                        <Trash2 className="size-3" />
-                        {t('toolbar.deleteDatabase')}
                     </button>
                 )}
                 {onValidateModels && (

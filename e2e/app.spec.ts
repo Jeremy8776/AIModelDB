@@ -21,9 +21,6 @@ test.describe('Core flows', () => {
         await dialog.getByLabel('Model Name').fill('My Own Model');
         await dialog.getByLabel('Provider/Developer').fill('Me');
         await dialog.getByRole('button', { name: 'Add Model' }).click();
-        // The form empties and stays open, ready for the next model.
-        await expect(dialog.getByLabel('Model Name')).toHaveValue('');
-        await dialog.getByRole('button', { name: 'Cancel' }).click();
         await expect(dialog).toBeHidden();
         await expect(row(page, 'My Own Model')).toBeVisible();
 
@@ -102,13 +99,17 @@ test.describe('Model table', () => {
     });
 
     test('deletes the whole database only after a yes', async ({ page }) => {
-        await page.getByRole('button', { name: 'Delete Database' }).click();
+        await page.getByRole('button', { name: 'Settings', exact: true }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        await settings.getByRole('navigation').getByRole('button', { name: 'System' }).click();
+        await settings.getByRole('button', { name: 'Delete DB' }).click();
         const question = page.getByRole('dialog', { name: 'Delete all local database data?' });
         await page.keyboard.press('Escape');
         await expect(question).toBeHidden();
+        await expect(settings).toBeVisible(); // Escape closes the question only
         await expect(row(page, 'LLM Model 1')).toBeVisible();
 
-        await page.getByRole('button', { name: 'Delete Database' }).click();
+        await settings.getByRole('button', { name: 'Delete DB' }).click();
         await question.getByRole('button', { name: 'Delete all data' }).click();
         const welcome = page.getByRole('heading', { name: 'Welcome to AI Model Database' });
         await expect(welcome).toBeVisible();

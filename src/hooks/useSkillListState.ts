@@ -1,70 +1,27 @@
-/**
- * View state for the Skills tab: sidebar filters, sort, pagination
- * and the open skill. The data itself comes from `useSkills`.
- * Mirrors `useMcpListState`; the same invariants apply.
- */
-import { useEffect, useMemo, useState } from 'react';
-import { Skill } from '../types';
-import { SkillTypeFilter, SkillOriginFilter } from '../components/views/SkillsFiltersSidebar';
-import { SkillSortKey } from '../components/views/SkillsTableHeader';
-import { distinctSkillFamilies, filterSkills, sortSkills } from '../utils/skillListLogic';
+/** View state of the Skills tab (see useListState), with what its sidebar offers. */
+import { useMemo } from 'react';
+import { exportRecords } from '../services/exportService';
+import type { Skill } from '../types';
+import { applySkillFilters, distinctSkillFamilies, SKILL_SORT_KEYS, sortSkills, type SkillFilters } from '../utils/skillListLogic';
+import { useListState, type ListContext } from './useListState';
+import type { useSkills } from './useSkills';
 
 export type SkillListState = ReturnType<typeof useSkillListState>;
 
-export function useSkillListState(skills: Skill[], query: string) {
-  const [skillType, setSkillType] = useState<SkillTypeFilter>('all');
-  const [skillOrigin, setSkillOrigin] = useState<SkillOriginFilter>('all');
-  const [skillFamily, setSkillFamily] = useState<string>('all');
-  const [skillFavoritesOnly, setSkillFavoritesOnly] = useState(false);
-  const [skillSelected, setSkillSelected] = useState<Skill | null>(null);
-  const [skillSortKey, setSkillSortKey] = useState<SkillSortKey>('name');
-  const [skillSortDirection, setSkillSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [skillPage, setSkillPage] = useState(1);
-  const [skillPageSize, setSkillPageSize] = useState<number | null>(100);
+const NO_FILTERS: SkillFilters = { type: 'all', origin: 'all', family: 'all', favoritesOnly: false };
+const INITIAL_SORT = { key: 'name', direction: 'asc' } as const;
+const save = (skills: Skill[]) => exportRecords({ skills });
 
-  const skillFamilies = useMemo(() => distinctSkillFamilies(skills), [skills]);
+type Store = Pick<ReturnType<typeof useSkills>, 'skills' | 'deleteSkills' | 'restoreSkills'>;
 
-  const skillsFiltered = useMemo(() => filterSkills(skills, {
-    type: skillType,
-    origin: skillOrigin,
-    family: skillFamily,
-    favoritesOnly: skillFavoritesOnly,
-  }, query), [skills, skillType, skillOrigin, skillFamily, skillFavoritesOnly, query]);
-
-  const skillsSorted = useMemo(
-    () => sortSkills(skillsFiltered, skillSortKey, skillSortDirection),
-    [skillsFiltered, skillSortKey, skillSortDirection]
-  );
-
-  const skillTotalPages = skillPageSize ? Math.max(1, Math.ceil(skillsSorted.length / skillPageSize)) : 1;
-  const skillPageItems = useMemo(() => {
-    if (!skillPageSize) return skillsSorted;
-    const start = (skillPage - 1) * skillPageSize;
-    return skillsSorted.slice(start, start + skillPageSize);
-  }, [skillsSorted, skillPage, skillPageSize]);
-
-  useEffect(() => {
-    if (skillPage > skillTotalPages) setSkillPage(1);
-  }, [skillPage, skillTotalPages]);
-
-  const currentSkillSelected = useMemo(
-    () => skillSelected ? skills.find(skill => skill.id === skillSelected.id) || null : null,
-    [skillSelected, skills]
-  );
-
-  return {
-    skillType, setSkillType,
-    skillOrigin, setSkillOrigin,
-    skillFamily, setSkillFamily,
-    skillFamilies,
-    skillFavoritesOnly, setSkillFavoritesOnly,
-    skillSelected, setSkillSelected,
-    currentSkillSelected,
-    skillSortKey, setSkillSortKey,
-    skillSortDirection, setSkillSortDirection,
-    skillPage, setSkillPage,
-    skillPageSize, setSkillPageSize,
-    skillTotalPages,
-    skillPageItems,
-  };
+export function useSkillListState({ skills, deleteSkills, restoreSkills }: Store, context: ListContext) {
+    const list = useListState({
+        ...context,
+        tab: 'skills', records: skills,
+        noFilters: NO_FILTERS, applyFilters: applySkillFilters,
+        sortKeys: SKILL_SORT_KEYS, initialSort: INITIAL_SORT, sortRecords: sortSkills,
+        remove: deleteSkills, putBack: restoreSkills, save,
+    });
+    const families = useMemo(() => distinctSkillFamilies(skills), [skills]);
+    return { ...list, families };
 }

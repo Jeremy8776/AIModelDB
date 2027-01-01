@@ -5,7 +5,7 @@ import {
     formatCurrency,
     detectCurrency,
     validateModelCost,
-    factCheckModelCost,
+    EXCHANGE_RATES,
     CurrencyCode,
 } from '../utils/currency';
 import { Pricing } from '../types';
@@ -42,12 +42,12 @@ describe('convertCurrency', () => {
     it('should convert between currencies', () => {
         // USD to EUR (rate ~0.85)
         const result = convertCurrency(100, 'USD', 'EUR');
-        expect(result).toBeCloseTo(85, 0);
+        expect(result).toBeCloseTo(100 * EXCHANGE_RATES.EUR, 2);
     });
 
     it('should handle string input', () => {
         const result = convertCurrency('100', 'USD', 'EUR');
-        expect(result).toBeCloseTo(85, 0);
+        expect(result).toBeCloseTo(100 * EXCHANGE_RATES.EUR, 2);
     });
 
     it('should return NaN for invalid input', () => {
@@ -126,7 +126,6 @@ describe('validateModelCost', () => {
         // The limits used to assume a price per 1K, so every synced model was reported as too expensive.
         expect(validateModelCost({ input: 3, output: 15, unit: '1M tokens', currency: 'USD' }, 'Claude Sonnet 4', 'LLM').isValid).toBe(true);
         expect(validateModelCost({ input: 2.5, output: 10, unit: '1M tokens', currency: 'USD' }, 'gpt-4o', 'LLM').isValid).toBe(true);
-        expect(factCheckModelCost('claude-3-sonnet', { input: 3, output: 15, unit: '1M tokens' }).isValid).toBe(true);
     });
 
     it('should provide suggested range for LLM pricing', () => {
@@ -140,33 +139,5 @@ describe('validateModelCost', () => {
         const pricing: Pricing = { flat: 5000, unit: 'month', currency: 'USD' };
         const result = validateModelCost(pricing, 'Enterprise Model', 'LLM');
         expect(result.issues.some(i => i.includes('expensive'))).toBe(true);
-    });
-});
-
-describe('factCheckModelCost', () => {
-    it('should validate known GPT-4 pricing', () => {
-        const pricing: Pricing = { input: 0.03, output: 0.06, unit: '1K tokens', currency: 'USD' };
-        const result = factCheckModelCost('gpt-4', pricing);
-        expect(result.isValid).toBe(true);
-    });
-
-    it('should flag incorrect GPT-4 pricing', () => {
-        const pricing: Pricing = { input: 0.001, output: 0.002, unit: '1K tokens', currency: 'USD' }; // Way too cheap for GPT-4
-        const result = factCheckModelCost('gpt-4', pricing);
-        expect(result.isValid).toBe(false);
-        expect(result.issues.some(i => i.includes('differs significantly'))).toBe(true);
-    });
-
-    it('should return low confidence for unknown models', () => {
-        const pricing: Pricing = { input: 0.01, currency: 'USD' };
-        const result = factCheckModelCost('unknown-model-xyz', pricing);
-        expect(result.confidence).toBe('low');
-        expect(result.issues.some(i => i.includes('No reference pricing'))).toBe(true);
-    });
-
-    it('should handle missing pricing data', () => {
-        const result = factCheckModelCost('gpt-4', null);
-        expect(result.isValid).toBe(false);
-        expect(result.issues.some(i => i.includes('Missing pricing data'))).toBe(true);
     });
 });

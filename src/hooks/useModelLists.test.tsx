@@ -34,15 +34,15 @@ describe('delete and undo', () => {
     it('ignores ids, not the shared page, and every id that was merged in', async () => {
         const merged = mergeRecords(a, model({ id: 'a2', source: 'Other' }));
         const { result, live } = mount([merged, b]);
-        await act(async () => result.current.selection.handleUndoableDelete([merged]));
+        await act(async () => result.current.selection.deleteWithUndo([merged]));
         expect(live.current.ignoredModels).toEqual(['a', 'a2']);
     });
 
     it('puts back exactly what was deleted and keeps a later delete ignored', async () => {
         const c = model({ id: 'c', name: 'Other Model' });
         const { result, live, undo, ids } = mount([a, b, c], [PAGE]);
-        await act(async () => result.current.selection.handleUndoableDelete([b]));
-        await act(async () => result.current.selection.handleUndoableDelete([c]));
+        await act(async () => result.current.selection.deleteWithUndo([b]));
+        await act(async () => result.current.selection.deleteWithUndo([c]));
         expect(live.current.ignoredModels).toEqual([PAGE, 'b', 'c']);
         await act(async () => undo[0]());
         expect(ids()).toEqual(['a', 'b']);
@@ -52,8 +52,8 @@ describe('delete and undo', () => {
     it('does not lose one of two deletes made before Settings has saved', async () => {
         const { result, live } = mount([a, b]);
         await act(async () => {
-            result.current.selection.handleUndoableDelete([a]);
-            result.current.selection.handleUndoableDelete([b]);
+            result.current.selection.deleteWithUndo([a]);
+            result.current.selection.deleteWithUndo([b]);
         });
         expect(live.current.ignoredModels).toEqual(['a', 'b']);
     });

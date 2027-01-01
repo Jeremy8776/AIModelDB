@@ -1,25 +1,17 @@
 /**
  * PyPI MCP fetcher (pypi.org).
  *
- * PyPI removed its XML-RPC keyword search and never shipped a JSON search API,
- * so we can't mirror npm's `?text=keyword` query directly. Instead we use two
- * supported, unauthenticated public APIs:
+ * PyPI has no search API. Its full index has over 4,000 names with "mcp-server" in them, most of them
+ * unused, so the app starts from a public ranking instead:
  *
- *   1. Simple Index (PEP 691):  GET https://pypi.org/simple/
- *      → { projects: [{ name }, ...] } for every project on PyPI (one request).
- *      We filter names to the `mcp-server` / `mcp_server` token pattern.
+ *   1. https://hugovk.dev/top-pypi-packages/ : the 15,000 most downloaded packages, renewed each month.
+ *      One file of 0.8 MB: { rows: [{ project, download_count }] }, downloads of the last 30 days.
+ *   2. https://pypi.org/pypi/<name>/json : version, summary, licence and links, for each name in it
+ *      with an "mcp" token that is a server and not a library (see NOT_SERVERS).
  *
- *   2. Per-package JSON:        GET https://pypi.org/pypi/<name>/json
- *      → full metadata (version, summary, license, project_urls, releases).
- *      We enrich a bounded number of the filtered candidates so the sync stays
- *      fast and polite: a name-only record has no repo/license and would just
- *      be noise. Each sync carries on after the last name of the one before, so
- *      repeated syncs cover the whole list and then start again.
- *
- * Each enriched package maps to an MCPServer with a pre-filled `packages[]`
- * entry so the user gets `uvx <name>` for free in the Quick Start panel. The id
- * is always `io.pypi.<name>`; the merge layer joins it to a curated record only
- * when that record names the same package.
+ * Each package maps to an MCPServer with a `packages[]` entry, so Quick Start can show `uvx <name>`.
+ * The id is always `io.pypi.<name>`; the merge layer joins it to a curated record only when that
+ * record names the same package.
  */
 
 import { MCPServer, MCPPackage } from '../../../../types';
@@ -27,16 +19,17 @@ import { identifyLicenseText, licenseInfoFrom } from '../../utils/license-utils'
 import { fetchSourceJson, SourceHttpError } from '../../utils/source-http';
 import { requireList, trackParts } from '../../utils/source-result';
 
-const SIMPLE_INDEX_URL = 'https://pypi.org/simple/';
+const RANKING_URL = 'https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json';
 const PACKAGE_JSON_BASE = 'https://pypi.org/pypi';
-const SIMPLE_ACCEPT = 'application/vnd.pypi.simple.v1+json';
-/** The last name read. A name, not a position: new packages shift every position after them. */
-const POSITION_KEY = 'aiModelDB_pypiLastName';
 
-// Token pattern that signals "this is an MCP server" rather than an unrelated
-// package that merely contains "mcp" (e.g. a company acronym). Requires the
-// explicit `mcp-server` / `mcp_server` token in the project name.
-const MCP_NAME_PATTERN = /(?:^mcp[-_]server)|(?:[-_]mcp[-_]server)/i;
+const MCP_TOKEN = /(?:^|[-_.])mcp(?:[-_.]|$)/i;
+/** SDKs, client libraries, test tools and development builds with "mcp" in the name. Checked by hand on 01/01/2027. */
+const NOT_SERVERS = new Set([
+    'mcp', 'mcp-types', 'mcp-testing', 'mcp-use', 'mcp-agent', 'fast-agent-mcp', 'fastapi-mcp', 'django-mcp-server', 'uipath-mcp',
+    'ha-mcp-dev', 'unifi-mcp-shared', 'dcc-mcp-core', 'deep-agentic-core-mcp', 'cisco-ai-mcp-scanner',
+]);
+/** Packages that connect a framework to MCP. */
+const FRAMEWORK_PARTS = /^(?:langchain|llama-index|opentelemetry|openinference|nvidia-nat)-/;
 
 interface PyPIInfo {
     name: string;
@@ -125,7 +118,7 @@ function latestUploadTime(data: PyPIPackageResponse): string | null {
  *
  * Identity: `io.pypi.<name>` (PyPI names are globally unique, so this is stable).
  */
-export function mapPyPIPackageToMCPServer(data: PyPIPackageResponse): MCPServer {
+export function mapPyPIPackageToMCPServer(data: PyPIPackageResponse, downloads: number | null = null): MCPServer {
     const info = data.info;
     const repoUrl = resolveRepository(info);
     // Own namespace, never the repository's id: the repository URL is the
@@ -162,7 +155,7 @@ export function mapPyPIPackageToMCPServer(data: PyPIPackageResponse): MCPServer 
         directoryVerified: false,
         license: licenseInfoFrom(license),
         tags: normalizeKeywords(info.keywords),
-        downloads: null,
+        downloads,
         isFavorite: false,
         editedFields: [],
         _meta: {
@@ -175,65 +168,32 @@ export function mapPyPIPackageToMCPServer(data: PyPIPackageResponse): MCPServer 
     };
 }
 
-/** Every project name on PyPI that looks like an MCP server, in a fixed order. */
-async function fetchCandidateNames(signal?: AbortSignal): Promise<string[]> {
-    const data = await fetchSourceJson<{ projects?: unknown }>(SIMPLE_INDEX_URL, { headers: { Accept: SIMPLE_ACCEPT }, signal });
-    return requireList<{ name: string }>(data?.projects, 'PyPI')
-        .map(p => p.name)
-        .filter(name => MCP_NAME_PATTERN.test(name))
-        .sort();
-}
+interface RankedPackage { project: string; download_count: number }
 
-/** The next names to read: those after `last`, going round to the start. Pure. */
-export function nextPyPINames(names: string[], last: string | null, count: number): string[] {
-    const start = last === null ? 0 : names.findIndex(name => name > last);
-    const from = start === -1 ? 0 : start;
-    return [...names.slice(from), ...names.slice(0, from)].slice(0, count);
-}
-
-function readPosition(): string | null {
-    try { return localStorage.getItem(POSITION_KEY); } catch { return null; }
-}
-
-function savePosition(name: string): void {
-    try { localStorage.setItem(POSITION_KEY, name); } catch { /* the next sync reads the same names again */ }
-}
+/** The ranked packages that are MCP servers, most downloaded first. */
+export const rankedServers = (rows: RankedPackage[]): RankedPackage[] =>
+    rows.filter(({ project }) => MCP_TOKEN.test(project) && !NOT_SERVERS.has(project) && !FRAMEWORK_PARTS.test(project));
 
 export interface PyPIFetchOptions {
-    /**
-     * Max packages to enrich via per-package JSON. The Simple Index returns
-     * thousands of `mcp-server` name matches; we enrich a bounded slice to keep
-     * the sync fast and avoid hammering PyPI. Default 120.
-     */
+    /** Packages whose details are read. Default 150; about 60 servers are in the ranking today. */
     maxPackages?: number;
-    /** Concurrency for per-package JSON fetches. Default 6. */
+    /** Requests at the same time. Default 6. */
     concurrency?: number;
-    /** Optional callback after each enriched batch; useful for streaming UI. */
+    /** Optional callback after each package; useful for streaming UI. */
     onPage?: (servers: MCPServer[]) => void;
     /** Told what is missing when only part of the source could be read. */
     onWarning?: (message: string) => void;
     abortSignal?: AbortSignal;
 }
 
-/**
- * Enumerate MCP-server packages on PyPI via the Simple Index, then enrich a
- * bounded number through the per-package JSON API. Deduped by mapped id so a
- * package whose GitHub repo is also surfaced by another source merges cleanly.
- */
-export async function fetchMCPServersFromPyPI(
-    options: PyPIFetchOptions = {}
-): Promise<MCPServer[]> {
-    const maxPackages = options.maxPackages ?? 120;
-    const concurrency = Math.max(1, options.concurrency ?? 6);
-
+export async function fetchMCPServersFromPyPI(options: PyPIFetchOptions = {}): Promise<MCPServer[]> {
     const signal = options.abortSignal;
-
-    const candidates = nextPyPINames(await fetchCandidateNames(signal), readPosition(), maxPackages);
-    const seen = new Map<string, MCPServer>();
+    const ranking = await fetchSourceJson<{ rows?: unknown }>(RANKING_URL, { signal });
+    const candidates = rankedServers(requireList<RankedPackage>(ranking?.rows, 'The PyPI ranking')).slice(0, options.maxPackages ?? 150);
+    const found: Array<MCPServer | undefined> = [];
     const parts = trackParts();
-    let firstFailed = candidates.length;
 
-    /** Null for a package that is listed but gone. That is normal, not a failure. */
+    /** Null for a package that is ranked but gone. That is normal, not a failure. */
     const readPackage = async (name: string): Promise<PyPIPackageResponse | null> => {
         try {
             return await fetchSourceJson<PyPIPackageResponse>(`${PACKAGE_JSON_BASE}/${encodeURIComponent(name)}/json`, { signal });
@@ -243,28 +203,20 @@ export async function fetchMCPServersFromPyPI(
         }
     };
 
-    // Bounded worker pool over the candidate names keeps PyPI happy.
     let cursor = 0;
     const worker = async () => {
         while (cursor < candidates.length) {
             const index = cursor++;
-            const data = await parts.attempt(() => readPackage(candidates[index]));
-            if (data === undefined) firstFailed = Math.min(firstFailed, index);
+            const { project, download_count } = candidates[index];
+            const data = await parts.attempt(() => readPackage(project));
             if (!data?.info?.name) continue;
-            const server = mapPyPIPackageToMCPServer(data);
-            if (seen.has(server.id)) continue;
-            seen.set(server.id, server);
-            options.onPage?.([server]);
+            found[index] = mapPyPIPackageToMCPServer(data, download_count);
+            options.onPage?.([found[index]]);
         }
     };
-    await Promise.all(Array.from({ length: Math.min(concurrency, candidates.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(Math.max(1, options.concurrency ?? 6), candidates.length) }, worker));
 
-    const warnings = parts.finish(seen.size);
-    // Carry on from the first package that failed, unless that one was first this time as well:
-    // one broken package must not hold the list up for ever.
-    const done = firstFailed > 0 ? candidates.slice(0, firstFailed) : candidates;
-    if (done.length) savePosition(done[done.length - 1]);
-    warnings.forEach(warning => options.onWarning?.(warning));
-
-    return Array.from(seen.values());
+    const servers = found.filter((server): server is MCPServer => !!server);
+    parts.finish(servers.length).forEach(warning => options.onWarning?.(warning));
+    return servers;
 }

@@ -7,7 +7,7 @@
 
 import { useModal } from '../context/ModalContext';
 
-import React, { lazy } from 'react';
+import React, { lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, Model, SELECTABLE_DOMAINS, Skill } from '../types';
 
@@ -23,6 +23,7 @@ import { filterModels, FilterOptions } from '../utils/filterLogic';
 import { exportModels } from '../services/exportService';
 import { approveFlaggedModels, denyFlaggedModels } from '../services/sync/flaggedModels';
 import { cleanNsfwKeywords, flagByHand } from '../utils/nsfwOverride';
+import type { DatabaseLists } from './settings/HistorySection';
 import { useAgentReviewPopup } from '../hooks/useAgentReviewPopup';
 
 // Modals are loaded on demand so they stay out of the startup bundle.
@@ -85,11 +86,15 @@ interface ModalManagerProps {
     onImport: (models: Model[]) => void;
     /** Merges imported MCP servers and skills into their own lists. */
     onImportEntities: (mcpServers: MCPServer[], skills: Skill[]) => void;
+    /** The three lists, for snapshots and restoring them. */
+    lists: DatabaseLists;
     /** Saves models, MCP servers and skills as one JSON file. */
     onExportDatabase: () => void;
-    onLiveSync: () => Promise<void>;
-    /** Syncs models, MCP servers and skills when the setup wizard is finished. */
-    onFirstSync: () => void;
+    /** Syncs models, MCP servers and skills, from Settings and when the setup wizard is finished. */
+    onSyncNow: () => void;
+    /** Given while a sync runs that can be cancelled. */
+    onCancelSync?: () => void;
+    isSyncing: boolean;
     /** Full re-pull of every enabled source across models, MCP and skills. */
     onFullSync?: () => void;
 
@@ -138,9 +143,11 @@ export function ModalManager({
     onAddModel,
     onImport,
     onImportEntities,
+    lists,
     onExportDatabase,
-    onLiveSync,
-    onFirstSync,
+    onSyncNow,
+    onCancelSync,
+    isSyncing,
     onFullSync,
     selectedModelForEdit,
     showModelEditor,
@@ -154,6 +161,8 @@ export function ModalManager({
 }: ModalManagerProps) {
     const modalState = useModal();
     const { t } = useTranslation();
+    /** The Settings page another dialog sent the user to. */
+    const [settingsTab, setSettingsTab] = useState<string>();
 
     // Agent edits and flags (MCP) have their own pop-up, which opens when one arrives.
     useAgentReviewPopup(() => modalState.setShowAgentReview(true));
@@ -192,6 +201,10 @@ export function ModalManager({
         answer?.();
     };
     const cancelConfirmation = () => answerConfirmation(confirmation?.onCancel);
+    const closeSettings = () => {
+        modalState.setShowSync(false);
+        setSettingsTab(undefined);
+    };
     const closeFlagReason = () => {
         setFlagModalOpen(false);
         setModelToFlag(null);
@@ -205,7 +218,7 @@ export function ModalManager({
                     onClose={() => modalState.setShowOnboarding(false)}
                     onComplete={() => {
                         modalState.setShowOnboarding(false);
-                        onFirstSync();
+                        onSyncNow();
                     }}
                     initialStep={modalState.onboardingStartStep}
                 />
@@ -231,17 +244,16 @@ export function ModalManager({
                 />
             </DialogBoundary>
 
-            <DialogBoundary name="SettingsModal" onClose={() => modalState.setShowSync(false)}>
+            <DialogBoundary name="SettingsModal" onClose={closeSettings}>
                 <SettingsModal
                     isOpen={modalState.showSync}
-                    onClose={() => modalState.setShowSync(false)}
-                    onSync={onLiveSync}
+                    onClose={closeSettings}
+                    onSync={onSyncNow}
+                    onCancelSync={onCancelSync}
+                    isSyncing={isSyncing}
+                    initialTab={settingsTab}
                     addConsoleLog={consoleLogging.addConsoleLog}
-                    currentModels={models}
-                    onRestore={(restored) => {
-                        setModels(restored);
-                        consoleLogging.addConsoleLog(`Restored ${restored.length} models from snapshot`);
-                    }}
+                    lists={lists}
                 />
             </DialogBoundary>
 
@@ -303,14 +315,7 @@ export function ModalManager({
                     totalModels={models.length}
                     currentFilters={{
                         query: uiState.query,
-                        hideNSFW: uiState.hideNSFW,
-                        domainPick: uiState.domainPick,
-                        favoritesOnly: uiState.favoritesOnly,
-                        minDownloads: uiState.minDownloads,
-                        licenseTypes: uiState.licenseTypes,
-                        commercialAllowed: uiState.commercialAllowed,
-                        includeTags: uiState.includeTags,
-                        excludeTags: uiState.excludeTags
+                        ...uiState.filters,
                     }}
                     theme={theme}
                 />
@@ -329,6 +334,11 @@ export function ModalManager({
                     isOpen={showValidationModal}
                     onClose={closeValidationModal}
                     onFullSync={onFullSync}
+                    onOpenApiConfig={() => {
+                        closeValidationModal();
+                        setSettingsTab('api-config');
+                        modalState.setShowSync(true);
+                    }}
                     onCancel={stopValidation}
                     isBusy={isValidating}
                     onValidateAll={async opts => {

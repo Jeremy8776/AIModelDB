@@ -3,7 +3,7 @@
  *
  * Source: https://api.apify.com/v2/store?category=MCP_SERVERS (public, no key).
  * Many publishers put an ordinary scraper in this category, so an entry counts only when its
- * name or title says MCP. The whole category (over 2,000) has to be read to find those.
+ * name or title says MCP and at least five people use it. Nine in ten have fewer. The whole category (over 2,000) has to be read to find those.
  */
 
 import { MCPServer } from '../../../../types';
@@ -14,6 +14,7 @@ import { requireList } from '../../utils/source-result';
 const STORE_URL = 'https://api.apify.com/v2/store';
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 10;
+export const MIN_APIFY_USERS = 5;
 
 export interface ApifyActor {
     id: string;
@@ -28,7 +29,7 @@ export interface ApifyActor {
 }
 
 export const isMCPActor = (raw: ApifyActor): boolean =>
-    /(^|[^a-z])mcp([^a-z]|$)/i.test(`${raw.name} ${raw.title || ''}`);
+    (raw.stats?.totalUsers ?? 0) >= MIN_APIFY_USERS && /(^|[^a-z])mcp([^a-z]|$)/i.test(`${raw.name} ${raw.title || ''}`);
 
 export function mapApifyActor(raw: ApifyActor): MCPServer {
     const ref = `${raw.username}/${raw.name}`;

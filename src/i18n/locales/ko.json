@@ -44,7 +44,6 @@
         "local": "로컬",
         "saveAndApprove": "저장 및 승인",
         "runCheck": "검사 실행",
-        "favorite": "즐겨찾기",
         "favorited": "즐겨찾기됨",
         "flag": "플래그 지정",
         "flagged": "플래그됨",
@@ -55,8 +54,7 @@
         "notAllowed": "허용 안 됨",
         "other": "기타",
         "dismiss": "닫기",
-        "copied": "복사됨",
-        "copyToClipboard": "클립보드에 복사"
+        "copied": "복사됨"
     },
     "header": {
         "searchPlaceholder": "모델 검색...",
@@ -68,7 +66,11 @@
         "searchPlaceholderMcp": "MCP 서버, 모델, 스킬 검색…",
         "searchPlaceholderSkills": "스킬, 모델, MCP 서버 검색…",
         "cancelSync": "동기화 취소",
-        "cancelSyncHint": "동기화를 중지합니다. 이미 추가된 모델은 유지됩니다."
+        "cancelSyncHint": "동기화를 중지합니다. 이미 추가된 모델은 유지됩니다.",
+        "clearSearch": "검색 지우기",
+        "suggestions": "추천",
+        "unknownFilter": "\"{{filter}}:\"은(는) 필터가 아닙니다. 필터: {{list}}",
+        "unreadableFilter": "값을 읽을 수 없어 \"{{text}}\"을(를) 무시했습니다."
     },
     "toolbar": {
         "models": "모델",
@@ -84,7 +86,9 @@
         "justNow": "방금",
         "modelTotal": "모델 {{total}}개",
         "serverTotal": "서버 {{total}}개",
-        "skillTotal": "스킬 {{total}}개"
+        "skillTotal": "스킬 {{total}}개",
+        "modelsShown": "모델 {{total}}개 중 {{shown}}개",
+        "unknownLeftOut": "{{total}}개 제외: 값 알 수 없음"
     },
     "filters": {
         "title": "필터",
@@ -101,7 +105,23 @@
         "hideNSFW": "NSFW 숨기기",
         "clearFilters": "모든 필터 지우기",
         "excludeTagsPlaceholder": "예: deprecated, beta",
-        "includeTagsPlaceholder": "예: transformers, diffusion"
+        "includeTagsPlaceholder": "예: transformers, diffusion",
+        "any": "전체",
+        "atLeast": "{{value}} 이상",
+        "atMost": "{{value}} 이하",
+        "fitsOnly": "들어가는 모델만",
+        "hide": "필터 숨기기",
+        "maxPrice": "100만 토큰당 가격",
+        "maxSize": "크기(매개변수)",
+        "memoryHelp": "설정하면 들어갈 만한 공개 모델을 볼 수 있습니다. Mac에서는 전체 메모리를 사용하세요.",
+        "memoryNotSet": "설정 안 됨",
+        "memoryNote": "각 공개 모델이 들어갈 만한지 표시합니다. 추정치이며 실행 속도는 알려 주지 않습니다.",
+        "minContext": "컨텍스트 창",
+        "myMemory": "내 그래픽 메모리",
+        "openWeights": "공개 가중치",
+        "priceNote": "입력 3, 출력 1 비율로 계산합니다.",
+        "show": "필터 표시",
+        "toolUse": "도구 사용"
     },
     "table": {
         "name": "이름",
@@ -116,7 +136,10 @@
         "scrollToTop": "맨 위로 이동",
         "selectRow": "{{name}} 선택",
         "unknownModel": "알 수 없는 모델",
-        "unreleased": "미출시"
+        "unreleased": "미출시",
+        "localHint": "가중치를 다운로드할 수 있습니다. 허용 범위는 라이선스를 확인하세요.",
+        "contextShort": "컨텍스트 {{value}}",
+        "selectPage": "이 페이지의 모든 행 선택"
     },
     "domains": {
         "All": "모두",
@@ -135,7 +158,9 @@
         "FineTune": "파인튜닝",
         "BackgroundRemoval": "배경 제거",
         "Upscaler": "업스케일러",
-        "Other": "기타"
+        "Other": "기타",
+        "Embedding": "임베딩",
+        "Classifier": "분류기"
     },
     "licenses": {
         "Proprietary": "독점",
@@ -164,34 +189,35 @@
         },
         "history": {
             "title": "동기화 기록 및 롤백",
-            "description": "데이터베이스 스냅샷을 관리합니다. 동기화 중 문제가 발생하면 이전 상태로 되돌릴 수 있습니다.",
+            "description": "모델, MCP 서버, 스킬의 스냅샷입니다. 동기화나 에이전트로 문제가 생기면 이전 상태로 돌아갈 수 있습니다.",
             "createSnapshot": "스냅샷 생성",
             "recentSnapshots": "최근 스냅샷",
             "clickToConfirm": "클릭하여 확인",
             "clearAll": "모두 지우기",
             "noSnapshots": "기록 스냅샷을 찾을 수 없습니다.",
-            "autoCreatedHint": "스냅샷은 동기화 중 자동으로 생성됩니다.",
-            "models": "모델",
+            "autoCreatedHint": "스냅샷은 동기화 전과 에이전트의 첫 편집 전에 자동으로 만들어집니다.",
             "restore": "복원",
             "manualSnapshot": "수동 스냅샷",
             "createdManual": "수동 기록 스냅샷 생성됨",
             "restored": "스냅샷 복원됨: {{desc}}",
             "restoreFailed": "스냅샷 복원 실패: {{id}}",
             "clearedAll": "모든 기록 스냅샷 지워짐",
-            "confirmRestore": "{{date}}의 스냅샷을 복원하시겠습니까? 현재 데이터를 덮어씁니다.",
-            "warning": "스냅샷을 복원하면 현재 데이터베이스 전체가 스냅샷 데이터로 대체됩니다. 스냅샷은 브라우저의 로컬 저장소에 저장되며 브라우저 데이터를 지우면 삭제될 수 있습니다.",
-            "beforeSync": "동기화 전 백업 (모델 {{total}}개)",
+            "confirmRestore": "현재 목록({{list}})을 {{date}} 스냅샷으로 바꿀까요? 현재 목록은 먼저 기록에 저장됩니다.",
+            "warning": "스냅샷 하나에는 목록 하나가 들어 있습니다. 복원하면 그 목록만 바뀝니다. 오래된 자동 스냅샷은 삭제됩니다. 직접 만든 스냅샷은 삭제할 때까지 남습니다.",
+            "beforeSync": "동기화 전 백업",
             "beforeAgent": "에이전트 편집 전 (MCP)",
             "createFailed": "스냅샷이 저장되지 않았습니다. 디스크가 가득 찼을 수 있습니다. 오래된 스냅샷을 삭제하거나 공간을 확보한 후 다시 시도하세요.",
             "restoreFailedTitle": "스냅샷을 복원할 수 없습니다",
             "restoreFailedMessage": "현재 데이터는 바뀌지 않았습니다.",
-            "deleteSnapshot": "스냅샷 삭제"
+            "deleteSnapshot": "스냅샷 삭제",
+            "beforeRestore": "복원 전",
+            "waitForSync": "동기화가 끝나면 복원할 수 있습니다"
         },
         "dataSources": {
             "title": "데이터 소스",
             "description": "모델 동기화를 위한 데이터 소스 활성화 또는 비활성화",
-            "syncModels": "모델 동기화",
-            "syncModelsDesc": "활성화된 소스에서 최신 모델 가져오기",
+            "syncModels": "모두 동기화",
+            "syncModelsDesc": "켜진 소스에서 모델, MCP 서버, 스킬을 가져옵니다",
             "incremental": "증분 동기화",
             "incrementalDesc": "각 소스가 마지막으로 동기화된 이후 변경된 항목만 최신순으로 가져옵니다. 전체 새로 고침은 14일마다 자동으로 실행됩니다.",
             "syncNow": "지금 동기화",
@@ -215,7 +241,10 @@
             "keyRequired": "API 키 (필수)",
             "tokenOptional": "토큰 (선택)",
             "saved": "저장됨",
-            "categoryLabel": "소스 범주"
+            "categoryLabel": "소스 범주",
+            "countNeedKey": "키 필요 {{total}}개",
+            "translate": "Google로 번역",
+            "translateDesc": "중국어, 일본어, 한국어로 된 모델 텍스트를 동기화 중에 Google 번역으로 보내 영어로 바꿉니다. 끄면 원문 그대로 두고 Google에 아무것도 보내지 않습니다."
         },
         "security": {
             "title": "보안 및 콘텐츠 필터링",
@@ -280,7 +309,9 @@
             "presets": {
                 "default": "기본",
                 "sketch": "스케치",
-                "retro": "레트로"
+                "retro": "레트로",
+                "light": "밝게",
+                "system": "시스템 설정에 맞춤"
             },
             "customSuffix": " (사용자 정의)",
             "stylePresetHint": "애플리케이션의 미리 정의된 시각적 스타일을 선택합니다.",
@@ -442,7 +473,9 @@
                 "title": "리소스",
                 "github": "GitHub 리포지토리",
                 "releaseNotes": "릴리스 노트",
-                "reportIssue": "문제 보고"
+                "reportIssue": "문제 보고",
+                "openLogs": "로그 폴더 열기",
+                "reportHint": "앱 버전과 시스템 정보가 입력된 GitHub 양식을 엽니다. 그 밖의 정보는 전송되지 않습니다."
             },
             "maintenance": {
                 "title": "유지 관리",
@@ -451,7 +484,7 @@
             },
             "updates": {
                 "title": "업데이트",
-                "description": "AI Model DB Pro의 새 버전을 확인합니다.",
+                "description": "AI Model DB의 새 버전을 확인합니다.",
                 "check": "업데이트 확인",
                 "checking": "업데이트 확인 중...",
                 "newVersion": "새 버전이 감지되었습니다!",
@@ -483,16 +516,16 @@
             "showToken": "토큰 표시",
             "hideToken": "토큰 숨기기",
             "newToken": "새 토큰",
-            "tokenHint": "비밀번호처럼 다루세요. 새 토큰을 만들면 이전 토큰을 쓰는 모든 에이전트의 연결이 끊깁니다.",
+            "tokenHint": "비밀번호처럼 다루세요. 직접 설정한 에이전트용입니다. 새 토큰을 만들면 이전 토큰을 쓰는 에이전트의 연결이 끊깁니다.",
             "connectTitle": "직접 연결",
             "claudeCode": "Claude Code (터미널에서 실행)",
             "otherClients": "Cursor, VS Code, Windsurf 및 기타 MCP 클라이언트 (클라이언트의 MCP 설정에 추가)",
             "copy": "복사",
             "copied": "복사됨",
-            "toolsHint": "에이전트는 모델, MCP 서버, 스킬을 검색하고, 비어 있는 항목을 채우고, 출처와 대조해 기록을 확인할 수 있습니다. 직접 수정한 내용은 덮어쓰지 않으며, 에이전트의 첫 변경 전에 데이터베이스가 기록에 저장되어 되돌릴 수 있습니다.",
+            "toolsHint": "에이전트는 모델, MCP 서버, 스킬을 검색하고, 빠진 항목을 채우고, 기록을 출처와 대조할 수 있습니다. 직접 편집한 내용은 덮어쓰지 않으며, 에이전트가 처음 변경하기 전에 각 목록이 기록에 저장되어 편집을 되돌릴 수 있습니다.",
             "desktopOnly": "에이전트 액세스는 데스크톱 앱에서만 사용할 수 있습니다.",
             "agentsTitle": "내 에이전트",
-            "agentsHint": "이 컴퓨터에서 찾은 에이전트입니다. 연결을 누르면 토큰과 함께 AI Model DB가 해당 에이전트의 MCP 설정에 추가됩니다. 파일의 다른 설정은 유지되며 처음에 백업이 저장됩니다.",
+            "agentsHint": "이 컴퓨터에서 찾은 에이전트입니다. 연결하면 해당 에이전트의 MCP 설정에 자체 토큰과 함께 AI Model DB가 추가되므로, 각각 따로 제한하거나 취소할 수 있습니다. 파일의 다른 설정은 유지되며 처음에는 백업이 저장됩니다.",
             "statusConnected": "연결됨",
             "statusStale": "이전 토큰이나 포트로 연결되어 있습니다. 업데이트하세요.",
             "statusUnreadable": "설정 파일에 주석이 있어 안전하게 편집할 수 없습니다. 직접 연결하세요.",
@@ -517,19 +550,20 @@
                 "kiro": "파일이 바뀌면 Kiro가 MCP 서버를 다시 불러옵니다.",
                 "lm-studio": "LM Studio 채팅의 Integrations에서 서버를 켜세요.",
                 "codex": "새 Codex 세션을 시작하세요.",
-                "hermes": "새 Hermes 세션을 시작하세요."
+                "hermes": "새 Hermes 세션을 시작하세요.",
+                "antigravity": "Antigravity에서 MCP 서버 목록을 열고 서버를 다시 시작하세요. CLI에서는 /mcp를 실행하세요."
             },
             "statusLauncher": "다른 에이전트를 실행하는 앱입니다. Claude Code, Codex 또는 Hermes를 연결하면 Ollama로 실행할 때도 사용됩니다.",
             "trust": {
                 "title": "신뢰",
                 "editsLegend": "에이전트 수정",
                 "direct": "에이전트 수정을 바로 적용",
-                "directHint": "확인된 정보가 바로 저장됩니다. 기록에 첫 변경 전 스냅샷이 남습니다.",
+                "directHint": "확인된 사실은 바로 적용됩니다. 기록에는 각 목록의 첫 변경 전 스냅샷이 남습니다.",
                 "review": "내 검토 대기열에 넣기",
                 "reviewHint": "에이전트 수정은 아래 검토 목록에서 하나씩 승인하거나 거부할 때까지 기다립니다.",
                 "connections": "연결",
-                "staticToken": "고정 토큰",
-                "staticTokenHint": "연결 버튼이나 복사한 설정으로 등록한 에이전트.",
+                "staticToken": "공유 토큰",
+                "staticTokenHint": "직접 설정했거나 자체 토큰이 생기기 전에 연결한 에이전트입니다.",
                 "accessFor": "{{name}} 접근 권한",
                 "readWrite": "읽기 및 쓰기",
                 "readOnly": "읽기 전용",
@@ -576,7 +610,15 @@
             "tokenLocked": "액세스 토큰이 시스템 키체인에 잠겨 있습니다. 키체인의 잠금을 해제하고 앱을 다시 시작하거나 새 토큰을 만드세요.",
             "tokenUnencrypted": "이 시스템에는 키체인이 없어 토큰이 암호화되지 않은 상태로 저장됩니다.",
             "portInvalid": "1024에서 65535 사이의 정수를 사용하세요.",
-            "snippetHidden": "여기서는 토큰이 숨겨져 있습니다. 복사하면 전체 텍스트가 복사됩니다."
+            "snippetHidden": "여기서는 토큰이 숨겨져 있습니다. 복사하면 전체 텍스트가 복사됩니다.",
+            "paused": "트레이 아이콘에서 일시 중지됨",
+            "background": {
+                "keep": "백그라운드에서 계속 실행",
+                "keepHint": "창을 닫으면 숨겨지기만 하므로 에이전트 연결이 유지됩니다. 트레이 아이콘에서 앱을 열거나 종료하세요. 데이터베이스는 메모리에 남아 있습니다.",
+                "signIn": "컴퓨터에 로그인할 때 시작",
+                "signInHint": "앱이 창 없이 숨겨진 상태로 시작됩니다."
+            },
+            "statusShared": "공유 토큰으로 연결되었습니다. 업데이트하면 자체 토큰을 받습니다."
         },
         "saveFailed": "디스크에 저장할 수 없습니다. 앱을 닫을 때까지만 적용됩니다."
     },
@@ -628,7 +670,8 @@
         "ordering": {
             "incomplete": "누락이 많은 순",
             "recent": "최신순",
-            "oldest": "오래된순"
+            "oldest": "오래된순",
+            "popular": "다운로드 많은 순"
         },
         "defaultSettings": "기본 설정",
         "advanced": "고급",
@@ -640,7 +683,6 @@
         "modelsVia": "{{provider}}(으)로 모델 {{count}}개를 검증할 때의 예상치",
         "free": "무료",
         "cancel": "취소",
-        "configureProvider": "제공자를 구성하세요",
         "failedMessage": "검증 요청에 실패했습니다",
         "batchSize": "배치 크기",
         "pauseMs": "대기 시간(ms)",
@@ -651,7 +693,10 @@
         "priceUnknown": "가격 알 수 없음",
         "resultCancelled": "중간에 중지되었습니다. 지금까지의 변경 사항은 유지됩니다.",
         "resultErrors": "쓸 수 있는 답변을 받지 못한 기록: {{failed}}개. {{reason}}",
-        "resultFilled": "기록 {{total}}개 중 {{updated}}개의 빈 필드를 채웠습니다."
+        "resultFilled": "기록 {{total}}개 중 {{updated}}개의 빈 필드를 채웠습니다.",
+        "needsProvider": "검증에는 AI 제공업체가 필요합니다.",
+        "needsProviderDesc": "제공업체의 키를 추가하거나 Ollama를 켜서 이 컴퓨터의 모델을 사용하세요. 전체 동기화에는 제공업체가 필요 없습니다. 모든 소스를 다시 읽고 채울 수 있는 빈칸을 채웁니다.",
+        "openApiConfig": "제공업체 설정"
     },
     "validationResults": {
         "title": "검증 결과",
@@ -678,15 +723,7 @@
         "searchSyntax": "고급 검색 구문",
         "searchSyntaxDesc": "검색 창에서 다음 연산자를 사용하여 결과를 필터링하세요:",
         "operators": {
-            "domain": "도메인으로 필터링",
-            "license": "라이센스로 필터링",
-            "downloads": "최소 다운로드 수 (>, <, >=, <=)",
-            "tag": "태그 포함",
             "excludeTag": "태그 제외",
-            "source": "소스로 필터링",
-            "provider": "제공자로 필터링",
-            "isFavorite": "즐겨찾기만",
-            "isCommercial": "상업적 사용 허용",
             "exactPhrase": "정확한 구문 일치"
         },
         "pressEsc": "Esc를 눌러 닫기",
@@ -696,7 +733,7 @@
         "navClose": "모달/패널 닫기",
         "selToggle": "모델 선택 전환",
         "actFocus": "검색 창 포커스",
-        "actRefresh": "모델 새로 고침/동기화",
+        "actRefresh": "세 목록 모두 동기화",
         "genHelp": "이 도움말 표시",
         "genSettings": "설정 열기",
         "example": "예:",
@@ -827,11 +864,9 @@
         "localAIStatus": "로컬 AI 상태",
         "sourceDescs": {
             "huggingface": "인기 있는 오픈 소스 모델",
-            "github": "AI 리포지토리 및 프로젝트",
             "artificialanalysis": "모델 벤치마크",
             "civitai": "커뮤니티 AI 모델",
             "openmodeldb": "오픈 모델 데이터베이스",
-            "civitasbay": "AI 모델 마켓플레이스",
             "ollamaLibrary": "Ollama 라이브러리의 인기 모델"
         },
         "discovery": {
@@ -841,7 +876,8 @@
             "apiTitle": "AI 클라우드 검색",
             "localTitle": "로컬 검색",
             "localDesc": "컴퓨터에 설치된 모델을 찾습니다.",
-            "skip": "이 단계를 건너뛰고 나중에 설정에서 API 키를 추가할 수 있습니다."
+            "skip": "이 단계를 건너뛰고 나중에 설정에서 API 키를 추가할 수 있습니다.",
+            "translateTitle": "중국어, 일본어, 한국어 텍스트를 영어로 번역할까요?"
         },
         "apiKeys": {
             "noneNeeded": "선택한 소스 중 API 키가 필요한 소스가 없습니다. 계속하려면 다음을 클릭하세요.",
@@ -869,7 +905,6 @@
     },
     "detailPanel": {
         "loadingDetails": "세부 정보 로딩 중...",
-        "viewOnCivitAI": "CivitAI에서 보기",
         "deleteTitle": "모델 삭제",
         "license": "라이센스",
         "type": "유형",
@@ -896,7 +931,14 @@
             "context": "컨텍스트",
             "benchmarks": "벤치마크",
             "analytics": "분석",
-            "perSource": "소스별 통계"
+            "perSource": "소스별 통계",
+            "canDo": "지원",
+            "knowledge": "학습 데이터 기준일",
+            "maxOutput": "최대 답변 길이",
+            "memory": "실행에 필요한 메모리(추정)",
+            "memoryFourBit": "4비트에서 약 {{needed}}GB",
+            "memorySixteenBit": "16비트에서 약 {{needed}}GB",
+            "tokens": "{{total}}토큰"
         },
         "licenseIPDeployment": "라이선스, IP 및 배포",
         "dataProvenance": "데이터 출처",
@@ -942,7 +984,9 @@
         "downloadTotal": "다운로드 {{total}}",
         "onPremHint": "로컬 또는 온프레미스에서 실행할 수 있음",
         "previewAlt": "미리보기 {{index}}",
-        "weightsHint": "모델 가중치를 다운로드할 수 있음"
+        "weightsHint": "모델 가중치를 다운로드할 수 있음",
+        "lastConfirmed": "출처에서 마지막으로 확인: {{date}}",
+        "lastConfirmedHint": "출처가 이 기록을 마지막으로 보낸 때입니다. 대부분의 출처는 바뀐 것만 보냅니다."
     },
     "modelEditor": {
         "title": "모델 편집: {{name}}",
@@ -1000,7 +1044,19 @@
         "reloadApp": "앱 새로 고침",
         "resetHint": "오류가 계속되면 앱 데이터를 초기화할 수 있습니다:",
         "showDetails": "오류 세부 정보 표시",
-        "tryAgain": "다시 시도"
+        "tryAgain": "다시 시도",
+        "dbTitle": "데이터베이스를 읽을 수 없습니다",
+        "dbMessage": "삭제된 것은 없습니다. 문제가 해결될 때까지 앱은 아무것도 저장하지 않습니다. 컴퓨터를 다시 시작한 후 다시 시도하세요.",
+        "dbLists": "읽을 수 없음: {{lists}}",
+        "dbRestore": "{{date}} 모델 백업 복원 ({{number}})",
+        "dbRestoreFailed": "백업도 읽을 수 없습니다.",
+        "dbEmpty": "빈 목록으로 시작",
+        "dbEmptyConfirm": "저장된 데이터를 빈 목록으로 바꿉니다: {{lists}}. 되돌릴 수 없습니다. 동기화하면 공개 레코드는 돌아오지만 즐겨찾기와 편집 내용은 돌아오지 않습니다.",
+        "dbEmptyButton": "빈 목록으로 바꾸기",
+        "report": "문제 신고",
+        "reportHint": "앱 버전과 시스템 정보가 입력된 GitHub 양식을 엽니다. 그 밖의 정보는 전송되지 않습니다.",
+        "copyDetails": "오류 세부 정보 복사",
+        "copyFailed": "복사할 수 없습니다"
     },
     "confirmations": {
         "deleteSelected": "{{count}}개의 선택한 모델을 삭제하시겠습니까?",
@@ -1009,7 +1065,9 @@
         "deleteDatabaseConfirm": "모든 데이터 삭제",
         "deleteAllSelected": "{{total}}개 모두 삭제",
         "deleteSelectedHidden": "이 중 {{hidden}}개는 필터에 가려져 있습니다. 이 항목도 함께 삭제됩니다.",
-        "deleteVisibleOnly": "표시된 {{visible}}개만 삭제"
+        "deleteVisibleOnly": "표시된 {{visible}}개만 삭제",
+        "deleteSelectedServers": "{{count}}개의 선택한 MCP 서버를 삭제하시겠습니까?",
+        "deleteSelectedSkills": "{{count}}개의 선택한 스킬을 삭제하시겠습니까?"
     },
     "updates": {
         "checking": "업데이트 확인 중...",
@@ -1034,20 +1092,11 @@
     },
     "comparison": {
         "title": "모델 비교",
-        "comparing_count": "모델 {{count}}개 비교",
-        "tabs": {
-            "overview": "개요",
-            "capabilities": "기능",
-            "technical": "기술 사양",
-            "pricing": "가격 및 비용"
-        },
         "downloads": "다운로드",
         "license": "라이센스",
-        "capability": "기능",
         "capabilities": {
             "weights": "모델 가중치",
-            "api": "API 액세스",
-            "on_prem": "온프레미스 지원"
+            "api": "API 액세스"
         },
         "specification": "사양",
         "technical": {
@@ -1055,13 +1104,28 @@
             "context": "컨텍스트 윈도우",
             "domain": "도메인"
         },
-        "estimated_cost": "예상 비용",
-        "currency": "통화",
-        "license_type": "라이센스 유형",
         "free": "무료",
         "done": "완료",
         "attributes": {
             "attributionRequired": "저작자 표시 필수"
+        },
+        "best": "최고",
+        "hint": "체크 표시는 행에서 가장 좋은 값입니다. 줄표는 값을 주는 출처가 없다는 뜻입니다.",
+        "copyMarkdown": "Markdown으로 복사",
+        "copyFailed": "복사할 수 없음",
+        "perMillion": "100만 토큰당",
+        "inputPrice": "입력",
+        "outputPrice": "출력",
+        "cachedPrice": "캐시된 입력",
+        "otherPrice": "기타 가격",
+        "commercialUse": "상업적 사용",
+        "retirement": "종료",
+        "groups": {
+            "price": "가격",
+            "limits": "크기와 한도",
+            "scores": "점수",
+            "use": "사용",
+            "about": "정보"
         }
     },
     "entityTabs": {
@@ -1082,7 +1146,6 @@
         }
     },
     "mcpDetail": {
-        "description": "설명",
         "downloads": "다운로드",
         "license": "라이선스",
         "links": "링크",
@@ -1092,7 +1155,6 @@
         "provenanceHelp": "이 검사는 출처 또는 소유 신호를 보여줍니다. 서버가 안전하거나 감사를 받았음을 보장하지 않습니다.",
         "published": "게시됨",
         "quickStart": "빠른 시작",
-        "quickStartHelp": "MCP 클라이언트 설정에 붙여 넣으세요. 실행 전에 아래의 필수 환경 변수나 헤더를 추가하세요.",
         "remotes": "원격 엔드포인트",
         "repository": "저장소",
         "sources": "소스",
@@ -1111,17 +1173,31 @@
         "notFound": "없음",
         "optional": "선택",
         "required": "필수",
-        "secret": "비밀"
+        "secret": "비밀",
+        "copyCommand": "명령 복사",
+        "copyConfig": "설정 복사",
+        "copyAddress": "주소 복사",
+        "configFor": "설정 대상",
+        "configHelp": "에이전트에 추가하려면 에이전트를 선택하고 설정을 복사하세요. 각 <NAME>을 실제 값으로 바꾸세요.",
+        "clientClaudeCode": "Claude Code(명령)",
+        "clientJson": "Claude Desktop, Cursor 등(JSON)",
+        "clientVsCode": "VS Code(JSON)",
+        "noSafeCommand": "이 서버에는 명령줄에서 안전하지 않은 문자가 있습니다. JSON 설정을 사용하세요.",
+        "optionalSettings": "선택 설정(포함되지 않음): {{names}}",
+        "runFirst": "먼저 실행하세요",
+        "downloadBundle": "번들 다운로드(.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "디렉터리 등재",
-        "hasPackages": "설치 가능한 패키지",
+        "hasPackages": "패키지 있음",
         "hasRemotes": "원격 엔드포인트 있음",
         "imageVerified": "Docker 이미지",
         "namespaceVerified": "게시자 네임스페이스",
         "registry": "패키지 레지스트리",
         "transport": "전송 방식",
-        "verified": "출처 증명"
+        "verified": "출처 증명",
+        "installable": "설치 가능한 것만",
+        "showDeprecated": "지원 중단 표시({{total}})"
     },
     "mcpTable": {
         "name": "이름",
@@ -1130,7 +1206,8 @@
         "runtimeHint": "로컬 설치(node, python, docker 등) 또는 원격 엔드포인트(HTTP, SSE, WebSocket).",
         "setup": "설정",
         "setupHint": "실행 전에 제공해야 하는 항목: API 키, 환경 변수 또는 헤더. 없음은 추가로 필요한 것이 없다는 뜻입니다.",
-        "verified": "출처 증명"
+        "verified": "출처 증명",
+        "verifiedHint": "순서: 공식 또는 Docker 서명 우선, 그다음 설치 가능, 더 많은 출처, 최근 업데이트, 설치 수. 보안 감사가 아닙니다."
     },
     "skills": {
         "empty": {
@@ -1144,7 +1221,6 @@
         "category": "카테고리",
         "classification": "분류",
         "commercialUse": "상업적 사용",
-        "description": "설명",
         "homepage": "홈페이지",
         "install": "설치",
         "license": "라이선스",
@@ -1183,9 +1259,9 @@
     },
     "emptyState": {
         "title": "AI Model Database에 오신 것을 환영합니다",
-        "subtitle": "여러 제공업체와 플랫폼의 AI 모델을 추적, 정리, 관리하는 중앙 허브입니다.",
-        "setupSources": "데이터 소스 설정",
-        "setupSourcesDesc": "Hugging Face, CivitAI 및 기타 플랫폼에 연결",
+        "subtitle": "AI 모델, MCP 서버, 에이전트 스킬을 담은 로컬 데이터베이스입니다. 내 에이전트도 검색할 수 있습니다.",
+        "setupSources": "소스 선택",
+        "setupSourcesDesc": "데이터를 가져올 곳을 고르고, 키가 있으면 추가하세요",
         "importFile": "파일에서 가져오기",
         "importFileDesc": "JSON, CSV 또는 Excel 파일에서 모델 불러오기",
         "shortcutHint": "<kbd>?</kbd> 키를 누르면 키보드 단축키가 표시됩니다",
@@ -1193,7 +1269,10 @@
         "importCustom": "사용자 지정 데이터 가져오기",
         "noMatch": "현재 필터와 일치하는 모델이 없습니다.",
         "noModelsDesc": "\"모두 동기화\"로 사용 중인 모든 소스를 새로 고치거나, 이 섹션을 직접 관리하려면 데이터를 가져오세요.",
-        "noModelsTitle": "로컬 데이터베이스에 모델이 없습니다"
+        "noModelsTitle": "로컬 데이터베이스에 모델이 없습니다",
+        "unknownNote": "값을 알 수 없는 모델 {{total}}개가 제외되었습니다.",
+        "getData": "데이터 가져오기 (키 필요 없음)",
+        "getDataDesc": "첫 동기화는 몇 분 걸립니다. 그동안에도 앱을 사용할 수 있습니다."
     },
     "backup": {
         "continueWithout": "백업 없이 계속",
@@ -1216,13 +1295,18 @@
         "keysRequired": "키 필요",
         "localHint": "{{runtime}}(으)로 로컬 설치",
         "noChecks": "확인 없음",
-        "noSetup": "설정 불필요",
         "optionalConfig": "선택적 설정",
         "optionalName": "{{name}} (선택)",
         "publisherVerified": "게시자 확인됨",
         "remote": "원격",
         "remoteHint": "{{protocol}} 원격 엔드포인트",
-        "unknownHint": "설치 또는 엔드포인트 정보가 없습니다"
+        "unknownHint": "설치 또는 엔드포인트 정보가 없습니다",
+        "noKeysListed": "키 정보 없음",
+        "deprecated": "지원 중단",
+        "deprecatedHint": "게시자가 공식 레지스트리에서 이 서버를 철회했습니다.",
+        "official": "공식",
+        "officialHint": "공급업체가 직접 게시했습니다. 보안 감사가 아닙니다.",
+        "sources": "출처 {{total}}개"
     },
     "pricing": {
         "apiAccess": "API 액세스",
@@ -1244,7 +1328,13 @@
         "perYearShort": "{{price}}/년",
         "subscriptionPlan": "구독",
         "tokensShort": "{{price}}/1M 토큰",
-        "variable": "변동 가격"
+        "variable": "변동 가격",
+        "sourceOnly": "{{source}} 가격",
+        "sourceOn": "{{source}} 가격, {{date}} 확인",
+        "ratesFrom": "{{date}} 환율로 환산했습니다.",
+        "cacheRead": "{{price}} 캐시된 입력",
+        "cacheWrite": "{{price}} 캐시 쓰기",
+        "byMaker": "개발사 가격"
     },
     "providerErrors": {
         "no-key": "{{provider}}에 저장된 API 키가 없습니다. 설정의 API 구성에서 추가하세요.",
@@ -1275,14 +1365,27 @@
         "source": "소스",
         "sourceDesc": "소스 카탈로그로 필터링",
         "tag": "태그",
-        "tagDesc": "태그로 필터링"
+        "tagDesc": "태그로 필터링",
+        "context": "컨텍스트",
+        "contextDesc": "이 컨텍스트 이상인 모델, 예: context:>200k",
+        "downloads": "다운로드",
+        "downloadsDesc": "다운로드 수, 예: downloads:>1m",
+        "has": "기능",
+        "hasDesc": "도구 사용, 추론 또는 구조화된 출력을 지원하는 모델",
+        "is": "상태",
+        "isDesc": "즐겨찾기, 상업적 사용, 공개 가중치 또는 종료 예정",
+        "price": "가격",
+        "priceDesc": "100만 토큰당 미국 달러, 예: price:<1",
+        "size": "크기",
+        "sizeDesc": "매개변수 수, 예: size:<32b"
     },
     "selectionBar": {
         "clear": "선택 해제",
         "compare": "비교 ({{total}})",
         "delete": "선택 항목 삭제",
         "export": "선택 항목 내보내기",
-        "selected": "{{total}}개 선택됨"
+        "selected": "{{total}}개 선택됨",
+        "compareLimit": "비교하려면 모델 {{min}}~{{max}}개를 선택하세요"
     },
     "skillOrigins": {
         "agentskillsSpec": "AgentSkills 사양",
@@ -1328,6 +1431,74 @@
         "validationFailed": "{{failed}}개 실패",
         "validationUpdated": "{{updated}}개 업데이트됨",
         "webSearchUsed": "웹 검색 사용",
-        "deletedModels": "모델 {{count}}개 삭제됨"
+        "deletedModels": "모델 {{count}}개 삭제됨",
+        "deletedServers": "MCP 서버 {{count}}개 삭제됨",
+        "deletedSkills": "스킬 {{count}}개 삭제됨"
+    },
+    "capabilities": {
+        "reasoning": "추론",
+        "structured": "구조화된 출력",
+        "tools": "도구 사용"
+    },
+    "memoryFit": {
+        "estimate": "추정: 약 {{needed}}GB 필요, 보유 {{memory}}GB. 실행 속도는 알려 주지 않습니다.",
+        "fits": "들어감",
+        "tight": "빠듯함",
+        "tooBig": "너무 큼"
+    },
+    "noMatches": {
+        "inMcp": "MCP 서버에 {{total}}개",
+        "inModels": "모델에 {{total}}개",
+        "inSkills": "스킬에 {{total}}개"
+    },
+    "retirement": {
+        "retiredOn": "{{date}}에 종료됨",
+        "retiresOn": "{{date}}에 종료 예정"
+    },
+    "sort": {
+        "cheapest": "가장 저렴한 순",
+        "context": "컨텍스트 큰 순",
+        "downloads": "다운로드 많은 순",
+        "label": "정렬 기준",
+        "match": "가장 잘 맞는 순",
+        "name": "이름순",
+        "newest": "최신순",
+        "provider": "제공업체순",
+        "smallest": "크기 작은 순",
+        "updated": "최근 업데이트순"
+    },
+    "whatIsNew": {
+        "title": "새로운 항목",
+        "lastSync": "마지막 동기화",
+        "days": "최근 {{days}}일",
+        "close": "모두 표시",
+        "nothing": "이 기간에 새로운 항목이 없습니다.",
+        "favourites": "즐겨찾기 변경 사항",
+        "priceChange": "가격이 {{from}}에서 {{to}}(으)로 변경",
+        "retirementGone": "더 이상 종료 날짜가 없음",
+        "showCopies": "재패키징 사본 {{total}}개 표시(GGUF, 4비트 등)",
+        "hideCopies": "재패키징 사본 {{total}}개 숨기기(GGUF, 4비트 등)"
+    },
+    "tray": {
+        "open": "AI Model DB 열기",
+        "pause": "에이전트 일시 중지",
+        "resume": "에이전트 다시 시작",
+        "quit": "종료",
+        "hiddenTitle": "AI Model DB가 계속 실행 중입니다",
+        "hiddenBody": "에이전트는 계속 데이터베이스를 사용할 수 있습니다. 트레이 아이콘에서 앱을 열거나 종료하세요.",
+        "crashTitle": "AI Model DB가 계속 중지됩니다",
+        "crashBody": "몇 분 사이에 앱이 여러 번 중지되었습니다. 저장된 데이터는 이 컴퓨터에 그대로 있습니다. 앱을 다시 불러오거나 종료할 수 있습니다.",
+        "crashReload": "다시 불러오기"
+    },
+    "registrySearch": {
+        "title": "공식 MCP 레지스트리",
+        "hint": "이 목록에는 공식 MCP 레지스트리의 일부만 있습니다.",
+        "button": "전체 레지스트리 검색",
+        "failed": "레지스트리가 응답하지 않았습니다. 나중에 다시 시도하세요.",
+        "none": "레지스트리에 이 단어에 맞는 서버가 없습니다.",
+        "more": "레지스트리에 더 많은 결과가 있습니다. 단어를 추가해 검색을 좁히세요.",
+        "stored": "목록에 있음",
+        "add": "추가",
+        "addNamed": "{{name}} 추가"
     }
 }

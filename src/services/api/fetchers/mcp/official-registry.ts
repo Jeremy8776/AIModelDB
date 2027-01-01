@@ -1,22 +1,12 @@
 /**
- * Official MCP Registry fetcher (registry.modelcontextprotocol.io).
- *
- * Canonical source — REST API, no auth required, cursor-paginated.
+ * Turns an entry of the official MCP registry into a server record. ./registry-pull reads the entries.
  * Schema: https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
- *
- * Without `version=latest` the list holds one record per published version.
  */
 
+import { isDeadEndpoint } from '../../../../utils/deadHosts';
 import { MCPServer, MCPPackage, MCPRemote } from '../../../../types';
 import { sanitizeMeta } from '../../../../utils/sourceHelpers';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
-import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
-import { requireList } from '../../utils/source-result';
-
-const REGISTRY_BASE = 'https://registry.modelcontextprotocol.io';
-const PAGE_SIZE = 100;
-const MAX_SERVERS = 10_000;
-const MAX_PAGES = 150;
 
 /**
  * Raw shape of an entry returned by the registry. Kept loose because the
@@ -31,7 +21,7 @@ export interface RawRegistryEntry {
         version?: string;
         websiteUrl?: string;
         repository?: {
-            url: string;
+            url?: string;
             source?: string;
             subfolder?: string;
         };
@@ -43,6 +33,8 @@ export interface RawRegistryEntry {
             runtimeHint?: string;
             transport?: { type: string };
             runtimeArguments?: unknown[];
+            packageArguments?: unknown[];
+            fileSha256?: string;
             environmentVariables?: Array<{
                 name: string;
                 description?: string;
@@ -58,6 +50,7 @@ export interface RawRegistryEntry {
                 name: string;
                 isRequired?: boolean;
                 isSecret?: boolean;
+                value?: string;
             }>;
         }>;
     };
@@ -73,20 +66,12 @@ export interface RawRegistryEntry {
     };
 }
 
-interface RegistryResponse {
-    servers?: unknown;
-    metadata?: {
-        nextCursor?: string;
-        count?: number;
-    };
-}
-
 /**
  * Normalize a registryType string to our canonical union.
  */
 function normalizeRegistryType(raw: string): MCPPackage['registryType'] {
     const r = raw.toLowerCase();
-    if (r === 'npm' || r === 'pypi' || r === 'oci' || r === 'nuget') return r;
+    if (r === 'npm' || r === 'pypi' || r === 'oci' || r === 'nuget' || r === 'cargo' || r === 'mcpb') return r;
     return 'other';
 }
 
@@ -138,10 +123,12 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         runtimeHint: normalizeRuntimeHint(p.runtimeHint),
         transport: p.transport,
         runtimeArguments: p.runtimeArguments,
+        packageArguments: p.packageArguments,
+        fileSha256: p.fileSha256,
         environmentVariables: p.environmentVariables,
     }));
 
-    const remotes: MCPRemote[] | undefined = s.remotes?.map(r => ({
+    const remotes: MCPRemote[] | undefined = s.remotes?.filter(r => !isDeadEndpoint(r.url)).map(r => ({
         type: normalizeTransportType(r.type),
         url: r.url ?? null,
         headers: r.headers,
@@ -158,7 +145,8 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         name: s.title || s.name,
         description: s.description ?? null,
         version: s.version ?? null,
-        repository: s.repository
+        // Some entries have an empty repository object.
+        repository: s.repository?.url
             ? { url: s.repository.url, source: s.repository.source ?? 'github' }
             : null,
         websiteUrl: s.websiteUrl ?? null,
@@ -181,72 +169,5 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         editedFields: [],
         // The folder keeps servers from one monorepo apart when records are matched (utils/mcpMatch.ts).
         _meta: { ...sanitizeMeta(raw._meta), ...(subfolder ? { 'mcp-registry': { subfolder } } : {}) },
-    };
-}
-
-export interface FetchOptions {
-    /** Cap on servers returned, across pages. Default: 10,000. */
-    maxServers?: number;
-    /** Per-page size hint (capped at 100 by the registry). */
-    pageSize?: number;
-    /** Optional callback after each page; useful for streaming UI updates. */
-    onPage?: (servers: MCPServer[], pageIndex: number) => void;
-    /** Optional abort signal for cancellation mid-pagination. */
-    abortSignal?: AbortSignal;
-    /** ISO date: only servers updated since then (the registry's `updated_since` filter). */
-    updatedSince?: string;
-}
-
-export interface RegistryResult {
-    servers: MCPServer[];
-    /**
-     * False when a cap stopped the pull before the last page. The sync cursor must then stay
-     * where it is, or the rest is never fetched.
-     */
-    complete: boolean;
-    warnings: string[];
-}
-
-/**
- * Fetches the latest version of every server in the official registry. Pages follow
- * `metadata.nextCursor`. Entries deleted from the registry are left out; the registry includes
- * them whenever `updated_since` is sent.
- */
-export async function fetchOfficialMCPRegistry(options: FetchOptions = {}): Promise<RegistryResult> {
-    const signal = options.abortSignal;
-    const pageSize = Math.min(options.pageSize ?? PAGE_SIZE, 100);
-    const maxServers = options.maxServers ?? MAX_SERVERS;
-
-    const servers: MCPServer[] = [];
-    let cursor: string | undefined;
-    let complete = false;
-
-    for (let pageIndex = 0; pageIndex < MAX_PAGES && servers.length < maxServers; pageIndex++) {
-        const params = new URLSearchParams({ limit: String(pageSize), version: 'latest' });
-        if (cursor) params.set('cursor', cursor);
-        if (options.updatedSince) params.set('updated_since', options.updatedSince);
-
-        const data = await withRateLimitRetry(
-            () => fetchSourceJson<RegistryResponse>(`${REGISTRY_BASE}/v0/servers?${params}`, { signal }), signal);
-        const rows = requireList<RawRegistryEntry>(data?.servers, 'The MCP registry');
-        const page = rows
-            .filter(row => row._meta?.['io.modelcontextprotocol.registry/official']?.status !== 'deleted')
-            .map(mapRegistryEntryToMCPServer);
-        const room = maxServers - servers.length;
-        const kept = page.slice(0, room);
-        servers.push(...kept);
-        options.onPage?.(kept, pageIndex);
-
-        cursor = data.metadata?.nextCursor || undefined;
-        if (!cursor) {
-            complete = page.length <= room;
-            break;
-        }
-    }
-
-    return {
-        servers,
-        complete,
-        warnings: complete ? [] : [`The MCP registry holds more than the ${servers.length} servers read in one sync, so the list is not complete.`],
     };
 }

@@ -47,6 +47,7 @@ const CALLS = [
     ['compare_models', { ids: ['hf-llama', 'or-claude'] }],
     ['search_mcp_servers', {}],
     ['get_mcp_server', { id: 'io.github.acme/fs' }],
+    ['get_install_config', { id: 'io.github.acme/fs', client: 'vscode' }],
     ['search_skills', {}],
     ['get_skill', { id: 'anthropic/skills/pdf' }],
     ['enrich_model', { id: 'hf-llama', evidence_url: EVIDENCE, fields: { parameters: '8B' } }],
@@ -114,9 +115,12 @@ describe('markdown comparison', () => {
 });
 
 describe('tool results', () => {
-    it('keeps structuredContent as the value and adds resource links', () => {
-        const value = runAgentTool('search_models', {}, data()).value;
-        const result = toolResult('search_models', value);
+    it('keeps structuredContent as the value and adds resource links, but not to search rows', () => {
+        const rows = runAgentTool('search_models', {}, data()).value;
+        expect(toolResult('search_models', rows).content).toHaveLength(1);
+        const value = runAgentTool('compare_models', { ids: ['hf-llama', 'or-claude'] }, data()).value;
+        const result = toolResult('compare_models', value);
+        expect(result.content[0].text).not.toContain('\n');
         expect(result.structuredContent).toBe(value);
         expect(JSON.parse(result.content[0].text)).toEqual(value);
         expect(result.content.slice(1)).toEqual([

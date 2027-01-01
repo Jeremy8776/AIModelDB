@@ -8,9 +8,9 @@
  * or in the agent's chat (review_change) for clients trusted to approve there.
  *
  * Invariants:
- * - Before the first agent change to the models list in a session, the current
- *   models are saved as a history snapshot, so Settings > History can roll the
- *   agent's edits back. A failed snapshot fails the write. If that snapshot is
+ * - Before the first agent change to a list (models, MCP servers or skills) in a
+ *   session, that list is saved as a history snapshot, so Settings > History can
+ *   roll the agent's edits back. A failed snapshot fails the write. If that snapshot is
  *   deleted later (Settings > History), the next write takes a new one.
  * - dataRef is updated synchronously after a write, so back-to-back writes from
  *   an agent build on each other instead of racing React's render.
@@ -32,7 +32,8 @@ import { readOutputOptions } from '../services/mcp/agentRows';
 import { buildFlagChange, buildPendingChange, hasWrites, PendingChange, queuedValue, withoutRecord } from '../services/mcp/agentReview';
 import { addPending, getReviewState, loadReviewStore, recordValidation, setReviewApplier } from '../services/mcp/agentReviewStore';
 import { REVIEW_TOOL, runReviewChange } from '../services/mcp/agentReviewTool';
-import { buildMeta, getSnapshots, saveSnapshot } from '../services/storage/historyStorage';
+import { getSnapshots } from '../services/storage/historyStorage';
+import { SnapshotKind, SnapshotRecords, takeSnapshot } from '../services/storage/snapshots';
 import { useSettings } from '../context/SettingsContext';
 import { knownIds } from '../utils/recordIds';
 
@@ -59,7 +60,7 @@ export function useMcpAgentBridge(options: Options) {
     dataRef.current = { models, servers, skills, isLoading };
     const optionsRef = useRef(options);
     optionsRef.current = options;
-    const snapshotId = useRef<string | null>(null);
+    const snapshotIds = useRef<Partial<Record<SnapshotKind, string>>>({});
     const { settings, saveSettings } = useSettings();
     const settingsRef = useRef({ settings, saveSettings });
     settingsRef.current = { settings, saveSettings };
@@ -71,12 +72,12 @@ export function useMcpAgentBridge(options: Options) {
 
         const agentData = (): AgentData => ({ ...dataRef.current, validations: getReviewState().validations });
 
-        async function snapshotModels(current: Model[]) {
-            const taken = snapshotId.current;
+        async function snapshotOnce<K extends SnapshotKind>(kind: K, current: SnapshotRecords[K][]) {
+            const taken = snapshotIds.current[kind];
             if (taken && (await getSnapshots()).some(meta => meta.id === taken)) return;
-            const meta = buildMeta(current, safeText('settings.history.beforeAgent', 'Before agent edits (MCP)'));
-            await saveSnapshot(meta, current);
-            snapshotId.current = meta.id;
+            snapshotIds.current[kind] = await takeSnapshot(kind, current, {
+                description: safeText('settings.history.beforeAgent', 'Before agent edits (MCP)'), origin: 'agent',
+            });
         }
 
         /** Stores a write result in the right list(s). */
@@ -92,17 +93,19 @@ export function useMcpAgentBridge(options: Options) {
                 }
             };
             if (result.nextModels) {
-                await snapshotModels(data.models);
+                await snapshotOnce('model', data.models);
                 const next = result.nextModels;
                 dataRef.current = { ...dataRef.current, models: next };
                 setModels(prev => (prev === data.models ? next : rerun({ models: prev }).nextModels ?? prev));
             }
             if (result.nextServers) {
+                await snapshotOnce('mcp_server', data.servers);
                 const next = result.nextServers;
                 dataRef.current = { ...dataRef.current, servers: next };
                 setServers(prev => (prev === data.servers ? next : rerun({ servers: prev }).nextServers ?? prev));
             }
             if (result.nextSkills) {
+                await snapshotOnce('skill', data.skills);
                 const next = result.nextSkills;
                 dataRef.current = { ...dataRef.current, skills: next };
                 setSkills(prev => (prev === data.skills ? next : rerun({ skills: prev }).nextSkills ?? prev));
@@ -132,13 +135,15 @@ export function useMcpAgentBridge(options: Options) {
                 const { setModels, setServers, setSkills, log } = optionsRef.current;
                 const data = dataRef.current;
                 if (change.kind === 'model') {
-                    await snapshotModels(data.models);
+                    await snapshotOnce('model', data.models);
                     dataRef.current = { ...data, models: withoutRecord(data.models, change.recordId) };
                     setModels(prev => withoutRecord(prev, change.recordId));
                 } else if (change.kind === 'mcp_server') {
+                    await snapshotOnce('mcp_server', data.servers);
                     dataRef.current = { ...data, servers: withoutRecord(data.servers, change.recordId) };
                     setServers(prev => withoutRecord(prev, change.recordId));
                 } else {
+                    await snapshotOnce('skill', data.skills);
                     dataRef.current = { ...data, skills: withoutRecord(data.skills, change.recordId) };
                     setSkills(prev => withoutRecord(prev, change.recordId));
                 }

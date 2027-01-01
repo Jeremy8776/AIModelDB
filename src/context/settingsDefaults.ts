@@ -25,6 +25,8 @@ export interface Settings {
   autoMergeDuplicates: boolean;
   /** Rows per page on the Models tab when the app starts. 0 or null: show all. */
   defaultPageSize: number | null;
+  /** Memory of the user's graphics card (on a Mac: all memory), in GB. Null: not set. Read by utils/memoryFit. */
+  memoryGb?: number | null;
   showImportToast: boolean;
   showConsoleButton: boolean;
   // Preferred model provider for validation
@@ -45,6 +47,8 @@ export interface Settings {
   replicateApiKey: string;  // Required for the Replicate model source (replicate.com/account/api-tokens)
   bedrockApiKey: string;  // Required for the AWS Bedrock model source (an Amazon Bedrock API key)
   incrementalSync: boolean;  // Only fetch what changed since each source's last successful sync (full refresh every 14 days)
+  /** Send Chinese, Japanese and Korean model texts to Google Translate during a sync. */
+  translateWithGoogle: boolean;
   // UI preferences
   language: LanguageCode;
   // Corporate safety settings
@@ -91,6 +95,7 @@ export const defaultSettings: Settings = {
   replicateApiKey: "",
   bedrockApiKey: "",
   incrementalSync: true,
+  translateWithGoogle: false,
   language: 'en',
   // Corporate safety settings
   enableNSFWFiltering: true, // Enabled by default for corporate use

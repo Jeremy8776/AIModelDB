@@ -2,7 +2,7 @@
  * The one HTTP path for every data source fetcher.
  *
  * In Electron a request goes through the main process, which holds the host allowlist and is
- * not bound by CORS. Elsewhere it is a plain fetch, through the dev/web proxy paths where one
+ * not bound by CORS. Elsewhere it is a plain fetch, through the proxy paths of the dev server where one
  * exists. Callers always pass the real upstream URL.
  *
  * Invariants:
@@ -40,13 +40,12 @@ export class SourceHttpError extends Error {
     }
 }
 
-/** Upstream prefixes that the dev server and the hosted web server proxy. */
+/** Upstream prefixes that the dev server proxies (vite.config.mts). */
 const PROXY_PATHS: [upstream: string, path: string][] = [
     ['https://artificialanalysis.ai/api/', '/aa-api/'],
     ['https://huggingface.co/api/', '/huggingface-api/'],
     ['https://civitai.com/api/v1/', '/civitai-api/'],
     ['https://api.github.com/', '/github-api/'],
-    ['https://civitasbay.org/', '/civitasbay-api/'],
 ];
 
 const KEY_HEADERS = new Set(['authorization', 'x-api-key', 'x-goog-api-key']);
@@ -80,7 +79,7 @@ export async function withRateLimitRetry<T>(run: () => Promise<T>, signal?: Abor
     try {
         return await run();
     } catch (err) {
-        const wait = err instanceof SourceHttpError && err.status === 429 ? err.retryAfter : undefined;
+        const wait = err instanceof SourceHttpError && (err.status === 429 || err.status === 403) ? err.retryAfter : undefined;
         if (wait === undefined || wait > maxWaitSeconds) throw err;
         await sleep(wait * 1000, signal);
         return run();
@@ -138,9 +137,13 @@ function httpError(url: string, status: number, sentKey: boolean, retryAfter?: n
     return new SourceHttpError(message, { status, retryAfter });
 }
 
-/** Retry-After in seconds. The header holds seconds or an HTTP date. */
-function parseRetryAfter(raw: string | null): number | undefined {
-    if (!raw) return undefined;
+/** The same rules as retryAfterSeconds in electron/proxy-response.js. */
+function parseRetryAfter(headers: Headers): number | undefined {
+    const raw = headers.get('retry-after');
+    if (!raw) {
+        const reset = Number(headers.get('x-ratelimit-reset'));
+        return headers.get('x-ratelimit-remaining') === '0' && reset > 1e9 ? Math.max(0, Math.ceil(reset - Date.now() / 1000)) : undefined;
+    }
     if (/^\d+$/.test(raw.trim())) return Number(raw);
     const at = Date.parse(raw);
     return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000));
@@ -194,7 +197,7 @@ async function viaFetch(url: string, { headers = {}, signal, body }: SourceReque
         throw new SourceHttpError(`Could not reach ${new URL(url).host}.`);
     }
     if (!response.ok) {
-        throw httpError(url, response.status, sentKey, parseRetryAfter(response.headers.get('retry-after')));
+        throw httpError(url, response.status, sentKey, parseRetryAfter(response.headers));
     }
     return { data: await response.text(), nextUrl: nextFromLinkHeader(response.headers.get('link'), url) };
 }
