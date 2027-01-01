@@ -13,7 +13,7 @@ import { modelSize } from '../services/api/utils/parameter-utils';
 import type { Model } from '../types';
 import { AGENT_SOURCE, realSources } from './agentSource';
 import { isApiLicense } from './mergeLogic';
-import { hasNoContext, isHubStartDate, isKaggleUpload, isOpenRouterAlias, ollamaLibraryName } from './sourceCleanup';
+import { hasNoContext, isHubStartDate, isKaggleUpload, isOldCivitasBayRow, isOldGitHubRow, isOpenRouterAlias, ollamaLibraryName } from './sourceCleanup';
 
 /** These hosts sell open models next to closed ones, and every one was stored as "Proprietary". */
 const MIXED_HOSTS = new Set([
@@ -88,13 +88,15 @@ const isKept = (model: Model): boolean =>
 /**
  * A row that is not a model of its own, and that the sources no longer send: an OpenRouter
  * alias, a personal upload on Kaggle, a record only CivitasBay had, or a repository from the old
- * GitHub source, which listed tools such as PyTorch and not models.
+ * GitHub source, which listed tools such as PyTorch and not models. A record that the user imported
+ * can name the same sources, so those two also need the id that the old source wrote.
  */
 export function isLeftoverRow(model: Model): boolean {
     if (isKept(model)) return false;
     const sources = realSources(model.source);
     if (sources.length !== 1) return false;
-    return sources[0] === REMOVED_SOURCE || sources[0] === 'GitHub'
+    return (sources[0] === REMOVED_SOURCE && isOldCivitasBayRow(model))
+        || (sources[0] === 'GitHub' && isOldGitHubRow(model))
         || (sources[0] === 'OpenRouter' && isOpenRouterAlias(model.id))
         || (sources[0] === 'Kaggle' && isKaggleUpload(model));
 }

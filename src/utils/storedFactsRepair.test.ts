@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMERCIAL_API_LICENSE } from '../services/api/fetchers/providers/_shared';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import type { Model } from '../types';
+import { toNormalizedModel } from './importNormalization';
 import { repairStoredFacts as repair } from './storedFactsRepair';
 import { restoreStoredModels } from './storedModelRepair';
 import { KAGGLE_ORGANIZATION_TAG } from './sourceCleanup';
@@ -72,10 +73,18 @@ describe('rows that are not models', () => {
     });
 
     it('drops a repository of the old GitHub source, unless it is a favourite or also a model elsewhere', () => {
-        const tool = model({ id: 'pytorch', source: 'GitHub' });
+        const tool = model({ id: 'pytorch', name: 'pytorch', source: 'GitHub', url: 'https://github.com/pytorch/pytorch', repo: 'https://github.com/pytorch/pytorch' });
         expect(restoreStoredModels([tool])).toEqual([]);
         expect(restoreStoredModels([{ ...tool, isFavorite: true }])).toHaveLength(1);
         expect(restoreStoredModels([{ ...tool, source: 'GitHub, HuggingFace' }])).toHaveLength(1);
+    });
+
+    it('stay when the user imported them, also with the name of a removed source', () => {
+        const rows = ['GitHub', 'CivitasBay'].flatMap(source => [{ name: 'My model', source }, { id: 'own-1', name: 'Other', source }]);
+        const imported = rows.map((row, i) => toNormalizedModel(row, i));
+        expect(restoreStoredModels(imported)).toEqual(imported);
+        const ownExport = model({ id: 'mine', name: 'Mine', source: 'GitHub', url: 'https://github.com/me/mine-weights', repo: null });
+        expect(restoreStoredModels([ownExport])).toEqual([ownExport]);
     });
 
     it('a record CivitasBay shared with another source loses only its part', () => {

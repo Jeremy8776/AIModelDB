@@ -6,6 +6,7 @@
  * let a row come back at the next sync, or remove one that the sync just added.
  */
 import type { Domain, Model } from '../types';
+import { cleanId } from './format';
 import { knownIds } from './recordIds';
 
 /** On every Kaggle row from an organisation account. */
@@ -29,6 +30,19 @@ export function isKaggleUpload(model: Model): boolean {
 
 /** "openrouter:~anthropic/claude-opus-latest" points at another model in the same list. */
 export const isOpenRouterAlias = (id: string): boolean => /^(openrouter:)?~/.test(id);
+
+/**
+ * A repository that the old GitHub source stored: its id is the cleaned repository name, and both
+ * addresses are that repository. The source name alone proves nothing, because an import keeps the
+ * source column of the user's own file.
+ */
+export function isOldGitHubRow(model: Model): boolean {
+    const repository = model.url?.match(/^https:\/\/github\.com\/[^/]+\/([^/]+)$/)?.[1];
+    return !!repository && model.repo === model.url && model.name === repository && model.id === cleanId(repository);
+}
+
+/** A row that the old CivitasBay source stored. An import without ids gives "CivitasBay-<name>". */
+export const isOldCivitasBayRow = (model: Model): boolean => model.id.startsWith('civitasbay-');
 
 /**
  * Hugging Face started to record creation dates on 02/03/2022 and gave that day to every older
