@@ -62,6 +62,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+
   build:
     name: Build (${{ matrix.name }})
     needs: check
