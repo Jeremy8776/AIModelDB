@@ -166,6 +166,12 @@ describe('record text for agents', () => {
         expect(withoutHiddenText(value)).toEqual({ name: 'Ab', tags: ['xy', 'می\u200Cخواهم'], n: 1, none: null, nested: { d: 'ok' } });
     });
 
+    it('removes invisible operators, marks, fillers and variation selectors, and keeps emoji whole', () => {
+        expect(withoutHiddenText('a\u2062b\u2064c\u{E0100}d\u{E01EF}e\u00ADf\u200Eg\u200Fh\u3164i\uFE00j')).toBe('abcdefghij');
+        const shown = '\u2764\uFE0F \u{1F469}\u200D\u{1F4BB} 안녕 \u2013 caf\u00E9';
+        expect(withoutHiddenText(shown)).toBe(shown);
+    });
+
     it('falls back when a name has nothing to show', () => {
         expect(plainName('\n\u200B', 'MCP client')).toBe('MCP client');
         expect(plainName(undefined, 'MCP client')).toBe('MCP client');
