@@ -5,15 +5,45 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Embedding and Classifier domains.** About 2,200 models, most of them under Other, VLM or Fine-tune before, now have a domain that says what they do.
+- **Each price names its source and the day it was read**, with a link. Prices for one model can differ a lot between its maker and a host.
+- Ollama models name their maker and their licence.
+- A message with Try again, Restore and Start empty when the database cannot be read.
+
+### Removed
+- **Smithery.** The service closed on 31/10/2026. Servers that only Smithery listed are removed, and so are its dead addresses on other servers.
+- **CivitasBay.** It is a torrent index with a lot of adult content. Models that only it listed are removed.
+- Personal uploads on Kaggle, which are mostly copies, and the "latest" entries of OpenRouter, which point at another model.
+- In all of these, favourites and entries you edited stay.
+
 ### Changed
+- **Civitai is off for new users**, because much of its content is for adults. Your own setting does not change.
+- The licence is now the plain MIT licence. The notes on data sources are information only, in [docs/DISCLAIMER.md](docs/DISCLAIMER.md).
+- Exchange rates are from 01/01/2027, and Settings shows that date. The yen rate was far off.
 - **Turn off a blocked source from the sync message.** When a source is not available in your country, as Civitai is in the UK, the message has a button that turns it off.
 - The sync message no longer lists Kaggle, TensorFlow Hub, Replicate, PulseMCP, Skills Directory and AgentSkills.to only because they hold more than the app reads. Settings > Data Sources gives the limit of each one, and the log of a Models sync still says when one is reached.
 
 ### Fixed
+- **A database that could not be read looked empty**, and the next save could replace it. The app now tries again, saves nothing until the data is read, and tells you.
+- A model you removed could come back after a restart when a save was slow.
+- Sizes such as 0.6B were read as 6B. The app now reads decimals and uses the count that Hugging Face publishes.
+- Open models from OpenRouter, Mistral, Cohere, AWS Bedrock and other hosts said "Proprietary". They now show their own licence, or Unknown.
+- Speech, audio, video and 3D models from Hugging Face were often filed under the wrong domain.
+- The "stdio" filter for MCP servers found nothing. It now reads the packages too.
+- MCP servers without any setup information had a green "No setup" label. They now show a dash.
+- Free models showed a price of $0.000000, and "webgpu" and similar tags showed as a memory size.
+- The context window of a model depended on which source answered last. Image and video models no longer show one.
+- More than 500 older models on Hugging Face had 02/03/2022 as their release date, which is only the day the site started to record dates.
+- When an MCP server moved to a new address, the old one stayed in the list.
+- The app corrects the entries you already have when it starts. Fields you edited stay as they are.
 - Leaderboard scores from Hugging Face (MTEB, LMArena, Open LLM Leaderboard) could go missing when the server left one request open. The app now asks again after 15 seconds, up to three times.
 - A source that was slow to answer was reported as "Check your internet connection". The message now says that it did not answer in time, and says so when only part of the list is missing.
 - The description and pictures from Hugging Face did not load for a model that another source, such as OpenRouter, had listed first.
 - In the review of agent changes, the headings Field, Now and Proposed, and the headings of the change log in the validation results, did not line up with their columns.
+
+### Security
+- Updated `js-yaml` to 4.3.3. A release now stops when a part of the app has a known serious problem.
 
 ## [0.11.1] - 2026-12-27
 

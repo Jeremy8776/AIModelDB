@@ -257,7 +257,7 @@ only shows it in Settings.
 | **Artificial Analysis** | `artificialanalysis` | Benchmarks and prices, V2 API. Needs a free API key; a sync skips it without one |
 | **Civitai** | `civitai` | Off until the user switches it on. Public REST API, no key. Not available in some countries, and the sync reports that |
 | **OpenModelDB** | `openmodeldb` | Upscaler models |
-| **Ollama Library** | `ollamaLibrary` | Local LLMs, with context size and parameters |
+| **Ollama Library** | `ollamaLibrary` | Local LLMs, with maker, licence, context size and parameters |
 | **GitHub Topics** | `github` | GitHub ML repositories. A token raises the limits |
 | **ONNX Model Zoo, NVIDIA NIM** | `onnx-model-zoo`, `nvidia-ngc` | No key |
 | **Provider catalogues** | `openai`, `anthropic`, `google-gemini`, `mistral`, `cohere`, `groq` and others | Most use the key from Settings > API Config |
