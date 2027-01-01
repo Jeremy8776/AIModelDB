@@ -138,7 +138,10 @@ function createBridge({ token, port, send, fetch = globalThis.fetch }) {
         if (message.method === 'initialize') initParams = message.params;
         else if (!connected) problem = await reconnect();
 
-        if (!problem && message.method === 'tools/call' && message.params?.name === STATUS_TOOL.name) {
+        const wantsStatus = message.method === 'tools/call' && message.params?.name === STATUS_TOOL.name;
+        // `connected` is what the last message found. The app can have closed since, so ask it now.
+        if (!problem && wantsStatus) problem = (await post({ jsonrpc: '2.0', id: 'bridge-ping', method: 'ping' })).problem;
+        if (!problem && wantsStatus) {
             send({ jsonrpc: '2.0', id: message.id, result: text('AI Model DB is running and connected. Read the tool list again to see its tools.', false) });
             return;
         }

@@ -95,6 +95,16 @@ describe('with the app closed', () => {
         expect(toolNames((await ask(LIST))[0])).toEqual(['app_status']);
     });
 
+    it('says that the app is closed on the first status call after it closed', async () => {
+        const port = await freePort();
+        const server = await startApp(port);
+        const { ask } = bridgeTo(port);
+        await ask(INITIALIZE);
+        expect((await ask(call('app_status')))[0].result.content[0].text).toContain('running and connected');
+        await server.stop();
+        expect((await ask(call('app_status')))[0].result.content[0].text).toBe(CLOSED);
+    });
+
     it('does not take another program on the port for the app', async () => {
         const fetch = async () => new Response('<h1>hello</h1>', { status: 200 });
         const sent = [];
