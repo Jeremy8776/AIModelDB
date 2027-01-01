@@ -1283,7 +1283,7 @@
     },
     "emptyState": {
         "title": "Bienvenido a AI Model Database",
-        "subtitle": "Tu centro único para seguir, organizar y gestionar modelos de IA de múltiples proveedores y plataformas.",
+        "subtitle": "Una base de datos local de modelos de IA, servidores MCP y skills para agentes. Tus propios agentes también pueden buscar en ella.",
         "setupSources": "Elegir fuentes",
         "setupSourcesDesc": "Elija de dónde vienen los datos y añada claves si las tiene",
         "importFile": "Importar desde archivo",

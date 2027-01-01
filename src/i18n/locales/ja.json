@@ -1259,7 +1259,7 @@
     },
     "emptyState": {
         "title": "AI Model Databaseへようこそ",
-        "subtitle": "複数のプロバイダーやプラットフォームのAIモデルを追跡、整理、管理するための一元的なハブです。",
+        "subtitle": "AIモデル、MCP サーバー、エージェントスキルのローカルデータベースです。お使いのエージェントからも検索できます。",
         "setupSources": "ソースを選ぶ",
         "setupSourcesDesc": "データの取得元を選び、キーがあれば追加します",
         "importFile": "ファイルからインポート",

@@ -238,7 +238,7 @@ function registerMcpServer({ app, ipcMain, secrets, dialog, getMainWindow, isTru
     }
 
     // ── Lifecycle ──────────────────────────────────────────────────────
-    const serverInfo = { name: 'ai-model-db', title: 'AI Model DB', version: app.getVersion() };
+    const serverInfo = { name: 'ai-model-db', title: 'AI Model DB (local app)', version: app.getVersion() };
 
     /**
      * Binds the new port before the running server is stopped, so a port that

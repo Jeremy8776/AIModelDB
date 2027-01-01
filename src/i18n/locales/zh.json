@@ -1259,7 +1259,7 @@
     },
     "emptyState": {
         "title": "欢迎使用 AI Model Database",
-        "subtitle": "集中跟踪、整理和管理来自多个提供商和平台的 AI 模型。",
+        "subtitle": "AI 模型、MCP 服务器和智能体技能的本地数据库。您自己的智能体也可以搜索它。",
         "setupSources": "选择来源",
         "setupSourcesDesc": "选择数据来源，如有密钥可一并添加",
         "importFile": "从文件导入",

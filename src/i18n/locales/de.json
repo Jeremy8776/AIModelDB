@@ -1269,7 +1269,7 @@
     },
     "emptyState": {
         "title": "Willkommen bei AI Model Database",
-        "subtitle": "Ihre zentrale Anlaufstelle zum Verfolgen, Organisieren und Verwalten von KI-Modellen verschiedener Anbieter und Plattformen.",
+        "subtitle": "Eine lokale Datenbank mit KI-Modellen, MCP-Servern und Agenten-Skills. Auch Ihre eigenen Agenten können sie durchsuchen.",
         "setupSources": "Quellen auswählen",
         "setupSourcesDesc": "Festlegen, woher die Daten kommen, und Schlüssel hinzufügen",
         "importFile": "Aus Datei importieren",

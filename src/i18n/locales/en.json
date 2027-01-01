@@ -1271,7 +1271,7 @@
     },
     "emptyState": {
         "title": "Welcome to AI Model Database",
-        "subtitle": "Your centralized hub for tracking, organizing, and managing AI models from multiple providers and platforms.",
+        "subtitle": "A local database of AI models, MCP servers and agent skills. Your own agents can search it too.",
         "setupSources": "Choose sources",
         "setupSourcesDesc": "Pick where the data comes from, and add keys if you have them",
         "importFile": "Import from File",

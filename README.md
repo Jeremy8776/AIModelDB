@@ -2,12 +2,12 @@
   <img src="docs/art/banner.svg" alt="AI Model DB. AI models, MCP servers and skills, in one list. The list runs past, stops, and one row opens into the name." width="100%">
 </p>
 
-AI Model DB collects AI models, MCP servers and agent skills from 60 sources into one database on your computer. Search it, compare
-licences and prices, correct what is wrong, and let your own AI agents use it too.
+**AI Model DB: a local database of AI models, MCP servers and agent skills that your own agents can query.** It collects them from 60
+sources on your computer. Search it, compare licences and prices, correct what is wrong, and let your agents use it too.
 
 <p align="center">
   <a href="https://github.com/Jeremy8776/AIModelDB/releases/latest/download/AI-Model-DB-Setup.exe"><b>Download for Windows</b></a>
-  &nbsp;·&nbsp; <a href="https://github.com/Jeremy8776/AIModelDB/releases/latest/download/AI-Model-DB.dmg"><b>macOS</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/Jeremy8776/AIModelDB/releases/latest/download/AI-Model-DB.dmg"><b>macOS (Apple Silicon)</b></a>
   &nbsp;·&nbsp; <a href="https://github.com/Jeremy8776/AIModelDB/releases/latest/download/AI-Model-DB.AppImage"><b>Linux</b></a>
   &nbsp;·&nbsp; <a href="CHANGELOG.md">What is new</a>
 </p>
@@ -34,8 +34,9 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 > [!IMPORTANT]
 > **Your system will warn you**, because the installers have no commercial code signing certificate.
 > - **Windows** may show a SmartScreen warning. Choose **More info**, then **Run anyway**.
-> - **macOS** may say the app "is damaged and can't be opened". Move it to Applications, then run this in Terminal:
->   `xattr -cr "/Applications/AI Model DB.app"`
+> - **macOS** (Apple Silicon only, not Intel): move the app to Applications and open it once. When macOS refuses, go to
+>   **System Settings > Privacy & Security**, and choose **Open Anyway**. If it says the app "is damaged and can't be opened",
+>   run this in Terminal: `xattr -cr "/Applications/AI Model DB.app"`
 >
 > You can [check that a download is genuine](SECURITY.md#update-and-download-verification) first.
 
@@ -124,7 +125,8 @@ Your provider may charge for these.
 | **The internet** | The app talks to the sources you switched on, the AI provider you set up, Google Translate if you switch translations on, and GitHub for updates |
 | **Updates** | Windows and Linux check the signature before they install one. macOS opens the download page |
 
-[SECURITY.md](SECURITY.md) has the details, and how to report a problem.
+[SECURITY.md](SECURITY.md) has the details, and how to report a problem. See also the [privacy page](docs/PRIVACY.md) and the
+[code signing policy](docs/CODE-SIGNING.md).
 
 ## Keyboard
 

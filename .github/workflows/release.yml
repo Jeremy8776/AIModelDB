@@ -236,8 +236,12 @@ jobs:
 
             ### Downloads
             - **Windows**: `AI-Model-DB-Setup.exe` (not code signed, so SmartScreen will warn on first run)
-            - **macOS** (Apple Silicon): `.dmg` (ad-hoc signed, not notarized: right-click the app and choose Open the first time)
+            - **macOS (Apple Silicon)**: `.dmg` (not notarized, see below). It does not run on Intel Macs.
             - **Linux**: `.AppImage`
+
+            ### First start on macOS
+            Move the app to Applications and open it once. When macOS refuses, go to System Settings > Privacy & Security and choose **Open Anyway**.
+            If it says the app is damaged, run `xattr -cr "/Applications/AI Model DB.app"` in Terminal.
 
             ### Verify a download
             Each installer has a build provenance attestation. With the GitHub CLI:

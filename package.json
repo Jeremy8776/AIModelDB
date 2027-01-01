@@ -3,7 +3,7 @@
   "productName": "AI Model DB",
   "private": true,
   "version": "0.11.1",
-  "description": "A comprehensive database for tracking and managing AI models across multiple providers",
+  "description": "Local database of AI models, MCP servers and agent skills that your own agents can query over MCP",
   "author": "AI Model DB",
   "license": "MIT",
   "main": "electron/main.js",
@@ -33,8 +33,8 @@
     "electron:build:linux": "npm run build && electron-builder --linux",
     "electron:start": "cross-env NODE_ENV=production electron .",
     "electron:publish": "npm run build && electron-builder --publish always",
-    "lint": "eslint src electron scripts e2e --max-warnings 50",
-    "lint:fix": "eslint src electron scripts e2e --fix"
+    "lint": "eslint src electron scripts e2e mcp-bridge --max-warnings 50",
+    "lint:fix": "eslint src electron scripts e2e mcp-bridge --fix"
   },
   "dependencies": {
     "@fontsource/patrick-hand": "^6.0.2",
