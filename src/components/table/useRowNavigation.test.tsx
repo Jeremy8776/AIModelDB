@@ -1,5 +1,7 @@
+import { startTransition, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRowNavigation } from './useRowNavigation';
 
 const onOpenRow = vi.fn();
@@ -19,6 +21,22 @@ function Table({ rows = THREE, dialog = false }: { rows?: { id: string }[]; dial
 const press = (key: string, target: Element = document.body, init = {}) => fireEvent.keyDown(target, { key, ...init });
 const row = () => screen.getByRole('status').textContent;
 
+/** Rows that take the focus, and say so to the hook, as EntityRow does. */
+function Rows({ count }: { count: number }) {
+    const body = useRef<HTMLDivElement>(null);
+    const [, redraw] = useState(0);
+    const { currentIndex, setCurrentRow } = useRowNavigation({
+        rows: useMemo(() => rowsOf(count), [count]),
+        // What the virtual list does: a scroll draws at once, before the new current row is rendered.
+        scrollToRow: () => flushSync(() => redraw(n => n + 1)),
+        rowElement: index => body.current?.children[index] as HTMLElement ?? null, onOpenRow, onToggleRow,
+    });
+    return <>
+        <output>{currentIndex}</output>
+        <div ref={body}>{rowsOf(count).map(({ id }, index) => <i key={id} tabIndex={-1} onFocus={() => setCurrentRow(index)} />)}</div>
+    </>;
+}
+
 describe('useRowNavigation', () => {
     beforeEach(() => vi.clearAllMocks());
 
@@ -34,6 +52,16 @@ describe('useRowNavigation', () => {
         expect(onOpenRow).toHaveBeenCalledWith(THREE[0]);
         expect(onOpenRow).toHaveBeenCalledTimes(1);
         expect(onToggleRow).toHaveBeenCalledTimes(2);
+    });
+
+    it('loses no key press when the table draws an older state in between', () => {
+        render(<Rows count={30} />);
+        // Not a React event, and not a browser event that React would render at once.
+        const quick = (key: string) => startTransition(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key })); });
+        act(() => { for (let i = 0; i < 20; i++) quick('ArrowDown'); });
+        expect(row()).toBe('19');
+        act(() => { quick('ArrowDown'); quick(' '); });
+        expect(onToggleRow).toHaveBeenCalledWith({ id: 'r20' });
     });
 
     it('ignores every key while a dialog is open', () => {

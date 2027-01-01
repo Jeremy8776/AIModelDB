@@ -9,8 +9,10 @@
  *    the Tab key reaches.
  *  - The current row belongs to a record. When the list changes it follows the record, and
  *    when the record is gone there is no current row.
+ *  - Keys can come faster than the table draws. A row that gets the focus late must not take
+ *    the current row back to where it was, or key presses are lost.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { activationBlocked, shortcutBlocked } from '../../hooks/shortcutGuard';
 
 interface RowNavigation<T> {
@@ -31,23 +33,29 @@ export function useRowNavigation<T extends { id: string }>(options: RowNavigatio
     }, [rows, current]);
 
     const latest = useRef({ ...options, currentIndex });
-    useEffect(() => {
-        latest.current = { ...options, currentIndex };
-    });
+    /** Where the keys moved to, until that row has the focus. */
+    const target = useRef<{ id: string; index: number } | null>(null);
 
     /** For a row that got the focus in another way: the Tab key or a click. */
     const setCurrentRow = useCallback((index: number) => {
         const row = latest.current.rows[index];
-        if (row) setCurrent({ id: row.id, index });
+        if (!row) return;
+        target.current = null;
+        setCurrent({ id: row.id, index });
     }, []);
 
-    // A key moved to a row. The row may only be drawn after the scroll, so try after each render.
-    const focusWanted = useRef(false);
-    useEffect(() => {
-        if (!focusWanted.current) return;
-        const element = options.rowElement(currentIndex);
+    useLayoutEffect(() => {
+        latest.current = { ...options, currentIndex };
+        if (!target.current) return;
+        const { id } = target.current;
+        const index = rows.findIndex(row => row.id === id);
+        target.current = index < 0 ? null : { id, index };
+        // Not in an older render, which would focus a row that the keys already left. And a row
+        // may only be drawn after the scroll. Both are tried again after the next render.
+        if (index < 0 || current?.id !== id) return;
+        const element = options.rowElement(index);
         if (!element) return;
-        focusWanted.current = false;
+        target.current = null;
         element.focus({ preventScroll: true });
     });
 
@@ -61,15 +69,16 @@ export function useRowNavigation<T extends { id: string }>(options: RowNavigatio
             if (step !== 0) {
                 event.preventDefault();
                 if (table.rows.length === 0) return;
-                const next = Math.max(0, Math.min(table.currentIndex + step, table.rows.length - 1));
-                table.currentIndex = next; // a held key can come back before the next render
-                focusWanted.current = true;
-                setCurrent({ id: table.rows[next].id, index: next });
+                // A held key can come back before the next render.
+                const from = target.current?.index ?? table.currentIndex;
+                const next = Math.max(0, Math.min(from + step, table.rows.length - 1));
+                target.current = { id: table.rows[next].id, index: next };
+                setCurrent(target.current);
                 table.scrollToRow(next);
                 return;
             }
 
-            const row = table.rows[table.currentIndex];
+            const row = table.rows[target.current?.index ?? table.currentIndex];
             if (event.repeat || !row) return;
             if (key === 'enter' && !activationBlocked(event)) {
                 event.preventDefault();
