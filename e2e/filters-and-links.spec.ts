@@ -25,9 +25,9 @@ const choose = async (page: Page, label: string, option: string) => {
 };
 const tick = (page: Page, name: string) => page.locator('aside').getByRole('checkbox', { name }).click();
 
-/** Uses one filter, expects exactly these rows, and clears it again. */
-async function filtered(page: Page, use: () => Promise<unknown>, names: string[]) {
-    await use();
+/** Applies one filter, expects exactly these rows, and clears it again. */
+async function filtered(page: Page, apply: () => Promise<unknown>, names: string[]) {
+    await apply();
     await expect(page.locator('[data-index]')).toHaveCount(names.length);
     for (const name of names) await expect(row(page, name)).toHaveCount(1);
     await page.getByRole('button', { name: 'Clear All Filters' }).click();
