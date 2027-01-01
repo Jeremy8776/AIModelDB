@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { closeEntityDatabase, loadEntityRecord, saveEntityList } from '../services/storage/entityStorage';
 import { readFailure, readWithRetry } from '../services/storage/readWithRetry';
+import { clearSyncCursors } from '../services/sync/syncCursor';
 import { showConfirmation } from '../utils/confirmation';
 
 /**
@@ -113,12 +114,13 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         // eslint-disable-next-line react-hooks/exhaustive-deps -- restore is a stable module-level function
     }, [storageKey]);
 
-    /** The user gave up on the stored list: the next save replaces it. */
+    /** The user gave up on the stored list: the next save replaces it, and the next sync reads its sources in full. */
     const startEmpty = useCallback(() => {
         saved.current = null;
         loaded.current = true;
         setLoadError(null);
         setItems([]);
+        clearSyncCursors();
     }, []);
 
     // Debounced save on change.

@@ -13,6 +13,7 @@ import {
     closeDatabase,
     migrateFromLocalStorage
 } from '../services/storage';
+import { clearSyncCursors } from '../services/sync/syncCursor';
 import { restoreStoredModels } from '../utils/storedModelRepair';
 import { diffModels, shouldRewriteAll } from '../services/storage/modelDiff';
 import { readFailure, readWithRetry } from '../services/storage/readWithRetry';
@@ -121,13 +122,17 @@ export function useModelPersistence() {
             });
     }, [loadFromLocalStorage]);
 
-    /** The user gave up on the stored models, or has a backup of them. Snapshots stay. */
+    /**
+     * The user gave up on the stored models, or has a backup of them. Snapshots stay. The next sync
+     * reads every source in full, or records it has seen before would not come back.
+     */
     const startWith = useCallback((replacement: Model[]) => {
         lastSavedModels.current = [];
         initialized.current = true;
         rewriteAll.current = true;
         setLoadError(null);
-        setModels(replacement);
+        setModels(restoreStoredModels(replacement));
+        clearSyncCursors();
     }, []);
 
     const saveQueue = useRef<SaveQueue<Model[]> | null>(null);

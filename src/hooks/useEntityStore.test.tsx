@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearEntityList, loadEntityList, saveEntityList } from '../services/storage/entityStorage';
+import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { SHOW_CONFIRMATION_EVENT } from '../utils/confirmation';
 import { useEntityList } from './useEntityStore';
 
@@ -71,7 +72,9 @@ describe('useEntityList', () => {
         read.mockRestore();
         expect(await loadEntityList(KEY)).toEqual([{ id: 'a' }, { id: 'b' }]);
 
+        commitSourceSync('registry', planSourceSync('registry'), Date.now());
         act(() => result.current.startEmpty());
+        expect(planSourceSync('registry').mode).toBe('full');
         expect(result.current.loadError).toBeNull();
         await waitFor(async () => expect(await loadEntityList(KEY)).toEqual([]));
     });

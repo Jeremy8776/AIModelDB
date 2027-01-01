@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { licenseInfoFrom } from '../services/api/utils/license-utils';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import * as storage from '../services/storage';
+import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import type { Model } from '../types';
 import { settingsWrapper } from './settings.test-utils';
 import { useModelPersistence } from './useModelPersistence';
@@ -83,7 +84,10 @@ describe('useModelPersistence', () => {
             expect(await ids()).toHaveLength(30);
 
             // Only the user's own choice replaces them.
-            act(() => result.current.startWith([good]));
+            commitSourceSync('ollama', planSourceSync('ollama'), Date.now());
+            act(() => result.current.startWith([good, invented]));
+            expect(result.current.models).toEqual([good]);
+            expect(planSourceSync('ollama').mode).toBe('full');
             expect(result.current.loadError).toBeNull();
             await waitFor(async () => expect(await ids()).toEqual(['good']), { timeout: 3000 });
         });
