@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next';
 
 const SHOW_FROM = 500;
 
-export function ScrollToTop() {
+/** @param aboveBar While the selection bar is at the same place (FloatingToolbar). */
+export function ScrollToTop({ aboveBar }: { aboveBar: boolean }) {
     const { t } = useTranslation();
     const [isShown, setIsShown] = useState(false);
 
@@ -24,7 +25,7 @@ export function ScrollToTop() {
     if (!isShown) return null;
     const label = t('table.scrollToTop', { defaultValue: 'Scroll to top' });
     return (
-        <div className="pointer-events-none sticky bottom-20 z-30 flex h-0 justify-center">
+        <div className={`pointer-events-none sticky z-30 flex h-0 justify-center ${aboveBar ? 'bottom-36' : 'bottom-20'}`}>
             <button
                 type="button"
                 onClick={() => document.getElementById('root')?.scrollTo({ top: 0, behavior: 'smooth' })}

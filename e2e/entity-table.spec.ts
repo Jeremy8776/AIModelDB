@@ -50,3 +50,11 @@ test('a row is the only box in its place: the element around it has no look of i
     await expect(wrapper).toHaveCSS('box-shadow', 'none');
     await expect(wrapper).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
+
+test('"Scroll to top" stays clear of the selection bar', async ({ page }) => {
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('x');
+    const button = (await page.getByRole('button', { name: 'Scroll to top' }).boundingBox())!;
+    const bar = (await page.getByRole('group', { name: '1 selected' }).boundingBox())!;
+    expect(button.y + button.height).toBeLessThan(bar.y);
+});

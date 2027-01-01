@@ -147,7 +147,7 @@ export function EntityTable<T extends { id: string }, S extends string>({
 
             <div className={`rounded-b-2xl border-b ${frame}`}>{footer ?? <div className="h-2" />}</div>
 
-            <ScrollToTop />
+            <ScrollToTop aboveBar={selectedIds.size > 0} />
         </div>
     );
 }
