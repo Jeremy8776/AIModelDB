@@ -26,6 +26,13 @@ All notable changes to this project will be documented in this file.
 - **Search the whole MCP registry.** When your list does not have a server, a button looks in the official registry. Nothing is sent before you press it.
 - **models.dev as a source.** It gives the maker's own price, the context size and the longest answer of 741 models. It fills blanks and never replaces a fact.
 - A message with Try again, Restore and Start empty when the database cannot be read.
+- **Select and delete MCP servers and skills**, as you can with models. The bar at the bottom exports or deletes what you selected, and Undo brings it back. Deleted entries do not return with the next sync.
+- **Report a problem.** A button on the error screens, on failed syncs and in Settings > System opens a form on GitHub with your app version and system. You read it before you send it. Nothing is sent by itself.
+- **A log file on your computer.** It holds errors and the progress of syncs, without keys or your name. Settings > System opens its folder.
+- The app remembers the size and place of its window.
+- The app looks for a new version once a day while it is open, not only at the start.
+- A switch for Google Translate in Settings > Data Sources.
+- A [privacy page](docs/PRIVACY.md) and a [code signing policy](docs/CODE-SIGNING.md).
 
 ### Removed
 - **Smithery.** The service closed on 31/10/2026. Servers that only Smithery listed are removed, and so are its dead addresses on other servers.
@@ -49,6 +56,14 @@ All notable changes to this project will be documented in this file.
 - Delete Database is only in Settings now, not in the toolbar.
 - After Add Model, the form closes and the new model opens.
 - In a small window, the details lie over the table. A narrow table hides columns, so that names stay readable.
+- **The three tabs work the same.** Table, keyboard, empty and loading screens, and the details of an entry look and behave alike. The buttons of the details stay at the top when you scroll.
+- The box in the table header selects the page you see. Selected rows on other pages stay selected.
+- **Translation is off for new users**, and the setup asks once. Model texts go to Google only when it is on. Your own setting does not change.
+- **Windows installs without administrator rights**, for your own user. An install for all users stays as it is.
+- The fonts of the Retro and Sketch themes are inside the app. It no longer contacts Google Fonts.
+- The app runs on Electron 45, and keeps your saved keys.
+- The macOS app has an ad-hoc signature. The README and the release page give the steps that work on current macOS.
+- The page details and `llms.txt` say what the app is now: a local database of AI models, MCP servers and agent skills.
 - **Civitai is off for new users**, because much of its content is for adults. Your own setting does not change.
 - The licence is now the plain MIT licence. The notes on data sources are information only, in [docs/DISCLAIMER.md](docs/DISCLAIMER.md).
 - Exchange rates are from 01/01/2027, and Settings shows that date. The yen rate was far off.
@@ -78,6 +93,15 @@ All notable changes to this project will be documented in this file.
 - A source that was slow to answer was reported as "Check your internet connection". The message now says that it did not answer in time, and says so when only part of the list is missing.
 - The description and pictures from Hugging Face did not load for a model that another source, such as OpenRouter, had listed first.
 - In the review of agent changes, the headings Field, Now and Proposed, and the headings of the change log in the validation results, did not line up with their columns.
+- **When the page of the app crashes, it loads again by itself.** After three crashes in ten minutes it asks you first. Before, the window stayed empty.
+- **Delete DB could do nothing and say nothing**, when two parts of the app had opened the database at the same moment.
+- A saved key that could not be opened was lost at the next save. It is now kept.
+- Screen readers hear the three lists as tables, with the row number, the sort order and what is selected. The tabs are one stop for the Tab key, and the arrow keys move between them.
+- With the keyboard, the current row could hide under the table header or the bar at the bottom. When more rows loaded, the highlight could jump to another entry.
+- Hidden buttons of the selection bar could get the focus.
+
+### Removed from the code
+- The web server in `server/`, which nothing used, and the packages it needed.
 
 ### Security
 - Updated `js-yaml` to 4.3.3. A release now stops when a part of the app has a known serious problem.

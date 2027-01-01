@@ -1,10 +1,10 @@
 # AI Model DB - Technical Reference
 
-> **Version**: 0.11.1  
-> **Last Updated**: 27/12/2026  
+> **Version**: 0.11.1, with the unreleased changes  
+> **Last Updated**: 01/01/2027  
 > **License**: MIT
 
-A comprehensive desktop application for tracking, managing, and validating AI models across multiple providers.
+A desktop app with a local database of AI models, MCP servers and agent skills that your own agents can query over MCP.
 
 ---
 
@@ -75,7 +75,7 @@ AI Model DB follows a **layered architecture** with clear separation of concerns
 
 | Category | Technology | Version | Purpose |
 |----------|------------|---------|---------|
-| **Desktop Framework** | Electron | ^44.12.2 | Cross-platform desktop app |
+| **Desktop Framework** | Electron | ^45.8.3 | Cross-platform desktop app |
 | **UI Framework** | React | ^19.3.1 | Component-based UI |
 | **Language** | TypeScript | ^5.4.0 | Type safety |
 | **Build Tool** | Vite | ^8.3.4 | Fast development & bundling |
@@ -83,7 +83,7 @@ AI Model DB follows a **layered architecture** with clear separation of concerns
 | **State Management** | React Context | - | Global state |
 | **Internationalization** | i18next | ^26.4.6 | Multi-language support |
 | **Schema Validation** | Zod | ^4.6.7 | Runtime type validation |
-| **Installer** | electron-builder | 26.6.0 | Cross-platform packaging |
+| **Installer** | electron-builder | 26.18.1 | Cross-platform packaging |
 | **Auto-Update** | electron-updater | ^6.6.2 | In-app updates |
 | **Unit Testing** | Vitest | ^4.1.0 | Fast test runner |
 | **E2E Testing** | Playwright | ^1.64.1 | Browser automation |
@@ -102,6 +102,12 @@ ai-model-db/
 │   ├── custom-origins.js        # AI addresses the user approved
 │   ├── updates.js               # Update checks; update-verify.js checks the signature
 │   ├── json-store.js            # Safe reads and writes of small JSON files
+│   ├── secrets.js               # Encrypts keys with the key store of the system (async calls)
+│   ├── app-log.js               # app.log on this computer, without keys. Never sent
+│   ├── crash-guard.js           # Reloads a page that crashed, and asks after three crashes
+│   ├── window-state.js          # Size and place of the window
+│   ├── background.js            # Tray, start at sign-in
+│   ├── translate.js             # Google Translate, only when the switch is on
 │   ├── mcp/                     # Local MCP server (Agent Access)
 │   ├── splash.html              # Loading splash screen
 │   └── entitlements.mac.plist   # macOS entitlements
@@ -112,11 +118,12 @@ ai-model-db/
 │   ├── index.css                # Global styles & CSS variables
 │   ├── components/              # React components
 │   │   ├── layout/              # Layout components (MainLayout, etc.)
-│   │   ├── table/               # Table components
-│   │   ├── detail/              # Detail panel components
+│   │   ├── app/                 # What the open tab shows: content, filters, toolbar, details
+│   │   ├── table/               # The table all three tabs share
+│   │   ├── detail/              # The detail panel frame and its parts
 │   │   ├── settings/            # Settings tabs (api-config/, data-sources/, display/)
 │   │   ├── onboarding/          # Setup wizard steps
-│   │   ├── views/               # MCP servers and Skills tabs
+│   │   ├── views/               # Rows and details of MCP servers and skills, and the empty and loading states
 │   │   ├── toasts/              # Toast notifications
 │   │   └── *.tsx                # Modal and shared components
 │   ├── constants/               # Domains, AI providers and their models
@@ -138,6 +145,7 @@ ai-model-db/
 │   ├── i18n/                    # Internationalization
 │   │   └── locales/             # Translation files (10 languages)
 │   └── data/                    # Static data (themes, etc.)
+├── mcp-bridge/                  # A small stdio program that passes MCP messages to the app
 ├── e2e/                         # End-to-end tests
 ├── build/                       # Build assets (icons, installer)
 ├── public/                      # Static assets
@@ -533,7 +541,11 @@ Centralized modal state management.
 | `useDialog` | Focus, Escape and names for dialogs |
 | `useModelValidation` | Validation UI state |
 | `useModelFiltering` | Filter logic |
-| `useModelSelection` | Multi-select state |
+| `useListState` | One tab: search, filters, sort, pages, selection and the open record |
+| `useRecordList`, `usePagedList` | The sorted list and its pages |
+| `useRecordSelection` | Selection, export, and bulk delete with undo. All tabs use it |
+| `useMcpListState`, `useSkillListState`, `useModelSelection` | The same for one tab, with its own filters and texts |
+| `useRowNavigation` | Arrow keys in the table. It follows the record, not the row number |
 | `useModelMerge` | Model merge logic |
 | `useModelCRUD` | Add/edit/delete models |
 | `useSyncHistory` | Sync snapshot management |
@@ -576,16 +588,23 @@ Centralized modal state management.
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| `ModelTable` | `table/` | Virtualised models table |
-| `ModelRow` | `ModelRow.tsx` | Table row |
-| `TableHeader` | `table/` | Sortable header |
+| `EntityTable` | `table/` | The table of all three tabs: virtual rows, header that stays, selection, keyboard, grid roles for screen readers |
+| `EntityTableHeader` | `table/` | Sortable header, with the box that selects the page |
+| `EntityRow` | `table/` | The frame of a row. `ModelRow`, `MCPRow` and `SkillsRow` fill its cells |
+| `ModelTable`, `MCPTable`, `SkillsTable` | `table/`, `views/` | The columns of each tab |
+| `EntityView` | `views/` | Error, loading, empty and "no matches", the same on all tabs |
+| `FloatingToolbar` | `layout/` | Actions for the selected rows. It is not there without a selection |
+| `EntityTabs`, `EntityPanel` | `layout/` | The three tabs and their panel |
 | `entityGrid.ts` | `table/` | The column layout all tables share |
 
 ### Detail Components
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| `DetailPanel` | `DetailPanel.tsx` | Model details sidebar |
+| `DetailShell` | `detail/` | The frame all three detail panels share: title, buttons, scroll area |
+| `parts.tsx` | `detail/` | Section, fact, link row and tag list |
+| `DetailPanel` | `DetailPanel.tsx` | Details of a model |
+| `MCPDetailPanel`, `SkillsDetailPanel` | `views/` | Details of an MCP server and of a skill |
 | `GalleryImage` | `detail/` | Image gallery |
 | `MetaSection`, `LicenseSection`, `PricingSection` | `detail/` | Parts of the panel |
 
@@ -701,6 +720,19 @@ window.electronAPI = {
 
 See `electron/preload.js` for the exact list.
 
+### Problems and crashes
+
+- `app-log.js` writes errors and sync progress to `app.log` in the log folder of the system. Keys and tokens are removed first. Two files of about
+  1 MB are kept, and nothing is sent.
+- `crash-guard.js` loads the page again after a crash. After three crashes in a short time it asks.
+- **Report a problem** (`src/components/ProblemActions.tsx`) opens a GitHub form with the app version and the system filled in.
+- `updates.js` looks for a new version after the start, and then once a day.
+
+### Installer
+
+Windows installs for the current user, without administrator rights. An install for all users stays as it is (`build/installer.nsh`).
+macOS gets an ad-hoc signature (`identity: "-"`), and `release.yml` checks it.
+
 ### Splash Screen (`electron/splash.html`)
 
 Loading screen shown while app initializes:
@@ -773,7 +805,8 @@ npm run test:coverage
 **Location**: `e2e/`
 
 ```bash
-# Run E2E tests
+# Run E2E tests. They need Playwright's own browser (npx playwright install chromium),
+# or an installed one: set E2E_CHANNEL to chrome or msedge
 npm run e2e
 
 # Interactive UI mode
@@ -926,4 +959,4 @@ Older versions kept models, MCP servers and skills here as well. They move to In
 
 ---
 
-*This reference describes AI Model DB 0.11.1.*
+*This reference describes AI Model DB 0.11.1 and the unreleased changes after it.*
