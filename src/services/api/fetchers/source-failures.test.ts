@@ -1,27 +1,11 @@
 /** Sources with plain fetch code of their own: a total failure throws, a partial one warns. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchPopularGenerativeRepos, mapPopularRepo } from './github';
 import { mapOpenModel, openModelDBFetcher } from './registries/openmodeldb';
 import { onnxModelZooFetcher } from './registries/onnx-model-zoo';
 import { commercialUseOf } from '../utils/license-utils';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 afterEach(() => vi.unstubAllGlobals());
-
-describe('GitHub popular repos', () => {
-    const repo = { name: 'cool-model', html_url: 'https://github.com/a/cool-model', owner: { login: 'a' }, license: { spdx_id: 'BSD-3-Clause' } };
-
-    it('reads the licence from its SPDX id', () => {
-        expect(mapPopularRepo(repo).license).toMatchObject({ name: 'BSD-3-Clause', type: 'OSI', commercial_use: true });
-        expect(commercialUseOf(mapPopularRepo({ ...repo, license: { spdx_id: 'NOASSERTION', name: 'Other' } }).license)).toBeNull();
-    });
-
-    it('throws a rate limit message without the token', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 403)));
-        await expect(fetchPopularGenerativeRepos(30)).rejects.toThrow(/limiting requests.*GitHub token/);
-        await expect(fetchPopularGenerativeRepos(30, 'ghp_secretsecret')).rejects.toThrow(/^api\.github\.com rejected the API key \(403\)\.$/);
-    });
-});
 
 describe('OpenModelDB', () => {
     const options = { dataSources: { openmodeldb: true } };

@@ -1,21 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MCPServer } from '../types';
-import { pullOfficialRegistry } from '../services/api/fetchers/mcp/registry-pull';
-import { fetchMCPServersFromGitHubTopics } from '../services/api/fetchers/mcp/github-topics';
-import { fetchMCPServersFromNpm } from '../services/api/fetchers/mcp/npm-registry';
-import { fetchMCPServersFromGlama, GlamaAuthError } from '../services/api/fetchers/mcp/glama';
-import { fetchMCPServersFromPyPI } from '../services/api/fetchers/mcp/pypi';
-import { fetchMCPServersFromCrates } from '../services/api/fetchers/mcp/crates';
-import { fetchMCPServersFromAwesomeList } from '../services/api/fetchers/mcp/awesome-mcp';
-import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference-servers';
-import { fetchMCPServersFromDockerCatalog } from '../services/api/fetchers/mcp/docker-catalog';
-import { fetchMCPServersFromDockerHub } from '../services/api/fetchers/mcp/docker-hub';
-import { fetchCloudflareMCPServers, fetchMicrosoftMCPServers } from '../services/api/fetchers/mcp/vendor-readmes';
-import { fetchMCPServersFromPulse } from '../services/api/fetchers/mcp/pulsemcp';
-import { fetchMCPServersFromApify } from '../services/api/fetchers/mcp/apify';
 import { MCP_SOURCES } from '../services/sources/entitySources';
 import { noteConfirmed } from '../services/recordHistory';
-import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
+import { mcpSourceJobs } from '../services/sync/mcpSourceJobs';
+import { runEntitySources, type EntitySyncProgress } from '../services/sync/runEntitySources';
 import { useSettings } from '../context/SettingsContext';
 import { appendMCPServers, mergeMCPRecords, restoreMCPServers } from '../utils/entityMerge';
 import { withoutDeleted } from '../utils/mcpStatus';
@@ -26,27 +14,12 @@ import { useListBackup } from './useBackup';
 import { safeText } from '../i18n/safeText';
 import { isHostedBuild } from '../utils/hosted';
 
-/**
- * Source keys the catalog marks `available`. A fetcher/runner may exist for a
- * source that's still on the "Soon" roadmap (status: 'planned') — those must
- * not run until promoted. The catalog status is the single source of truth.
- */
-const AVAILABLE_MCP_KEYS = new Set(
-    MCP_SOURCES.filter(s => s.status === 'available').map(s => s.key)
-);
-
 const STORAGE_KEY = 'aiModelDB_mcpServers';
 const META_KEY = 'aiModelDB_mcpMeta';
 
 interface MCPMeta {
     lastSync: string | null;
     lastError?: string | null;
-}
-
-interface SyncProgress {
-    fetched: number;
-    page: number;
-    source: string;
 }
 
 /**
@@ -73,7 +46,7 @@ export function useMCPServers() {
 
     const backUp = useListBackup('mcp_server');
     const [isSyncing, setIsSyncing] = useState(false);
-    const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
+    const [syncProgress, setSyncProgress] = useState<EntitySyncProgress | null>(null);
     const abortRef = useRef<AbortController | null>(null);
 
     useEffect(() => {
@@ -104,11 +77,7 @@ export function useMCPServers() {
         setServersState(prev => appendMCPServers(prev, incoming));
     }, [restore, setServersState]);
 
-    /**
-     * Run every MCP source the user has toggled on. Sources are executed in
-     * priority order (official registry first since it's canonical) and merged
-     * into state as each completes. Progress is reported per source.
-     */
+    /** Runs every MCP source that is switched on. See runEntitySources for the order and the limits. */
     const syncAll = useCallback(async (syncOptions?: { fullRefresh?: boolean }) => {
         if (isSyncing || isHostedBuild()) return; // offline web build: no sync
         // `=== true` because this is also used as a click handler (event argument).
@@ -117,170 +86,23 @@ export function useMCPServers() {
 
         const controller = new AbortController();
         abortRef.current = controller;
-        const mcpSources = settings.mcpSources || {};
-        const gitHubToken = settings.gitHubToken || undefined;
-        const glamaApiKey = settings.glamaApiKey || undefined;
-
-        let totalFetched = 0;
-        const errors: string[] = [];
-        /** For a source that got part of its list: what came in stays, and the sync says what is missing. */
-        const warnFrom = (key: string) => (message: string) => { errors.push(`${key}: ${message}`); };
-
-        const setSourceProgress = (source: string, page: number) => {
-            setSyncProgress({ fetched: totalFetched, page, source });
-        };
-
-        const runOfficialRegistry = async () => {
-            setSourceProgress('mcp-registry', 0);
-            // Only what changed since the last successful pull, unless incremental sync is off
-            // or a full refresh is due (see services/sync/syncCursor.ts).
-            const plan = planSourceSync('mcp-registry', { fullRefresh });
-            const startedAt = Date.now();
-            const result = await pullOfficialRegistry({
-                stored: servers,
-                updatedSince: plan.cutoffIso ?? undefined,
-                abortSignal: controller.signal,
-                onPage: (pageServers, requests) => {
-                    totalFetched += pageServers.length;
-                    mergeServers(pageServers);
-                    setSourceProgress('mcp-registry', requests);
-                },
-            });
-            if (controller.signal.aborted) return;
-            if (result.deleted.length > 0) setServersState(prev => withoutDeleted(prev, result.deleted));
-            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
-            result.warnings.forEach(warnFrom('mcp-registry'));
-        };
-
-        const runGitHubTopics = async () => {
-            setSourceProgress('github-topics', 0);
-            const found = await fetchMCPServersFromGitHubTopics({
-                gitHubToken,
-                abortSignal: controller.signal,
-                onWarning: warnFrom('github'),
-            });
-            if (found.length > 0) {
-                totalFetched += found.length;
-                mergeServers(found);
-            }
-            setSourceProgress('github-topics', 1);
-        };
-
-        const runNpm = async () => {
-            setSourceProgress('npm', 0);
-            const found = await fetchMCPServersFromNpm({
-                abortSignal: controller.signal,
-                onWarning: warnFrom('packages'),
-            });
-            if (found.length > 0) {
-                totalFetched += found.length;
-                mergeServers(found);
-            }
-            setSourceProgress('npm', 1);
-        };
-
-        const runGlama = async () => {
-            // Glama needs a key. Without one the source is skipped quietly (it is on by default),
-            // rather than reporting a 401 on every sync.
-            if (!glamaApiKey) {
-                console.info('[MCP] Skipping Glama: no API key set in Settings > Data Sources');
-                return;
-            }
-            setSourceProgress('glama', 0);
-            await fetchMCPServersFromGlama({
-                apiKey: glamaApiKey,
-                maxServers: 1000,
-                abortSignal: controller.signal,
-                onPage: (pageServers, pageIndex) => {
-                    totalFetched += pageServers.length;
-                    mergeServers(pageServers);
-                    setSourceProgress('glama', pageIndex + 1);
-                },
-            });
-        };
-
-        const runPyPI = async () => {
-            setSourceProgress('pypi', 0);
-            await fetchMCPServersFromPyPI({
-                maxPackages: 120,
-                abortSignal: controller.signal,
-                onWarning: warnFrom('pypi'),
-                onPage: (pageServers) => {
-                    totalFetched += pageServers.length;
-                    mergeServers(pageServers);
-                },
-            });
-            setSourceProgress('pypi', 1);
-        };
-
-        const runApify = async () => {
-            setSourceProgress('apify', 0);
-            await fetchMCPServersFromApify({
-                abortSignal: controller.signal,
-                onPage: (pageServers, pageIndex) => {
-                    totalFetched += pageServers.length;
-                    mergeServers(pageServers);
-                    setSourceProgress('apify', pageIndex + 1);
-                },
-            });
-        };
-
-        /** Runner for a source that returns its whole list in one call. */
-        const runList = (source: string, fetchList: () => Promise<MCPServer[]>) => async () => {
-            setSourceProgress(source, 0);
-            const found = await fetchList();
-            if (found.length > 0) {
-                totalFetched += found.length;
-                mergeServers(found);
-            }
-            setSourceProgress(source, 1);
-        };
-
-        // Source keys (from entitySources.ts) → runner, in execution priority.
-        // Iteration order is meaningful (official registry first since it's
-        // canonical), so this is an array of tuples rather than a plain object
-        // — Object iteration order is spec-compliant for string keys but the
-        // dependence isn't obvious to readers.
-        const runners: Array<[string, () => Promise<void>]> = [
-            ['mcp-registry', runOfficialRegistry],
-            ['github', runGitHubTopics],
-            ['packages', runNpm],
-            ['glama', runGlama],
-            ['pypi', runPyPI],
-            ['reference-servers', runList('reference-servers', () => fetchMCPReferenceServers({ gitHubToken, abortSignal: controller.signal }))],
-            ['cloudflare', runList('cloudflare', () => fetchCloudflareMCPServers({ abortSignal: controller.signal }))],
-            ['microsoft', runList('microsoft', () => fetchMicrosoftMCPServers({ abortSignal: controller.signal }))],
-            ['docker', runList('docker', () => fetchMCPServersFromDockerCatalog({ abortSignal: controller.signal }))],
-            ['docker-hub-mcp', runList('docker-hub-mcp', () => fetchMCPServersFromDockerHub({ abortSignal: controller.signal }))],
-            ['apify', runApify],
-            ['pulsemcp', runList('pulsemcp', () => fetchMCPServersFromPulse({ abortSignal: controller.signal, onWarning: warnFrom('pulsemcp') }))],
-            ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],
-            ['awesome-mcp', runList('awesome-mcp', () => fetchMCPServersFromAwesomeList({ abortSignal: controller.signal }))],
-        ];
-
+        const { signal } = controller;
         try {
-            if (!await backUp(servers, safeText('settings.history.beforeSync', 'Backup before a sync'), controller.signal)) return;
-            for (const [key, run] of runners) {
-                if (controller.signal.aborted) break;
-                // Skip sources still on the "Soon" roadmap — their fetcher is
-                // wired but the catalog hasn't promoted them to `available` yet.
-                if (!AVAILABLE_MCP_KEYS.has(key)) continue;
-                // Default-on for any "available" source whose toggle hasn't been
-                // written yet — matches DEFAULT_MCP_SOURCES and the Header
-                // Sync gating in AIModelDB (`!== false`). Users opt out
-                // explicitly via Settings; they don't opt in by re-running
-                // onboarding.
-                if (mcpSources[key] === false) continue;
-                try {
-                    await run();
-                } catch (err) {
-                    const message = err instanceof Error ? err.message : String(err);
-                    console.error(`[MCP] Source "${key}" failed:`, message);
-                    errors.push(err instanceof GlamaAuthError ? message : `${key}: ${message}`);
-                } finally {
-                    flushServers();
-                }
-            }
+            if (!await backUp(servers, safeText('settings.history.beforeSync', 'Backup before a sync'), signal)) return;
+            const errors = await runEntitySources<MCPServer>({
+                jobs: mcpSourceJobs({
+                    stored: servers, fullRefresh, signal,
+                    gitHubToken: settings.gitHubToken || undefined,
+                    glamaApiKey: settings.glamaApiKey || undefined,
+                    onDeleted: ids => setServersState(prev => withoutDeleted(prev, ids)),
+                }),
+                catalog: MCP_SOURCES,
+                switches: settings.mcpSources || {},
+                signal,
+                onRecords: mergeServers,
+                onSourceDone: flushServers,
+                onProgress: setSyncProgress,
+            });
             setMetaState(prev => ({
                 ...prev,
                 lastSync: new Date().toISOString(),

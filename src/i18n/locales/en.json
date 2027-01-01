@@ -869,7 +869,6 @@
         "localAIStatus": "Local AI Status",
         "sourceDescs": {
             "huggingface": "Popular open-source models",
-            "github": "AI repositories and projects",
             "artificialanalysis": "Model benchmarks",
             "civitai": "Community AI models",
             "openmodeldb": "Open model database",

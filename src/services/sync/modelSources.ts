@@ -10,7 +10,6 @@ import {
     ollamaLibraryFetcher,
     fetchArtificialAnalysisIndex,
     fetchCivitai,
-    fetchPopularGenerativeRepos,
     openRouterFetcher,
     modelsDevFetcher,
     anthropicFetcher,
@@ -65,15 +64,6 @@ export function createModelSources(): Fetcher[] {
         name: 'Civitai',
         isEnabled: (opts) => opts.dataSources?.civitai === true,
         fetch: async (_opts, callbacks) => fetchCivitai(callbacks?.abortSignal)
-    });
-
-    // Popular generative-AI repos. The token is optional; unauthenticated calls
-    // work but hit the 60 an hour limit fast.
-    registry.register({
-        id: 'github',
-        name: 'GitHub',
-        isEnabled: (opts) => opts.dataSources?.github === true,
-        fetch: async (opts, callbacks) => fetchPopularGenerativeRepos(30, opts.gitHubToken, callbacks?.abortSignal)
     });
 
     return registry.getAll();

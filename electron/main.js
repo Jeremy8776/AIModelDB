@@ -278,7 +278,10 @@ if (isFirstInstance) app.whenReady().then(() => {
     installPermissionHandlers(session.defaultSession, { getMainWindow: () => mainWindow, isDev });
     const customOrigins = createCustomOrigins({ app, dialog, getMainWindow: () => mainWindow });
     registerCustomOriginHandlers({ ipcMain, isTrusted, customOrigins });
-    registerProxyHandlers({ ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved });
+    registerProxyHandlers({
+        ipcMain, isDev, isApprovedOrigin: customOrigins.isApproved,
+        userAgent: `AIModelDB/${app.getVersion()} (+https://github.com/Jeremy8776/AIModelDB)`,
+    });
 
     background = createBackgroundMode({
         app, Tray, Menu, Notification, platform: process.platform, argv: process.argv,

@@ -54,7 +54,7 @@ describe('OnboardingWizard', () => {
         for (let i = 0; i < 4; i++) await press('onboarding.next');
         await press('onboarding.startSyncing');
         expect(live.current).toMatchObject({ configVersion: LATEST_CONFIG_VERSION, gitHubToken: 'token', aiDiscoveryEnabled: false });
-        expect(live.current.dataSources).toMatchObject({ huggingface: false, github: true });
+        expect(live.current.dataSources).toMatchObject({ huggingface: false, kaggle: true });
         expect(live.current.apiConfig.ollama).toMatchObject({ enabled: true, model: 'llama3' });
         expect(onComplete).toHaveBeenCalledTimes(1);
         expect(onComplete.mock.calls[0][0].dataSources.huggingface).toBe(false);

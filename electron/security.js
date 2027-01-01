@@ -18,7 +18,7 @@ const ALLOWED_PROXY_HOSTS = new Set([
     'artificialanalysis.ai', 'civitai.com',
     'github.com', 'huggingface.co', 'raw.githubusercontent.com',
     'registry.modelcontextprotocol.io', 'registry.npmjs.org', 'ollama.com', 'openrouter.ai', 'models.dev',
-    'pypi.org', 'glama.ai', 'integrate.api.nvidia.com', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
+    'pypi.org', 'hugovk.dev', 'glama.ai', 'integrate.api.nvidia.com', 'crates.io', 'www.googleapis.com', 'openmodeldb.info',
     'www.kaggle.com', 'api.replicate.com', 'datasets-server.huggingface.co', 'desktop.docker.com',
     'hub.docker.com', 'api.apify.com', 'www.skillsdirectory.com', 'agentskills.to',
     'www.pulsemcp.com', 'api.catalog.azureml.ms', 'bedrock.us-east-1.amazonaws.com',

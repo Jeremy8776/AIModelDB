@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Model } from '../../types';
-import type { Fetcher, SyncCallbacks, SyncOptions } from './SyncTypes';
+import type { Fetcher, SyncCallbacks, SyncOptions, SyncResult } from './SyncTypes';
 
 const sources = vi.hoisted(() => ({ list: [] as unknown[] }));
 const callProviderLLM = vi.hoisted(() => vi.fn());
@@ -85,6 +85,35 @@ describe('the gate in front of the database', () => {
         });
         expect(result.flagged).toEqual([]);
         expect(stored[0]).toMatchObject({ isNSFWFlagged: false, tags: ['makeup'] });
+    });
+});
+
+describe('details that take longer', () => {
+    const later = (details: () => Promise<SyncResult>): Fetcher['fetch'] => async () => ({ complete: [model('a', 'Painter'), model('gone', 'Old')], flagged: [], details });
+
+    it('shows the records at once and adds the details after the scores', async () => {
+        let finish = () => {};
+        const waiting = new Promise<void>(resolve => { finish = resolve; });
+        sources.list = [source('Slow', later(async () => {
+            await waiting;
+            return { complete: [model('a', 'Painter', { context_window: '128K' }), model('gone', 'Old')], flagged: [], warnings: ['1 page missing'] };
+        }))];
+        const stored: Model[][] = [];
+        const running = run({ ignoredModels: ['gone'] }, { onModelsUpdate: models => stored.push(models) });
+        await vi.waitFor(() => expect(stored).toHaveLength(1));
+        expect(stored[0]).toMatchObject([{ id: 'a' }]);
+        finish();
+        const { result } = await running;
+        expect(stored[1]).toMatchObject([{ id: 'a', context_window: '128K' }]);
+        expect(result.complete).toMatchObject([{ id: 'a', context_window: '128K' }]);
+        expect(result).toMatchObject({ duplicates: 0, sourceErrors: [{ source: 'Slow', message: '1 page missing' }] });
+    });
+
+    it('keeps the records when the details fail', async () => {
+        sources.list = [source('Slow', later(async () => { throw new Error('down'); }))];
+        const { result } = await run({ ignoredModels: ['gone'] });
+        expect(ids(result.complete)).toEqual(['a']);
+        expect(result.sourceErrors).toEqual([{ source: 'Slow', message: 'down' }]);
     });
 });
 

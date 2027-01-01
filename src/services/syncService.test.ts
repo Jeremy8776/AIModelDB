@@ -10,7 +10,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('./api', () => ({
     fetchCivitai: vi.fn().mockResolvedValue([]),
     fetchArtificialAnalysisIndex: vi.fn().mockResolvedValue([]),
-    fetchPopularGenerativeRepos: vi.fn().mockResolvedValue([]),
     translateChineseModels: vi.fn().mockImplementation((m) => Promise.resolve(m)),
     applyCorporateFilteringAsync: vi.fn().mockImplementation((m) => Promise.resolve({ safe: m, flagged: [] })),
     applyCorporateFiltering: vi.fn().mockImplementation((m) => ({ safeModels: m, flaggedModels: [] })),

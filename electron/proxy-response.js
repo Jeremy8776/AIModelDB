@@ -56,10 +56,16 @@ function errorSnippet(text, request) {
     return out ? out.slice(0, MAX_SNIPPET_CHARS) : undefined;
 }
 
-/** Retry-After as whole seconds. The header holds seconds or an HTTP date. */
+/**
+ * How long to wait, in whole seconds. Retry-After holds seconds or an HTTP date. GitHub's main limit
+ * has no Retry-After: there `x-ratelimit-reset` is the time in Unix seconds at which it opens again.
+ */
 function retryAfterSeconds(headers, now = Date.now()) {
     const raw = (headers.get('retry-after') || '').trim();
-    if (!raw) return undefined;
+    if (!raw) {
+        const reset = Number(headers.get('x-ratelimit-reset'));
+        return headers.get('x-ratelimit-remaining') === '0' && reset > 1e9 ? Math.max(0, Math.ceil(reset - now / 1000)) : undefined;
+    }
     if (/^\d+(\.\d+)?$/.test(raw)) return Math.ceil(Number(raw));
     const at = Date.parse(raw);
     return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));

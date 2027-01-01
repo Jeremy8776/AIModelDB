@@ -861,7 +861,6 @@
         "localAIStatus": "로컬 AI 상태",
         "sourceDescs": {
             "huggingface": "인기 있는 오픈 소스 모델",
-            "github": "AI 리포지토리 및 프로젝트",
             "artificialanalysis": "모델 벤치마크",
             "civitai": "커뮤니티 AI 모델",
             "openmodeldb": "오픈 모델 데이터베이스",

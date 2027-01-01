@@ -99,7 +99,7 @@ describe('SettingsContext', () => {
   it('loads settings of an older version: the dead discovery switch does not turn paid discovery on', async () => {
     const result = await mount({ dataSources: { apiDiscovery: true, huggingface: false }, autoExpandSections: true, currency: 'GBP' });
     expect(result.current.settings).toMatchObject({ currency: 'GBP', aiDiscoveryEnabled: false, aiSafetyCheck: false, configVersion: 1 });
-    expect(result.current.settings.dataSources).toMatchObject({ huggingface: false, github: true, localDiscovery: true });
+    expect(result.current.settings.dataSources).toMatchObject({ huggingface: false, kaggle: true, localDiscovery: true });
     expect(result.current.settings.dataSources).not.toHaveProperty('apiDiscovery');
   });
 

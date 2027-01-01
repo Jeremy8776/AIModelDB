@@ -877,7 +877,6 @@
         "localAIStatus": "Estado de la IA local",
         "sourceDescs": {
             "huggingface": "Modelos populares de código abierto",
-            "github": "Repositorios y proyectos de IA",
             "artificialanalysis": "Benchmarks de modelos",
             "civitai": "Modelos de IA de la comunidad",
             "openmodeldb": "Base de datos de modelos abierta",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyImageInput, determineDomain, determineDomainFromTopics, isVisionOnly } from './domain-utils';
+import { classifyImageInput, determineDomain, isVisionOnly } from './domain-utils';
 import { inferDomainFromId } from '../fetchers/providers/_shared';
 
 describe('classifyImageInput', () => {
@@ -57,15 +57,6 @@ describe('isVisionOnly', () => {
         expect(isVisionOnly('Acme One', ['vision', 'text generation'])).toBe(false);
         expect(isVisionOnly('Acme One', ['api'])).toBe(false);
         expect(isVisionOnly('Acme One')).toBe(false);
-    });
-});
-
-describe('determineDomainFromTopics', () => {
-    it('maps decision and multimodal topics', () => {
-        expect(determineDomainFromTopics(['reinforcement-learning', 'pytorch'])).toBe('Decision');
-        expect(determineDomainFromTopics(['decision-transformer', 'transformers'])).toBe('Decision');
-        expect(determineDomainFromTopics(['multimodal', 'llm'])).toBe('Multimodal');
-        expect(determineDomainFromTopics(['llm'])).toBe('LLM');
     });
 });
 

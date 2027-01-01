@@ -56,14 +56,15 @@ describe('entity source catalogs', () => {
         expectDefaultsOnlyAvailable(MCP_SOURCES, DEFAULT_MCP_SOURCES);
     });
 
-    it('lists the skills sources, all wired and on by default', () => {
+    it('lists the skills sources, all wired', () => {
         expectAvailable(SKILL_SOURCES, [
             'awesome-cursorrules', 'cline-rules', 'system-prompts-github', 'goose-extensions', 'huggingface-skills', 'skills-directory',
-            'agentskills-to', 'cursor-rules-awesome', 'awesome-chatgpt-prompts', 'aider-conventions',
+            'agentskills-to', 'awesome-chatgpt-prompts', 'aider-conventions',
         ]);
         expect(SKILL_SOURCES.some(source => source.key === 'skills-directory')).toBe(true);
         expectUniqueKeys(SKILL_SOURCES);
-        expectDefaultsOnlyAvailable(SKILL_SOURCES, DEFAULT_SKILL_SOURCES);
+        // Owner decision, 01/01/2027: these two made up 73% of the list and were mostly of little use.
+        expectDefaultsOnlyAvailable(SKILL_SOURCES, DEFAULT_SKILL_SOURCES, ['agentskills-to', 'awesome-chatgpt-prompts']);
     });
 
     it('uses the full catalog for settings and onboarding display surfaces', () => {

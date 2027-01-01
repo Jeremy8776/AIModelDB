@@ -71,6 +71,13 @@ describe('rows that are not models', () => {
         expect(restoreStoredModels(kept).map(m => m.id)).toEqual(kept.map(m => m.id));
     });
 
+    it('drops a repository of the old GitHub source, unless it is a favourite or also a model elsewhere', () => {
+        const tool = model({ id: 'pytorch', source: 'GitHub' });
+        expect(restoreStoredModels([tool])).toEqual([]);
+        expect(restoreStoredModels([{ ...tool, isFavorite: true }])).toHaveLength(1);
+        expect(restoreStoredModels([{ ...tool, source: 'GitHub, HuggingFace' }])).toHaveLength(1);
+    });
+
     it('a record CivitasBay shared with another source loses only its part', () => {
         const shared = model({ source: 'Civitai, CivitasBay', url: 'https://civitasbay.org/torrent/1', links: [{ label: 'CivitasBay', url: 'https://civitasbay.org/torrent/1' }, { label: 'Civitai', url: 'https://civitai.com/models/1' }] });
         expect(repair(shared)).toMatchObject({ source: 'Civitai', url: null, links: [{ label: 'Civitai', url: 'https://civitai.com/models/1' }] });

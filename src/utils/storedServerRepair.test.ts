@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { MCPServer } from '../types';
+import type { MCPServer, Skill } from '../types';
 import { mergeMCPRecords } from './entityMerge';
-import { withoutClosedServices } from './storedServerRepair';
+import { withoutClosedServices, withoutRemovedSkills } from './storedServerRepair';
 
 const remote = (url: string) => ({ type: 'streamable-http' as const, url });
 const DEAD = remote('https://server.smithery.ai/@acme/search/mcp');
@@ -21,6 +21,18 @@ describe('withoutClosedServices', () => {
     it('takes the dead address and the credit off other servers', () => {
         const [fixed] = withoutClosedServices([server({ source: 'mcp-registry, smithery', remotes: [DEAD, LIVE] })]);
         expect(fixed).toMatchObject({ source: 'mcp-registry', remotes: [LIVE] });
+    });
+
+    it('drops Apify servers that almost nobody uses, unless another source lists them or the user marked them', () => {
+        const unused = server({ source: 'apify', downloads: 4 });
+        const kept = [server({ source: 'apify', downloads: 5 }), server({ source: 'apify, pulsemcp', downloads: 1 }), { ...unused, isFavorite: true }];
+        expect(withoutClosedServices([unused, ...kept])).toEqual(kept);
+    });
+
+    it('drops the one skill of a removed source, unless the user marked it', () => {
+        const pack = { id: 'npm/x', name: 'x', source: 'cursor-rules-awesome' } as Skill;
+        const kept = [{ ...pack, isFavorite: true }, { ...pack, source: 'github-skills' }];
+        expect(withoutRemovedSkills([pack, ...kept])).toEqual(kept);
     });
 
     it('returns an untouched server as the same object', () => {

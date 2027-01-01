@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMCPServersFromPyPI, mapPyPIPackageToMCPServer, nextPyPINames } from './pypi';
+import { fetchMCPServersFromPyPI, mapPyPIPackageToMCPServer, rankedServers } from './pypi';
 
 describe('mapPyPIPackageToMCPServer', () => {
     it('maps PyPI metadata with package coordinates and repository identity', () => {
@@ -25,57 +25,37 @@ describe('mapPyPIPackageToMCPServer', () => {
     });
 });
 
-describe('going through the whole PyPI list', () => {
-    const NAMES = ['a', 'b', 'c', 'd', 'e'].map(letter => `mcp-server-${letter}`);
-    let broken: Record<string, number>;
-
+describe('the PyPI ranking', () => {
+    let status: Record<string, number>;
     beforeEach(() => {
-        const stored = new Map<string, string>();
-        vi.stubGlobal('localStorage', {
-            getItem: (key: string) => stored.get(key) ?? null,
-            setItem: (key: string, value: string) => { stored.set(key, value); },
-        });
-        broken = {};
+        status = {};
         vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-            if (url.endsWith('/simple/')) return new Response(JSON.stringify({ projects: [...NAMES, 'requests'].map(name => ({ name })) }));
+            if (url.includes('top-pypi-packages')) {
+                return new Response(JSON.stringify({ rows: ['boto3', 'mcp', 'mcp-atlassian', 'windows-mcp', 'langchain-mcp-adapters'].map((project, i) => ({ project, download_count: 900 - i })) }));
+            }
             const name = url.split('/').slice(-2)[0];
-            return broken[name] ? new Response('', { status: broken[name] }) : new Response(JSON.stringify({ info: { name } }));
+            return status[name] ? new Response('', { status: status[name] }) : new Response(JSON.stringify({ info: { name } }));
         }));
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    const sync = async (options = {}) =>
-        (await fetchMCPServersFromPyPI({ maxPackages: 2, concurrency: 1, ...options })).map(s => s.name.slice(-1)).join('');
-
-    it('reads the next names each time and goes round', async () => {
-        expect([await sync(), await sync(), await sync(), await sync()]).toEqual(['ab', 'cd', 'ea', 'bc']);
+    it('reads the servers in it, most downloaded first, with their downloads', async () => {
+        const servers = await fetchMCPServersFromPyPI();
+        expect(servers.map(s => [s.name, s.downloads])).toEqual([['mcp-atlassian', 898], ['windows-mcp', 897]]);
     });
 
-    it('is not thrown off by packages that were added or removed', () => {
-        expect(nextPyPINames(['a', 'aa', 'c', 'd'], 'b', 2)).toEqual(['c', 'd']);
-        expect(nextPyPINames(['a', 'b'], 'z', 5)).toEqual(['a', 'b']);
+    it('leaves out libraries and names that only contain the letters', () => {
+        const names = ['mcp-types', 'opentelemetry-instrumentation-mcp', 'fastapi-mcp', 'tcmcpy', 'postgres-mcp', 'awslabs-eks-mcp-server'];
+        expect(rankedServers(names.map(project => ({ project, download_count: 1 }))).map(r => r.project)).toEqual(['postgres-mcp', 'awslabs-eks-mcp-server']);
     });
 
-    it('comes back to a package that failed, and reports it', async () => {
-        broken['mcp-server-b'] = 503;
+    it('reports a package that failed, and treats one that is gone as normal', async () => {
         const onWarning = vi.fn();
-        expect(await sync({ onWarning })).toBe('a');
-        expect(onWarning.mock.calls[0][0]).toMatch(/1 of 2 requests failed/);
-        expect(await sync()).toBe('c'); // b fails again, first in line this time: go on
-        broken = {};
-        expect(await sync()).toBe('de');
-    });
-
-    it('treats a package that is gone as normal', async () => {
-        broken['mcp-server-a'] = 404;
-        const onWarning = vi.fn();
-        expect(await sync({ onWarning })).toBe('b');
+        status['windows-mcp'] = 404;
+        expect(await fetchMCPServersFromPyPI({ onWarning })).toHaveLength(1);
         expect(onWarning).not.toHaveBeenCalled();
-    });
-
-    it('does not move on after a cancelled sync', async () => {
-        const controller = new AbortController();
-        await expect(sync({ abortSignal: controller.signal, onPage: () => controller.abort() })).rejects.toMatchObject({ name: 'AbortError' });
-        expect(await sync()).toBe('ab');
+        status['windows-mcp'] = 503;
+        expect(await fetchMCPServersFromPyPI({ onWarning })).toHaveLength(1);
+        expect(onWarning.mock.calls[0][0]).toMatch(/1 of 2 requests failed/);
     });
 });

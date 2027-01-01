@@ -87,13 +87,14 @@ const isKept = (model: Model): boolean =>
 
 /**
  * A row that is not a model of its own, and that the sources no longer send: an OpenRouter
- * alias, a personal upload on Kaggle, or a record only CivitasBay had.
+ * alias, a personal upload on Kaggle, a record only CivitasBay had, or a repository from the old
+ * GitHub source, which listed tools such as PyTorch and not models.
  */
 export function isLeftoverRow(model: Model): boolean {
     if (isKept(model)) return false;
     const sources = realSources(model.source);
     if (sources.length !== 1) return false;
-    return sources[0] === REMOVED_SOURCE
+    return sources[0] === REMOVED_SOURCE || sources[0] === 'GitHub'
         || (sources[0] === 'OpenRouter' && isOpenRouterAlias(model.id))
         || (sources[0] === 'Kaggle' && isKaggleUpload(model));
 }

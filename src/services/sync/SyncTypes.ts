@@ -7,7 +7,6 @@ export interface SyncOptions {
     dataSources: {
         [key: string]: boolean | undefined;
         huggingface?: boolean;
-        github?: boolean;
         artificialanalysis?: boolean;
         civitai?: boolean;
         openmodeldb?: boolean;
@@ -73,6 +72,11 @@ export interface SyncResult {
     duplicates?: number;
     /** Partial problems from one fetcher that still returned data. A total failure must throw. */
     warnings?: string[];
+    /**
+     * Slow extra facts about the records in `complete`, read while the sync goes on with the scores.
+     * It gives the same records again, now with those facts.
+     */
+    details?: () => Promise<SyncResult>;
     /** Filled by the orchestrator: every source that failed or reported a warning. */
     sourceErrors?: SourceError[];
     /** The user cancelled. The result holds what the finished sources delivered. */

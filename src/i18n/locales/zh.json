@@ -861,7 +861,6 @@
         "localAIStatus": "本地 AI 状态",
         "sourceDescs": {
             "huggingface": "流行的开源模型",
-            "github": "AI 仓库和项目",
             "artificialanalysis": "模型基准测试",
             "civitai": "社区 AI 模型",
             "openmodeldb": "开放模型数据库",

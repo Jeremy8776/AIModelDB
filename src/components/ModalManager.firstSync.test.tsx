@@ -84,7 +84,7 @@ it('syncs Models, MCP and Skills, and never contacts a source that was switched 
     expect(contacted).not.toContain('kaggle');
     expect(contacted).not.toContain('openrouter');
     expect(contacted).not.toContain('civitai'); // off for a new user
-    expect(contacted).toContain('github'); // left on, so the wizard's other choices still sync
+    expect(contacted).toContain('ollamaLibrary'); // left on, so the wizard's other choices still sync
 
     expect(mcpSync).toHaveBeenCalledTimes(1);
     expect(mcpSync.mock.calls[0][0]).toMatchObject({ packages: false, 'mcp-registry': true });

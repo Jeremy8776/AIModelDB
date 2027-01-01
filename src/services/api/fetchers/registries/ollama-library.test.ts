@@ -45,19 +45,29 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+/** The library records, then the model pages, as the sync reads them. */
+const fetchAll = async (...args: Parameters<typeof ollamaLibraryFetcher.fetch>) => (await ollamaLibraryFetcher.fetch(...args)).details!();
+
 const options = (fullRefresh = false) => ({ dataSources: { ollamaLibrary: true }, fullRefresh });
 
 describe('Ollama Library incremental sync', () => {
     it('fetches every detail page the first time and records a cursor', async () => {
-        const result = await ollamaLibraryFetcher.fetch(options());
+        const result = await fetchAll(options());
         expect(result.complete.map(m => m.name).sort()).toEqual(['fresh', 'stale']);
         expect(requested.filter(url => url.includes('/library/'))).toHaveLength(4); // the model page and its default variant, twice
         expect(planSourceSync('ollama-library').mode).toBe('incremental');
     });
 
+    it('gives the library records before it opens any model page', async () => {
+        const result = await ollamaLibraryFetcher.fetch(options());
+        expect(requested).toEqual(['https://ollama.com/library']);
+        expect(result.complete.map(m => m.name)).toEqual(['fresh', 'stale']);
+        expect(planSourceSync('ollama-library').mode).toBe('full'); // the pages are still to be read
+    });
+
     it('then only fetches models updated since the last sync (the listing is one cheap request)', async () => {
         commitSourceSync('ollama-library', planSourceSync('ollama-library'), NOW - 10 * DAY);
-        const result = await ollamaLibraryFetcher.fetch(options());
+        const result = await fetchAll(options());
         expect(result.complete.map(m => m.name)).toEqual(['fresh']);
         expect(requested).toEqual(['https://ollama.com/library', 'https://ollama.com/library/fresh', 'https://ollama.com/library/llama3.1:latest']);
         expect(result.complete[0]).toMatchObject({ parameters: '7B', context_window: '128K' }); // details still enriched
@@ -65,7 +75,7 @@ describe('Ollama Library incremental sync', () => {
 
     it('fetches everything again on a full refresh', async () => {
         commitSourceSync('ollama-library', planSourceSync('ollama-library'), NOW - 10 * DAY);
-        const result = await ollamaLibraryFetcher.fetch(options(true));
+        const result = await fetchAll(options(true));
         expect(result.complete).toHaveLength(2);
     });
 
@@ -73,7 +83,7 @@ describe('Ollama Library incremental sync', () => {
         const proxy = (window as unknown as { electronAPI: { proxyRequest: ReturnType<typeof vi.fn> } }).electronAPI.proxyRequest;
         proxy.mockImplementation(async ({ url }: { url: string }) =>
             url.endsWith('/library') ? { success: true, data: listing } : { success: false, error: 'HTTP 500' });
-        const result = await ollamaLibraryFetcher.fetch(options());
+        const result = await fetchAll(options());
         expect(planSourceSync('ollama-library').mode).toBe('full');
         expect(result.complete).toHaveLength(2);
         expect(result.warnings?.[0]).toMatch(/2 of 2 requests failed/);
@@ -87,16 +97,16 @@ describe('Ollama Library incremental sync', () => {
             controller.abort();
             return { success: true, data: detail };
         });
-        await ollamaLibraryFetcher.fetch(options(), { abortSignal: controller.signal }).catch(() => undefined);
+        await fetchAll(options(), { abortSignal: controller.signal }).catch(() => undefined);
         expect(planSourceSync('ollama-library').mode).toBe('full');
     });
 
     it('throws when the page cannot be read or has another layout', async () => {
         const proxy = (window as unknown as { electronAPI: { proxyRequest: ReturnType<typeof vi.fn> } }).electronAPI.proxyRequest;
         proxy.mockResolvedValue({ success: false, status: 503 });
-        await expect(ollamaLibraryFetcher.fetch(options())).rejects.toThrow(/server problem/);
+        await expect(fetchAll(options())).rejects.toThrow(/server problem/);
         proxy.mockResolvedValue({ success: true, data: '<main>New design</main>' });
-        await expect(ollamaLibraryFetcher.fetch(options())).rejects.toThrow(/page has changed/);
+        await expect(fetchAll(options())).rejects.toThrow(/page has changed/);
     });
 });
 

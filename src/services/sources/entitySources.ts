@@ -11,7 +11,7 @@ export interface EntitySource {
     label: string;
     description: string;
     status: 'available' | 'planned';
-    /** Off until the user switches it on. For a source whose content does not suit every screen. */
+    /** Off until the user switches it on: content that does not suit every screen, or many rows of little use. */
     startsOff?: boolean;
 }
 
@@ -30,7 +30,6 @@ const SOURCE_DEDUPE_STRATEGIES: Record<EntitySourceCategory, string> = {
 
 export const MODEL_SOURCES: EntitySource[] = [
     { key: 'huggingface', label: 'Hugging Face', description: 'REST API for model cards, tags, downloads, licenses, and Spaces links.', status: 'available' },
-    { key: 'github', label: 'GitHub Topics', description: 'Repository search for model, inference, and generative-AI projects.', status: 'available' },
     { key: 'artificialanalysis', label: 'Artificial Analysis', description: 'Benchmark and pricing metadata. Needs a free Artificial Analysis API key.', status: 'available' },
     { key: 'civitai', label: 'Civitai', description: 'Image-generation checkpoints, LoRAs, versions, stats, tags, and licenses.', status: 'available', startsOff: true },
     { key: 'openmodeldb', label: 'OpenModelDB', description: 'Upscaler and restoration model registry with technical metadata.', status: 'available' },
@@ -67,16 +66,16 @@ export const MODEL_SOURCES: EntitySource[] = [
 
 export const MCP_SOURCES: EntitySource[] = [
     { key: 'mcp-registry', label: 'Official MCP Registry', description: 'registry.modelcontextprotocol.io canonical server metadata.', status: 'available' },
-    { key: 'github', label: 'GitHub Topics', description: 'Repos tagged mcp-server / modelcontextprotocol.', status: 'available' },
+    { key: 'github', label: 'GitHub Topics', description: 'The most starred repositories tagged mcp-server or modelcontextprotocol.', status: 'available' },
     { key: 'packages', label: 'npm Registry', description: 'Packages with mcp-server / modelcontextprotocol keywords.', status: 'available' },
     { key: 'docker', label: 'Docker MCP Registry', description: 'Docker MCP Catalog: Docker-built and remote servers with secrets, licences and pull counts.', status: 'available' },
     { key: 'glama', label: 'Glama', description: 'Large community index with connectors, tool schemas, quality scoring, and gateway metadata. Needs a free Glama API key.', status: 'available' },
     { key: 'pulsemcp', label: 'PulseMCP', description: 'MCP server directory, 5,000 servers at most.', status: 'available' },
-    { key: 'pypi', label: 'PyPI', description: 'Python packages with mcp-server in the name. Each sync reads the next part of the list.', status: 'available' },
+    { key: 'pypi', label: 'PyPI', description: 'MCP servers among the 15,000 most downloaded Python packages, with download counts.', status: 'available' },
     { key: 'crates', label: 'crates.io', description: 'Rust MCP server crates from crates.io, with versions and download counts.', status: 'available' },
     { key: 'reference-servers', label: 'MCP Reference Servers', description: 'modelcontextprotocol/servers repository for canonical examples and package metadata.', status: 'available' },
     { key: 'awesome-mcp', label: 'Awesome MCP Lists', description: 'punkpeye/awesome-mcp-servers: curated GitHub list, with category, language, and official tags.', status: 'available' },
-    { key: 'apify', label: 'Apify Store', description: 'Hosted MCP servers from the Apify Store, with user counts.', status: 'available' },
+    { key: 'apify', label: 'Apify Store', description: 'Hosted MCP servers from the Apify Store with at least five users.', status: 'available' },
     { key: 'cloudflare', label: 'Cloudflare MCP', description: 'Cloudflare-hosted MCP servers from the official repository, with their server URLs.', status: 'available' },
     { key: 'microsoft', label: 'Microsoft MCP Catalogs', description: 'Microsoft, Azure and GitHub MCP servers from the microsoft/mcp catalog.', status: 'available' },
     { key: 'docker-hub-mcp', label: 'Docker Hub MCP Pages', description: 'The 100 most-pulled images in the Docker Hub mcp namespace, with pull counts and update dates.', status: 'available' },
@@ -89,11 +88,10 @@ export const SKILL_SOURCES: EntitySource[] = [
     { key: 'huggingface-skills', label: 'Hugging Face', description: 'Official huggingface/skills repository of SKILL.md packages for the Hub.', status: 'available' },
     { key: 'github-skills', label: 'GitHub Topics', description: 'Repos tagged claude-code-skills, claude-skills, agent-skills, and system-prompts.', status: 'available' },
     { key: 'skills-directory', label: 'Skills Directory', description: 'Skills Directory registry: the 1,000 best-voted skills, linked to their GitHub repositories.', status: 'available' },
-    { key: 'agentskills-to', label: 'AgentSkills.to', description: 'AgentSkills.to marketplace, with install commands. 5,000 skills at most.', status: 'available' },
+    { key: 'agentskills-to', label: 'AgentSkills.to', description: 'AgentSkills.to marketplace, with install commands. Only the skills that have a description, about 300.', status: 'available', startsOff: true },
     { key: 'awesome-cursorrules', label: 'Awesome CursorRules', description: 'PatrickJS/awesome-cursorrules: community Cursor rule files (.mdc), indexed as metadata.', status: 'available' },
-    { key: 'cursor-rules-awesome', label: 'cursor-rules-awesome', description: 'npm package of enterprise Cursor coding standards and rules.', status: 'available' },
     { key: 'cline-rules', label: 'Cline Rules', description: 'cline/prompts: community .clinerules files, indexed as metadata.', status: 'available' },
-    { key: 'awesome-chatgpt-prompts', label: 'Awesome ChatGPT Prompts', description: 'f/awesome-chatgpt-prompts: community prompts and personas, indexed with a short excerpt.', status: 'available' },
+    { key: 'awesome-chatgpt-prompts', label: 'Awesome ChatGPT Prompts', description: 'f/awesome-chatgpt-prompts: community prompts and personas, indexed with a short excerpt. Over 3,000 entries.', status: 'available', startsOff: true },
     { key: 'system-prompts-github', label: 'System Prompt Repos', description: 'GitHub repos tagged system-prompts / awesome-prompts for reusable prompts and personas.', status: 'available' },
     { key: 'goose-extensions', label: 'Goose Extensions', description: 'Block Goose extension directory, with launch commands and required environment variables.', status: 'available' },
     { key: 'aider-conventions', label: 'Aider Conventions', description: 'Aider-AI/conventions: community convention files, indexed as metadata.', status: 'available' },

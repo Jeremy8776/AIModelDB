@@ -13,6 +13,7 @@ function setup({ fetchImpl = vi.fn(async () => json({ ok: true })), approved = [
     registerProxyHandlers({
         ipcMain: { handle: (name, fn) => handlers.set(name, fn) },
         isDev: false,
+        userAgent: 'AIModelDB/1.0',
         isApprovedOrigin: (origin) => approved.includes(origin),
         fetchImpl,
         lookup,
@@ -102,6 +103,13 @@ describe('retryAfterSeconds', () => {
         expect(at('soon')).toBeUndefined();
         expect(at(null)).toBeUndefined();
     });
+
+    it('works out the wait from the reset time GitHub gives, only when nothing is left', () => {
+        const now = Date.parse('2026-12-27T12:00:00Z');
+        const github = (remaining) => retryAfterSeconds(new Headers({ 'x-ratelimit-remaining': remaining, 'x-ratelimit-reset': String(now / 1000 + 42) }), now);
+        expect(github('0')).toBe(42);
+        expect(github('7')).toBeUndefined();
+    });
 });
 
 describe('proxy-request paging', () => {
@@ -127,12 +135,21 @@ describe('proxy-request size limits', () => {
         fetchImpl: vi.fn(async () => new Response('{}', { headers: { 'content-length': String(bytes) } })),
     }).request({ url });
 
-    it('allows 100 MB for exactly the PyPI index and 50 MB for everything else', async () => {
-        expect((await declared('https://pypi.org/simple/', 90 * MB)).success).toBe(true);
-        expect((await declared('https://pypi.org/simple/', 101 * MB)).error).toMatch(/size limit/);
-        for (const url of ['https://pypi.org/simple/mcp/', 'https://pypi.org/simple/?x=1', 'https://pypi.org/', 'https://huggingface.co/simple/']) {
-            expect((await declared(url, 51 * MB)).error, url).toMatch(/size limit/);
-        }
+    it('reads 50 MB at most', async () => {
+        expect((await declared('https://pypi.org/pypi/x/json', 49 * MB)).success).toBe(true);
+        expect((await declared('https://pypi.org/pypi/x/json', 51 * MB)).error).toMatch(/size limit/);
+    });
+});
+
+describe('the name the app gives itself', () => {
+    it('is the same for data and images, and a User-Agent set by the user wins', async () => {
+        const fetchImpl = vi.fn(async () => json({}));
+        const { request, call } = setup({ fetchImpl });
+        await request({ url: 'https://pypi.org/pypi/x/json' });
+        await call('proxy-image', PAGE, 'https://huggingface.co/a.png');
+        await request({ url: 'https://pypi.org/pypi/x/json', headers: { 'user-agent': 'mine' } });
+        const names = fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('user-agent'));
+        expect(names).toEqual(['AIModelDB/1.0', 'AIModelDB/1.0', 'mine']);
     });
 });
 
@@ -190,7 +207,7 @@ describe('proxy-request to approved origins', () => {
         ]) {
             const { request, fetchImpl } = setup({ approved: [HOST], fetchImpl: vi.fn(async () => answer) });
             const result = await request({ url: `${HOST}/v1/models`, headers });
-            expect(fetchImpl.mock.calls[0][1].headers).toEqual(headers);
+            expect(fetchImpl.mock.calls[0][1].headers).toMatchObject(headers);
             expect(result.success).toBe(false);
             expect(JSON.stringify([result, console.error.mock.calls, log.mock.calls])).not.toContain('plain');
         }
@@ -200,7 +217,7 @@ describe('proxy-request to approved origins', () => {
         for (const url of ['https://api.openai.com/v1/models', 'http://localhost:11434/api/tags']) {
             const { request, fetchImpl } = setup({ approved: [HOST] });
             await request({ url, headers });
-            expect(fetchImpl.mock.calls[0][1].headers, url).toEqual({});
+            expect(fetchImpl.mock.calls[0][1].headers, url).toEqual({ 'User-Agent': 'AIModelDB/1.0' });
         }
     });
 

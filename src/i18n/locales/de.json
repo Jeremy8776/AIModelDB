@@ -868,7 +868,6 @@
         "localAIStatus": "Status der lokalen KI",
         "sourceDescs": {
             "huggingface": "Beliebte Open-Source-Modelle",
-            "github": "KI-Repositories und Projekte",
             "artificialanalysis": "Modell-Benchmarks",
             "civitai": "Community-KI-Modelle",
             "openmodeldb": "Offene Modelldatenbank",

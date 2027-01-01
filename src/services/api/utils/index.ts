@@ -21,8 +21,7 @@ export {
 // Domain utilities
 export {
     determineDomain,
-    domainFromTask,
-    determineDomainFromTopics
+    domainFromTask
 } from './domain-utils';
 
 // Parameter utilities

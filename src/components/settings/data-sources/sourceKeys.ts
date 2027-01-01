@@ -38,7 +38,7 @@ export interface OwnKey {
 /** The key that belongs to the source itself and is typed on its card, if there is one. */
 export function ownKeyForSource(category: EntitySourceCategory, sourceKey: string): OwnKey | undefined {
   if (category === 'models' && sourceKey === 'artificialanalysis') return { field: 'artificialAnalysisApiKey', required: true, placeholder: 'aa_...' };
-  if (category === 'models' && sourceKey === 'github') return { field: 'gitHubToken', required: false, placeholder: 'ghp_...' };
+  if ((category === 'mcp' && sourceKey === 'github') || (category === 'skills' && sourceKey === 'github-skills')) return { field: 'gitHubToken', required: false, placeholder: 'ghp_...' };
   if (category === 'models' && sourceKey === 'replicate') return { field: 'replicateApiKey', required: true, placeholder: 'r8_...' };
   if (category === 'models' && sourceKey === 'aws-bedrock') return { field: 'bedrockApiKey', required: true, placeholder: 'ABSK...' };
   if (category === 'mcp' && sourceKey === 'glama') return { field: 'glamaApiKey', required: true, placeholder: 'glama_...' };

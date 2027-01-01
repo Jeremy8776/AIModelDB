@@ -20,7 +20,7 @@ vi.mock('../services/storage/snapshots', () => backup);
 import { settingsWrapper } from './settings.test-utils';
 import { useMCPServers } from './useMCPServers';
 import { useSkills } from './useSkills';
-import { MCP_SOURCES } from '../services/sources/entitySources';
+import { MCP_SOURCES, SKILL_SOURCES } from '../services/sources/entitySources';
 import { clearEntityList } from '../services/storage/entityStorage';
 
 /** What the registry fetcher returns after a pull that worked. */
@@ -126,13 +126,14 @@ describe('useMCPServers', () => {
 
 describe('useSkills', () => {
     it('does not bring a deleted skill back, until the user undoes the delete', async () => {
-        const { Wrapper, live } = settingsWrapper();
+        const skillSources = Object.fromEntries(SKILL_SOURCES.map(s => [s.key, s.key === 'claude-plugins-official']));
+        const { Wrapper, live } = settingsWrapper({ skillSources });
         const { result } = renderHook(() => useSkills(), { wrapper: Wrapper });
         await waitFor(() => expect(result.current.isLoading).toBe(false));
-        await act(() => result.current.syncOfficialMarketplace());
+        await act(() => result.current.syncAll());
         const removed = result.current.skills[0];
         await act(async () => result.current.deleteSkill('s1'));
-        await act(() => result.current.syncOfficialMarketplace());
+        await act(() => result.current.syncAll());
         expect(result.current.skills.map(s => s.id)).toEqual(['s2']);
         expect(live.current.ignoredSkills).toEqual(['s1']);
         await act(async () => result.current.restoreSkill(removed));

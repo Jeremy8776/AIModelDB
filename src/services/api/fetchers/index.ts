@@ -8,7 +8,6 @@
 
 // Core platform fetchers
 export * from './huggingface';
-export { fetchPopularGenerativeRepos } from './github';
 export { fetchArtificialAnalysisIndex } from './artificial-analysis';
 
 // Image generation platform fetchers

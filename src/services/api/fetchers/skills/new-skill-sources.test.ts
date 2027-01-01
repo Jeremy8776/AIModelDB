@@ -4,7 +4,7 @@ import { readFrontMatter } from '../../utils/front-matter';
 import { mapPromptsCsv } from './chatgpt-prompts';
 import { mapGooseExtension } from './goose-extensions';
 import { mapHuggingFaceSkill } from './huggingface-skills';
-import { mapAiderConvention, mapCursorRulePack } from './rule-packs';
+import { mapAiderConvention } from './rule-packs';
 import { fetchAgentSkillsTo, fetchSkillsDirectory, mapAgentSkillsEntry, mapSkillsDirectoryEntry } from './skill-directories';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -21,14 +21,11 @@ describe('readFrontMatter', () => {
 });
 
 describe('skill mappers', () => {
-    it('maps a SKILL.md, an Aider folder and the npm rule pack', () => {
+    it('maps a SKILL.md and an Aider folder', () => {
         expect(mapHuggingFaceSkill('hf-cli', '---\nname: hf-cli\ndescription: Hub CLI\n---')).toMatchObject({
             id: 'huggingface/skills/skills/hf-cli', description: 'Hub CLI', source_repo: { path: 'skills/hf-cli' },
         });
         expect(mapAiderConvention('nextjs-ts/CONVENTIONS.md')).toMatchObject({ id: 'aider-ai/conventions/nextjs-ts', name: 'Nextjs Ts conventions' });
-        expect(mapCursorRulePack({ name: 'cursor-rules-awesome', license: 'MIT', homepage: 'https://github.com/a/b#readme', keywords: ['cursor'] })).toMatchObject({
-            source_repo: { owner: 'a', repo: 'b' }, tags: ['cursor', 'rules'],
-        });
     });
 
     it('keeps an excerpt of a prompt, and both prompts of a repeated title', () => {
@@ -74,11 +71,11 @@ describe('skill identity', () => {
 
 describe('paging', () => {
     it('stops when a directory sends the same page again', async () => {
-        const skills = Array.from({ length: 1000 }, (_, i) => ({ slug: `s${i}` }));
+        const skills = Array.from({ length: 1000 }, (_, i) => ({ slug: `s${i}`, description: i < 2 ? '' : 'd' }));
         const fetchMock = vi.fn(async () => new Response(JSON.stringify({ skills })));
         vi.stubGlobal('fetch', fetchMock);
         const onWarning = vi.fn();
-        expect(await fetchAgentSkillsTo({ onWarning })).toHaveLength(1000);
+        expect(await fetchAgentSkillsTo({ onWarning })).toHaveLength(998); // the two without a description stay out
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(onWarning).toHaveBeenCalledWith(expect.stringMatching(/more than the 1,000 skills/));
     });

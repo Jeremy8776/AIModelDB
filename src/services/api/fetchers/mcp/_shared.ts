@@ -6,7 +6,7 @@
  * the same server from two directories merges into one record.
  */
 
-import { fetchSourceJson } from '../../utils/source-http';
+import { fetchSourceJson, withRateLimitRetry } from '../../utils/source-http';
 import { requireList } from '../../utils/source-result';
 
 /** Extract `owner/repo` from a GitHub URL, else null. */
@@ -32,7 +32,6 @@ export function gitHubHeaders(token?: string): Record<string, string> {
     const headers: Record<string, string> = {
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'ai-model-db-pro',
     };
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
@@ -53,11 +52,15 @@ export interface GitHubRepo {
     owner?: { login?: string };
 }
 
-/** The 100 most recently updated repositories for a search. */
+/** Under this a repository is mostly an empty experiment: half of a topic's latest pushes have one star or none. */
+const MIN_STARS = 10;
+
+/** The 100 most starred repositories for a search. */
 export async function searchGitHubRepos(query: string, token?: string, signal?: AbortSignal): Promise<GitHubRepo[]> {
-    const data = await fetchSourceJson<{ items?: unknown }>(
-        gitHubApiUrl(`/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`),
+    // Without a token GitHub allows ten searches a minute, and a sync of everything needs nine.
+    const data = await withRateLimitRetry(() => fetchSourceJson<{ items?: unknown }>(
+        gitHubApiUrl(`/search/repositories?q=${encodeURIComponent(`${query} stars:>=${MIN_STARS}`)}&sort=stars&order=desc&per_page=100`),
         { headers: gitHubHeaders(token), signal }
-    );
+    ), signal);
     return requireList<GitHubRepo>(data?.items, 'GitHub search');
 }

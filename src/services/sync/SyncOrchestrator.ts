@@ -6,6 +6,8 @@
  *  - Every record passes the source gate (ignored ids, keyword safety check)
  *    before `onModelsUpdate`, because that callback stores what it is given.
  *  - A failing source does not stop the others; it ends up in `sourceErrors`.
+ *  - A source can give its records first and slow facts about them later (`details`). Scores do not
+ *    wait for those, but everything after the scores does.
  *  - Cancelling is not an error. The sync stops waiting at once and returns what
  *    the finished sources delivered, with `cancelled: true`. Results and messages
  *    that arrive after that are dropped.
@@ -44,6 +46,7 @@ export async function orchestrateSync(
     const collected: Model[] = [];
     const flagged: Model[] = [];
     const sourceErrors: SourceError[] = [];
+    const laterDetails: Promise<Model[]>[] = [];
     let ignored = 0;
 
     let completedSources = 0;
@@ -56,6 +59,21 @@ export async function orchestrateSync(
         source: activeSources.size > 0 ? [...activeSources].join(', ') : (name || 'Completed'),
         found,
     });
+
+    /** Reads a source's slow facts. Never rejects: the records are already in, so a failure is only reported. */
+    const readDetails = async (fetcher: Fetcher, details: () => Promise<SyncResult>): Promise<Model[]> => {
+        try {
+            const raw = await raceAbort(details(), abortSignal);
+            (raw.warnings ?? []).forEach(message => sourceErrors.push({ source: fetcher.name, message }));
+            const detailed = passGate(raw).complete.map(model => stampPrices(model));
+            // Stored at once: the source has moved its cursor, so a cancel during the scores must not lose them.
+            if (detailed.length > 0) callbacks.onModelsUpdate?.(detailed);
+            return detailed;
+        } catch (error) {
+            if (!isAborted()) sourceErrors.push(toSourceError(fetcher, error));
+            return [];
+        }
+    };
 
     const runFetcher = async (fetcher: Fetcher): Promise<void> => {
         const { name } = fetcher;
@@ -75,6 +93,7 @@ export async function orchestrateSync(
                 log(`${name}: ${message}`);
                 sourceErrors.push({ source: name, message });
             });
+            if (raw?.details) laterDetails.push(readDetails(fetcher, raw.details));
             if (found > 0) {
                 log(`${name}: Found ${found} models`);
                 callbacks.onModelsUpdate?.(priced);
@@ -123,6 +142,10 @@ export async function orchestrateSync(
         const scored = await raceAbort(runBenchmarks(complete, options, live), abortSignal);
         sourceErrors.push(...scored.errors);
         applyChanges(scored.models);
+
+        for (const detailed of await Promise.all(laterDetails)) {
+            complete = performMergeBatch(complete, detailed, true).models;
+        }
 
         const discovery = await runLLMDiscovery(options, live);
         sourceErrors.push(...discovery.errors);

@@ -2,7 +2,7 @@
  * crates.io MCP fetcher.
  *
  * Source: https://crates.io/api/v1/crates (public, no key; crates.io asks for
- * a descriptive User-Agent, which the Electron proxy forwards).
+ * a descriptive User-Agent, which electron/ipc-proxy.js sets).
  * Shape: { crates: [{ name, description, repository, homepage, downloads,
  *         newest_version, updated_at, created_at, keywords }], meta: { total } }.
  *
@@ -92,14 +92,13 @@ export interface CratesFetchOptions {
 export async function fetchMCPServersFromCrates(options: CratesFetchOptions = {}): Promise<MCPServer[]> {
     const maxCrates = options.maxCrates ?? 400;
     const seen = new Map<string, MCPServer>();
-    const headers = { 'User-Agent': 'ai-model-db-pro' };
     const parts = trackParts();
 
     for (const query of QUERIES) {
         if (seen.size >= maxCrates) break;
         const crates = await parts.attempt(async () => {
             const url = `${CRATES_URL}?${query}&per_page=${PER_PAGE}&sort=downloads`;
-            const data = await fetchSourceJson<{ crates?: unknown }>(url, { headers, signal: options.abortSignal });
+            const data = await fetchSourceJson<{ crates?: unknown }>(url, { signal: options.abortSignal });
             return requireList<CratesIoCrate>(data?.crates, 'crates.io');
         });
         for (const crate of crates || []) {

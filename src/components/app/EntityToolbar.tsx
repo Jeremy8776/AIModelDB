@@ -27,8 +27,8 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
   const { t } = useTranslation();
 
   const fetched = (progress: McpStore['syncProgress'] | SkillStore['syncProgress']): ToolbarProps['syncProgress'] => progress && {
-    current: progress.page,
-    total: 0,
+    current: progress.current,
+    total: progress.total,
     source: progress.source,
     statusMessage: t('toolbar.fetched', { defaultValue: '{{total}} fetched', total: progress.fetched.toLocaleString() }),
   };

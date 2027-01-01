@@ -32,9 +32,10 @@ describe('Docker', () => {
 
 describe('Apify', () => {
     it('leaves out scrapers that only sit in the MCP category', () => {
-        expect(isMCPActor({ id: '1', name: 'reddit-mcp', username: 'a' })).toBe(true);
-        expect(isMCPActor({ id: '1', name: 'zillow', title: 'Zillow MCP Server', username: 'a' })).toBe(true);
-        expect(isMCPActor({ id: '1', name: 'mobile-de-scraper', title: 'Mobile.de Scraper', username: 'a' })).toBe(false);
+        expect(isMCPActor({ id: '1', name: 'reddit-mcp', username: 'a', stats: { totalUsers: 5 } })).toBe(true);
+        expect(isMCPActor({ id: '1', name: 'zillow', title: 'Zillow MCP Server', username: 'a', stats: { totalUsers: 9 } })).toBe(true);
+        expect(isMCPActor({ id: '1', name: 'unused-mcp', username: 'a', stats: { totalUsers: 4 } })).toBe(false);
+        expect(isMCPActor({ id: '1', name: 'mobile-de-scraper', title: 'Mobile.de Scraper', username: 'a', stats: { totalUsers: 9 } })).toBe(false);
     });
 
     it('maps users, not runs, to downloads', () => {

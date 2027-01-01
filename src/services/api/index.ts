@@ -36,7 +36,6 @@ export {
 // Core platform fetchers
 export {
     huggingFaceFetcher,
-    fetchPopularGenerativeRepos,
     fetchArtificialAnalysisIndex
 } from './fetchers';
 
@@ -109,7 +108,6 @@ export {
     determineCommercialUse,
     inferLicenseFromTags,
     determineDomain,
-    determineDomainFromTopics,
     inferParametersFromNameTags,
     mapSpdxToType,
     safeFetch

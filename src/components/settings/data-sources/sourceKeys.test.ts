@@ -5,7 +5,7 @@ import { createModelSources } from '../../../services/sync/modelSources';
 import { defaultSettings } from '../../../context/settingsDefaults';
 import { API_PROVIDERS } from '../../../constants/apiProviders';
 import { PROVIDER_PRESETS } from '../api-config/providerPresets';
-import { isMissingKey, PROVIDER_KEY_SOURCES } from './sourceKeys';
+import { isMissingKey, ownKeyForSource, PROVIDER_KEY_SOURCES } from './sourceKeys';
 
 const fetchers = createModelSources();
 const enabledWith = (sourceKey: string, apiConfig: Record<string, { enabled: boolean; apiKey: string }>) =>
@@ -25,7 +25,8 @@ describe('isMissingKey', () => {
     expect(isMissingKey('models', 'replicate', { ...defaultSettings, replicateApiKey: 'k' })).toBe(false);
     expect(isMissingKey('mcp', 'glama', defaultSettings)).toBe(true);
     expect(isMissingKey('mcp', 'github', defaultSettings)).toBe(false);
-    expect(isMissingKey('models', 'github', defaultSettings)).toBe(false);
+    expect(ownKeyForSource('mcp', 'github')).toMatchObject({ field: 'gitHubToken', required: false });
+    expect(ownKeyForSource('skills', 'github-skills')).toMatchObject({ field: 'gitHubToken', required: false });
   });
 
   it('sends the user to a card or a filled-in form for every provider', () => {
