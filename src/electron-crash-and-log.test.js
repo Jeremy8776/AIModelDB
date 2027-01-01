@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { EventEmitter } from 'events';
 import { createAppLog, LOG_FILE, OLD_LOG_FILE, MAX_ENTRIES_PER_MINUTE } from '../electron/app-log.js';
 import { createCrashGuard, logMainProcessErrors, CRASH_WINDOW_MS } from '../electron/crash-guard.js';
@@ -21,6 +22,22 @@ describe('log file', () => {
         expect(read()).not.toContain('a1b2c3d4');
         expect(read()).not.toContain('someone');
         expect(read()).toMatch(/^2027-01-01T00:00:00\.000Z error failed for \[redacted\] in ~/);
+    });
+
+    it('hides the home folder in a real file error, in JSON and in a file address', () => {
+        const home = path.join(path.dirname(dir), 'some one');
+        let error;
+        try { fs.readFileSync(path.join(home, 'gone.json')); } catch (e) { error = e; }
+        const log = open({ home });
+        log.write('error', 'cannot read', error);
+        log.write('error', JSON.stringify(JSON.stringify({ home })), pathToFileURL(home).href, home.toUpperCase());
+        expect(read()).toContain('ENOENT');
+        expect(read()).not.toMatch(/some( |%20)one/i);
+    });
+
+    it('leaves the text alone when there is no home folder to hide', () => {
+        for (const home of ['', '/']) open({ home }).write('info', 'a/b');
+        expect(read().match(/a\/b/g)).toHaveLength(2);
     });
 
     it('takes warnings and errors of the main process and of the page, and leaves the rest', () => {

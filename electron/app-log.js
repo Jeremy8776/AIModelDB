@@ -20,8 +20,23 @@ const MAX_BYTES = 1024 * 1024;
 const MAX_ENTRY_CHARS = 4000;
 const MAX_ENTRIES_PER_MINUTE = 200;
 
+/**
+ * Finds the home folder in every way a line can hold it: with single or doubled backslashes (Node
+ * prints the path of a file error escaped), with forward slashes, and with %20 in a file address.
+ * Null when there is no home folder, or when it is the root of the disk.
+ */
+function homePattern(home) {
+    const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const folders = home.split(/[\\/]+/).filter(Boolean);
+    if (folders.length === 0) return null;
+    const names = folders.map((name) => `(?:${literal(name)}|${literal(encodeURI(name))})`);
+    const separator = '(?:\\\\+|/+)';
+    return new RegExp((/^[\\/]/.test(home) ? separator : '') + names.join(separator), 'gi');
+}
+
 function createAppLog({ dir, home = '', fs = nodeFs, now = Date.now, maxBytes = MAX_BYTES }) {
     const file = path.join(dir, LOG_FILE);
+    const homeFolder = homePattern(home);
     let size = null; // read from the disk at the first write
     let minute = 0;
     let written = 0;
@@ -45,7 +60,7 @@ function createAppLog({ dir, home = '', fs = nodeFs, now = Date.now, maxBytes = 
     function clean(parts) {
         // Redact first and shorten second, so a cut cannot leave half a key that looks harmless.
         let text = redactSecrets(util.format(...parts));
-        if (home) text = text.split(home).join('~').split(home.replace(/\\/g, '/')).join('~');
+        if (homeFolder) text = text.replace(homeFolder, '~');
         return text.slice(0, MAX_ENTRY_CHARS).replace(/\r?\n/g, '\n    ');
     }
 
