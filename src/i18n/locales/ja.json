@@ -1181,13 +1181,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "ディレクトリ掲載",
-        "hasPackages": "インストール可能なパッケージ",
+        "hasPackages": "パッケージあり",
         "hasRemotes": "リモートエンドポイントあり",
         "imageVerified": "Docker イメージ",
         "namespaceVerified": "発行者の名前空間",
         "registry": "パッケージレジストリ",
         "transport": "トランスポート",
-        "verified": "来歴"
+        "verified": "来歴",
+        "installable": "インストール可能のみ",
+        "showDeprecated": "非推奨を表示（{{total}}）"
     },
     "mcpTable": {
         "name": "名前",
@@ -1196,7 +1198,8 @@
         "runtimeHint": "ローカルインストール（node、python、docker など）またはリモートエンドポイント（HTTP、SSE、WebSocket）。",
         "setup": "セットアップ",
         "setupHint": "実行前に用意するもの：API キー、環境変数、ヘッダー。「なし」は追加で何も必要ないことを意味します。",
-        "verified": "来歴"
+        "verified": "来歴",
+        "verifiedHint": "順序：公式または Docker 署名済みが先、次にインストール可能、情報源の多さ、最近の更新、インストール数。セキュリティ監査ではありません。"
     },
     "skills": {
         "empty": {
@@ -1291,7 +1294,12 @@
         "remote": "リモート",
         "remoteHint": "{{protocol}} によるリモートエンドポイント",
         "unknownHint": "インストールやエンドポイントの情報がありません",
-        "noKeysListed": "キーの記載なし"
+        "noKeysListed": "キーの記載なし",
+        "deprecated": "非推奨",
+        "deprecatedHint": "公開者がこのサーバーを公式レジストリから取り下げました。",
+        "official": "公式",
+        "officialHint": "ベンダー自身が公開しています。セキュリティ監査ではありません。",
+        "sources": "{{total}} 件の情報源"
     },
     "pricing": {
         "apiAccess": "API アクセス",
@@ -1468,5 +1476,16 @@
         "quit": "終了",
         "hiddenTitle": "AI Model DB は実行中です",
         "hiddenBody": "エージェントは引き続きデータベースを使えます。トレイアイコンからアプリを開くか終了できます。"
+    },
+    "registrySearch": {
+        "title": "公式 MCP レジストリ",
+        "hint": "このリストには公式 MCP レジストリの一部だけが入っています。",
+        "button": "レジストリ全体を検索",
+        "failed": "レジストリが応答しませんでした。後でもう一度お試しください。",
+        "none": "この語に合うサーバーはレジストリにありません。",
+        "more": "レジストリにはこれ以外にも一致があります。語を追加して絞り込んでください。",
+        "stored": "リストにあります",
+        "add": "追加",
+        "addNamed": "{{name}} を追加"
     }
 }

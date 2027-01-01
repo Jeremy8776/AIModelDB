@@ -17,6 +17,8 @@ import { SkillListState } from '../../hooks/useSkillListState';
 import { hasActiveFilters } from '../../hooks/useUIState';
 import type { CrossEntityCounts } from '../../utils/searchMatch';
 import { textWithoutTurnedOff, withoutTurnedOff } from '../../services/sync/sourceError';
+import { RegistrySearch } from '../views/RegistrySearch';
+import { knownIds } from '../../utils/recordIds';
 import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types';
 
 interface EntityContentProps {
@@ -118,8 +120,10 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
 
   if (activeEntity === 'mcp') {
     const { mcpPageItems, mcpSort, mcpSelected, setMcpSelected } = mcpList;
+    const isStored = (id: string) => mcp.servers.some(server => knownIds(server).includes(id));
     return (
       <ErrorBoundary name="MCP Table">
+        <RegistrySearch query={controller.searchQuery} isStored={isStored} onAdd={server => mcp.mergeServers([server])} />
         <MCPView
           servers={mcpPageItems}
           totalCount={mcp.servers.length}

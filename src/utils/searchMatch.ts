@@ -12,6 +12,7 @@
 import { commercialUseOf } from '../services/api/utils/license-utils';
 import type { EntityType, MCPServer, Model, Skill } from '../types';
 import { dateValue } from './compare';
+import { isOfficial, trustRank } from './mcpTrust';
 import { hasCapability, sameTags } from './modelCapabilities';
 import { contextTokens, parameterCount, passesNumber, type NumberTest } from './modelNumbers';
 import { priceSortValue } from './priceFormat';
@@ -164,6 +165,9 @@ function compile<K extends EntityType>(kind: K, query: string): CompiledSearch<K
     };
 }
 
+/** The score when the query names the maker and the rest is in the name. */
+const OWNER_IN_NAME = 70;
+
 /** Exact name, then the maker, then a name that starts with the query, then words in the name, then tags, then the rest. */
 function scoreOf(text: SearchText, words: string[], phrases: string[], starts: RegExp[]): number {
     if (phrases.some(phrase => text.compactName === phrase)) return 100;
@@ -171,7 +175,7 @@ function scoreOf(text: SearchText, words: string[], phrases: string[], starts: R
     if (words.every(isOwner)) return 85;
     if (phrases.some(phrase => text.compactName.startsWith(phrase))) return 80;
     const inName = words.filter(word => text.name.includes(word) || text.compactName.includes(compact(word)));
-    if (words.some(isOwner) && words.every(word => inName.includes(word) || isOwner(word))) return 70;
+    if (words.some(isOwner) && words.every(word => inName.includes(word) || isOwner(word))) return OWNER_IN_NAME;
     if (inName.length === words.length) return starts.every(start => start.test(text.name)) ? 65 : 60;
     return 40 * (inName.length / words.length) + (words.some(word => text.tags.includes(word)) ? 10 : 0);
 }
@@ -196,20 +200,25 @@ export function searchRecords<K extends EntityType>(kind: K, records: Records[K]
 interface Ranked<T> {
     record: T;
     score: number;
+    trust: number;
     downloads: number;
     released: number;
 }
 
-/** Best match first. Among equals: a model with a price or a server that a directory checked, the most downloaded, then the newest. */
-const byRank = (a: Ranked<unknown>, b: Ranked<unknown>): number => b.score - a.score || b.downloads - a.downloads || b.released - a.released;
+/** Best match first. Among equals: a model with a price, a server by the order of ./mcpTrust, the most downloaded, then the newest. */
+const byRank = (a: Ranked<unknown>, b: Ranked<unknown>): number => b.score - a.score || b.trust - a.trust || b.downloads - a.downloads || b.released - a.released;
 
 function ranker<K extends EntityType>(kind: K, query: string): (record: Records[K]) => Ranked<Records[K]> {
     const { score } = compileSearch(kind, query);
     return record => {
-        const product = ('pricing' in record && record.pricing?.length) || ('directoryVerified' in record && record.directoryVerified) ? 1 : 0;
+        const product = 'pricing' in record && record.pricing?.length ? 1 : 0;
+        const own = score(record);
+        // "figma" means Figma's own server, not one of the many others that are called "figma".
+        const vendor = kind === 'mcp' && own >= OWNER_IN_NAME && isOfficial(record as MCPServer) ? 30 : 0;
         return {
             record,
-            score: score(record) + product,
+            score: own + product + vendor,
+            trust: kind === 'mcp' ? trustRank(record as MCPServer) : 0,
             downloads: ('downloads' in record && record.downloads) || 0,
             released: ('release_date' in record && dateValue(record.release_date)) || 0,
         };

@@ -1,10 +1,27 @@
 /** What the official MCP registry says about an entry. Other sources give no status. */
 import type { MCPServer } from '../types';
+import { parseSources } from './sourceHelpers';
 
 const OFFICIAL = 'io.modelcontextprotocol.registry/official';
 
+/** Withdrawn by its publisher: marked deprecated, or deleted from the registry while another source still lists it. */
 export function isDeprecated(server: Pick<MCPServer, '_meta'>): boolean {
-    return (server._meta?.[OFFICIAL] as { status?: unknown } | undefined)?.status === 'deprecated';
+    const status = (server._meta?.[OFFICIAL] as { status?: unknown } | undefined)?.status;
+    return status === 'deprecated' || status === 'deleted';
+}
+
+/**
+ * The list after the registry deleted some entries. A server that only the registry listed goes, unless
+ * it is a favourite or the user edited it. The others stay, marked as withdrawn.
+ */
+export function withoutDeleted(servers: MCPServer[], deletedIds: string[]): MCPServer[] {
+    const deleted = new Set(deletedIds.map(id => id.toLowerCase()));
+    return servers.flatMap(server => {
+        if (!deleted.has(server.id.toLowerCase())) return [server];
+        const onlyRegistry = parseSources(server).every(source => source === 'mcp-registry');
+        if (onlyRegistry && !server.isFavorite && !server.editedFields?.length) return [];
+        return [{ ...server, _meta: { ...server._meta, [OFFICIAL]: { ...(server._meta?.[OFFICIAL] as object | undefined), status: 'deleted' } } }];
+    });
 }
 
 /** Installable: the record has a package to run or an endpoint to connect to. */

@@ -5,6 +5,7 @@
  */
 import { MCPPackage, MCPServer, Skill } from '../types';
 import { MCPMatchIndex, isSelfDeclaredMCP, mcpSources } from './mcpMatch';
+import { withTellingName } from './mcpName';
 import { setFirst } from './modelMatch';
 import { knownIds, withMergedIds } from './recordIds';
 import {
@@ -171,7 +172,7 @@ function collapseSameIds<T extends { id: string }>(records: T[], merge: (existin
 function mergeCleanMCP(base: MCPServer[], incoming: MCPServer[]): MCPServer[] {
     const index = new MCPMatchIndex(base);
     for (const server of incoming) {
-        const cleanServer: MCPServer = { ...server, editedFields: safeEditedFields(server.editedFields, MCP_EDITABLE_FIELDS), _meta: sanitizeMeta(server._meta) };
+        const cleanServer: MCPServer = withTellingName({ ...server, editedFields: safeEditedFields(server.editedFields, MCP_EDITABLE_FIELDS), _meta: sanitizeMeta(server._meta) });
         const idx = index.find(base, cleanServer);
         if (idx === -1) {
             base.push(cleanServer);
@@ -224,7 +225,7 @@ export function restoreMCPServers(stored: unknown): MCPServer[] {
     if (!Array.isArray(stored)) return [];
     const records = stored.filter((item): item is MCPServer =>
         !!item && typeof item === 'object' && typeof (item as MCPServer).id === 'string' && typeof (item as MCPServer).name === 'string');
-    return collapseSameIds(withoutClosedServices(records.map(cleanStoredMCP)).map(repairLicense), mergeMCPRecords);
+    return collapseSameIds(withoutClosedServices(records.map(cleanStoredMCP)).map(repairLicense).map(withTellingName), mergeMCPRecords);
 }
 
 /**

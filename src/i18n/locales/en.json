@@ -1191,13 +1191,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "Directory listed",
-        "hasPackages": "Installable packages",
+        "hasPackages": "Has packages",
         "hasRemotes": "Has remote endpoints",
         "imageVerified": "Docker image",
         "namespaceVerified": "Publisher namespace",
         "registry": "Package registry",
         "transport": "Transport",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "installable": "Installable only",
+        "showDeprecated": "Show deprecated ({{total}})"
     },
     "mcpTable": {
         "name": "Name",
@@ -1206,7 +1208,8 @@
         "runtimeHint": "Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).",
         "setup": "Setup",
         "setupHint": "What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "verifiedHint": "Order: official or Docker signed first, then installable, listed by more sources, updated recently, more installs. Not a security audit."
     },
     "skills": {
         "empty": {
@@ -1301,7 +1304,12 @@
         "remote": "Remote",
         "remoteHint": "Remote endpoint over {{protocol}}",
         "unknownHint": "No install or endpoint info on record",
-        "noKeysListed": "No keys listed"
+        "noKeysListed": "No keys listed",
+        "deprecated": "Deprecated",
+        "deprecatedHint": "The publisher withdrew this server from the official registry.",
+        "official": "Official",
+        "officialHint": "Published by the vendor itself. Not a security audit.",
+        "sources": "{{total}} sources"
     },
     "pricing": {
         "apiAccess": "API access",
@@ -1479,5 +1487,16 @@
         "quit": "Quit",
         "hiddenTitle": "AI Model DB is still running",
         "hiddenBody": "Your agents can still use the database. Open or quit the app from its tray icon."
+    },
+    "registrySearch": {
+        "title": "Official MCP registry",
+        "hint": "This list holds only a part of the official MCP registry.",
+        "button": "Search the full registry",
+        "failed": "The registry did not answer. Try again later.",
+        "none": "The registry has no server for these words.",
+        "more": "The registry has more matches than these. Add a word to narrow the search.",
+        "stored": "In your list",
+        "add": "Add",
+        "addNamed": "Add {{name}}"
     }
 }

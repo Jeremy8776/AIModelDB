@@ -132,6 +132,17 @@ describe('order', () => {
     });
 });
 
+describe('order of servers', () => {
+    it("puts the vendor's own server before others with its name, then the more trusted one", () => {
+        const list = [
+            baseServer({ id: 'io.github.x/figma', name: 'figma', source: 'pulsemcp' }),
+            baseServer({ id: 'io.github.y/figma', name: 'figma', source: 'pulsemcp, awesome-mcp' }),
+            baseServer({ id: 'com.figma.mcp/mcp', name: 'com.figma.mcp/mcp' }),
+        ];
+        expect(sortByMatch('mcp', list, 'figma').map(s => s.id)).toEqual(['com.figma.mcp/mcp', 'io.github.y/figma', 'io.github.x/figma']);
+    });
+});
+
 describe('searchRecords', () => {
     it('returns the same list when nothing was asked', () => {
         const list = [model()];

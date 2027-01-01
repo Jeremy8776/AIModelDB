@@ -1201,13 +1201,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "En un directorio",
-        "hasPackages": "Paquetes instalables",
+        "hasPackages": "Con paquetes",
         "hasRemotes": "Tiene endpoints remotos",
         "imageVerified": "Imagen de Docker",
         "namespaceVerified": "Espacio de nombres del publicador",
         "registry": "Registro de paquetes",
         "transport": "Transporte",
-        "verified": "Procedencia"
+        "verified": "Procedencia",
+        "installable": "Solo instalables",
+        "showDeprecated": "Mostrar obsoletos ({{total}})"
     },
     "mcpTable": {
         "name": "Nombre",
@@ -1216,7 +1218,8 @@
         "runtimeHint": "Instalación local (node, python, docker, …) o endpoint remoto (HTTP, SSE, WebSocket).",
         "setup": "Configuración",
         "setupHint": "Lo que debes aportar antes de ejecutarlo: claves de API, variables de entorno o cabeceras. Ninguno significa que no hace falta nada más.",
-        "verified": "Procedencia"
+        "verified": "Procedencia",
+        "verifiedHint": "Orden: primero oficial o firmado por Docker, luego instalable, en más fuentes, actualizado hace poco, más instalaciones. No es una auditoría de seguridad."
     },
     "skills": {
         "empty": {
@@ -1311,7 +1314,12 @@
         "remote": "Remoto",
         "remoteHint": "Endpoint remoto por {{protocol}}",
         "unknownHint": "No hay información de instalación ni de endpoint",
-        "noKeysListed": "Sin claves indicadas"
+        "noKeysListed": "Sin claves indicadas",
+        "deprecated": "Obsoleto",
+        "deprecatedHint": "El editor retiró este servidor del registro oficial.",
+        "official": "Oficial",
+        "officialHint": "Publicado por el propio proveedor. No es una auditoría de seguridad.",
+        "sources": "{{total}} fuentes"
     },
     "pricing": {
         "apiAccess": "Acceso a la API",
@@ -1490,5 +1498,16 @@
         "quit": "Salir",
         "hiddenTitle": "AI Model DB sigue en ejecución",
         "hiddenBody": "Tus agentes pueden seguir usando la base de datos. Abre o cierra la aplicación desde su icono en la bandeja."
+    },
+    "registrySearch": {
+        "title": "Registro oficial de MCP",
+        "hint": "Esta lista contiene solo una parte del registro oficial de MCP.",
+        "button": "Buscar en todo el registro",
+        "failed": "El registro no respondió. Inténtalo más tarde.",
+        "none": "El registro no tiene ningún servidor para estas palabras.",
+        "more": "El registro tiene más resultados que estos. Añade una palabra para acotar la búsqueda.",
+        "stored": "En tu lista",
+        "add": "Añadir",
+        "addNamed": "Añadir {{name}}"
     }
 }

@@ -1,4 +1,6 @@
 import React from 'react';
+import { DeprecatedBadge } from './McpChecks';
+import { verifiedBy } from '../../utils/mcpStatus';
 import { X, ExternalLink, Star, Trash2, ShieldCheck, Box, Globe, Wrench, FileText, MessageSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MCPServer, MCPPackage } from '../../types';
@@ -35,6 +37,7 @@ export function MCPDetailPanel({
 
     if (!server) return null;
 
+    const checks = verifiedBy(server);
     const hasMeta = (server.tags && server.tags.length > 0)
         || (server.license && server.license.name && server.license.name !== 'Unknown')
         || (server.downloads != null && server.downloads > 0);
@@ -46,7 +49,8 @@ export function MCPDetailPanel({
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <h2 dir="auto" className="min-w-0 break-words text-lg font-semibold">{server.name}</h2>
-                        {server.namespaceVerified && (
+                        <DeprecatedBadge server={server} />
+                        {checks.includes('namespace') && (
                             <span title={t('mcpDetail.namespaceVerified', { defaultValue: 'Publisher namespace ownership signal. Not a security audit.' })} className="text-emerald-600">
                                 <ShieldCheck size={16} />
                             </span>
@@ -187,15 +191,15 @@ export function MCPDetailPanel({
                     <div className="space-y-1 text-xs">
                         <VerificationRow
                             label={t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher namespace' })}
-                            value={!!server.namespaceVerified}
+                            value={checks.includes('namespace')}
                         />
                         <VerificationRow
                             label={t('mcpFilters.imageVerified', { defaultValue: 'Docker image' })}
-                            value={!!server.imageVerified}
+                            value={checks.includes('image')}
                         />
                         <VerificationRow
                             label={t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' })}
-                            value={!!server.directoryVerified}
+                            value={checks.includes('directory')}
                         />
                     </div>
                 </Section>

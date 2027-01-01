@@ -1201,13 +1201,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "Listado em diretório",
-        "hasPackages": "Pacotes instaláveis",
+        "hasPackages": "Com pacotes",
         "hasRemotes": "Tem endpoints remotos",
         "imageVerified": "Imagem Docker",
         "namespaceVerified": "Espaço de nomes do editor",
         "registry": "Registo de pacotes",
         "transport": "Transporte",
-        "verified": "Proveniência"
+        "verified": "Proveniência",
+        "installable": "Apenas instaláveis",
+        "showDeprecated": "Mostrar descontinuados ({{total}})"
     },
     "mcpTable": {
         "name": "Nome",
@@ -1216,7 +1218,8 @@
         "runtimeHint": "Instalação local (node, python, docker, …) ou endpoint remoto (HTTP, SSE, WebSocket).",
         "setup": "Configuração",
         "setupHint": "O que tem de fornecer antes de executar: chaves de API, variáveis de ambiente ou cabeçalhos. Nenhum significa que não é preciso mais nada.",
-        "verified": "Proveniência"
+        "verified": "Proveniência",
+        "verifiedHint": "Ordem: primeiro oficial ou assinado pela Docker, depois instalável, em mais fontes, atualizado recentemente, mais instalações. Não é uma auditoria de segurança."
     },
     "skills": {
         "empty": {
@@ -1311,7 +1314,12 @@
         "remote": "Remoto",
         "remoteHint": "Endpoint remoto via {{protocol}}",
         "unknownHint": "Sem informações de instalação ou endpoint",
-        "noKeysListed": "Sem chaves indicadas"
+        "noKeysListed": "Sem chaves indicadas",
+        "deprecated": "Descontinuado",
+        "deprecatedHint": "O editor retirou este servidor do registo oficial.",
+        "official": "Oficial",
+        "officialHint": "Publicado pelo próprio fornecedor. Não é uma auditoria de segurança.",
+        "sources": "{{total}} fontes"
     },
     "pricing": {
         "apiAccess": "Acesso à API",
@@ -1490,5 +1498,16 @@
         "quit": "Sair",
         "hiddenTitle": "O AI Model DB continua em execução",
         "hiddenBody": "Seus agentes ainda podem usar o banco de dados. Abra ou encerre o aplicativo pelo ícone na bandeja."
+    },
+    "registrySearch": {
+        "title": "Registo oficial de MCP",
+        "hint": "Esta lista contém apenas uma parte do registo oficial de MCP.",
+        "button": "Pesquisar em todo o registo",
+        "failed": "O registo não respondeu. Tente mais tarde.",
+        "none": "O registo não tem nenhum servidor para estas palavras.",
+        "more": "O registo tem mais resultados do que estes. Acrescente uma palavra para restringir a pesquisa.",
+        "stored": "Na sua lista",
+        "add": "Adicionar",
+        "addNamed": "Adicionar {{name}}"
     }
 }

@@ -12,6 +12,8 @@ import type { MCPSortKey } from '../components/views/MCPTableHeader';
 import type { MATCH } from '../hooks/useListSort';
 import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT, transportsOf } from './mcpDisplay';
 import { compareNumbers, dateValue } from './compare';
+import { isDeprecated, isInstallable } from './mcpStatus';
+import { compareTrust } from './mcpTrust';
 import { searchRecords, sortByMatch } from './searchMatch';
 
 export interface McpFilters {
@@ -19,6 +21,10 @@ export interface McpFilters {
   registry: MCPRegistryFilter;
   verified: MCPVerifiedFilter;
   favoritesOnly: boolean;
+  /** Has a package to run or an endpoint to connect to. */
+  installableOnly: boolean;
+  /** Servers that their publisher withdrew. Hidden unless asked for; a favourite always shows. */
+  showDeprecated: boolean;
   hasPackagesOnly: boolean;
   hasRemotesOnly: boolean;
 }
@@ -31,6 +37,8 @@ export function filterMcpServers(servers: MCPServer[], filters: McpFilters, quer
 export function applyMcpFilters(servers: MCPServer[], filters: McpFilters): MCPServer[] {
   return servers.filter(s => {
     if (filters.favoritesOnly && !s.isFavorite) return false;
+    if (!filters.showDeprecated && !s.isFavorite && isDeprecated(s)) return false;
+    if (filters.installableOnly && !isInstallable(s)) return false;
     if (filters.hasPackagesOnly && !(s.packages && s.packages.length)) return false;
     if (filters.hasRemotesOnly && !(s.remotes && s.remotes.length)) return false;
     if (filters.transport !== 'all' && !transportsOf(s).includes(filters.transport)) return false;
@@ -66,10 +74,7 @@ export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey | typeo
       const unknownLast = Number(sa === 'unknown') - Number(sb === 'unknown');
       return unknownLast || (SETUP_SORT_WEIGHT[sa] - SETUP_SORT_WEIGHT[sb]) * dir;
     }
-    if (sortKey === 'verified') {
-      const score = (s: MCPServer) => (s.namespaceVerified ? 4 : 0) + (s.imageVerified ? 2 : 0) + (s.directoryVerified ? 1 : 0);
-      return (score(a) - score(b)) * dir;
-    }
+    if (sortKey === 'verified') return -compareTrust(a, b) * dir;
     // Default sort = release date (published preferred, fallback updated).
     const aV = a.publishedAt ?? a.updatedAt;
     const bV = b.publishedAt ?? b.updatedAt;

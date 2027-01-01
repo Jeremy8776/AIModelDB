@@ -30,7 +30,8 @@ export function MCPTableHeader({ sortKey, sortDirection, onSortChange, theme }: 
                 t('mcpTable.runtimeHint', { defaultValue: 'Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).' }))}
             {column('setup', t('mcpTable.setup', { defaultValue: 'Setup' }), 'asc',
                 t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.' }))}
-            {column('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }), 'desc')}
+            {column('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }), 'desc',
+                t('mcpTable.verifiedHint', { defaultValue: 'Order: official or Docker signed first, then installable, listed by more sources, updated recently, more installs. Not a security audit.' }))}
         </div>
     );
 }

@@ -268,7 +268,7 @@ only shows it in Settings.
 
 | Source | ID | Notes |
 |--------|-----|-------|
-| **Official MCP Registry** | `mcp-registry` | Latest version of each server, capped at 10,000. The registry is larger, so the list is partial and the sync says so |
+| **Official MCP Registry** | `mcp-registry` | The main vendors, changes of the last three days, and up to 1,000 new servers a sync (5 for each publisher). The search box can look in the whole registry (`registry-pull.ts`) |
 | **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI reads the next part of its list at each sync |
 | **Glama** | `glama` | Needs a free API key |
 | **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key |

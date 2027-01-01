@@ -1181,13 +1181,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "디렉터리 등재",
-        "hasPackages": "설치 가능한 패키지",
+        "hasPackages": "패키지 있음",
         "hasRemotes": "원격 엔드포인트 있음",
         "imageVerified": "Docker 이미지",
         "namespaceVerified": "게시자 네임스페이스",
         "registry": "패키지 레지스트리",
         "transport": "전송 방식",
-        "verified": "출처 증명"
+        "verified": "출처 증명",
+        "installable": "설치 가능한 것만",
+        "showDeprecated": "지원 중단 표시({{total}})"
     },
     "mcpTable": {
         "name": "이름",
@@ -1196,7 +1198,8 @@
         "runtimeHint": "로컬 설치(node, python, docker 등) 또는 원격 엔드포인트(HTTP, SSE, WebSocket).",
         "setup": "설정",
         "setupHint": "실행 전에 제공해야 하는 항목: API 키, 환경 변수 또는 헤더. 없음은 추가로 필요한 것이 없다는 뜻입니다.",
-        "verified": "출처 증명"
+        "verified": "출처 증명",
+        "verifiedHint": "순서: 공식 또는 Docker 서명 우선, 그다음 설치 가능, 더 많은 출처, 최근 업데이트, 설치 수. 보안 감사가 아닙니다."
     },
     "skills": {
         "empty": {
@@ -1291,7 +1294,12 @@
         "remote": "원격",
         "remoteHint": "{{protocol}} 원격 엔드포인트",
         "unknownHint": "설치 또는 엔드포인트 정보가 없습니다",
-        "noKeysListed": "키 정보 없음"
+        "noKeysListed": "키 정보 없음",
+        "deprecated": "지원 중단",
+        "deprecatedHint": "게시자가 공식 레지스트리에서 이 서버를 철회했습니다.",
+        "official": "공식",
+        "officialHint": "공급업체가 직접 게시했습니다. 보안 감사가 아닙니다.",
+        "sources": "출처 {{total}}개"
     },
     "pricing": {
         "apiAccess": "API 액세스",
@@ -1468,5 +1476,16 @@
         "quit": "종료",
         "hiddenTitle": "AI Model DB가 계속 실행 중입니다",
         "hiddenBody": "에이전트는 계속 데이터베이스를 사용할 수 있습니다. 트레이 아이콘에서 앱을 열거나 종료하세요."
+    },
+    "registrySearch": {
+        "title": "공식 MCP 레지스트리",
+        "hint": "이 목록에는 공식 MCP 레지스트리의 일부만 있습니다.",
+        "button": "전체 레지스트리 검색",
+        "failed": "레지스트리가 응답하지 않았습니다. 나중에 다시 시도하세요.",
+        "none": "레지스트리에 이 단어에 맞는 서버가 없습니다.",
+        "more": "레지스트리에 더 많은 결과가 있습니다. 단어를 추가해 검색을 좁히세요.",
+        "stored": "목록에 있음",
+        "add": "추가",
+        "addNamed": "{{name}} 추가"
     }
 }

@@ -78,7 +78,7 @@ Settings > Agent Access runs a local MCP server (`electron/mcp/`) so agents can 
 Ordered by value for effort.
 
 1. **Test the new sources in the app.** They are unit-tested and were read live from a script, but not yet run inside Electron. Check Gemini, Cohere, Replicate and Bedrock with real keys. Replicate and Bedrock have never been read live.
-2. **Full MCP registry.** The app reads the latest version of up to 10,000 servers and says the list is partial. The registry holds over 37,000, and PulseMCP over 20,000 (the app reads 5,000). The MCP list needs speed work first.
+2. **Full MCP registry.** The app reads the main vendors, the changes of the last three days and up to 1,000 new servers in each sync, and the search box can look in the whole registry. The registry holds about 114,000 servers, and PulseMCP over 20,000 (the app reads 5,000). Next is a full read with a filter: keep a server that another source also lists, and limit each publisher.
 3. **`cargo` package type** for crates.io servers, so the Quick Start panel can show `cargo install`.
 4. **Multimodal family list.** Sources with no capability data (bare OpenAI-style lists) use a hand-kept name pattern. Replace it when those sources expose modalities.
 

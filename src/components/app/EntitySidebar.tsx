@@ -38,6 +38,7 @@ export function EntitySidebar({ activeEntity, controller, mcpList, skillList }: 
       <ErrorBoundary name="MCP Filters">
         <MCPFiltersSidebar
           transports={mcpList.mcpTransports}
+          deprecatedCount={mcpList.deprecatedCount}
           filters={mcpList.mcpFilters}
           onChange={mcpList.setMcpFilters}
           hasFilters={mcpList.hasMcpFilters}

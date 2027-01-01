@@ -12,13 +12,15 @@ const TRANSPORTS = ['stdio', 'streamable-http', 'sse', 'websocket'] as const;
 export interface MCPFiltersSidebarProps {
     /** The transports that occur in the list. */
     transports: ReadonlySet<string>;
+    /** Deprecated servers among the matches. */
+    deprecatedCount: number;
     filters: McpFilters;
     onChange: (changes: Partial<McpFilters>) => void;
     hasFilters: boolean;
     onClear: () => void;
 }
 
-export function MCPFiltersSidebar({ transports, filters, onChange, hasFilters, onClear }: MCPFiltersSidebarProps) {
+export function MCPFiltersSidebar({ transports, deprecatedCount, filters, onChange, hasFilters, onClear }: MCPFiltersSidebarProps) {
     const { t } = useTranslation();
     const all = { value: 'all', label: t('common.all', { defaultValue: 'All' }) };
 
@@ -26,7 +28,19 @@ export function MCPFiltersSidebar({ transports, filters, onChange, hasFilters, o
         <FilterPanel hasFilters={hasFilters} onClear={onClear}>
             <FilterCheckbox label={t('filters.favoritesOnly')} checked={filters.favoritesOnly} onChange={favoritesOnly => onChange({ favoritesOnly })} />
             <FilterCheckbox
-                label={t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })}
+                label={t('mcpFilters.installable', { defaultValue: 'Installable only' })}
+                checked={filters.installableOnly}
+                onChange={installableOnly => onChange({ installableOnly })}
+            />
+            {(deprecatedCount > 0 || filters.showDeprecated) && (
+                <FilterCheckbox
+                    label={t('mcpFilters.showDeprecated', { defaultValue: 'Show deprecated ({{total}})', total: deprecatedCount.toLocaleString() })}
+                    checked={filters.showDeprecated}
+                    onChange={showDeprecated => onChange({ showDeprecated })}
+                />
+            )}
+            <FilterCheckbox
+                label={t('mcpFilters.hasPackages', { defaultValue: 'Has packages' })}
                 checked={filters.hasPackagesOnly}
                 onChange={hasPackagesOnly => onChange({ hasPackagesOnly })}
             />

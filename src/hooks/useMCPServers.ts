@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MCPServer } from '../types';
-import { fetchOfficialMCPRegistry } from '../services/api/fetchers/mcp/official-registry';
+import { pullOfficialRegistry } from '../services/api/fetchers/mcp/registry-pull';
 import { fetchMCPServersFromGitHubTopics } from '../services/api/fetchers/mcp/github-topics';
 import { fetchMCPServersFromNpm } from '../services/api/fetchers/mcp/npm-registry';
 import { fetchMCPServersFromGlama, GlamaAuthError } from '../services/api/fetchers/mcp/glama';
@@ -18,6 +18,7 @@ import { noteConfirmed } from '../services/recordHistory';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
 import { appendMCPServers, mergeMCPRecords, restoreMCPServers } from '../utils/entityMerge';
+import { withoutDeleted } from '../utils/mcpStatus';
 import { insertById } from '../utils/recordEdits';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
 import { useIgnoreList } from './useIgnoreList';
@@ -104,51 +105,6 @@ export function useMCPServers() {
     }, [restore, setServersState]);
 
     /**
-     * Pull from the official MCP registry. Streams pages into state so the
-     * UI shows progress instead of waiting for the whole crawl to finish.
-     */
-    const syncOfficialRegistry = useCallback(async () => {
-        if (isSyncing) return;
-        setIsSyncing(true);
-        setSyncProgress({ fetched: 0, page: 0, source: 'mcp-registry' });
-
-        const controller = new AbortController();
-        abortRef.current = controller;
-
-        try {
-            let fetchedTotal = 0;
-            const plan = planSourceSync('mcp-registry', { fullRefresh: settings.incrementalSync === false });
-            const startedAt = Date.now();
-            const result = await fetchOfficialMCPRegistry({
-                pageSize: 100,
-                updatedSince: plan.cutoffIso ?? undefined,
-                abortSignal: controller.signal,
-                onPage: (pageServers, pageIndex) => {
-                    fetchedTotal += pageServers.length;
-                    mergeServers(pageServers);
-                    setSyncProgress({
-                        fetched: fetchedTotal,
-                        page: pageIndex + 1,
-                        source: 'mcp-registry',
-                    });
-                },
-            });
-            // The cursor stays when the registry stopped at its page limit, or the rest is never fetched.
-            if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
-            flushServers();
-            setMetaState(prev => ({ ...prev, lastSync: new Date().toISOString(), lastError: result.warnings.join(' ') || null }));
-        } catch (e: unknown) {
-            const message = e instanceof Error ? e.message : String(e);
-            console.error('[MCP] Sync error:', message);
-            setMetaState(prev => ({ ...prev, lastError: message }));
-        } finally {
-            setIsSyncing(false);
-            setSyncProgress(null);
-            abortRef.current = null;
-        }
-    }, [isSyncing, mergeServers, flushServers, settings.incrementalSync]);
-
-    /**
      * Run every MCP source the user has toggled on. Sources are executed in
      * priority order (official registry first since it's canonical) and merged
      * into state as each completes. Progress is reported per source.
@@ -180,16 +136,18 @@ export function useMCPServers() {
             // or a full refresh is due (see services/sync/syncCursor.ts).
             const plan = planSourceSync('mcp-registry', { fullRefresh });
             const startedAt = Date.now();
-            const result = await fetchOfficialMCPRegistry({
-                pageSize: 100,
+            const result = await pullOfficialRegistry({
+                stored: servers,
                 updatedSince: plan.cutoffIso ?? undefined,
                 abortSignal: controller.signal,
-                onPage: (pageServers, pageIndex) => {
+                onPage: (pageServers, requests) => {
                     totalFetched += pageServers.length;
                     mergeServers(pageServers);
-                    setSourceProgress('mcp-registry', pageIndex + 1);
+                    setSourceProgress('mcp-registry', requests);
                 },
             });
+            if (controller.signal.aborted) return;
+            if (result.deleted.length > 0) setServersState(prev => withoutDeleted(prev, result.deleted));
             if (result.complete) commitSourceSync('mcp-registry', plan, startedAt, controller.signal);
             result.warnings.forEach(warnFrom('mcp-registry'));
         };
@@ -333,7 +291,7 @@ export function useMCPServers() {
             setSyncProgress(null);
             abortRef.current = null;
         }
-    }, [isSyncing, servers, backUp, mergeServers, flushServers, settings.mcpSources, settings.gitHubToken, settings.glamaApiKey, settings.incrementalSync]);
+    }, [isSyncing, servers, backUp, mergeServers, flushServers, setServersState, settings.mcpSources, settings.gitHubToken, settings.glamaApiKey, settings.incrementalSync]);
 
     const cancelSync = useCallback(() => {
         if (abortRef.current) abortRef.current.abort();
@@ -391,7 +349,6 @@ export function useMCPServers() {
         meta,
         isSyncing,
         syncProgress,
-        syncOfficialRegistry,
         syncAll,
         cancelSync,
         toggleFavorite,

@@ -1181,13 +1181,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "已列入目录",
-        "hasPackages": "可安装的软件包",
+        "hasPackages": "有软件包",
         "hasRemotes": "有远程端点",
         "imageVerified": "Docker 镜像",
         "namespaceVerified": "发布者命名空间",
         "registry": "软件包注册表",
         "transport": "传输方式",
-        "verified": "来源证明"
+        "verified": "来源证明",
+        "installable": "仅可安装",
+        "showDeprecated": "显示已弃用（{{total}}）"
     },
     "mcpTable": {
         "name": "名称",
@@ -1196,7 +1198,8 @@
         "runtimeHint": "本地安装（node、python、docker 等）或远程端点（HTTP、SSE、WebSocket）。",
         "setup": "设置",
         "setupHint": "运行前需要提供的内容：API 密钥、环境变量或请求头。“无”表示不需要额外内容。",
-        "verified": "来源证明"
+        "verified": "来源证明",
+        "verifiedHint": "顺序：官方或 Docker 签名优先，其次是可安装、来源更多、最近更新、安装量更高。不代表安全审计。"
     },
     "skills": {
         "empty": {
@@ -1291,7 +1294,12 @@
         "remote": "远程",
         "remoteHint": "通过 {{protocol}} 访问的远程端点",
         "unknownHint": "没有安装或端点信息",
-        "noKeysListed": "未列出密钥"
+        "noKeysListed": "未列出密钥",
+        "deprecated": "已弃用",
+        "deprecatedHint": "发布者已从官方注册表撤回此服务器。",
+        "official": "官方",
+        "officialHint": "由供应商自己发布。不代表安全审计。",
+        "sources": "{{total}} 个来源"
     },
     "pricing": {
         "apiAccess": "API 访问",
@@ -1468,5 +1476,16 @@
         "quit": "退出",
         "hiddenTitle": "AI Model DB 仍在运行",
         "hiddenBody": "代理仍可使用数据库。可通过托盘图标打开或退出应用。"
+    },
+    "registrySearch": {
+        "title": "官方 MCP 注册表",
+        "hint": "此列表只包含官方 MCP 注册表的一部分。",
+        "button": "搜索完整注册表",
+        "failed": "注册表没有响应。请稍后再试。",
+        "none": "注册表中没有与这些词匹配的服务器。",
+        "more": "注册表中还有更多匹配项。添加一个词以缩小范围。",
+        "stored": "已在列表中",
+        "add": "添加",
+        "addNamed": "添加 {{name}}"
     }
 }

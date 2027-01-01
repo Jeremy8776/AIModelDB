@@ -1201,13 +1201,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "Répertorié",
-        "hasPackages": "Paquets installables",
+        "hasPackages": "Avec paquets",
         "hasRemotes": "A des points de terminaison distants",
         "imageVerified": "Image Docker",
         "namespaceVerified": "Espace de noms de l'éditeur",
         "registry": "Registre de paquets",
         "transport": "Transport",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "installable": "Installables uniquement",
+        "showDeprecated": "Afficher les obsolètes ({{total}})"
     },
     "mcpTable": {
         "name": "Nom",
@@ -1216,7 +1218,8 @@
         "runtimeHint": "Installation locale (node, python, docker, …) ou point de terminaison distant (HTTP, SSE, WebSocket).",
         "setup": "Configuration",
         "setupHint": "Ce que vous devez fournir avant l'exécution : clés d'API, variables d'environnement ou en-têtes. Aucun signifie que rien de plus n'est requis.",
-        "verified": "Provenance"
+        "verified": "Provenance",
+        "verifiedHint": "Ordre : d’abord officiel ou signé par Docker, puis installable, présent dans plus de sources, mis à jour récemment, plus d’installations. Ce n’est pas un audit de sécurité."
     },
     "skills": {
         "empty": {
@@ -1311,7 +1314,12 @@
         "remote": "Distant",
         "remoteHint": "Point de terminaison distant via {{protocol}}",
         "unknownHint": "Aucune information d'installation ou de point de terminaison",
-        "noKeysListed": "Aucune clé indiquée"
+        "noKeysListed": "Aucune clé indiquée",
+        "deprecated": "Obsolète",
+        "deprecatedHint": "L’éditeur a retiré ce serveur du registre officiel.",
+        "official": "Officiel",
+        "officialHint": "Publié par le fournisseur lui-même. Ce n’est pas un audit de sécurité.",
+        "sources": "{{total}} sources"
     },
     "pricing": {
         "apiAccess": "Accès API",
@@ -1490,5 +1498,16 @@
         "quit": "Quitter",
         "hiddenTitle": "AI Model DB est toujours ouvert",
         "hiddenBody": "Vos agents peuvent toujours utiliser la base. Ouvrez ou quittez l’application depuis son icône dans la zone de notification."
+    },
+    "registrySearch": {
+        "title": "Registre MCP officiel",
+        "hint": "Cette liste ne contient qu’une partie du registre MCP officiel.",
+        "button": "Chercher dans tout le registre",
+        "failed": "Le registre n’a pas répondu. Réessayez plus tard.",
+        "none": "Le registre n’a aucun serveur pour ces mots.",
+        "more": "Le registre a plus de résultats que ceux-ci. Ajoutez un mot pour affiner la recherche.",
+        "stored": "Dans votre liste",
+        "add": "Ajouter",
+        "addNamed": "Ajouter {{name}}"
     }
 }

@@ -57,7 +57,7 @@ Four of the model sources are leaderboards: LMArena, Open LLM Leaderboard, LiveB
 never add a model.
 
 - **Some sources need a key.** They show a "Needs a key" badge, and a sync skips them until you add it. Keys for Artificial Analysis and Glama are free.
-- **Some lists are partial.** The app reads up to 10,000 servers from the official MCP registry, for example, and the registry holds more. The
+- **Some lists are partial.** From the official MCP registry, for example, the app reads the main vendors and the latest changes. The search box can look in the whole registry. The
   sync message says when a list is not complete.
 - **Civitai is not available in some countries.** Its sync fails there.
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MCPServer } from '../../types';
 import { ENTITY_GRID } from '../table/entityGrid';
 import { getRuntimeLabel, getSetupRequirement, getSetupTooltip } from '../../utils/mcpDisplay';
+import { McpChecks } from './McpChecks';
 import { formatReleaseDateValue } from '../../utils/format';
 
 interface MCPRowProps {
@@ -42,7 +43,6 @@ export const MCPRow = memo(function MCPRow({
     // Release date — published date preferred, falling back to last update.
     // Same formatter as the Models tab so all entities read identically.
     const releaseLabel = formatReleaseDateValue(server.publishedAt ?? server.updatedAt);
-    const hasProvenance = server.namespaceVerified || server.imageVerified || server.directoryVerified;
 
     const runtimeKindLabel = runtime.kind === 'local'
         ? t('common.local', { defaultValue: 'Local' })
@@ -111,22 +111,7 @@ export const MCPRow = memo(function MCPRow({
             </div>
 
             <div className={`flex items-center gap-1 text-sm ${textSecondary} flex-wrap`}>
-                {server.namespaceVerified && (
-                    <span className="text-emerald-600 text-xs font-medium" title={t('mcpDetail.namespaceVerified', { defaultValue: 'Publisher namespace ownership signal. Not a security audit.' })}>
-                        {t('mcpRow.publisherVerified', { defaultValue: 'Publisher verified' })}
-                    </span>
-                )}
-                {server.imageVerified && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono" title={t('mcpRow.dockerHint', { defaultValue: 'Docker image signature signal. Not a security audit.' })}>
-                        {t('mcpRow.dockerSigned', { defaultValue: 'Docker signed' })}
-                    </span>
-                )}
-                {server.directoryVerified && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-input font-mono" title={t('mcpRow.directoryHint', { defaultValue: 'Listed by an MCP directory source. Not a security audit.' })}>
-                        {t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' })}
-                    </span>
-                )}
-                {!hasProvenance && <span className="opacity-60 text-xs">{t('mcpRow.noChecks', { defaultValue: 'No checks' })}</span>}
+                <McpChecks server={server} />
             </div>
         </div>
     );

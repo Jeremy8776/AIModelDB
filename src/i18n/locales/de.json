@@ -1189,13 +1189,15 @@
     },
     "mcpFilters": {
         "directoryVerified": "Im Verzeichnis gelistet",
-        "hasPackages": "Installierbare Pakete",
+        "hasPackages": "Mit Paketen",
         "hasRemotes": "Hat Remote-Endpunkte",
         "imageVerified": "Docker-Image",
         "namespaceVerified": "Herausgeber-Namensraum",
         "registry": "Paketregistry",
         "transport": "Transport",
-        "verified": "Herkunft"
+        "verified": "Herkunft",
+        "installable": "Nur installierbare",
+        "showDeprecated": "Veraltete anzeigen ({{total}})"
     },
     "mcpTable": {
         "name": "Name",
@@ -1204,7 +1206,8 @@
         "runtimeHint": "Lokale Installation (node, python, docker, …) oder Remote-Endpunkt (HTTP, SSE, WebSocket).",
         "setup": "Einrichtung",
         "setupHint": "Was Sie vor dem Start bereitstellen müssen: API-Schlüssel, Umgebungsvariablen oder Header. Keine bedeutet, dass nichts weiter nötig ist.",
-        "verified": "Herkunft"
+        "verified": "Herkunft",
+        "verifiedHint": "Reihenfolge: zuerst offiziell oder von Docker signiert, dann installierbar, mehr Quellen, kürzlich aktualisiert, mehr Installationen. Keine Sicherheitsprüfung."
     },
     "skills": {
         "empty": {
@@ -1299,7 +1302,12 @@
         "remote": "Remote",
         "remoteHint": "Remote-Endpunkt über {{protocol}}",
         "unknownHint": "Keine Angaben zu Installation oder Endpunkt vorhanden",
-        "noKeysListed": "Keine Schlüssel genannt"
+        "noKeysListed": "Keine Schlüssel genannt",
+        "deprecated": "Veraltet",
+        "deprecatedHint": "Der Herausgeber hat diesen Server aus der offiziellen Registry zurückgezogen.",
+        "official": "Offiziell",
+        "officialHint": "Vom Anbieter selbst veröffentlicht. Keine Sicherheitsprüfung.",
+        "sources": "{{total}} Quellen"
     },
     "pricing": {
         "apiAccess": "API-Zugriff",
@@ -1477,5 +1485,16 @@
         "quit": "Beenden",
         "hiddenTitle": "AI Model DB läuft weiter",
         "hiddenBody": "Ihre Agenten können die Datenbank weiter nutzen. Über das Symbol im Infobereich öffnen oder beenden Sie die App."
+    },
+    "registrySearch": {
+        "title": "Offizielle MCP-Registry",
+        "hint": "Diese Liste enthält nur einen Teil der offiziellen MCP-Registry.",
+        "button": "Ganze Registry durchsuchen",
+        "failed": "Die Registry hat nicht geantwortet. Versuchen Sie es später erneut.",
+        "none": "Die Registry hat keinen Server für diese Wörter.",
+        "more": "Die Registry hat mehr Treffer als diese. Fügen Sie ein Wort hinzu, um die Suche einzugrenzen.",
+        "stored": "In Ihrer Liste",
+        "add": "Hinzufügen",
+        "addNamed": "{{name}} hinzufügen"
     }
 }
