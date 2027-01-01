@@ -19,7 +19,8 @@ import { priceSortValue } from './priceFormat';
 import { nextRetirement } from './retirement';
 import { parseSearch, type SearchFilter, type SearchIssue } from './searchQuery';
 
-type Records = { models: Model; mcp: MCPServer; skills: Skill };
+/** The record type of each tab. */
+export type Records = { models: Model; mcp: MCPServer; skills: Skill };
 type AnyRecord = Model | MCPServer | Skill;
 
 /** What the search needs from a record, in lower case. */

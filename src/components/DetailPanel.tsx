@@ -1,15 +1,14 @@
 /**
- * Model detail panel: the sticky side panel for the open model.
- *
- * This file owns the panel shell (sticky position, open animation) and the
- * gallery/lightbox selection state. Each card is its own component in
- * `./detail/`. Hooks run before the `!model` early return, so their order is
- * the same whether or not a model is open.
+ * Detail panel of the open model. The frame is DetailShell, and each card is its own component
+ * in `./detail/`. This file holds which picture is open in the lightbox.
  */
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Flag, Loader2, Pencil } from 'lucide-react';
 import { Model } from '../types';
 import { useImageContextMenu } from '../hooks/useImageContextMenu';
-import { DetailHeader } from './detail/DetailHeader';
+import { kfmt } from '../utils/format';
+import { DetailShell, IconButton } from './detail/DetailShell';
 import { LicenseSection } from './detail/LicenseSection';
 import { PricingSection } from './detail/PricingSection';
 import { MetaSection } from './detail/MetaSection';
@@ -17,111 +16,103 @@ import { GallerySection } from './detail/GallerySection';
 import { ImageLightbox } from './detail/ImageLightbox';
 import { ImageContextMenu } from './detail/ImageContextMenu';
 import { useModelDetails } from './detail/useModelDetails';
+import { DomainIcon } from './UI';
 
 interface DetailPanelProps {
-  model: Model | null;
+  model: Model;
   onClose: () => void;
-  onDelete: (modelId: string) => void;
-  triggerElement?: HTMLElement | null;
-  onToggleFavorite?: (model: Model) => void;
-  onToggleNSFWFlag?: (model: Model) => void;
-  onToggleImageNSFW?: (model: Model, imageUrl: string) => void;
-  hideNSFW?: boolean;
-  className?: string; // Add optional className prop
+  onDelete: () => void;
+  onToggleFavorite: (model: Model) => void;
+  onToggleNSFWFlag: (model: Model) => void;
+  onToggleImageNSFW: (model: Model, imageUrl: string) => void;
+  hideNSFW: boolean;
 }
 
-export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggleFavorite, onToggleNSFWFlag, onToggleImageNSFW, hideNSFW = true, className = "" }: DetailPanelProps) {
-  const [isAnimating, setIsAnimating] = useState(false);
+export function DetailPanel({ model, onClose, onDelete, onToggleFavorite, onToggleNSFWFlag, onToggleImageNSFW, hideNSFW }: DetailPanelProps) {
+  const { t } = useTranslation();
   const { modelDetails, loadingDetails } = useModelDetails(model);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const { contextMenu, handleImageContextMenu, handleCopyImage, handleSaveImage, closeContextMenu } = useImageContextMenu();
 
-  // Debounce positioning calculations to prevent jankiness
-  const [debouncedTriggerElement, setDebouncedTriggerElement] = useState(triggerElement);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedTriggerElement(triggerElement);
-    }, 50); // Small debounce to smooth out rapid changes
-
-    return () => clearTimeout(timer);
-  }, [triggerElement]);
-
-  // Handle animation state for smoother transitions
-  useEffect(() => {
-    if (debouncedTriggerElement) {
-      setIsAnimating(true);
-      const timer = setTimeout(() => setIsAnimating(false), 400); // Match transition duration
-      return () => clearTimeout(timer);
-    }
-  }, [debouncedTriggerElement]);
-
-  if (!model) return null;
-
   // Prefer fetched detail images; fall back to whatever the canonical record
   // stored in `model.images`, so sources without a details fetcher still show
   // previews. The gallery and the lightbox share this one list.
-  const displayImages: string[] = (modelDetails?.images && modelDetails.images.length > 0)
-    ? modelDetails.images
-    : (model.images && model.images.length > 0 ? model.images : []);
+  const displayImages: string[] = modelDetails?.images?.length ? modelDetails.images : model.images ?? [];
 
   return (
-    <div
-      id="model-detail-panel"
-      className={`
-        h-full flex flex-col rounded-2xl border backdrop-blur-sm
-        border-border bg-bg/95
-        ${!debouncedTriggerElement ? '' : 'shadow-2xl'} 
-        ${debouncedTriggerElement && !isAnimating ? 'shadow-2xl' : ''}
-        ${isAnimating ? 'shadow-xl' : ''}
-        ${className}
-      `}
+    <DetailShell
+      record={model}
+      deleteTitle={t('detailPanel.deleteTitle')}
+      onDelete={onDelete}
+      onToggleFavorite={() => onToggleFavorite(model)}
+      onClose={onClose}
+      actions={(
+        <>
+          <IconButton
+            label={model.isNSFWFlagged ? t('common.unflag') : t('common.flag')}
+            pressed={!!model.isNSFWFlagged}
+            onClick={() => onToggleNSFWFlag(model)}
+          >
+            <Flag size={16} className={model.isNSFWFlagged ? 'fill-red-500 text-red-500' : ''} />
+          </IconButton>
+          {/* The editor belongs to the page: see useWindowEvents. */}
+          <IconButton label={t('common.edit')} onClick={() => window.dispatchEvent(new CustomEvent('edit-model', { detail: model }))}>
+            <Pencil size={16} />
+          </IconButton>
+        </>
+      )}
+      summary={(
+        <>
+          <DomainIcon d={model.domain} />
+          <span>{model.domain}</span>
+          <span>· {t('detailPanel.downloadTotal', { defaultValue: '{{total}} downloads', total: kfmt(model.downloads) })}</span>
+          {model.provider && <span>· {model.provider}</span>}
+        </>
+      )}
+      overlays={(
+        <>
+          {selectedImageIndex !== null && displayImages.length > 0 && (
+            <ImageLightbox
+              images={displayImages}
+              index={selectedImageIndex}
+              setIndex={setSelectedImageIndex}
+              label={model.name}
+              flaggedImageUrls={model.flaggedImageUrls}
+              hideNSFW={hideNSFW}
+              onImageContextMenu={handleImageContextMenu}
+            />
+          )}
+          {contextMenu && (
+            <ImageContextMenu
+              contextMenu={contextMenu}
+              isFlagged={model.flaggedImageUrls?.includes(contextMenu.imageUrl)}
+              onCopy={handleCopyImage}
+              onSave={handleSaveImage}
+              onToggleNSFW={imageUrl => {
+                onToggleImageNSFW(model, imageUrl);
+                closeContextMenu();
+              }}
+            />
+          )}
+        </>
+      )}
     >
-      <div className="flex-1 overflow-y-auto p-5">
-        <DetailHeader
-          model={model}
-          loadingDetails={loadingDetails}
-          onClose={onClose}
-          onDelete={onDelete}
-          onToggleFavorite={onToggleFavorite}
-          onToggleNSFWFlag={onToggleNSFWFlag}
-        />
-        <LicenseSection model={model} />
-        <PricingSection model={model} />
-        <MetaSection model={model} />
-        <GallerySection
-          images={displayImages}
-          flaggedImageUrls={model.flaggedImageUrls}
-          hideNSFW={hideNSFW}
-          onOpen={setSelectedImageIndex}
-          onImageContextMenu={handleImageContextMenu}
-        />
-      </div>
-
-      {selectedImageIndex !== null && displayImages.length > 0 && (
-        <ImageLightbox
-          images={displayImages}
-          index={selectedImageIndex}
-          setIndex={setSelectedImageIndex}
-          label={model.name}
-          flaggedImageUrls={model.flaggedImageUrls}
-          hideNSFW={hideNSFW}
-          onImageContextMenu={handleImageContextMenu}
-        />
+      {loadingDetails && (
+        <div className="mt-3 flex items-center gap-2 text-sm text-blue-500">
+          <Loader2 className="size-4 animate-spin" />
+          <span>{t('detailPanel.loadingDetails')}</span>
+        </div>
       )}
-
-      {contextMenu && (
-        <ImageContextMenu
-          contextMenu={contextMenu}
-          isFlagged={model.flaggedImageUrls?.includes(contextMenu.imageUrl)}
-          onCopy={handleCopyImage}
-          onSave={handleSaveImage}
-          onToggleNSFW={onToggleImageNSFW ? (imageUrl) => {
-            onToggleImageNSFW(model, imageUrl);
-            closeContextMenu();
-          } : undefined}
-        />
-      )}
-    </div>
+      <LicenseSection model={model} />
+      <PricingSection model={model} />
+      <MetaSection model={model} />
+      <GallerySection
+        images={displayImages}
+        flaggedImageUrls={model.flaggedImageUrls}
+        hideNSFW={hideNSFW}
+        onOpen={setSelectedImageIndex}
+        onImageContextMenu={handleImageContextMenu}
+      />
+    </DetailShell>
   );
 }

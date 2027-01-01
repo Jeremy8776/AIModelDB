@@ -44,7 +44,6 @@
         "local": "Local",
         "saveAndApprove": "Enregistrer et approuver",
         "runCheck": "Lancer la vérification",
-        "favorite": "Favori",
         "favorited": "En favori",
         "flag": "Signaler",
         "flagged": "Signalé",
@@ -55,8 +54,7 @@
         "notAllowed": "Non autorisé",
         "other": "Autre",
         "dismiss": "Ignorer",
-        "copied": "Copié",
-        "copyToClipboard": "Copier dans le presse-papiers"
+        "copied": "Copié"
     },
     "header": {
         "searchPlaceholder": "Rechercher des modèles...",
@@ -140,7 +138,8 @@
         "unknownModel": "Modèle inconnu",
         "unreleased": "Pas encore sorti",
         "localHint": "Les poids peuvent être téléchargés. Consultez la licence pour savoir ce qui est permis.",
-        "contextShort": "{{value}} contexte"
+        "contextShort": "{{value}} contexte",
+        "selectPage": "Sélectionner toutes les lignes de cette page"
     },
     "domains": {
         "All": "Tout",
@@ -1084,7 +1083,13 @@
         "deleteDatabaseConfirm": "Supprimer toutes les données",
         "deleteAllSelected": "Supprimer les {{total}}",
         "deleteSelectedHidden": "Vos filtres en masquent {{hidden}}. Ils seraient aussi supprimés.",
-        "deleteVisibleOnly": "Supprimer seulement les {{visible}} affichés"
+        "deleteVisibleOnly": "Supprimer seulement les {{visible}} affichés",
+        "deleteSelectedServers_one": "Êtes-vous sûr de vouloir supprimer {{count}} serveur MCP sélectionné ?",
+        "deleteSelectedServers_other": "Êtes-vous sûr de vouloir supprimer {{count}} serveurs MCP sélectionnés ?",
+        "deleteSelectedSkills_one": "Êtes-vous sûr de vouloir supprimer {{count}} skill sélectionnée ?",
+        "deleteSelectedSkills_other": "Êtes-vous sûr de vouloir supprimer {{count}} skills sélectionnées ?",
+        "deleteSelectedServers_many": "Êtes-vous sûr de vouloir supprimer {{count}} serveurs MCP sélectionnés ?",
+        "deleteSelectedSkills_many": "Êtes-vous sûr de vouloir supprimer {{count}} skills sélectionnées ?"
     },
     "updates": {
         "checking": "Recherche de mises à jour...",
@@ -1165,7 +1170,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Description",
         "downloads": "Téléchargements",
         "license": "Licence",
         "links": "Liens",
@@ -1241,7 +1245,6 @@
         "category": "Catégorie",
         "classification": "Classification",
         "commercialUse": "Usage commercial",
-        "description": "Description",
         "homepage": "Page d'accueil",
         "install": "Installer",
         "license": "Licence",
@@ -1454,7 +1457,13 @@
         "webSearchUsed": "avec recherche web",
         "deletedModels_one": "{{count}} modèle supprimé",
         "deletedModels_many": "{{count}} modèles supprimés",
-        "deletedModels_other": "{{count}} modèles supprimés"
+        "deletedModels_other": "{{count}} modèles supprimés",
+        "deletedServers_one": "{{count}} serveur MCP supprimé",
+        "deletedServers_other": "{{count}} serveurs MCP supprimés",
+        "deletedSkills_one": "{{count}} skill supprimée",
+        "deletedSkills_other": "{{count}} skills supprimées",
+        "deletedServers_many": "{{count}} serveurs MCP supprimés",
+        "deletedSkills_many": "{{count}} skills supprimées"
     },
     "capabilities": {
         "reasoning": "Raisonnement",

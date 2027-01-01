@@ -44,7 +44,6 @@
         "local": "Lokal",
         "saveAndApprove": "Speichern und genehmigen",
         "runCheck": "Überprüfung durchführen",
-        "favorite": "Favorit",
         "favorited": "In Favoriten",
         "flag": "Markieren",
         "flagged": "Markiert",
@@ -55,8 +54,7 @@
         "notAllowed": "Nicht erlaubt",
         "other": "Sonstiges",
         "dismiss": "Schließen",
-        "copied": "Kopiert",
-        "copyToClipboard": "In die Zwischenablage kopieren"
+        "copied": "Kopiert"
     },
     "header": {
         "searchPlaceholder": "Modelle suchen...",
@@ -140,7 +138,8 @@
         "unknownModel": "Unbekanntes Modell",
         "unreleased": "Unveröffentlicht",
         "localHint": "Die Gewichte können heruntergeladen werden. Was erlaubt ist, steht in der Lizenz.",
-        "contextShort": "{{value}} Kontext"
+        "contextShort": "{{value}} Kontext",
+        "selectPage": "Alle Zeilen dieser Seite auswählen"
     },
     "domains": {
         "All": "Alle",
@@ -1074,7 +1073,11 @@
         "deleteDatabaseConfirm": "Alle Daten löschen",
         "deleteAllSelected": "Alle {{total}} löschen",
         "deleteSelectedHidden": "Ihre Filter blenden {{hidden}} davon aus. Diese würden ebenfalls gelöscht.",
-        "deleteVisibleOnly": "Nur die {{visible}} angezeigten löschen"
+        "deleteVisibleOnly": "Nur die {{visible}} angezeigten löschen",
+        "deleteSelectedServers_one": "Möchten Sie den ausgewählten MCP-Server ({{count}}) wirklich löschen?",
+        "deleteSelectedServers_other": "Möchten Sie die {{count}} ausgewählten MCP-Server wirklich löschen?",
+        "deleteSelectedSkills_one": "Möchten Sie den ausgewählten Skill ({{count}}) wirklich löschen?",
+        "deleteSelectedSkills_other": "Möchten Sie die {{count}} ausgewählten Skills wirklich löschen?"
     },
     "updates": {
         "checking": "Suche nach Updates...",
@@ -1153,7 +1156,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Beschreibung",
         "downloads": "Downloads",
         "license": "Lizenz",
         "links": "Links",
@@ -1229,7 +1231,6 @@
         "category": "Kategorie",
         "classification": "Klassifizierung",
         "commercialUse": "Kommerzielle Nutzung",
-        "description": "Beschreibung",
         "homepage": "Homepage",
         "install": "Installieren",
         "license": "Lizenz",
@@ -1441,7 +1442,11 @@
         "validationUpdated": "{{updated}} aktualisiert",
         "webSearchUsed": "mit Websuche",
         "deletedModels_one": "{{count}} Modell gelöscht",
-        "deletedModels_other": "{{count}} Modelle gelöscht"
+        "deletedModels_other": "{{count}} Modelle gelöscht",
+        "deletedServers_one": "{{count}} MCP-Server gelöscht",
+        "deletedServers_other": "{{count}} MCP-Server gelöscht",
+        "deletedSkills_one": "{{count}} Skill gelöscht",
+        "deletedSkills_other": "{{count}} Skills gelöscht"
     },
     "capabilities": {
         "reasoning": "Schlussfolgern",

@@ -37,12 +37,12 @@ export function EntitySidebar({ activeEntity, controller, mcpList, skillList }: 
     return (
       <ErrorBoundary name="MCP Filters">
         <MCPFiltersSidebar
-          transports={mcpList.mcpTransports}
+          transports={mcpList.transports}
           deprecatedCount={mcpList.deprecatedCount}
-          filters={mcpList.mcpFilters}
-          onChange={mcpList.setMcpFilters}
-          hasFilters={mcpList.hasMcpFilters}
-          onClear={mcpList.clearMcpFilters}
+          filters={mcpList.filters}
+          onChange={mcpList.setFilters}
+          hasFilters={mcpList.hasFilters}
+          onClear={mcpList.clearFilters}
         />
       </ErrorBoundary>
     );
@@ -51,11 +51,11 @@ export function EntitySidebar({ activeEntity, controller, mcpList, skillList }: 
   return (
     <ErrorBoundary name="Skills Filters">
       <SkillsFiltersSidebar
-        families={skillList.skillFamilies}
-        filters={skillList.skillFilters}
-        onChange={skillList.setSkillFilters}
-        hasFilters={skillList.hasSkillFilters}
-        onClear={skillList.clearSkillFilters}
+        families={skillList.families}
+        filters={skillList.filters}
+        onChange={skillList.setFilters}
+        hasFilters={skillList.hasFilters}
+        onClear={skillList.clearFilters}
       />
     </ErrorBoundary>
   );

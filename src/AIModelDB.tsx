@@ -19,7 +19,7 @@ import { DatabaseErrorScreen, type UnreadableList } from "./components/DatabaseE
 import { Header } from "./components/layout/Header";
 import { MainLayout } from "./components/layout/MainLayout";
 import { FloatingToolbar } from "./components/layout/FloatingToolbar";
-import { EntityTabs } from "./components/layout/EntityTabs";
+import { EntityPanel, EntityTabs } from "./components/layout/EntityTabs";
 import { EntitySidebar } from "./components/app/EntitySidebar";
 import { EntityContent } from "./components/app/EntityContent";
 import { EntityToolbar } from "./components/app/EntityToolbar";
@@ -60,8 +60,13 @@ function AIModelDBContent() {
   const controller = useDashboardController(activeEntity === 'models', whatIsNew.keep);
   const mcp = useMCPServers();
   const skills = useSkills();
-  const mcpList = useMcpListState(mcp.servers, controller.searchQuery, activeEntity === 'mcp', whatIsNew.keep);
-  const skillList = useSkillListState(skills.skills, controller.searchQuery, activeEntity === 'skills', whatIsNew.keep);
+  const listContext = {
+    query: controller.searchQuery,
+    keep: whatIsNew.keep,
+    feedback: { setUndoToast: controller.modalState.setUndoToast, addConsoleLog: controller.consoleLogging.addConsoleLog },
+  };
+  const mcpList = useMcpListState(mcp, { ...listContext, visible: activeEntity === 'mcp' });
+  const skillList = useSkillListState(skills, { ...listContext, visible: activeEntity === 'skills' });
   const { anyGlobalSyncing, handleSync, syncNow, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   const newRecords = useNewRecordCounts(
     whatIsNew,
@@ -141,10 +146,6 @@ function AIModelDBContent() {
     isLoading,
     validationProgress,
     filtered,
-    selectedIds,
-    handleSelectAll,
-    handleBulkDelete,
-    handleBulkExport,
     isSaving,
   } = controller;
 
@@ -152,8 +153,8 @@ function AIModelDBContent() {
   // lists already have, so each list is searched once. These hooks must sit ABOVE the isLoading
   // early return so hook order stays stable across loading/loaded renders.
   const { searchQuery, modelsMatched } = controller;
-  const { mcpMatched, setMcpSelected } = mcpList;
-  const { skillsMatched, setSkillSelected } = skillList;
+  const mcpMatched = mcpList.matched;
+  const skillsMatched = skillList.matched;
   const matchCounts = { models: modelsMatched.length, mcp: mcpMatched.length, skills: skillsMatched.length };
   const suggest = useCallback(
     (query: string, cursor: number) => buildSearchSuggestions({
@@ -169,8 +170,8 @@ function AIModelDBContent() {
   const openResult = (entity: EntityType, id: string) => {
     setActiveEntity(entity);
     if (entity === 'models') uiState.setOpen(models.find(m => m.id === id) ?? null);
-    else if (entity === 'mcp') setMcpSelected(mcp.servers.find(s => s.id === id) ?? null);
-    else setSkillSelected(skills.skills.find(s => s.id === id) ?? null);
+    else if (entity === 'mcp') mcpList.setOpenId(id);
+    else skillList.setOpenId(id);
   };
   // "qwen:7b" looks like a filter and finds a name, so an unknown filter only matters without results.
   const searchIssues = compileSearch(activeEntity, searchQuery).issues
@@ -243,23 +244,25 @@ function AIModelDBContent() {
           onToggle: () => whatIsNew.setSince(whatIsNew.since === null ? 'sync' : null),
         }}
       />
-      <EntityContent
-        activeEntity={activeEntity}
-        controller={controller}
-        mcp={mcp}
-        skills={skills}
-        mcpList={mcpList}
-        skillList={skillList}
-        matchCounts={matchCounts}
-        emptyMessage={whatIsNew.since === null ? undefined : t('whatIsNew.nothing', { defaultValue: 'Nothing new here in this period.' })}
-        handleSync={handleSync}
-      />
+      <EntityPanel entity={activeEntity}>
+        <EntityContent
+          activeEntity={activeEntity}
+          controller={controller}
+          mcp={mcp}
+          skills={skills}
+          mcpList={mcpList}
+          skillList={skillList}
+          matchCounts={matchCounts}
+          emptyMessage={whatIsNew.since === null ? undefined : t('whatIsNew.nothing', { defaultValue: 'Nothing new here in this period.' })}
+          handleSync={handleSync}
+        />
+      </EntityPanel>
     </div>
   );
 
   // The layout widens the table when this slot is null, so pass null (not a
   // component that renders nothing) when no item is open.
-  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.currentMcpSelected, skillList.currentSkillSelected) ? (
+  const detailPanelNode = hasOpenDetail(activeEntity, openModel, mcpList.openRecord, skillList.openRecord) ? (
     <EntityDetailPanel
       activeEntity={activeEntity}
       openModel={openModel}
@@ -271,17 +274,25 @@ function AIModelDBContent() {
     />
   ) : null;
 
-  // Floating bulk-action toolbar is Models-specific (multi-select). Only render on Models.
-  const floatingToolbarNode = activeEntity === 'models' ? (
+  // Each tab keeps its own selection. The bar is not there without one.
+  const { selection } = controller;
+  const bars = {
+    models: { ...selection, compare: selection.selected, askDelete: () => selection.deleteSelected(filtered) },
+    mcp: { ...mcpList.selection, compare: undefined, askDelete: () => mcpList.selection.deleteSelected(mcpList.filtered) },
+    skills: { ...skillList.selection, compare: undefined, askDelete: () => skillList.selection.deleteSelected(skillList.filtered) },
+  };
+  const bar = bars[activeEntity];
+  const floatingToolbarNode = (
     <FloatingToolbar
-      selectedIds={selectedIds}
-      models={models}
+      key={activeEntity}
+      count={bar.selected.length}
+      compare={bar.compare}
       theme={theme}
-      onBulkDelete={() => handleBulkDelete(filtered)}
-      onBulkExport={handleBulkExport}
-      onSelectAll={handleSelectAll}
+      onDelete={bar.askDelete}
+      onExport={bar.exportSelected}
+      onClear={bar.clear}
     />
-  ) : undefined;
+  );
 
   return (
     <>

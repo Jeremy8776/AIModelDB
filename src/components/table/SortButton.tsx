@@ -18,7 +18,7 @@ export function SortButton({ label, hint, active, first, onSort }: SortButtonPro
         <button
             type="button"
             onClick={() => onSort(active ? (active === 'asc' ? 'desc' : 'asc') : first)}
-            className={`flex min-w-0 items-center gap-1 transition-colors cursor-pointer hover:text-accent ${active ? 'text-accent' : ''}`}
+            className={`flex max-w-full items-center gap-1 transition-colors cursor-pointer hover:text-accent ${active ? 'text-accent' : ''}`}
             title={hint}
         >
             <span className="truncate">{label}</span>

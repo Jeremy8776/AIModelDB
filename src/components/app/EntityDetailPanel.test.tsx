@@ -1,8 +1,7 @@
-/** Deleting an MCP server or a skill from its panel, the undo, and Escape. */
+/** Deleting an MCP server or a skill from its panel, and Escape. */
 import { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { UndoToastData } from '../toasts/UndoToast';
 import { SHOW_CONFIRMATION_EVENT, type ConfirmationRequest } from '../../utils/confirmation';
 import { EntityDetailPanel } from './EntityDetailPanel';
 
@@ -25,42 +24,30 @@ function mountAndDelete(activeEntity: Props['activeEntity']) {
 
 function mount(activeEntity: Props['activeEntity']) {
     window.addEventListener(SHOW_CONFIRMATION_EVENT, onQuestion);
-    let undo: UndoToastData | undefined;
-    const mcp = { deleteServer: vi.fn(), restoreServer: vi.fn() };
-    const skills = { deleteSkill: vi.fn(), restoreSkill: vi.fn() };
     const close = vi.fn();
+    const deleteWithUndo = vi.fn();
+    const list = { setOpenId: close, selection: { deleteWithUndo } };
     render(<EntityDetailPanel
         activeEntity={activeEntity}
         openModel={null}
-        controller={{ uiState: {}, models: [], modalState: { setUndoToast: (toast: UndoToastData) => { undo = toast; } } } as unknown as Props['controller']}
-        mcp={mcp as unknown as Props['mcp']}
-        skills={skills as unknown as Props['skills']}
-        mcpList={{ currentMcpSelected: server, setMcpSelected: close } as unknown as Props['mcpList']}
-        skillList={{ currentSkillSelected: skill, setSkillSelected: close } as unknown as Props['skillList']}
+        controller={{ uiState: {} } as unknown as Props['controller']}
+        mcp={{} as Props['mcp']}
+        skills={{} as Props['skills']}
+        mcpList={{ ...list, openRecord: server } as unknown as Props['mcpList']}
+        skillList={{ ...list, openRecord: skill } as unknown as Props['skillList']}
     />);
-    return { mcp, skills, close, undo: () => undo };
+    return { close, deleteWithUndo };
 }
 
 describe('delete from the detail panel', () => {
-    it('asks first, then deletes the MCP server and can put it back', () => {
-        const { mcp, close, undo } = mountAndDelete('mcp');
+    it.each([['mcp', server], ['skills', skill]] as const)('asks first, then deletes the open record of %s and closes', (entity, record) => {
+        const { close, deleteWithUndo } = mountAndDelete(entity);
         expect(request?.type).toBe('danger');
-        expect(mcp.deleteServer).not.toHaveBeenCalled();
+        expect(deleteWithUndo).not.toHaveBeenCalled();
 
         request?.onConfirm();
-        expect(mcp.deleteServer).toHaveBeenCalledWith(server.id);
+        expect(deleteWithUndo).toHaveBeenCalledWith([record]);
         expect(close).toHaveBeenCalledWith(null);
-        expect(undo()?.message).toBe('Deleted "Files"');
-        undo()?.onUndo();
-        expect(mcp.restoreServer).toHaveBeenCalledWith(server);
-    });
-
-    it('does the same for a skill', () => {
-        const { skills, undo } = mountAndDelete('skills');
-        request?.onConfirm();
-        expect(skills.deleteSkill).toHaveBeenCalledWith(skill.id);
-        undo()?.onUndo();
-        expect(skills.restoreSkill).toHaveBeenCalledWith(skill);
     });
 });
 

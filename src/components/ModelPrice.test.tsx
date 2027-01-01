@@ -5,15 +5,16 @@ import '../i18n';
 import { model } from '../services/mcp/agentFixtures.test-utils';
 import type { Pricing } from '../types';
 import { settingsWrapper } from '../hooks/settings.test-utils';
-import { DetailHeader } from './detail/DetailHeader';
+import { DetailPanel } from './DetailPanel';
 import { PricingSection } from './detail/PricingSection';
 import { ModelRow } from './ModelRow';
-import { TableHeader } from './table/TableHeader';
+import { EntityTableHeader } from './table/EntityTableHeader';
+import { rowState } from './table/tableDom.test-utils';
 
 const pricing = [{ model: 'Sonnet', input: 3, output: 15, unit: '1M tokens', currency: 'USD' }, { flat: 20, unit: 'month', currency: 'USD' }] as Pricing[];
 const { Wrapper } = settingsWrapper({ currency: 'USD' });
 const row = (over: Parameters<typeof model>[0]) =>
-    render(<ModelRow m={model(over)} onOpen={() => { }} />, { wrapper: Wrapper }).container.textContent;
+    render(<ModelRow m={model(over)} {...rowState()} />, { wrapper: Wrapper }).container.textContent;
 
 describe('prices', () => {
     it('show the unit in the table row', () => {
@@ -46,16 +47,24 @@ describe('prices', () => {
     });
 
     it('sort by price, cheapest first, from the price column', () => {
-        const onSortChange = vi.fn();
-        render(<TableHeader sortKey="recent" sortDirection="desc" onSortChange={onSortChange} theme="dark" />);
+        const setSort = vi.fn();
+        render(
+            <EntityTableHeader
+                columns={[{ key: 'pricing', label: 'Pricing', first: 'asc' }]}
+                sort={{ sortKey: 'match', sortDirection: 'desc', setSort }}
+                isPageSelected={false} onSelectPage={() => { }} theme="dark"
+            />
+        );
         fireEvent.click(screen.getByRole('button', { name: /pricing/i }));
-        expect(onSortChange).toHaveBeenCalledWith('pricing', 'asc');
+        expect(setSort).toHaveBeenCalledWith('pricing', 'asc');
     });
 });
 
 describe('download counts', () => {
+    const nothing = () => { };
+    const buttons = { onClose: nothing, onDelete: nothing, onToggleFavorite: nothing, onToggleNSFWFlag: nothing, onToggleImageNSFW: nothing };
     const header = (downloads: number | null) => render(
-        <DetailHeader model={model({ downloads })} loadingDetails={false} onClose={() => { }} onDelete={() => { }} />, { wrapper: Wrapper }
+        <DetailPanel model={model({ downloads })} hideNSFW {...buttons} />, { wrapper: Wrapper }
     ).container.textContent;
 
     it('show a dash when unknown and 0 when really 0', () => {

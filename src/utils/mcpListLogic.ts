@@ -8,13 +8,15 @@
  */
 import type { MCPServer } from '../types';
 import type { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
-import type { MCPSortKey } from '../components/views/MCPTableHeader';
 import type { MATCH } from '../hooks/useListSort';
 import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT, transportsOf } from './mcpDisplay';
 import { compareNumbers, dateValue } from './compare';
 import { isDeprecated, isInstallable } from './mcpStatus';
 import { compareTrust } from './mcpTrust';
 import { searchRecords, sortByMatch } from './searchMatch';
+
+export const MCP_SORT_KEYS = ['name', 'updatedAt', 'downloads', 'runtime', 'setup', 'verified'] as const;
+export type MCPSortKey = typeof MCP_SORT_KEYS[number];
 
 export interface McpFilters {
   transport: MCPTransportFilter;

@@ -44,7 +44,6 @@
         "local": "ローカル",
         "saveAndApprove": "保存して承認",
         "runCheck": "チェックを実行",
-        "favorite": "お気に入り",
         "favorited": "お気に入り済み",
         "flag": "フラグを付ける",
         "flagged": "フラグ付き",
@@ -55,8 +54,7 @@
         "notAllowed": "不許可",
         "other": "その他",
         "dismiss": "閉じる",
-        "copied": "コピーしました",
-        "copyToClipboard": "クリップボードにコピー"
+        "copied": "コピーしました"
     },
     "header": {
         "searchPlaceholder": "モデルを検索...",
@@ -140,7 +138,8 @@
         "unknownModel": "不明なモデル",
         "unreleased": "未リリース",
         "localHint": "重みをダウンロードできます。許可される内容はライセンスをご確認ください。",
-        "contextShort": "コンテキスト{{value}}"
+        "contextShort": "コンテキスト{{value}}",
+        "selectPage": "このページのすべての行を選択"
     },
     "domains": {
         "All": "すべて",
@@ -1066,7 +1065,9 @@
         "deleteDatabaseConfirm": "すべてのデータを削除",
         "deleteAllSelected": "{{total}} 件すべて削除",
         "deleteSelectedHidden": "このうち {{hidden}} 件はフィルターで非表示になっています。これらも削除されます。",
-        "deleteVisibleOnly": "表示中の {{visible}} 件だけ削除"
+        "deleteVisibleOnly": "表示中の {{visible}} 件だけ削除",
+        "deleteSelectedServers": "{{count}}個の選択した MCP サーバーを削除してもよろしいですか？",
+        "deleteSelectedSkills": "{{count}}個の選択したスキルを削除してもよろしいですか？"
     },
     "updates": {
         "checking": "更新を確認中...",
@@ -1145,7 +1146,6 @@
         }
     },
     "mcpDetail": {
-        "description": "説明",
         "downloads": "ダウンロード数",
         "license": "ライセンス",
         "links": "リンク",
@@ -1221,7 +1221,6 @@
         "category": "カテゴリ",
         "classification": "分類",
         "commercialUse": "商用利用",
-        "description": "説明",
         "homepage": "ホームページ",
         "install": "インストール",
         "license": "ライセンス",
@@ -1432,7 +1431,9 @@
         "validationFailed": "失敗 {{failed}} 件",
         "validationUpdated": "更新 {{updated}} 件",
         "webSearchUsed": "Web 検索を使用",
-        "deletedModels": "{{count}} 件のモデルを削除しました"
+        "deletedModels": "{{count}} 件のモデルを削除しました",
+        "deletedServers": "{{count}} 件の MCP サーバーを削除しました",
+        "deletedSkills": "{{count}} 件のスキルを削除しました"
     },
     "capabilities": {
         "reasoning": "推論",

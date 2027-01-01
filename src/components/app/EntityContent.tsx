@@ -1,17 +1,15 @@
 /**
- * Main table for the active entity tab. Models shows skeleton rows during a
- * first sync and an empty state when there is nothing to list; MCP and Skills
- * handle those states inside their own views.
+ * Main table for the active entity tab. What stands there instead of a table (no records, no
+ * matches, the first sync) is the same rule on every tab: see EntityView.
  */
 import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { SectionEmptyState } from '../SectionEmptyState';
 import { SyncErrorBanner } from '../SyncErrorBanner';
 import { NoMatches } from '../NoMatches';
-import { SkeletonRow } from '../ModelRow';
 import { ModelTable } from '../table/ModelTable';
-import { MCPView } from '../views/MCPView';
-import { SkillsView } from '../views/SkillsView';
+import { EntityView } from '../views/EntityView';
+import { MCPTable } from '../views/MCPTable';
+import { SkillsTable } from '../views/SkillsTable';
 import { McpListState } from '../../hooks/useMcpListState';
 import { SkillListState } from '../../hooks/useSkillListState';
 import { hasActiveFilters } from '../../hooks/useUIState';
@@ -49,132 +47,116 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
   const turnOffIn = (field: 'dataSources' | 'mcpSources' | 'skillSources') => (id: string) => {
     void saveSettings(current => ({ [field]: { ...current[field], [id]: false } }));
   };
+  const getData = { onSyncAll: handleSync, onImportCustom: () => modalState.setShowImport(true) };
+  /** The MCP and Skills hooks keep the failures of a sync as one text. */
+  const failedSources = (message: string | null, isSyncing: boolean, field: 'mcpSources' | 'skillSources') => message
+    ? <SyncErrorBanner message={message} theme={theme} onRetry={handleSync} isSyncing={isSyncing} onTurnOff={turnOffIn(field)} />
+    : undefined;
 
   if (activeEntity === 'models') {
-    const {
-      syncState, filtered, models, visibleItems, uiState, hasMore, sentinelRef, displayCount, totalCount,
-      selectedIds, handleSelect, handleSelectAll, handleToggleFavorite, handleToggleNSFWFlag, modelSort, unknownCount,
-    } = controller;
+    const { syncState, filtered, models, visibleItems, uiState, hasMore, sentinelRef, totalCount, selection, modelSort, unknownCount } = controller;
     const sourceErrors = withoutTurnedOff(syncState.sourceErrors, settings.dataSources);
     return (
       <ErrorBoundary name="Model Table">
-        {sourceErrors.length > 0 && (
-          <div className="mb-3">
-            <SyncErrorBanner
-              errors={sourceErrors}
-              theme={theme === 'dark' ? 'dark' : 'light'}
-              onRetry={handleSync}
-              isSyncing={syncState.isSyncing}
-              onTurnOff={turnOffIn('dataSources')}
+        <EntityView
+          {...getData}
+          banner={sourceErrors.length > 0
+            ? <SyncErrorBanner errors={sourceErrors} theme={theme} onRetry={handleSync} isSyncing={syncState.isSyncing} onTurnOff={turnOffIn('dataSources')} />
+            : undefined}
+          isBusy={syncState.isSyncing}
+          total={models.length}
+          shown={filtered.length}
+          empty={{
+            title: t('emptyState.noModelsTitle', { defaultValue: 'No models in the local database' }),
+            description: t('emptyState.noModelsDesc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' }),
+          }}
+          noMatches={(
+            <NoMatches
+              message={emptyMessage ?? t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
+              note={unknownCount > 0 ? t('emptyState.unknownNote', { defaultValue: '{{total}} models were left out because the value is not known.', total: unknownCount.toLocaleString() }) : undefined}
+              {...wayOut(hasActiveFilters(uiState.filters), uiState.clearFilters)}
             />
-          </div>
-        )}
-        {syncState.isSyncing && filtered.length === 0 ? (
-          <div className="space-y-2">
-            {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}
-          </div>
-        ) : models.length === 0 ? (
-          <SectionEmptyState
-            title={t('emptyState.noModelsTitle', { defaultValue: 'No models in the local database' })}
-            description={t('emptyState.noModelsDesc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' })}
-            onSyncAll={handleSync}
-            onImportCustom={() => modalState.setShowImport(true)}
-          />
-        ) : filtered.length === 0 ? (
-          <NoMatches
-            message={emptyMessage ?? t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
-            note={unknownCount > 0 ? t('emptyState.unknownNote', { defaultValue: '{{total}} models were left out because the value is not known.', total: unknownCount.toLocaleString() }) : undefined}
-            {...wayOut(hasActiveFilters(uiState.filters), uiState.clearFilters)}
-          />
-        ) : (
+          )}
+        >
           <ModelTable
-            models={visibleItems}
-            sortKey={modelSort.sortKey}
-            sortDirection={modelSort.sortDirection}
-            onSortChange={modelSort.setSort}
-            onModelOpen={(model, element) => {
-              if (uiState.open && uiState.open.id === model.id) {
-                uiState.setOpen(null);
-                uiState.setTriggerElement(null);
-              } else {
-                uiState.setOpen(model);
-                uiState.setTriggerElement(element || null);
-              }
-            }}
+            rows={visibleItems}
+            sort={modelSort}
+            selection={selection}
+            activeId={uiState.open?.id ?? null}
+            onOpen={uiState.toggleOpen}
+            theme={theme}
             hasMore={hasMore && uiState.pageSize === null}
             sentinelRef={sentinelRef}
-            displayCount={displayCount}
             totalCount={totalCount}
-            theme={theme}
-            selectedIds={selectedIds}
-            onSelect={handleSelect}
-            onSelectAll={handleSelectAll}
-            activeModelId={uiState.open?.id}
-            onToggleFavorite={handleToggleFavorite}
-            onToggleNSFWFlag={handleToggleNSFWFlag}
           />
-        )}
+        </EntityView>
       </ErrorBoundary>
     );
   }
 
   if (activeEntity === 'mcp') {
-    const { mcpPageItems, mcpSort, mcpSelected, setMcpSelected } = mcpList;
     const isStored = (id: string) => mcp.servers.some(server => knownIds(server).includes(id));
     return (
       <ErrorBoundary name="MCP Table">
         <RegistrySearch query={controller.searchQuery} isStored={isStored} onAdd={server => mcp.mergeServers([server])} />
-        <MCPView
-          servers={mcpPageItems}
-          totalCount={mcp.servers.length}
-          isSyncing={mcp.isSyncing || mcp.isLoading}
-          lastError={textWithoutTurnedOff(mcp.meta.lastError, settings.mcpSources)}
-          onTurnOffSource={turnOffIn('mcpSources')}
-          sortKey={mcpSort.sortKey}
-          sortDirection={mcpSort.sortDirection}
-          onSortChange={mcpSort.setSort}
+        <EntityView
+          {...getData}
+          banner={failedSources(textWithoutTurnedOff(mcp.meta.lastError, settings.mcpSources), mcp.isSyncing, 'mcpSources')}
+          isBusy={mcp.isSyncing || mcp.isLoading}
+          total={mcp.servers.length}
+          shown={mcpList.filtered.length}
+          empty={{
+            title: t('mcp.empty.title', { defaultValue: 'No MCP servers in the local database' }),
+            description: t('mcp.empty.desc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' }),
+          }}
           noMatches={(
             <NoMatches
               message={emptyMessage ?? t('mcp.empty.noMatches', { defaultValue: 'No MCP servers match the current filters.' })}
-              {...wayOut(mcpList.hasMcpFilters, mcpList.clearMcpFilters)}
+              {...wayOut(mcpList.hasFilters, mcpList.clearFilters)}
             />
           )}
-          activeServerId={mcpSelected?.id ?? null}
-          onOpen={(server) => setMcpSelected(prev => (prev?.id === server.id ? null : server))}
-          onToggleFavorite={mcp.toggleFavorite}
-          onSyncAll={handleSync}
-          onImportCustom={() => modalState.setShowImport(true)}
-          theme={theme}
-        />
+        >
+          <MCPTable
+            rows={mcpList.pageItems}
+            sort={mcpList.sort}
+            selection={mcpList.selection}
+            activeId={mcpList.openRecord?.id ?? null}
+            onOpen={mcpList.toggleOpen}
+            theme={theme}
+          />
+        </EntityView>
       </ErrorBoundary>
     );
   }
 
-  const { skillPageItems, skillSort, skillSelected, setSkillSelected } = skillList;
   return (
     <ErrorBoundary name="Skills Table">
-      <SkillsView
-        skills={skillPageItems}
-        totalCount={skills.skills.length}
-        isSyncing={skills.isSyncing || skills.isLoading}
-        lastError={textWithoutTurnedOff(skills.meta.lastError, settings.skillSources)}
-        onTurnOffSource={turnOffIn('skillSources')}
-        sortKey={skillSort.sortKey}
-        sortDirection={skillSort.sortDirection}
-        onSortChange={skillSort.setSort}
+      <EntityView
+        {...getData}
+        banner={failedSources(textWithoutTurnedOff(skills.meta.lastError, settings.skillSources), skills.isSyncing, 'skillSources')}
+        isBusy={skills.isSyncing || skills.isLoading}
+        total={skills.skills.length}
+        shown={skillList.filtered.length}
+        empty={{
+          title: t('skills.empty.title', { defaultValue: 'No skills in the local database' }),
+          description: t('skills.empty.desc', { defaultValue: 'Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.' }),
+        }}
         noMatches={(
           <NoMatches
             message={emptyMessage ?? t('skills.empty.noMatches', { defaultValue: 'No skills match the current filters.' })}
-            {...wayOut(skillList.hasSkillFilters, skillList.clearSkillFilters)}
+            {...wayOut(skillList.hasFilters, skillList.clearFilters)}
           />
         )}
-        activeSkillId={skillSelected?.id ?? null}
-        onOpen={(skill) => setSkillSelected(prev => (prev?.id === skill.id ? null : skill))}
-        onToggleFavorite={skills.toggleFavorite}
-        onSyncAll={handleSync}
-        onImportCustom={() => modalState.setShowImport(true)}
-        theme={theme}
-      />
+      >
+        <SkillsTable
+          rows={skillList.pageItems}
+          sort={skillList.sort}
+          selection={skillList.selection}
+          activeId={skillList.openRecord?.id ?? null}
+          onOpen={skillList.toggleOpen}
+          theme={theme}
+        />
+      </EntityView>
     </ErrorBoundary>
   );
 }

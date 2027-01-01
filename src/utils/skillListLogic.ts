@@ -9,10 +9,12 @@
  */
 import type { Skill } from '../types';
 import type { SkillTypeFilter, SkillOriginFilter } from '../components/views/SkillsFiltersSidebar';
-import type { SkillSortKey } from '../components/views/SkillsTableHeader';
 import type { MATCH } from '../hooks/useListSort';
 import { compareNumbers, dateValue } from './compare';
 import { searchRecords, sortByMatch } from './searchMatch';
+
+export const SKILL_SORT_KEYS = ['name', 'release_date', 'type', 'family', 'origin'] as const;
+export type SkillSortKey = typeof SKILL_SORT_KEYS[number];
 
 export interface SkillFilters {
   type: SkillTypeFilter;

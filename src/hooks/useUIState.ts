@@ -40,8 +40,8 @@ export interface UIState {
     // Detail panel
     open: Model | null;
     setOpen: (model: Model | null) => void;
-    triggerElement: HTMLElement | null;
-    setTriggerElement: (element: HTMLElement | null) => void;
+    /** A second click on the open row closes the panel. */
+    toggleOpen: (model: Model) => void;
 }
 
 export const hasActiveFilters = (filters: SidebarFilters): boolean => JSON.stringify({ ...NO_FILTERS, ...filters }) !== JSON.stringify(NO_FILTERS);
@@ -51,16 +51,16 @@ export function useUIState(): UIState {
     const [filters, setAllFilters] = useState(NO_FILTERS);
     const [pageSize, setPageSize] = useState<number | null>(50);
     const [open, setOpen] = useState<Model | null>(null);
-    const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 
     const setFilters = useCallback((changes: Partial<SidebarFilters>) => setAllFilters(current => ({ ...current, ...changes })), []);
     const clearFilters = useCallback(() => setAllFilters(NO_FILTERS), []);
+
+    const toggleOpen = useCallback((model: Model) => setOpen(current => (current?.id === model.id ? null : model)), []);
 
     return {
         query, setQuery,
         filters, setFilters, clearFilters,
         pageSize, setPageSize,
-        open, setOpen,
-        triggerElement, setTriggerElement,
+        open, setOpen, toggleOpen,
     };
 }

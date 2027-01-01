@@ -6,7 +6,6 @@
  * columns on whether the panel slot is filled, not on what the panel renders.
  */
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { Model } from '../../types';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { DetailPanel } from '../DetailPanel';
@@ -40,48 +39,32 @@ export function hasOpenDetail(
 }
 
 export function EntityDetailPanel({ activeEntity, openModel, controller, mcp, skills, mcpList, skillList }: EntityDetailPanelProps) {
-  const { t } = useTranslation();
-  const { uiState, modalState, models, handleUndoableDelete, handleToggleFavorite, handleToggleNSFWFlag, handleToggleImageNSFW } = controller;
-  const { currentMcpSelected, setMcpSelected } = mcpList;
-  const { currentSkillSelected, setSkillSelected } = skillList;
-
-  const closeModel = () => {
-    uiState.setOpen(null);
-    uiState.setTriggerElement(null);
-  };
+  const { uiState, selection, handleToggleFavorite, handleToggleNSFWFlag, handleToggleImageNSFW } = controller;
+  const server = mcpList.openRecord;
+  const skill = skillList.openRecord;
+  const close = {
+    models: () => uiState.setOpen(null),
+    mcp: () => mcpList.setOpenId(null),
+    skills: () => skillList.setOpenId(null),
+  }[activeEntity];
 
   // Escape closes the open panel, as the shortcuts help says. A dialog on top closes first.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || escapeBlocked(event)) return;
-      if (activeEntity === 'models') closeModel();
-      else if (activeEntity === 'mcp') setMcpSelected(null);
-      else setSkillSelected(null);
+      if (event.key === 'Escape' && !escapeBlocked(event)) close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  /** The same undo toast as for models, for a list without a hook of its own for it. */
-  const offerUndo = (name: string, onUndo: () => void) => modalState.setUndoToast({
-    message: t('detailPanel.deletedNamed', { defaultValue: 'Deleted "{{name}}"', name }),
-    onUndo,
-    duration: 5000,
-  });
-
   if (activeEntity === 'models' && openModel) {
     return (
-      <ErrorBoundary name="Detail Panel" onReset={closeModel}>
+      <ErrorBoundary name="Detail Panel" onReset={close}>
         <DetailPanel
           model={openModel}
-          onClose={closeModel}
-          onDelete={(id) => {
-            const m = models.find(m => m.id === id);
-            if (m) handleUndoableDelete([m]);
-          }}
-          triggerElement={uiState.triggerElement}
+          onClose={close}
+          onDelete={() => selection.deleteWithUndo([openModel])}
           hideNSFW={uiState.filters.hideNSFW}
-          className="lg:max-h-[calc(100vh-100px)]"
           onToggleFavorite={handleToggleFavorite}
           onToggleNSFWFlag={handleToggleNSFWFlag}
           onToggleImageNSFW={handleToggleImageNSFW}
@@ -90,37 +73,27 @@ export function EntityDetailPanel({ activeEntity, openModel, controller, mcp, sk
     );
   }
 
-  if (activeEntity === 'mcp' && currentMcpSelected) {
+  if (activeEntity === 'mcp' && server) {
     return (
-      <ErrorBoundary name="MCP Detail Panel" onReset={() => setMcpSelected(null)}>
+      <ErrorBoundary name="MCP Detail Panel" onReset={close}>
         <MCPDetailPanel
-          server={currentMcpSelected}
-          onClose={() => setMcpSelected(null)}
-          onToggleFavorite={mcp.toggleFavorite}
-          onDelete={(id) => {
-            mcp.deleteServer(id);
-            setMcpSelected(null);
-            offerUndo(currentMcpSelected.name, () => mcp.restoreServer(currentMcpSelected));
-          }}
-          className="lg:max-h-[calc(100vh-100px)]"
+          server={server}
+          onClose={close}
+          onToggleFavorite={() => mcp.toggleFavorite(server.id)}
+          onDelete={() => mcpList.selection.deleteWithUndo([server])}
         />
       </ErrorBoundary>
     );
   }
 
-  if (activeEntity === 'skills' && currentSkillSelected) {
+  if (activeEntity === 'skills' && skill) {
     return (
-      <ErrorBoundary name="Skills Detail Panel" onReset={() => setSkillSelected(null)}>
+      <ErrorBoundary name="Skills Detail Panel" onReset={close}>
         <SkillsDetailPanel
-          skill={currentSkillSelected}
-          onClose={() => setSkillSelected(null)}
-          onToggleFavorite={skills.toggleFavorite}
-          onDelete={(id) => {
-            skills.deleteSkill(id);
-            setSkillSelected(null);
-            offerUndo(currentSkillSelected.name, () => skills.restoreSkill(currentSkillSelected));
-          }}
-          className="lg:max-h-[calc(100vh-100px)]"
+          skill={skill}
+          onClose={close}
+          onToggleFavorite={() => skills.toggleFavorite(skill.id)}
+          onDelete={() => skillList.selection.deleteWithUndo([skill])}
         />
       </ErrorBoundary>
     );

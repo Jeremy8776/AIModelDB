@@ -44,7 +44,6 @@
         "local": "Local",
         "saveAndApprove": "Salvar e aprovar",
         "runCheck": "Executar Verificação",
-        "favorite": "Favorito",
         "favorited": "Nos favoritos",
         "flag": "Sinalizar",
         "flagged": "Sinalizado",
@@ -55,8 +54,7 @@
         "notAllowed": "Não permitido",
         "other": "Outro",
         "dismiss": "Dispensar",
-        "copied": "Copiado",
-        "copyToClipboard": "Copiar para a área de transferência"
+        "copied": "Copiado"
     },
     "header": {
         "searchPlaceholder": "Pesquisar modelos...",
@@ -140,7 +138,8 @@
         "unknownModel": "Modelo desconhecido",
         "unreleased": "Não lançado",
         "localHint": "Os pesos podem ser baixados. Veja na licença o que é permitido.",
-        "contextShort": "{{value}} contexto"
+        "contextShort": "{{value}} contexto",
+        "selectPage": "Selecionar todas as linhas desta página"
     },
     "domains": {
         "All": "Todos",
@@ -1084,7 +1083,13 @@
         "deleteDatabaseConfirm": "Excluir todos os dados",
         "deleteAllSelected": "Excluir todos os {{total}}",
         "deleteSelectedHidden": "Seus filtros ocultam {{hidden}} deles. Eles também seriam excluídos.",
-        "deleteVisibleOnly": "Excluir apenas os {{visible}} exibidos"
+        "deleteVisibleOnly": "Excluir apenas os {{visible}} exibidos",
+        "deleteSelectedServers_one": "Tem certeza de que deseja excluir {{count}} servidor MCP selecionado?",
+        "deleteSelectedServers_other": "Tem certeza de que deseja excluir {{count}} servidores MCP selecionados?",
+        "deleteSelectedSkills_one": "Tem certeza de que deseja excluir {{count}} skill selecionada?",
+        "deleteSelectedSkills_other": "Tem certeza de que deseja excluir {{count}} skills selecionadas?",
+        "deleteSelectedServers_many": "Tem certeza de que deseja excluir {{count}} servidores MCP selecionados?",
+        "deleteSelectedSkills_many": "Tem certeza de que deseja excluir {{count}} skills selecionadas?"
     },
     "updates": {
         "checking": "Verificando atualizações...",
@@ -1165,7 +1170,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Descrição",
         "downloads": "Transferências",
         "license": "Licença",
         "links": "Ligações",
@@ -1241,7 +1245,6 @@
         "category": "Categoria",
         "classification": "Classificação",
         "commercialUse": "Uso comercial",
-        "description": "Descrição",
         "homepage": "Página inicial",
         "install": "Instalar",
         "license": "Licença",
@@ -1454,7 +1457,13 @@
         "webSearchUsed": "com pesquisa na web",
         "deletedModels_one": "{{count}} modelo excluído",
         "deletedModels_many": "{{count}} modelos excluídos",
-        "deletedModels_other": "{{count}} modelos excluídos"
+        "deletedModels_other": "{{count}} modelos excluídos",
+        "deletedServers_one": "{{count}} servidor MCP excluído",
+        "deletedServers_other": "{{count}} servidores MCP excluídos",
+        "deletedSkills_one": "{{count}} skill excluída",
+        "deletedSkills_other": "{{count}} skills excluídas",
+        "deletedServers_many": "{{count}} servidores MCP excluídos",
+        "deletedSkills_many": "{{count}} skills excluídas"
     },
     "capabilities": {
         "reasoning": "Raciocínio",

@@ -33,6 +33,10 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
     statusMessage: t('toolbar.fetched', { defaultValue: '{{total}} fetched', total: progress.fetched.toLocaleString() }),
   };
 
+  const pages = ({ pageSize, setPageSize, page, totalPages, setPage }: McpListState | SkillListState) => ({
+    pageSize, onPageSizeChange: setPageSize, page, totalPages, onPageChange: setPage,
+  });
+
   const list: ListProps = {
     models: () => {
       const { syncState, isSaving, persistedLastSync, uiState, setPage, page, totalPages, models, filtered, unknownCount } = controller;
@@ -56,27 +60,19 @@ export function EntityToolbar({ activeEntity, controller, mcp, skills, mcpList, 
       isSyncing: mcp.isSyncing,
       syncProgress: fetched(mcp.syncProgress),
       lastSync: mcp.meta.lastSync,
-      pageSize: mcpList.mcpPageSize,
-      onPageSizeChange: mcpList.setMcpPageSize,
-      page: mcpList.mcpPage,
-      totalPages: mcpList.mcpTotalPages,
-      onPageChange: mcpList.setMcpPage,
+      ...pages(mcpList),
       itemCount: t('toolbar.serverTotal', { defaultValue: '{{total}} servers', total: mcp.servers.length.toLocaleString() }),
     }),
     skills: () => ({
       isSyncing: skills.isSyncing,
       syncProgress: fetched(skills.syncProgress),
       lastSync: skills.meta.lastSync,
-      pageSize: skillList.skillPageSize,
-      onPageSizeChange: skillList.setSkillPageSize,
-      page: skillList.skillPage,
-      totalPages: skillList.skillTotalPages,
-      onPageChange: skillList.setSkillPage,
+      ...pages(skillList),
       itemCount: t('toolbar.skillTotal', { defaultValue: '{{total}} skills', total: skills.skills.length.toLocaleString() }),
     }),
   }[activeEntity]();
 
-  const sort = { models: controller.modelSort, mcp: mcpList.mcpSort, skills: skillList.skillSort }[activeEntity];
+  const sort = { models: controller.modelSort, mcp: mcpList.sort, skills: skillList.sort }[activeEntity];
 
   return (
     <Toolbar

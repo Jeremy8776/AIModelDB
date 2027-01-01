@@ -33,7 +33,7 @@ interface MCPMeta {
  */
 export function useMCPServers() {
     const { settings } = useSettings();
-    const { items: servers, setItems: setServersState, isLoading, persistError, loadError, startEmpty } = useEntityList<MCPServer>(STORAGE_KEY, restoreMCPServers);
+    const { items: servers, setItems: setServersState, isLoading, loadError, startEmpty } = useEntityList<MCPServer>(STORAGE_KEY, restoreMCPServers);
     const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredMcpServers');
 
     const [meta, setMetaState] = useState<MCPMeta>(() => {
@@ -125,15 +125,16 @@ export function useMCPServers() {
         );
     }, [setServersState]);
 
-    const deleteServer = useCallback((id: string) => {
-        ignore([servers.find(s => s.id === id) ?? { id }]);
-        setServersState(prev => prev.filter(s => s.id !== id));
-    }, [ignore, servers, setServersState]);
+    const deleteServers = useCallback((doomed: MCPServer[]) => {
+        const ids = new Set(doomed.map(server => server.id));
+        ignore(doomed);
+        setServersState(prev => prev.filter(s => !ids.has(s.id)));
+    }, [ignore, setServersState]);
 
-    /** Undo for `deleteServer`: puts the record back and lets syncs update it again. */
-    const restoreServer = useCallback((server: MCPServer) => {
-        restore([server]);
-        setServersState(prev => insertById(prev, [server], mergeMCPRecords));
+    /** Undo for `deleteServers`: puts the records back and lets syncs update them again. */
+    const restoreServers = useCallback((deleted: MCPServer[]) => {
+        restore(deleted);
+        setServersState(prev => insertById(prev, deleted, mergeMCPRecords));
     }, [restore, setServersState]);
 
     const clearAll = useCallback(() => {
@@ -141,31 +142,9 @@ export function useMCPServers() {
         setMetaState({ lastSync: null });
     }, [setServersState]);
 
-    /**
-     * Export the current MCP server cache as a JSON download. Mirrors the
-     * Models export affordance so the shared Toolbar's Export button works
-     * on the MCP tab too.
-     */
-    const exportServers = useCallback(() => {
-        try {
-            const blob = new Blob([JSON.stringify(servers, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `mcp-servers-${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (e) {
-            console.error('[MCP] Export failed:', e);
-        }
-    }, [servers]);
-
     return {
         servers,
         isLoading,
-        persistError,
         loadError,
         startEmpty,
         meta,
@@ -174,10 +153,9 @@ export function useMCPServers() {
         syncAll,
         cancelSync,
         toggleFavorite,
-        deleteServer,
-        restoreServer,
+        deleteServers,
+        restoreServers,
         clearAll,
-        exportServers,
         mergeServers: importServers,
         /** Replaces the list in one step (agent writes over MCP, already merged). */
         setServers: setServersState,

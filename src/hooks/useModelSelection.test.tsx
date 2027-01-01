@@ -30,14 +30,14 @@ function mountWithAllSelected() {
         });
         return { ids: models.map(m => m.id), selection };
     }, { wrapper: Wrapper });
-    act(() => result.current.selection.handleSelectAll(true));
+    act(() => result.current.selection.selectPage(true));
     return result;
 }
 
 describe('bulk delete', () => {
     it('says how many are hidden and can delete only the shown ones', () => {
         const result = mountWithAllSelected();
-        act(() => result.current.selection.handleBulkDelete([all[0], all[1]]));
+        act(() => result.current.selection.deleteSelected([all[0], all[1]]));
         expect(request?.type).toBe('danger');
         expect(request?.message).toContain('hide 1 of them');
         expect(request?.confirmText).toBe('Delete all 3');
@@ -49,7 +49,7 @@ describe('bulk delete', () => {
 
     it('asks the plain question when nothing is hidden', () => {
         const result = mountWithAllSelected();
-        act(() => result.current.selection.handleBulkDelete(all));
+        act(() => result.current.selection.deleteSelected(all));
         expect(request?.message).toBeUndefined();
         expect(request?.alternative).toBeUndefined();
         act(() => request?.onConfirm());
@@ -58,7 +58,7 @@ describe('bulk delete', () => {
 
     it('has no "only the shown" choice when a filter hides them all', () => {
         const result = mountWithAllSelected();
-        act(() => result.current.selection.handleBulkDelete([]));
+        act(() => result.current.selection.deleteSelected([]));
         expect(request?.message).toContain('hide 3 of them');
         expect(request?.alternative).toBeUndefined();
     });

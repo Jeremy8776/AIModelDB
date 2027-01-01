@@ -44,7 +44,6 @@
         "local": "本地",
         "saveAndApprove": "保存并批准",
         "runCheck": "运行检查",
-        "favorite": "收藏",
         "favorited": "已收藏",
         "flag": "标记",
         "flagged": "已标记",
@@ -55,8 +54,7 @@
         "notAllowed": "不允许",
         "other": "其他",
         "dismiss": "关闭",
-        "copied": "已复制",
-        "copyToClipboard": "复制到剪贴板"
+        "copied": "已复制"
     },
     "header": {
         "searchPlaceholder": "搜索模型...",
@@ -140,7 +138,8 @@
         "unknownModel": "未知模型",
         "unreleased": "未发布",
         "localHint": "可以下载权重。允许的用途请查看许可证。",
-        "contextShort": "{{value}} 上下文"
+        "contextShort": "{{value}} 上下文",
+        "selectPage": "选择此页的所有行"
     },
     "domains": {
         "All": "全部",
@@ -1066,7 +1065,9 @@
         "deleteDatabaseConfirm": "删除所有数据",
         "deleteAllSelected": "全部删除（{{total}} 个）",
         "deleteSelectedHidden": "其中 {{hidden}} 个被筛选条件隐藏。它们也会被删除。",
-        "deleteVisibleOnly": "仅删除显示的 {{visible}} 个"
+        "deleteVisibleOnly": "仅删除显示的 {{visible}} 个",
+        "deleteSelectedServers": "确定要删除 {{count}} 个选中的 MCP 服务器吗？",
+        "deleteSelectedSkills": "确定要删除 {{count}} 个选中的技能吗？"
     },
     "updates": {
         "checking": "正在检查更新...",
@@ -1145,7 +1146,6 @@
         }
     },
     "mcpDetail": {
-        "description": "描述",
         "downloads": "下载量",
         "license": "许可证",
         "links": "链接",
@@ -1221,7 +1221,6 @@
         "category": "类别",
         "classification": "分类",
         "commercialUse": "商业用途",
-        "description": "描述",
         "homepage": "主页",
         "install": "安装",
         "license": "许可证",
@@ -1432,7 +1431,9 @@
         "validationFailed": "{{failed}} 个失败",
         "validationUpdated": "{{updated}} 个已更新",
         "webSearchUsed": "使用了网络搜索",
-        "deletedModels": "已删除 {{count}} 个模型"
+        "deletedModels": "已删除 {{count}} 个模型",
+        "deletedServers": "已删除 {{count}} 个 MCP 服务器",
+        "deletedSkills": "已删除 {{count}} 个技能"
     },
     "capabilities": {
         "reasoning": "推理",

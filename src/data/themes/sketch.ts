@@ -174,7 +174,7 @@ main div[class*="flex flex-wrap items-center"] button:active {
 }
 
 /* Remove boxy style from Table Header Sort Buttons */
-.grid.grid-cols-12 > button {
+.grid.grid-cols-12 > [role="columnheader"] > button {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -182,13 +182,6 @@ main div[class*="flex flex-wrap items-center"] button:active {
   padding: 0 !important;
   font-weight: bold !important;
   transform: none !important;
-}
-
-/* Active Sort Header State - Map violet to theme accent */
-.grid.grid-cols-12 > button[class*="text-violet"] {
-  color: var(--accent) !important;
-  text-decoration: underline !important;
-  text-decoration-style: wavy !important;
 }
 
 /* Settings Modal Main Cards - High Padding */

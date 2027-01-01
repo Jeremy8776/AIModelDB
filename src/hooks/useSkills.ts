@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Skill } from '../types';
 import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
-import { appendSkills, mergeSkillRecords, restoreSkills } from '../utils/entityMerge';
+import { appendSkills, mergeSkillRecords, restoreSkills as restoreStoredSkills } from '../utils/entityMerge';
 import { insertById } from '../utils/recordEdits';
 import { noteConfirmed } from '../services/recordHistory';
 import { runEntitySources, type EntitySyncProgress } from '../services/sync/runEntitySources';
@@ -28,7 +28,7 @@ interface SkillsMeta {
  */
 export function useSkills() {
     const { settings } = useSettings();
-    const { items: skills, setItems: setSkillsState, isLoading, persistError, loadError, startEmpty } = useEntityList<Skill>(STORAGE_KEY, restoreSkills);
+    const { items: skills, setItems: setSkillsState, isLoading, loadError, startEmpty } = useEntityList<Skill>(STORAGE_KEY, restoreStoredSkills);
     const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredSkills');
 
     const [meta, setMetaState] = useState<SkillsMeta>(() => {
@@ -105,15 +105,16 @@ export function useSkills() {
         setSkillsState(prev => prev.map(s => (s.id === id ? { ...s, isFavorite: !s.isFavorite } : s)));
     }, [setSkillsState]);
 
-    const deleteSkill = useCallback((id: string) => {
-        ignore([skills.find(s => s.id === id) ?? { id }]);
-        setSkillsState(prev => prev.filter(s => s.id !== id));
-    }, [ignore, skills, setSkillsState]);
+    const deleteSkills = useCallback((doomed: Skill[]) => {
+        const ids = new Set(doomed.map(skill => skill.id));
+        ignore(doomed);
+        setSkillsState(prev => prev.filter(s => !ids.has(s.id)));
+    }, [ignore, setSkillsState]);
 
-    /** Undo for `deleteSkill`: puts the record back and lets syncs update it again. */
-    const restoreSkill = useCallback((skill: Skill) => {
-        restore([skill]);
-        setSkillsState(prev => insertById(prev, [skill], mergeSkillRecords));
+    /** Undo for `deleteSkills`: puts the records back and lets syncs update them again. */
+    const restoreSkills = useCallback((deleted: Skill[]) => {
+        restore(deleted);
+        setSkillsState(prev => insertById(prev, deleted, mergeSkillRecords));
     }, [restore, setSkillsState]);
 
     const clearAll = useCallback(() => {
@@ -121,26 +122,9 @@ export function useSkills() {
         setMetaState({ lastSync: null });
     }, [setSkillsState]);
 
-    const exportSkills = useCallback(() => {
-        try {
-            const blob = new Blob([JSON.stringify(skills, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `skills-${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (e) {
-            console.error('[Skills] Export failed:', e);
-        }
-    }, [skills]);
-
     return {
         skills,
         isLoading,
-        persistError,
         loadError,
         startEmpty,
         meta,
@@ -149,10 +133,9 @@ export function useSkills() {
         syncAll,
         cancelSync,
         toggleFavorite,
-        deleteSkill,
-        restoreSkill,
+        deleteSkills,
+        restoreSkills,
         clearAll,
-        exportSkills,
         mergeSkills: importSkills,
         /** Replaces the list in one step (agent writes over MCP, already merged). */
         setSkills: setSkillsState,

@@ -4,11 +4,13 @@ import { useRowNavigation } from './useRowNavigation';
 
 const onOpenRow = vi.fn();
 const onToggleRow = vi.fn();
+const rowsOf = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `r${i}` }));
+const THREE = rowsOf(3);
 
-function Table({ rowCount = 3, dialog = false, selectable = true }: { rowCount?: number; dialog?: boolean; selectable?: boolean }) {
-    const row = useRowNavigation({ rowCount, scrollToRow: () => { }, onOpenRow, onToggleRow: selectable ? onToggleRow : undefined });
+function Table({ rows = THREE, dialog = false }: { rows?: { id: string }[]; dialog?: boolean }) {
+    const { currentIndex } = useRowNavigation({ rows, scrollToRow: () => { }, rowElement: () => null, onOpenRow, onToggleRow });
     return <>
-        <output>{row}</output>
+        <output>{currentIndex}</output>
         <button>sort</button>
         <input aria-label="search" />
         {dialog && <div role="dialog" aria-modal="true" />}
@@ -29,7 +31,7 @@ describe('useRowNavigation', () => {
         press('Enter');
         press('x');
         press(' ');
-        expect(onOpenRow).toHaveBeenCalledWith(0);
+        expect(onOpenRow).toHaveBeenCalledWith(THREE[0]);
         expect(onOpenRow).toHaveBeenCalledTimes(1);
         expect(onToggleRow).toHaveBeenCalledTimes(2);
     });
@@ -57,17 +59,21 @@ describe('useRowNavigation', () => {
         expect(onToggleRow).not.toHaveBeenCalled();
     });
 
-    it('leaves Space to the page in a table without selection', () => {
-        render(<Table selectable={false} />);
-        press('j');
-        expect(press(' ')).toBe(true);
-        expect(press('x')).toBe(true);
-    });
-
-    it('drops the highlight when the list changes, and stays put in an empty one', () => {
+    it('goes on from the same row when more rows load under it', () => {
         const { rerender } = render(<Table />);
         press('j');
-        rerender(<Table rowCount={0} />);
+        press('j');
+        rerender(<Table rows={rowsOf(6)} />);
+        press('j');
+        expect(row()).toBe('2');
+    });
+
+    it('has no current row in another list, and stays put in an empty one', () => {
+        const { rerender } = render(<Table />);
+        press('j');
+        rerender(<Table rows={[{ id: 'other' }]} />);
+        expect(row()).toBe('-1');
+        rerender(<Table rows={[]} />);
         press('j');
         press('Enter');
         expect(row()).toBe('-1');

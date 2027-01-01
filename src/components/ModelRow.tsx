@@ -1,10 +1,9 @@
-import React, { useContext, memo } from 'react';
+import React, { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import ThemeContext from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { Model } from '../types';
-import { RoundCheckbox } from './RoundCheckbox';
 import { ENTITY_GRID } from './table/entityGrid';
+import { EntityRow, type RowState } from './table/EntityRow';
 import { kfmt } from '../utils/format';
 import { detectCurrency, validateModelCost } from '../utils/currency';
 import { formatReleaseDate } from '../utils/pricing';
@@ -21,36 +20,10 @@ const MEMORY_TAG = /^\d+(\.\d+)?\s?gb(\s?v?ram)?$/i;
 /** Sources named in a row. The tooltip and the detail panel have the full list. */
 const ROW_SOURCES = 3;
 
-interface ModelRowProps {
-  m: Model;
-  onOpen: (m: Model, element?: HTMLElement) => void;
-  isActive?: boolean;
-  isSelected?: boolean;
-  onSelect?: (m: Model, selected: boolean) => void;
-  isFocused?: boolean;
-  onToggleFavorite?: (m: Model) => void;
-  onToggleNSFWFlag?: (m: Model) => void;
-}
-
-export const ModelRow = memo(function ModelRow({
-  m,
-  onOpen,
-  isActive,
-  isSelected,
-  onSelect,
-  isFocused,
-  onToggleFavorite,
-  onToggleNSFWFlag,
-}: ModelRowProps) {
-  const { theme } = useContext(ThemeContext);
+export const ModelRow = memo(function ModelRow({ m, ...state }: RowState<Model> & { m: Model }) {
   const { settings } = useSettings();
   const { t } = useTranslation();
 
-  const rowBg = isActive
-    ? 'border-accent/50 bg-accent/10 shadow-[0_0_15px_rgba(var(--accent-rgb,139,92,246),0.1)]'
-    : 'border-border bg-bg-card';
-
-  const textMain = 'text-text';
   const textSecondary = 'text-text-secondary';
   const subtleText = 'text-text-subtle';
 
@@ -135,26 +108,10 @@ export const ModelRow = memo(function ModelRow({
   const retirement = nextRetirement(m);
 
   return (
-    <div
-      onClick={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('button') || target.closest('input') || target.closest('[role="checkbox"]')) return;
-        onOpen(m, e.currentTarget);
-      }}
-      className={`group/row relative ${ENTITY_GRID} w-full rounded-xl border ${rowBg} px-3 py-2 text-start transition cursor-pointer hover:border-accent ${isFocused ? 'ring-2 ring-accent z-10' : ''}`}
-    >
-      <div className="flex justify-start items-center h-full ps-6">
-        <RoundCheckbox
-          checked={!!isSelected}
-          onChange={(checked) => onSelect && onSelect(m, checked)}
-          size="sm"
-          ariaLabel={t('table.selectRow', { defaultValue: 'Select {{name}}', name: m.name })}
-        />
-      </div>
-
-      <div className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
+    <EntityRow record={m} {...state}>
+      <div role="gridcell" className="flex min-w-0 items-center gap-2 overflow-hidden text-start">
         <div className="flex min-w-0 flex-col">
-          <span dir="auto" className={`max-w-full self-start truncate text-sm ${textMain}`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
+          <span dir="auto" className={`max-w-full self-start truncate text-sm text-text`} title={name}>{name.replace(/^[^/]+\//, '')}</span>
           <span className={`truncate text-xs ${subtleText} flex items-center gap-1`}>
             <span className="truncate">{m.provider || ((m.name || '').includes('/') ? (m.name || '').split('/')[0] : '')}</span> · {kfmt(m.downloads)}
             {sources.length > 0 && (
@@ -166,21 +123,21 @@ export const ModelRow = memo(function ModelRow({
         </div>
       </div>
 
-      <div className={`min-w-0 text-sm ${textSecondary}`}>
+      <div role="gridcell" className={`min-w-0 text-sm ${textSecondary}`}>
         <div className="truncate">{formatReleaseDate(m)}</div>
         {retirement && retiresSoon(retirement) && (
           <div className="truncate text-xs text-amber-700 dark:text-amber-400" title={`${retirement.host}: ${retirementText(retirement, t)}`}>{retirementText(retirement, t)}</div>
         )}
       </div>
-      <div className={`min-w-0 text-sm ${textSecondary}`}>
+      <div role="gridcell" className={`min-w-0 text-sm ${textSecondary}`}>
         <div className="truncate">{m.domain}</div>
         {facts && <div className={`truncate text-xs ${subtleText}`} title={facts}>{facts}</div>}
       </div>
-      <div className={`min-w-0 overflow-hidden text-sm ${textSecondary}`} title={getCostSummary(m)}>
+      <div role="gridcell" className={`min-w-0 overflow-hidden text-sm ${textSecondary}`} title={getCostSummary(m)}>
         {getCostDisplay(m)}
       </div>
-      <div className={`truncate text-sm ${textSecondary}`} title={license}>{license}</div>
-    </div>
+      <div role="gridcell" className={`truncate text-sm ${textSecondary}`} title={license}>{license}</div>
+    </EntityRow>
   );
 });
 

@@ -124,15 +124,18 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     // The box shows every key at once; the lists follow when there is time. All tabs use this text.
     const searchQuery = useDeferredValue(uiState.query.trim());
     const modelSort = useListSort('models', MODEL_SORT_KEYS, { key: 'release_date', direction: 'desc' }, searchQuery);
-    const filteringResult = useModelFiltering(models, {
-        ...uiState.filters,
+    const filteringResult = useModelFiltering({
+        records: models,
         query: searchQuery,
+        filters: uiState.filters,
         sortKey: modelSort.sortKey,
         sortDirection: modelSort.sortDirection,
         pageSize: uiState.pageSize,
-    }, modelsVisible, keep);
+        visible: modelsVisible,
+        keep,
+    });
 
-    const { matched: modelsMatched, unknownCount, filtered, total, page, setPage, totalPages, pageItems } = filteringResult;
+    const { matched: modelsMatched, unknownCount, filtered, page, setPage, totalPages, pageItems } = filteringResult;
 
     // Lazy loading for "All" mode
     const lazyLoadResult = useLazyLoad({
@@ -142,7 +145,7 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         enabled: uiState.pageSize === null,
     });
 
-    const { visibleItems, hasMore, displayCount, totalCount, sentinelRef } = lazyLoadResult;
+    const { visibleItems, hasMore, totalCount, sentinelRef } = lazyLoadResult;
 
     // Sync operations hook
     const { syncAll } = useSyncOperations({
@@ -180,7 +183,7 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     });
 
     // Model selection hook
-    const selectionHook = useModelSelection({
+    const selection = useModelSelection({
         models,
         pageItems,
         setModels,
@@ -189,17 +192,6 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         settings,
         saveSettings
     });
-
-    const {
-        selectedIds,
-        handleSelect,
-        handleSelectAll,
-        handleUndoableDelete,
-        handleBulkDelete,
-        handleBulkExport,
-        clearSelection,
-        selectedCount
-    } = selectionHook;
 
     // NSFW scanning
     useNSFWScan({
@@ -405,7 +397,6 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         modelsMatched,
         unknownCount,
         filtered,
-        total,
         page,
         setPage,
         totalPages,
@@ -414,7 +405,6 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         // Lazy load results
         visibleItems,
         hasMore,
-        displayCount,
         totalCount,
         sentinelRef,
 
@@ -423,14 +413,7 @@ export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
         handleSyncWithApiCheck,
 
         // Selection
-        selectedIds,
-        handleSelect,
-        handleSelectAll,
-        handleUndoableDelete,
-        handleBulkDelete,
-        handleBulkExport,
-        clearSelection,
-        selectedCount,
+        selection,
 
         // Toggle handlers
         handleToggleFavorite,

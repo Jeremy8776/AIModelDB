@@ -44,7 +44,6 @@
         "local": "Локально",
         "saveAndApprove": "Сохранить и одобрить",
         "runCheck": "Запустить проверку",
-        "favorite": "Избранное",
         "favorited": "В избранном",
         "flag": "Пометить",
         "flagged": "Помечено",
@@ -55,8 +54,7 @@
         "notAllowed": "Не разрешено",
         "other": "Другое",
         "dismiss": "Закрыть",
-        "copied": "Скопировано",
-        "copyToClipboard": "Копировать в буфер обмена"
+        "copied": "Скопировано"
     },
     "header": {
         "searchPlaceholder": "Поиск моделей...",
@@ -140,7 +138,8 @@
         "unknownModel": "Неизвестная модель",
         "unreleased": "Ещё не вышла",
         "localHint": "Веса можно скачать. Что разрешено, указано в лицензии.",
-        "contextShort": "контекст {{value}}"
+        "contextShort": "контекст {{value}}",
+        "selectPage": "Выбрать все строки на этой странице"
     },
     "domains": {
         "All": "Все",
@@ -1078,7 +1077,9 @@
         "deleteDatabaseConfirm": "Удалить все данные",
         "deleteAllSelected": "Удалить все ({{total}})",
         "deleteSelectedHidden": "Фильтры скрывают часть из них ({{hidden}}). Они тоже будут удалены.",
-        "deleteVisibleOnly": "Удалить только показанные ({{visible}})"
+        "deleteVisibleOnly": "Удалить только показанные ({{visible}})",
+        "deleteSelectedServers": "Вы уверены, что хотите удалить выбранные серверы MCP ({{count}})?",
+        "deleteSelectedSkills": "Вы уверены, что хотите удалить выбранные навыки ({{count}})?"
     },
     "updates": {
         "checking": "Проверка обновлений...",
@@ -1160,7 +1161,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Описание",
         "downloads": "Загрузки",
         "license": "Лицензия",
         "links": "Ссылки",
@@ -1236,7 +1236,6 @@
         "category": "Категория",
         "classification": "Классификация",
         "commercialUse": "Коммерческое использование",
-        "description": "Описание",
         "homepage": "Домашняя страница",
         "install": "Установка",
         "license": "Лицензия",
@@ -1450,7 +1449,15 @@
         "deletedModels_one": "Удалена {{count}} модель",
         "deletedModels_few": "Удалено {{count}} модели",
         "deletedModels_many": "Удалено {{count}} моделей",
-        "deletedModels_other": "Удалено {{count}} модели"
+        "deletedModels_other": "Удалено {{count}} модели",
+        "deletedServers_one": "Удалён {{count}} сервер MCP",
+        "deletedServers_other": "Удалено {{count}} сервера MCP",
+        "deletedSkills_one": "Удалён {{count}} навык",
+        "deletedSkills_other": "Удалено {{count}} навыка",
+        "deletedServers_many": "Удалено {{count}} серверов MCP",
+        "deletedSkills_many": "Удалено {{count}} навыков",
+        "deletedServers_few": "Удалено {{count}} сервера MCP",
+        "deletedSkills_few": "Удалено {{count}} навыка"
     },
     "capabilities": {
         "reasoning": "Рассуждение",

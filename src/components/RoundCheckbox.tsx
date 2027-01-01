@@ -8,12 +8,14 @@ interface RoundCheckboxProps {
     className?: string;
     size?: 'sm' | 'md' | 'lg';
     ariaLabel?: string;
+    /** -1 inside a table row that the Tab key skips. */
+    tabIndex?: 0 | -1;
 }
 
 /**
  * Universal round checkbox styling matching settings modal.
  */
-export const RoundCheckbox = React.memo(({ checked, onChange, className = '', size = 'md', ariaLabel }: RoundCheckboxProps) => {
+export const RoundCheckbox = React.memo(({ checked, onChange, className = '', size = 'md', ariaLabel, tabIndex = 0 }: RoundCheckboxProps) => {
     const { theme } = useContext(ThemeContext);
 
     const sizeClasses = {
@@ -38,7 +40,7 @@ export const RoundCheckbox = React.memo(({ checked, onChange, className = '', si
             role="checkbox"
             aria-checked={checked}
             aria-label={ariaLabel}
-            tabIndex={0}
+            tabIndex={tabIndex}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();

@@ -44,7 +44,6 @@
         "local": "Local",
         "saveAndApprove": "Guardar y aprobar",
         "runCheck": "Ejecutar Verificación",
-        "favorite": "Favorito",
         "favorited": "En favoritos",
         "flag": "Marcar",
         "flagged": "Marcado",
@@ -55,8 +54,7 @@
         "notAllowed": "No permitido",
         "other": "Otro",
         "dismiss": "Descartar",
-        "copied": "Copiado",
-        "copyToClipboard": "Copiar al portapapeles"
+        "copied": "Copiado"
     },
     "header": {
         "searchPlaceholder": "Buscar modelos...",
@@ -140,7 +138,8 @@
         "unknownModel": "Modelo desconocido",
         "unreleased": "Sin publicar",
         "localHint": "Los pesos se pueden descargar. Consulta la licencia para saber qué está permitido.",
-        "contextShort": "{{value}} contexto"
+        "contextShort": "{{value}} contexto",
+        "selectPage": "Seleccionar todas las filas de esta página"
     },
     "domains": {
         "All": "Todo",
@@ -1084,7 +1083,13 @@
         "deleteDatabaseConfirm": "Eliminar todos los datos",
         "deleteAllSelected": "Eliminar los {{total}}",
         "deleteSelectedHidden": "Tus filtros ocultan {{hidden}} de ellos. También se eliminarían.",
-        "deleteVisibleOnly": "Eliminar solo los {{visible}} visibles"
+        "deleteVisibleOnly": "Eliminar solo los {{visible}} visibles",
+        "deleteSelectedServers_one": "¿Estás seguro de que quieres eliminar {{count}} servidor MCP seleccionado?",
+        "deleteSelectedServers_other": "¿Estás seguro de que quieres eliminar {{count}} servidores MCP seleccionados?",
+        "deleteSelectedSkills_one": "¿Estás seguro de que quieres eliminar {{count}} skill seleccionada?",
+        "deleteSelectedSkills_other": "¿Estás seguro de que quieres eliminar {{count}} skills seleccionadas?",
+        "deleteSelectedServers_many": "¿Estás seguro de que quieres eliminar {{count}} servidores MCP seleccionados?",
+        "deleteSelectedSkills_many": "¿Estás seguro de que quieres eliminar {{count}} skills seleccionadas?"
     },
     "updates": {
         "checking": "Buscando actualizaciones...",
@@ -1165,7 +1170,6 @@
         }
     },
     "mcpDetail": {
-        "description": "Descripción",
         "downloads": "Descargas",
         "license": "Licencia",
         "links": "Enlaces",
@@ -1241,7 +1245,6 @@
         "category": "Categoría",
         "classification": "Clasificación",
         "commercialUse": "Uso comercial",
-        "description": "Descripción",
         "homepage": "Página principal",
         "install": "Instalar",
         "license": "Licencia",
@@ -1454,7 +1457,13 @@
         "webSearchUsed": "con búsqueda web",
         "deletedModels_one": "Se eliminó {{count}} modelo",
         "deletedModels_many": "Se eliminaron {{count}} modelos",
-        "deletedModels_other": "Se eliminaron {{count}} modelos"
+        "deletedModels_other": "Se eliminaron {{count}} modelos",
+        "deletedServers_one": "Se eliminó {{count}} servidor MCP",
+        "deletedServers_other": "Se eliminaron {{count}} servidores MCP",
+        "deletedSkills_one": "Se eliminó {{count}} skill",
+        "deletedSkills_other": "Se eliminaron {{count}} skills",
+        "deletedServers_many": "Se eliminaron {{count}} servidores MCP",
+        "deletedSkills_many": "Se eliminaron {{count}} skills"
     },
     "capabilities": {
         "reasoning": "Razonamiento",

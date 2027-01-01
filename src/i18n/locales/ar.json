@@ -44,7 +44,6 @@
         "local": "محلي",
         "saveAndApprove": "حفظ وموافقة",
         "runCheck": "تشغيل الفحص",
-        "favorite": "إضافة إلى المفضلة",
         "favorited": "في المفضلة",
         "flag": "تعليم",
         "flagged": "معلَّم",
@@ -55,8 +54,7 @@
         "notAllowed": "غير مسموح",
         "other": "أخرى",
         "dismiss": "تجاهل",
-        "copied": "تم النسخ",
-        "copyToClipboard": "نسخ إلى الحافظة"
+        "copied": "تم النسخ"
     },
     "header": {
         "searchPlaceholder": "البحث عن النماذج...",
@@ -140,7 +138,8 @@
         "unknownModel": "نموذج غير معروف",
         "unreleased": "لم يصدر بعد",
         "localHint": "يمكن تنزيل الأوزان. راجع الترخيص لمعرفة المسموح به.",
-        "contextShort": "سياق {{value}}"
+        "contextShort": "سياق {{value}}",
+        "selectPage": "تحديد جميع الصفوف في هذه الصفحة"
     },
     "domains": {
         "All": "الكل",
@@ -1081,7 +1080,9 @@
         "deleteDatabaseConfirm": "حذف جميع البيانات",
         "deleteAllSelected": "حذف الكل ({{total}})",
         "deleteSelectedHidden": "عوامل التصفية تخفي بعضها، وعددها: {{hidden}}. سيتم حذفها أيضًا.",
-        "deleteVisibleOnly": "حذف المعروض فقط ({{visible}})"
+        "deleteVisibleOnly": "حذف المعروض فقط ({{visible}})",
+        "deleteSelectedServers": "هل أنت متأكد من رغبتك في حذف خوادم MCP المحددة ({{count}})؟",
+        "deleteSelectedSkills": "هل أنت متأكد من رغبتك في حذف المهارات المحددة ({{count}})؟"
     },
     "updates": {
         "checking": "جاري التحقق من التحديثات...",
@@ -1160,7 +1161,6 @@
         }
     },
     "mcpDetail": {
-        "description": "الوصف",
         "downloads": "التنزيلات",
         "license": "الترخيص",
         "links": "الروابط",
@@ -1236,7 +1236,6 @@
         "category": "الفئة",
         "classification": "التصنيف",
         "commercialUse": "الاستخدام التجاري",
-        "description": "الوصف",
         "homepage": "الصفحة الرئيسية",
         "install": "التثبيت",
         "license": "الترخيص",
@@ -1452,7 +1451,19 @@
         "deletedModels_two": "تم حذف نموذجين",
         "deletedModels_few": "تم حذف {{count}} نماذج",
         "deletedModels_many": "تم حذف {{count}} نموذجًا",
-        "deletedModels_other": "تم حذف {{count}} نموذج"
+        "deletedModels_other": "تم حذف {{count}} نموذج",
+        "deletedServers_one": "تم حذف خادم MCP واحد",
+        "deletedServers_other": "تم حذف {{count}} خادم MCP",
+        "deletedSkills_one": "تم حذف مهارة واحدة",
+        "deletedSkills_other": "تم حذف {{count}} مهارة",
+        "deletedServers_many": "تم حذف {{count}} خادم MCP",
+        "deletedSkills_many": "تم حذف {{count}} مهارة",
+        "deletedServers_few": "تم حذف {{count}} خوادم MCP",
+        "deletedSkills_few": "تم حذف {{count}} مهارات",
+        "deletedServers_zero": "لم يُحذف أي خادم MCP",
+        "deletedServers_two": "تم حذف خادمي MCP",
+        "deletedSkills_zero": "لم تُحذف أي مهارة",
+        "deletedSkills_two": "تم حذف مهارتين"
     },
     "capabilities": {
         "reasoning": "الاستدلال",

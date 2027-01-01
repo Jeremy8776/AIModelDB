@@ -53,11 +53,11 @@ describe('useMCPServers', () => {
         await act(() => result.current.syncAll());
         expect(ids()).toEqual(['one', 'two']);
         const removed = result.current.servers[0];
-        await act(async () => result.current.deleteServer('one'));
+        await act(async () => result.current.deleteServers([one]));
         expect(live.current.ignoredMcpServers).toEqual(['one']);
         await act(() => result.current.syncAll());
         expect(ids()).toEqual(['two']);
-        await act(async () => result.current.restoreServer(removed));
+        await act(async () => result.current.restoreServers([removed]));
         expect(ids()).toEqual(['two', 'one']);
         expect(live.current.ignoredMcpServers).toEqual([]);
     });
@@ -66,7 +66,7 @@ describe('useMCPServers', () => {
         const { result, ids } = await mount();
         registry.pullOfficialRegistry.mockImplementation(async ({ onPage }: Page<MCPServer>) => {
             onPage([one, two], 0);
-            result.current.deleteServer('two');
+            result.current.deleteServers([two]);
             return pull();
         });
         await act(() => result.current.syncAll());
@@ -132,11 +132,11 @@ describe('useSkills', () => {
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         await act(() => result.current.syncAll());
         const removed = result.current.skills[0];
-        await act(async () => result.current.deleteSkill('s1'));
+        await act(async () => result.current.deleteSkills([removed]));
         await act(() => result.current.syncAll());
         expect(result.current.skills.map(s => s.id)).toEqual(['s2']);
         expect(live.current.ignoredSkills).toEqual(['s1']);
-        await act(async () => result.current.restoreSkill(removed));
+        await act(async () => result.current.restoreSkills([removed]));
         expect(result.current.skills.map(s => s.id)).toEqual(['s2', 's1']);
         expect(live.current.ignoredSkills).toEqual([]);
     });
