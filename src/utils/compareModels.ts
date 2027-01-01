@@ -140,7 +140,7 @@ export function compareModels(models: Model[], { t, currency, memoryGb }: Option
 
 const known = (row: CompareRow): number => row.cells.filter(cell => cell.text !== DASH).length;
 
-const cellText = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+const cellText = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
 
 /** The table as Markdown, with the best values in bold. */
 export function compareToMarkdown(models: Model[], groups: CompareGroup[]): string {

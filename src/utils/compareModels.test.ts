@@ -32,4 +32,9 @@ describe('compareModels', () => {
         expect(markdown.split('\n')[0]).toBe('|  | A\\|1 | B |');
         expect(markdown).toMatch(/\| 128K \| \*\*1M\*\* \|/);
     });
+    it('keeps a backslash before a pipe inside its cell', () => {
+        const odd = model({ ...a, name: 'C\\|2' });
+        const markdown = compareToMarkdown([odd, b], compareModels([odd, b], { t, currency: 'USD' }));
+        expect(markdown.split('\n')[0]).toBe('|  | C\\\\\\|2 | B |');
+    });
 });
