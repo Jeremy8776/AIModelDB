@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mergeRecords } from '../../../../utils/mergeLogic';
 import { mapOpenRouterModel, openRouterFetcher } from './openrouter';
 
 describe('mapOpenRouterModel licences', () => {
@@ -9,6 +10,36 @@ describe('mapOpenRouterModel licences', () => {
         const closed = mapOpenRouterModel({ id: 'openai/gpt', is_open_weight: false });
         expect(closed.license.name).toBe('Proprietary');
         expect(closed.hosting.weights_available).toBe(false);
+    });
+});
+
+describe('mapOpenRouterModel limits, abilities and dates', () => {
+    const raw = {
+        id: 'acme/widget',
+        supported_parameters: ['tools', 'temperature', 'reasoning', 'structured_outputs'],
+        top_provider: { max_completion_tokens: 64000 },
+        knowledge_cutoff: '2026-01-31',
+        expiration_date: '2027-03-30',
+        pricing: { prompt: '0.000003', completion: '0.000015', input_cache_read: '0.0000003', input_cache_write: '0.00000375' },
+    };
+
+    it('keeps what the model can do, its limits and its cache prices', () => {
+        const model = mapOpenRouterModel(raw);
+        expect(model.tags).toEqual(expect.arrayContaining(['tool-calling', 'reasoning', 'structured-output']));
+        expect(model).toMatchObject({ max_output: 64000, knowledge_cutoff: '2026-01-31' });
+        expect(model.retirements).toEqual([{ host: 'OpenRouter', date: '2027-03-30', url: 'https://openrouter.ai/acme/widget' }]);
+        expect(model.pricing?.[0]).toMatchObject({ input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 });
+    });
+
+    it('a withdrawn date clears the stored one, and a new date replaces it', () => {
+        const stored = mapOpenRouterModel(raw);
+        expect(mergeRecords(stored, mapOpenRouterModel({ ...raw, expiration_date: null })).retirements).toBeUndefined();
+        expect(mergeRecords(stored, mapOpenRouterModel({ ...raw, expiration_date: '2027-05-01' })).retirements?.[0].date).toBe('2027-05-01');
+    });
+
+    it('keeps the stored limits when a later answer leaves them out', () => {
+        const merged = mergeRecords(mapOpenRouterModel(raw), mapOpenRouterModel({ id: 'acme/widget' }));
+        expect(merged).toMatchObject({ max_output: 64000, knowledge_cutoff: '2026-01-31' });
     });
 });
 

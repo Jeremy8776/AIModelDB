@@ -303,14 +303,7 @@ export function ModalManager({
                     totalModels={models.length}
                     currentFilters={{
                         query: uiState.query,
-                        hideNSFW: uiState.hideNSFW,
-                        domainPick: uiState.domainPick,
-                        favoritesOnly: uiState.favoritesOnly,
-                        minDownloads: uiState.minDownloads,
-                        licenseTypes: uiState.licenseTypes,
-                        commercialAllowed: uiState.commercialAllowed,
-                        includeTags: uiState.includeTags,
-                        excludeTags: uiState.excludeTags
+                        ...uiState.filters,
                     }}
                     theme={theme}
                 />

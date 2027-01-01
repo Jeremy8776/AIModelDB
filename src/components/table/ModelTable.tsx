@@ -11,7 +11,7 @@ import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Model } from '../../types';
-import { SortKey } from '../../hooks/useUIState';
+import type { ModelSortKey } from '../../utils/filterLogic';
 import { ModelRow } from '../ModelRow';
 import { TableHeader } from './TableHeader';
 import { LazyLoadSentinel } from './LazyLoadSentinel';
@@ -23,9 +23,9 @@ import { ArrowUp } from 'lucide-react';
  */
 export interface ModelTableProps {
     models: Model[];
-    sortKey: SortKey;
+    sortKey: ModelSortKey | 'match';
     sortDirection: 'asc' | 'desc';
-    onSortChange: (key: SortKey, direction: 'asc' | 'desc') => void;
+    onSortChange: (key: ModelSortKey, direction: 'asc' | 'desc') => void;
     onModelOpen: (model: Model, element?: HTMLElement) => void;
     hasMore: boolean;
     sentinelRef: React.RefObject<HTMLDivElement | null>;

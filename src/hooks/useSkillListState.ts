@@ -3,49 +3,36 @@
  * and the open skill. The data itself comes from `useSkills`.
  * Mirrors `useMcpListState`; the same invariants apply.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Skill } from '../types';
-import { SkillTypeFilter, SkillOriginFilter } from '../components/views/SkillsFiltersSidebar';
-import { SkillSortKey } from '../components/views/SkillsTableHeader';
-import { distinctSkillFamilies, filterSkills, sortSkills } from '../utils/skillListLogic';
+import { SKILL_SORT_KEYS } from '../components/views/SkillsTableHeader';
+import { applySkillFilters, distinctSkillFamilies, sortSkills, type SkillFilters } from '../utils/skillListLogic';
+import { searchRecords } from '../utils/searchMatch';
+import { useListSort } from './useListSort';
+import { usePagedList } from './usePagedList';
 
 export type SkillListState = ReturnType<typeof useSkillListState>;
 
-export function useSkillListState(skills: Skill[], query: string) {
-  const [skillType, setSkillType] = useState<SkillTypeFilter>('all');
-  const [skillOrigin, setSkillOrigin] = useState<SkillOriginFilter>('all');
-  const [skillFamily, setSkillFamily] = useState<string>('all');
-  const [skillFavoritesOnly, setSkillFavoritesOnly] = useState(false);
+const NO_FILTERS: SkillFilters = { type: 'all', origin: 'all', family: 'all', favoritesOnly: false };
+
+export function useSkillListState(skills: Skill[], query: string, visible = true) {
+  const [skillFilters, setAllFilters] = useState(NO_FILTERS);
   const [skillSelected, setSkillSelected] = useState<Skill | null>(null);
-  const [skillSortKey, setSkillSortKey] = useState<SkillSortKey>('name');
-  const [skillSortDirection, setSkillSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [skillPage, setSkillPage] = useState(1);
-  const [skillPageSize, setSkillPageSize] = useState<number | null>(100);
+  const skillSort = useListSort('skills', SKILL_SORT_KEYS, { key: 'name', direction: 'asc' }, query);
+  const { sortKey, sortDirection } = skillSort;
+
+  const setSkillFilters = useCallback((changes: Partial<SkillFilters>) => setAllFilters(current => ({ ...current, ...changes })), []);
+  const clearSkillFilters = useCallback(() => setAllFilters(NO_FILTERS), []);
 
   const skillFamilies = useMemo(() => distinctSkillFamilies(skills), [skills]);
 
-  const skillsFiltered = useMemo(() => filterSkills(skills, {
-    type: skillType,
-    origin: skillOrigin,
-    family: skillFamily,
-    favoritesOnly: skillFavoritesOnly,
-  }, query), [skills, skillType, skillOrigin, skillFamily, skillFavoritesOnly, query]);
-
+  const skillsMatched = useMemo(() => searchRecords('skills', skills, query), [skills, query]);
+  const skillsFiltered = useMemo(() => applySkillFilters(skillsMatched, skillFilters), [skillsMatched, skillFilters]);
   const skillsSorted = useMemo(
-    () => sortSkills(skillsFiltered, skillSortKey, skillSortDirection),
-    [skillsFiltered, skillSortKey, skillSortDirection]
+    () => (visible ? sortSkills(skillsFiltered, sortKey, sortDirection, query) : skillsFiltered),
+    [visible, skillsFiltered, sortKey, sortDirection, query]
   );
-
-  const skillTotalPages = skillPageSize ? Math.max(1, Math.ceil(skillsSorted.length / skillPageSize)) : 1;
-  const skillPageItems = useMemo(() => {
-    if (!skillPageSize) return skillsSorted;
-    const start = (skillPage - 1) * skillPageSize;
-    return skillsSorted.slice(start, start + skillPageSize);
-  }, [skillsSorted, skillPage, skillPageSize]);
-
-  useEffect(() => {
-    if (skillPage > skillTotalPages) setSkillPage(1);
-  }, [skillPage, skillTotalPages]);
+  const paged = usePagedList(skillsSorted, `${query}|${sortKey}|${sortDirection}|${JSON.stringify(skillFilters)}`);
 
   const currentSkillSelected = useMemo(
     () => skillSelected ? skills.find(skill => skill.id === skillSelected.id) || null : null,
@@ -53,18 +40,17 @@ export function useSkillListState(skills: Skill[], query: string) {
   );
 
   return {
-    skillType, setSkillType,
-    skillOrigin, setSkillOrigin,
-    skillFamily, setSkillFamily,
+    skillFilters, setSkillFilters, clearSkillFilters,
+    hasSkillFilters: JSON.stringify(skillFilters) !== JSON.stringify(NO_FILTERS),
     skillFamilies,
-    skillFavoritesOnly, setSkillFavoritesOnly,
     skillSelected, setSkillSelected,
     currentSkillSelected,
-    skillSortKey, setSkillSortKey,
-    skillSortDirection, setSkillSortDirection,
-    skillPage, setSkillPage,
-    skillPageSize, setSkillPageSize,
-    skillTotalPages,
-    skillPageItems,
+    skillSort,
+    /** Every skill that the search finds, before the sidebar filters. */
+    skillsMatched,
+    skillPage: paged.page, setSkillPage: paged.setPage,
+    skillPageSize: paged.pageSize, setSkillPageSize: paged.setPageSize,
+    skillTotalPages: paged.totalPages,
+    skillPageItems: paged.pageItems,
   };
 }

@@ -133,6 +133,12 @@ const skillFields = {
 
 const kind = { type: 'string', enum: ['model', 'mcp_server', 'skill'] };
 
+// Same syntax as the search box of the app (src/utils/searchQuery.ts).
+const QUERY_HELP = 'Words, all of which must match in any order, best match first. Also takes "quoted phrases" and filters. '
+    + 'Every list: source: tag: license: is:favorite is:commercial. Models and servers: downloads:>1000. '
+    + 'Models only: provider: domain: context:>=200k price:<1 (US dollars per 1M tokens, blended) size:<=32b is:open is:retiring has:tools has:reasoning has:structured. '
+    + 'Put - before a filter to exclude. A record without a context, price or size never matches a filter on it.';
+
 const TOOLS = [
     {
         name: 'db_stats',
@@ -148,14 +154,14 @@ const TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
-                query: { type: 'string', description: 'Matched against name, provider, description and tags.' },
+                query: { type: 'string', description: QUERY_HELP },
                 domain: { type: 'string', enum: DOMAINS },
                 provider: { type: 'string' },
                 source: { type: 'string', description: 'Only records credited to this source key, for example "huggingface".' },
                 license_type: { type: 'string', enum: ['OSI', 'Copyleft', 'Non-Commercial', 'Custom', 'Proprietary'] },
                 commercial_use: { type: 'boolean' },
                 min_downloads: { type: 'integer', minimum: 0 },
-                sort: { type: 'string', enum: ['downloads', 'release_date', 'name'], default: 'downloads' },
+                sort: { type: 'string', enum: ['match', 'downloads', 'release_date', 'name'], description: 'Default: match (best text match first) when query has words, else downloads.' },
                 ...paging,
             },
         },
@@ -188,7 +194,7 @@ const TOOLS = [
         description: 'Search the MCP server directory by text. Returns compact rows; use get_mcp_server for the full record.',
         inputSchema: {
             type: 'object',
-            properties: { query: { type: 'string' }, source: { type: 'string' }, ...paging },
+            properties: { query: { type: 'string', description: QUERY_HELP }, source: { type: 'string' }, ...paging },
         },
         annotations: readOnly,
     },
@@ -206,7 +212,7 @@ const TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
-                query: { type: 'string' },
+                query: { type: 'string', description: QUERY_HELP },
                 type: { type: 'string', enum: ['skill', 'plugin', 'rule', 'prompt', 'recipe', 'app'] },
                 ...paging,
             },

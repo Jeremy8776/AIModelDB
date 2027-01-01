@@ -59,6 +59,9 @@ export type Pricing = {
   currency?: string | null;
   notes?: string | null;
   url?: string | null;
+  /** Price of input that the host already has in its cache, in the same unit, and of putting it there. */
+  cacheRead?: number | null;
+  cacheWrite?: number | null;
   /** The sync source that sent this price. */
   source?: string | null;
   /** The day it was last read there, YYYY-MM-DD. */
@@ -142,6 +145,12 @@ export type Model = {
   images?: string[];
   links?: { label: string; url: string }[];
   source_stats?: Record<string, { downloads?: number; updated_at?: string }>;
+  /** Most tokens the model writes in one answer. */
+  max_output?: number | null;
+  /** The last day of its training data, YYYY-MM-DD or YYYY-MM. */
+  knowledge_cutoff?: string | null;
+  /** When a host switches the model off, YYYY-MM-DD. No date: the host gives none (utils/retirement.ts). */
+  retirements?: { host: string; date: string | null; url?: string | null }[];
   /** Ids of other records merged into this one. Written by a merge only (utils/recordIds.ts). */
   mergedIds?: string[];
 };

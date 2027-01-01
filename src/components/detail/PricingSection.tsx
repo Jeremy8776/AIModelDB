@@ -9,7 +9,8 @@ import { useSettings } from '../../context/SettingsContext';
 import { Model, Pricing } from '../../types';
 import { safeHref } from '../../utils/external-links';
 import { fmtDate } from '../../utils/format';
-import { formatPrice, readPrice } from '../../utils/priceFormat';
+import { formatCurrency } from '../../utils/currency';
+import { formatPrice, readCachePrices, readPrice } from '../../utils/priceFormat';
 import { priceSourceOf } from '../../utils/priceSource';
 import { groupPricingByType } from '../../utils/pricing';
 import { TEXT_SUBTLE as textSubtle } from './styles';
@@ -28,7 +29,12 @@ function PriceRow({ entry, fallbackName, highlighted }: PriceRowProps) {
   const text = price && formatPrice(price, settings.currency, t);
   // The blended figure is only useful next to the two prices it is made from.
   const hint = price?.unit.kind === 'token' && price.blended !== null ? text?.short : null;
-  const details = [hint, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
+  const cache = price?.unit.kind === 'token' ? readCachePrices(entry, settings.currency) : null;
+  const cacheText = cache && [
+    cache.read !== null && t('pricing.cacheRead', { defaultValue: '{{price}} cached input', price: formatCurrency(cache.read, settings.currency) }),
+    cache.write !== null && t('pricing.cacheWrite', { defaultValue: '{{price}} to fill the cache', price: formatCurrency(cache.write, settings.currency) }),
+  ].filter(Boolean).join(' / ');
+  const details = [hint, cacheText, !price && entry.unit, entry.notes].filter(Boolean).join(' • ');
   const source = priceSourceOf(entry);
   const origin = source && (entry.checkedAt
     ? t('pricing.sourceOn', { defaultValue: '{{source}} price, read on {{date}}', source, date: fmtDate(entry.checkedAt) })

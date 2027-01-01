@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "MCP サーバー、モデル、スキルを検索…",
         "searchPlaceholderSkills": "スキル、モデル、MCP サーバーを検索…",
         "cancelSync": "同期をキャンセル",
-        "cancelSyncHint": "同期を停止します。追加済みのモデルは残ります。"
+        "cancelSyncHint": "同期を停止します。追加済みのモデルは残ります。",
+        "clearSearch": "検索をクリア",
+        "suggestions": "候補",
+        "unknownFilter": "「{{filter}}:」はフィルターではありません。使えるもの：{{list}}",
+        "unreadableFilter": "値を読み取れないため「{{text}}」は無視されました。"
     },
     "toolbar": {
         "models": "モデル",
@@ -84,7 +88,9 @@
         "justNow": "たった今",
         "modelTotal": "モデル {{total}} 件",
         "serverTotal": "サーバー {{total}} 件",
-        "skillTotal": "スキル {{total}} 件"
+        "skillTotal": "スキル {{total}} 件",
+        "modelsShown": "{{total}}件中{{shown}}件のモデル",
+        "unknownLeftOut": "{{total}}件は値が不明なため除外"
     },
     "filters": {
         "title": "フィルター",
@@ -101,7 +107,23 @@
         "hideNSFW": "NSFW を非表示",
         "clearFilters": "すべてのフィルターをクリア",
         "excludeTagsPlaceholder": "例: deprecated, beta",
-        "includeTagsPlaceholder": "例: transformers, diffusion"
+        "includeTagsPlaceholder": "例: transformers, diffusion",
+        "any": "すべて",
+        "atLeast": "{{value}}以上",
+        "atMost": "{{value}}以下",
+        "fitsOnly": "収まるモデルのみ",
+        "hide": "フィルターを隠す",
+        "maxPrice": "100万トークンあたりの価格",
+        "maxSize": "サイズ（パラメータ数）",
+        "memoryHelp": "設定すると、収まる見込みのオープンモデルが分かります。Macでは合計メモリを使ってください。",
+        "memoryNotSet": "未設定",
+        "memoryNote": "各オープンモデルに収まる見込みかどうかを表示します。推定値であり、速度は示しません。",
+        "minContext": "コンテキスト長",
+        "myMemory": "自分のGPUメモリ",
+        "openWeights": "公開された重み",
+        "priceNote": "入力3に対して出力1の割合で計算。",
+        "show": "フィルターを表示",
+        "toolUse": "ツール使用"
     },
     "table": {
         "name": "名前",
@@ -117,7 +139,8 @@
         "selectRow": "{{name}} を選択",
         "unknownModel": "不明なモデル",
         "unreleased": "未リリース",
-        "localHint": "重みをダウンロードできます。許可される内容はライセンスをご確認ください。"
+        "localHint": "重みをダウンロードできます。許可される内容はライセンスをご確認ください。",
+        "contextShort": "コンテキスト{{value}}"
     },
     "domains": {
         "All": "すべて",
@@ -897,7 +920,14 @@
             "context": "コンテキスト",
             "benchmarks": "ベンチマーク",
             "analytics": "分析",
-            "perSource": "ソース別の統計"
+            "perSource": "ソース別の統計",
+            "canDo": "対応機能",
+            "knowledge": "学習データの期限",
+            "maxOutput": "最長の回答",
+            "memory": "実行に必要なメモリ（推定）",
+            "memoryFourBit": "4ビットで約{{needed}} GB",
+            "memorySixteenBit": "16ビットで約{{needed}} GB",
+            "tokens": "{{total}}トークン"
         },
         "licenseIPDeployment": "ライセンス、IP、および展開",
         "dataProvenance": "データの出所",
@@ -1202,7 +1232,8 @@
         "importCustom": "カスタムデータをインポート",
         "noMatch": "現在のフィルターに一致するモデルはありません。",
         "noModelsDesc": "「すべて同期」で有効なソースをすべて更新できます。このセクションを手動で管理する場合は、独自のデータをインポートしてください。",
-        "noModelsTitle": "ローカルデータベースにモデルがありません"
+        "noModelsTitle": "ローカルデータベースにモデルがありません",
+        "unknownNote": "値が不明な{{total}}件のモデルは除外されました。"
     },
     "backup": {
         "continueWithout": "バックアップなしで続行",
@@ -1256,7 +1287,9 @@
         "variable": "変動価格",
         "sourceOnly": "{{source}} の価格",
         "sourceOn": "{{source}} の価格({{date}} 取得)",
-        "ratesFrom": "{{date}} の為替レートで換算しています。"
+        "ratesFrom": "{{date}} の為替レートで換算しています。",
+        "cacheRead": "{{price}} キャッシュ済み入力",
+        "cacheWrite": "{{price}} キャッシュへの書き込み"
     },
     "providerErrors": {
         "no-key": "{{provider}} の API キーが保存されていません。「設定」の「API設定」で追加してください。",
@@ -1287,7 +1320,19 @@
         "source": "ソース",
         "sourceDesc": "ソースカタログで絞り込む",
         "tag": "タグ",
-        "tagDesc": "タグで絞り込む"
+        "tagDesc": "タグで絞り込む",
+        "context": "コンテキスト",
+        "contextDesc": "この長さ以上のモデル。例：context:>200k",
+        "downloads": "ダウンロード数",
+        "downloadsDesc": "ダウンロード数。例：downloads:>1m",
+        "has": "機能",
+        "hasDesc": "ツール使用、推論、構造化出力に対応するモデル",
+        "is": "状態",
+        "isDesc": "お気に入り、商用利用、公開された重み、提供終了予定",
+        "price": "価格",
+        "priceDesc": "100万トークンあたりの米ドル。例：price:<1",
+        "size": "サイズ",
+        "sizeDesc": "パラメータ数。例：size:<32b"
     },
     "selectionBar": {
         "clear": "選択を解除",
@@ -1341,5 +1386,37 @@
         "validationUpdated": "更新 {{updated}} 件",
         "webSearchUsed": "Web 検索を使用",
         "deletedModels": "{{count}} 件のモデルを削除しました"
+    },
+    "capabilities": {
+        "reasoning": "推論",
+        "structured": "構造化出力",
+        "tools": "ツール使用"
+    },
+    "memoryFit": {
+        "estimate": "推定：約{{needed}} GB必要、手元は{{memory}} GB。速度は示しません。",
+        "fits": "収まる",
+        "tight": "ぎりぎり",
+        "tooBig": "大きすぎる"
+    },
+    "noMatches": {
+        "inMcp": "MCPサーバーに{{total}}件",
+        "inModels": "モデルに{{total}}件",
+        "inSkills": "スキルに{{total}}件"
+    },
+    "retirement": {
+        "retiredOn": "{{date}}に提供終了",
+        "retiresOn": "{{date}}に提供終了予定"
+    },
+    "sort": {
+        "cheapest": "安い順",
+        "context": "コンテキストが長い順",
+        "downloads": "ダウンロード数順",
+        "label": "並べ替え",
+        "match": "一致度順",
+        "name": "名前順",
+        "newest": "新しい順",
+        "provider": "提供元順",
+        "smallest": "サイズが小さい順",
+        "updated": "更新順"
     }
 }

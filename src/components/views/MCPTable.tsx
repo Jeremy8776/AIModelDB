@@ -23,7 +23,7 @@ import { MCPTableHeader, MCPSortKey } from './MCPTableHeader';
 export interface MCPTableProps {
     /** One page, already sorted (see utils/mcpListLogic). */
     servers: MCPServer[];
-    sortKey: MCPSortKey;
+    sortKey: MCPSortKey | 'match';
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: MCPSortKey, direction: 'asc' | 'desc') => void;
     onOpen: (server: MCPServer, element?: HTMLElement) => void;

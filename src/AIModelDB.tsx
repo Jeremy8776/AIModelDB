@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import { UpdateProvider } from "./context/UpdateContext";
@@ -25,16 +25,17 @@ import { EntityDetailPanel, hasOpenDetail } from "./components/app/EntityDetailP
 import { useEntityImport } from "./components/app/useEntityImport";
 import { useOpenModel } from "./components/app/useOpenModel";
 import { countFailedSources } from "./components/toasts/failedSources";
-import { requestDatabaseDelete, useDatabaseDelete } from "./hooks/useDatabaseDelete";
+import { useDatabaseDelete } from "./hooks/useDatabaseDelete";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
-import { countQueryMatches } from "./utils/searchMatch";
+import { compileSearch } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
 import { isElectron } from "./utils/electron";
 import { isHostedBuild } from "./utils/hosted";
 import { HostedNotice } from "./components/HostedNotice";
 import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
+import type { EntityType } from "./types";
 
 /**
  * Main content component for the AI Model Database application.
@@ -49,12 +50,12 @@ import { shouldShowDatabaseWelcome } from "./utils/databaseVisibility";
  * across loading and loaded renders.
  */
 function AIModelDBContent() {
-  const { activeEntity } = useEntityType();
-  const controller = useDashboardController();
+  const { activeEntity, setActiveEntity } = useEntityType();
+  const controller = useDashboardController(activeEntity === 'models');
   const mcp = useMCPServers();
   const skills = useSkills();
-  const mcpList = useMcpListState(mcp.servers, controller.uiState.query);
-  const skillList = useSkillListState(skills.skills, controller.uiState.query);
+  const mcpList = useMcpListState(mcp.servers, controller.searchQuery, activeEntity === 'mcp');
+  const skillList = useSkillListState(skills.skills, controller.searchQuery, activeEntity === 'skills');
   const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
   useMcpAgentBridge({
     models: controller.models,
@@ -137,23 +138,33 @@ function AIModelDBContent() {
     isSaving,
   } = controller;
 
-  // Cross-tab search match counts — must sit ABOVE the isLoading early return
-  // so hook order stays stable across loading/loaded renders.
-  const trimmedQuery = uiState.query.trim();
-  const hasActiveQuery = trimmedQuery.length > 0;
-  const matchCounts = useMemo(
-    () => countQueryMatches(models, mcp.servers, skills.skills, trimmedQuery),
-    [models, mcp.servers, skills.skills, trimmedQuery]
-  );
-  const searchSuggestions = useMemo(
-    () => buildSearchSuggestions({
-      query: uiState.query,
+  // Everything about the search uses the deferred text (`searchQuery`) and the matches that the
+  // lists already have, so each list is searched once. These hooks must sit ABOVE the isLoading
+  // early return so hook order stays stable across loading/loaded renders.
+  const { searchQuery, modelsMatched } = controller;
+  const { mcpMatched, setMcpSelected } = mcpList;
+  const { skillsMatched, setSkillSelected } = skillList;
+  const matchCounts = { models: modelsMatched.length, mcp: mcpMatched.length, skills: skillsMatched.length };
+  const suggest = useCallback(
+    (query: string, cursor: number) => buildSearchSuggestions({
+      query,
+      cursor,
       models,
       mcp: mcp.servers,
       skills: skills.skills,
+      matches: { models: modelsMatched, mcp: mcpMatched, skills: skillsMatched },
     }),
-    [uiState.query, models, mcp.servers, skills.skills]
+    [models, mcp.servers, skills.skills, modelsMatched, mcpMatched, skillsMatched]
   );
+  const openResult = (entity: EntityType, id: string) => {
+    setActiveEntity(entity);
+    if (entity === 'models') uiState.setOpen(models.find(m => m.id === id) ?? null);
+    else if (entity === 'mcp') setMcpSelected(mcp.servers.find(s => s.id === id) ?? null);
+    else setSkillSelected(skills.skills.find(s => s.id === id) ?? null);
+  };
+  // "qwen:7b" looks like a filter and finds a name, so an unknown filter only matters without results.
+  const searchIssues = compileSearch(activeEntity, searchQuery).issues
+    .filter(issue => issue.kind === 'value' || matchCounts[activeEntity] === 0);
   const databaseCounts = useMemo(() => ({
     models: models.length,
     mcp: mcp.servers.length,
@@ -205,7 +216,7 @@ function AIModelDBContent() {
     />
   ) : (
     <div>
-      <EntityTabs matchCounts={matchCounts} hasActiveQuery={hasActiveQuery} />
+      <EntityTabs matchCounts={matchCounts} hasActiveQuery={searchQuery.length > 0} />
       <EntityContent
         activeEntity={activeEntity}
         controller={controller}
@@ -213,6 +224,7 @@ function AIModelDBContent() {
         skills={skills}
         mcpList={mcpList}
         skillList={skillList}
+        matchCounts={matchCounts}
         handleSync={handleSync}
       />
     </div>
@@ -272,7 +284,9 @@ function AIModelDBContent() {
           query={uiState.query}
           onQueryChange={uiState.setQuery}
           searchRef={searchRef}
-          searchSuggestions={searchSuggestions}
+          suggest={suggest}
+          onOpenResult={openResult}
+          searchIssues={searchIssues}
           searchPlaceholder={
             activeEntity === 'mcp'
               ? t('header.searchPlaceholderMcp', { defaultValue: 'Search MCP servers, models, and skills…' })
@@ -305,14 +319,13 @@ function AIModelDBContent() {
             mcpList={mcpList}
             skillList={skillList}
             handleGlobalExport={() => modalState.setShowExportModal(true)}
-            handleGlobalDeleteDatabase={requestDatabaseDelete}
           />
         </div>
         )}
 
         <MainLayout
           sidebar={showDatabaseWelcome ? null : (
-            <EntitySidebar activeEntity={activeEntity} uiState={uiState} theme={theme} mcpList={mcpList} skillList={skillList} />
+            <EntitySidebar activeEntity={activeEntity} controller={controller} mcpList={mcpList} skillList={skillList} />
           )}
           content={contentNode}
           detailPanel={detailPanelNode}

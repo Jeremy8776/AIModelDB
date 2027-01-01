@@ -12,6 +12,7 @@ import { isLanguageDomain, MCPServer, Model, Skill } from '../../types';
 import { isPlaceholderLicense } from '../../utils/mergeLogic';
 import { isVisionOnly } from '../api/utils/domain-utils';
 import { commercialUseOf } from '../api/utils/license-utils';
+import { nextRetirement } from '../../utils/retirement';
 
 export interface OutputOptions {
     /** compact: short rows. full: rows also carry description, tags and last validation. */
@@ -49,7 +50,7 @@ export function missingModelFields(model: Model): string[] {
 
 /** Model row fields a user may choose from (id and name are always kept). */
 export const MODEL_ROW_FIELDS = [
-    'provider', 'domain', 'parameters', 'context_window', 'license', 'downloads', 'release_date', 'source', 'url',
+    'provider', 'domain', 'parameters', 'context_window', 'license', 'downloads', 'release_date', 'retires', 'source', 'url',
     'description', 'tags', 'last_validated',
 ] as const;
 
@@ -70,6 +71,7 @@ export function modelRow(m: Model, options: OutputOptions = {}, lastValidated?: 
         license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
         downloads: m.downloads ?? null,
         release_date: m.release_date ?? null,
+        retires: nextRetirement(m)?.date ?? null, // the first host to switch it off; get_model names each host
         source: m.source,
         url: m.url ?? null,
         description: short(m.description),

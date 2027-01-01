@@ -1,13 +1,7 @@
-import React from 'react';
+/** Filters of the MCP Servers tab. */
 import { useTranslation } from 'react-i18next';
-import { ThemedSelect } from '../ThemedSelect';
-import { RoundCheckbox } from '../RoundCheckbox';
-
-/**
- * MCP Servers filter sidebar. Mirrors the visual conventions of the
- * Models FiltersSidebar (same card shell, same control sizing, same
- * spacing) but exposes filter fields that match MCP server metadata.
- */
+import type { McpFilters } from '../../utils/mcpListLogic';
+import { FilterCheckbox, FilterPanel, FilterSelect } from '../layout/FilterPanel';
 
 export type MCPTransportFilter = 'all' | 'stdio' | 'streamable-http' | 'sse' | 'websocket';
 export type MCPRegistryFilter = 'all' | 'npm' | 'pypi' | 'oci' | 'nuget' | 'other';
@@ -18,148 +12,59 @@ const TRANSPORTS = ['stdio', 'streamable-http', 'sse', 'websocket'] as const;
 export interface MCPFiltersSidebarProps {
     /** The transports that occur in the list. */
     transports: ReadonlySet<string>;
-    transport: MCPTransportFilter;
-    onTransportChange: (v: MCPTransportFilter) => void;
-    registry: MCPRegistryFilter;
-    onRegistryChange: (v: MCPRegistryFilter) => void;
-    verified: MCPVerifiedFilter;
-    onVerifiedChange: (v: MCPVerifiedFilter) => void;
-    favoritesOnly: boolean;
-    onFavoritesOnlyChange: (v: boolean) => void;
-    hasPackagesOnly: boolean;
-    onHasPackagesOnlyChange: (v: boolean) => void;
-    hasRemotesOnly: boolean;
-    onHasRemotesOnlyChange: (v: boolean) => void;
-    onClearFilters: () => void;
+    filters: McpFilters;
+    onChange: (changes: Partial<McpFilters>) => void;
+    hasFilters: boolean;
+    onClear: () => void;
 }
 
-export function MCPFiltersSidebar({
-    transports,
-    transport,
-    onTransportChange,
-    registry,
-    onRegistryChange,
-    verified,
-    onVerifiedChange,
-    favoritesOnly,
-    onFavoritesOnlyChange,
-    hasPackagesOnly,
-    onHasPackagesOnlyChange,
-    hasRemotesOnly,
-    onHasRemotesOnlyChange,
-    onClearFilters,
-}: MCPFiltersSidebarProps) {
+export function MCPFiltersSidebar({ transports, filters, onChange, hasFilters, onClear }: MCPFiltersSidebarProps) {
     const { t } = useTranslation();
-    const bgCard = 'border-border bg-bg-card';
-    const bgInput = 'border-border bg-bg-input';
+    const all = { value: 'all', label: t('common.all', { defaultValue: 'All' }) };
 
     return (
-        <aside className="w-full lg:w-72 flex-shrink-0 lg:sticky lg:top-[calc(var(--titlebar-h)_+_4rem)] lg:max-h-[calc(100vh-100px)] lg:self-start overflow-y-auto">
-            <div className={`rounded-2xl border p-4 ${bgCard}`}>
-                <div className="text-lg font-semibold mb-4 text-center">
-                    {t('filters.title', { defaultValue: 'Filters' })}
-                </div>
-
-                {/* Favorites */}
-                <div className="mb-4">
-                    <div
-                        onClick={() => onFavoritesOnlyChange(!favoritesOnly)}
-                        className="flex items-center gap-3 cursor-pointer select-none group"
-                    >
-                        <RoundCheckbox checked={favoritesOnly} ariaLabel={t('filters.favoritesOnly')} onChange={onFavoritesOnlyChange} />
-                        <span className="text-sm font-medium text-text transition-colors">
-                            {t('filters.favoritesOnly')}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Has packages */}
-                <div className="mb-4">
-                    <div
-                        onClick={() => onHasPackagesOnlyChange(!hasPackagesOnly)}
-                        className="flex items-center gap-3 cursor-pointer select-none group"
-                    >
-                        <RoundCheckbox checked={hasPackagesOnly} ariaLabel={t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })} onChange={onHasPackagesOnlyChange} />
-                        <span className="text-sm font-medium text-text transition-colors">
-                            {t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Has remotes */}
-                <div className="mb-4">
-                    <div
-                        onClick={() => onHasRemotesOnlyChange(!hasRemotesOnly)}
-                        className="flex items-center gap-3 cursor-pointer select-none group"
-                    >
-                        <RoundCheckbox checked={hasRemotesOnly} ariaLabel={t('mcpFilters.hasRemotes', { defaultValue: 'Has remote endpoints' })} onChange={onHasRemotesOnlyChange} />
-                        <span className="text-sm font-medium text-text transition-colors">
-                            {t('mcpFilters.hasRemotes', { defaultValue: 'Has remote endpoints' })}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Transport */}
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2 text-text">
-                        {t('mcpFilters.transport', { defaultValue: 'Transport' })}
-                    </label>
-                    <ThemedSelect
-                        ariaLabel={t('mcpFilters.transport', { defaultValue: 'Transport' })}
-                        value={transport}
-                        onChange={(v) => onTransportChange(v as MCPTransportFilter)}
-                        options={[
-                            { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            ...TRANSPORTS.filter(type => transports.has(type) || type === transport).map(type => ({ value: type, label: type })),
-                        ]}
-                    />
-                </div>
-
-                {/* Registry type */}
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2 text-text">
-                        {t('mcpFilters.registry', { defaultValue: 'Package registry' })}
-                    </label>
-                    <ThemedSelect
-                        ariaLabel={t('mcpFilters.registry', { defaultValue: 'Package registry' })}
-                        value={registry}
-                        onChange={(v) => onRegistryChange(v as MCPRegistryFilter)}
-                        options={[
-                            { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'npm', label: 'npm' },
-                            { value: 'pypi', label: 'PyPI' },
-                            { value: 'oci', label: 'OCI (Docker)' },
-                            { value: 'nuget', label: 'NuGet' },
-                            { value: 'other', label: t('common.other', { defaultValue: 'Other' }) },
-                        ]}
-                    />
-                </div>
-
-                {/* Provenance */}
-                <div className="mb-4">
-                    <label className="block text-sm font-medium mb-2 text-text">
-                        {t('mcpFilters.verified', { defaultValue: 'Provenance' })}
-                    </label>
-                    <ThemedSelect
-                        ariaLabel={t('mcpFilters.verified', { defaultValue: 'Provenance' })}
-                        value={verified}
-                        onChange={(v) => onVerifiedChange(v as MCPVerifiedFilter)}
-                        options={[
-                            { value: 'all', label: t('common.all', { defaultValue: 'All' }) },
-                            { value: 'namespace', label: t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher namespace' }) },
-                            { value: 'image', label: t('mcpFilters.imageVerified', { defaultValue: 'Docker image' }) },
-                            { value: 'directory', label: t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' }) },
-                        ]}
-                    />
-                </div>
-
-                <button
-                    onClick={onClearFilters}
-                    className={`w-full rounded-xl px-4 py-2 text-sm font-medium transition-colors ${bgInput} hover:bg-bg/10`}
-                >
-                    {t('filters.clearFilters')}
-                </button>
-            </div>
-        </aside>
+        <FilterPanel hasFilters={hasFilters} onClear={onClear}>
+            <FilterCheckbox label={t('filters.favoritesOnly')} checked={filters.favoritesOnly} onChange={favoritesOnly => onChange({ favoritesOnly })} />
+            <FilterCheckbox
+                label={t('mcpFilters.hasPackages', { defaultValue: 'Installable packages' })}
+                checked={filters.hasPackagesOnly}
+                onChange={hasPackagesOnly => onChange({ hasPackagesOnly })}
+            />
+            <FilterCheckbox
+                label={t('mcpFilters.hasRemotes', { defaultValue: 'Has remote endpoints' })}
+                checked={filters.hasRemotesOnly}
+                onChange={hasRemotesOnly => onChange({ hasRemotesOnly })}
+            />
+            <FilterSelect
+                label={t('mcpFilters.transport', { defaultValue: 'Transport' })}
+                value={filters.transport}
+                onChange={v => onChange({ transport: v as MCPTransportFilter })}
+                options={[all, ...TRANSPORTS.filter(type => transports.has(type) || type === filters.transport).map(type => ({ value: type, label: type }))]}
+            />
+            <FilterSelect
+                label={t('mcpFilters.registry', { defaultValue: 'Package registry' })}
+                value={filters.registry}
+                onChange={v => onChange({ registry: v as MCPRegistryFilter })}
+                options={[
+                    all,
+                    { value: 'npm', label: 'npm' },
+                    { value: 'pypi', label: 'PyPI' },
+                    { value: 'oci', label: 'OCI (Docker)' },
+                    { value: 'nuget', label: 'NuGet' },
+                    { value: 'other', label: t('common.other', { defaultValue: 'Other' }) },
+                ]}
+            />
+            <FilterSelect
+                label={t('mcpFilters.verified', { defaultValue: 'Provenance' })}
+                value={filters.verified}
+                onChange={v => onChange({ verified: v as MCPVerifiedFilter })}
+                options={[
+                    all,
+                    { value: 'namespace', label: t('mcpFilters.namespaceVerified', { defaultValue: 'Publisher namespace' }) },
+                    { value: 'image', label: t('mcpFilters.imageVerified', { defaultValue: 'Docker image' }) },
+                    { value: 'directory', label: t('mcpFilters.directoryVerified', { defaultValue: 'Directory listed' }) },
+                ]}
+            />
+        </FilterPanel>
     );
 }

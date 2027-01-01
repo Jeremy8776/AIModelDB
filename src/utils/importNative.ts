@@ -105,6 +105,8 @@ const pricingList = listOf(z.object({
     currency: soft(shortText),
     notes: soft(longText),
     url: soft(webUrl),
+    cacheRead: soft(z.number()),
+    cacheWrite: soft(z.number()),
     source: soft(shortText),
     checkedAt: soft(shortText),
 }));
@@ -127,6 +129,13 @@ const modelShape = {
     tags: softPart(listOf(shortText)),
     parameters: soft(shortText),
     context_window: soft(shortText),
+    max_output: soft(z.number()),
+    knowledge_cutoff: soft(shortText),
+    retirements: softPart(listOf(z.object({
+        host: shortText,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        url: soft(webUrl),
+    }))),
     indemnity: softPart(z.enum(['None', 'VendorProgram', 'EnterpriseOnly', 'Unknown'])),
     data_provenance: soft(longText),
     usage_restrictions: softPart(listOf(longText)),

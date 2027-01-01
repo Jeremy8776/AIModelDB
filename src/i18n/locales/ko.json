@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "MCP 서버, 모델, 스킬 검색…",
         "searchPlaceholderSkills": "스킬, 모델, MCP 서버 검색…",
         "cancelSync": "동기화 취소",
-        "cancelSyncHint": "동기화를 중지합니다. 이미 추가된 모델은 유지됩니다."
+        "cancelSyncHint": "동기화를 중지합니다. 이미 추가된 모델은 유지됩니다.",
+        "clearSearch": "검색 지우기",
+        "suggestions": "추천",
+        "unknownFilter": "\"{{filter}}:\"은(는) 필터가 아닙니다. 필터: {{list}}",
+        "unreadableFilter": "값을 읽을 수 없어 \"{{text}}\"을(를) 무시했습니다."
     },
     "toolbar": {
         "models": "모델",
@@ -84,7 +88,9 @@
         "justNow": "방금",
         "modelTotal": "모델 {{total}}개",
         "serverTotal": "서버 {{total}}개",
-        "skillTotal": "스킬 {{total}}개"
+        "skillTotal": "스킬 {{total}}개",
+        "modelsShown": "모델 {{total}}개 중 {{shown}}개",
+        "unknownLeftOut": "{{total}}개 제외: 값 알 수 없음"
     },
     "filters": {
         "title": "필터",
@@ -101,7 +107,23 @@
         "hideNSFW": "NSFW 숨기기",
         "clearFilters": "모든 필터 지우기",
         "excludeTagsPlaceholder": "예: deprecated, beta",
-        "includeTagsPlaceholder": "예: transformers, diffusion"
+        "includeTagsPlaceholder": "예: transformers, diffusion",
+        "any": "전체",
+        "atLeast": "{{value}} 이상",
+        "atMost": "{{value}} 이하",
+        "fitsOnly": "들어가는 모델만",
+        "hide": "필터 숨기기",
+        "maxPrice": "100만 토큰당 가격",
+        "maxSize": "크기(매개변수)",
+        "memoryHelp": "설정하면 들어갈 만한 공개 모델을 볼 수 있습니다. Mac에서는 전체 메모리를 사용하세요.",
+        "memoryNotSet": "설정 안 됨",
+        "memoryNote": "각 공개 모델이 들어갈 만한지 표시합니다. 추정치이며 실행 속도는 알려 주지 않습니다.",
+        "minContext": "컨텍스트 창",
+        "myMemory": "내 그래픽 메모리",
+        "openWeights": "공개 가중치",
+        "priceNote": "입력 3, 출력 1 비율로 계산합니다.",
+        "show": "필터 표시",
+        "toolUse": "도구 사용"
     },
     "table": {
         "name": "이름",
@@ -117,7 +139,8 @@
         "selectRow": "{{name}} 선택",
         "unknownModel": "알 수 없는 모델",
         "unreleased": "미출시",
-        "localHint": "가중치를 다운로드할 수 있습니다. 허용 범위는 라이선스를 확인하세요."
+        "localHint": "가중치를 다운로드할 수 있습니다. 허용 범위는 라이선스를 확인하세요.",
+        "contextShort": "컨텍스트 {{value}}"
     },
     "domains": {
         "All": "모두",
@@ -897,7 +920,14 @@
             "context": "컨텍스트",
             "benchmarks": "벤치마크",
             "analytics": "분석",
-            "perSource": "소스별 통계"
+            "perSource": "소스별 통계",
+            "canDo": "지원",
+            "knowledge": "학습 데이터 기준일",
+            "maxOutput": "최대 답변 길이",
+            "memory": "실행에 필요한 메모리(추정)",
+            "memoryFourBit": "4비트에서 약 {{needed}}GB",
+            "memorySixteenBit": "16비트에서 약 {{needed}}GB",
+            "tokens": "{{total}}토큰"
         },
         "licenseIPDeployment": "라이선스, IP 및 배포",
         "dataProvenance": "데이터 출처",
@@ -1202,7 +1232,8 @@
         "importCustom": "사용자 지정 데이터 가져오기",
         "noMatch": "현재 필터와 일치하는 모델이 없습니다.",
         "noModelsDesc": "\"모두 동기화\"로 사용 중인 모든 소스를 새로 고치거나, 이 섹션을 직접 관리하려면 데이터를 가져오세요.",
-        "noModelsTitle": "로컬 데이터베이스에 모델이 없습니다"
+        "noModelsTitle": "로컬 데이터베이스에 모델이 없습니다",
+        "unknownNote": "값을 알 수 없는 모델 {{total}}개가 제외되었습니다."
     },
     "backup": {
         "continueWithout": "백업 없이 계속",
@@ -1256,7 +1287,9 @@
         "variable": "변동 가격",
         "sourceOnly": "{{source}} 가격",
         "sourceOn": "{{source}} 가격, {{date}} 확인",
-        "ratesFrom": "{{date}} 환율로 환산했습니다."
+        "ratesFrom": "{{date}} 환율로 환산했습니다.",
+        "cacheRead": "{{price}} 캐시된 입력",
+        "cacheWrite": "{{price}} 캐시 쓰기"
     },
     "providerErrors": {
         "no-key": "{{provider}}에 저장된 API 키가 없습니다. 설정의 API 구성에서 추가하세요.",
@@ -1287,7 +1320,19 @@
         "source": "소스",
         "sourceDesc": "소스 카탈로그로 필터링",
         "tag": "태그",
-        "tagDesc": "태그로 필터링"
+        "tagDesc": "태그로 필터링",
+        "context": "컨텍스트",
+        "contextDesc": "이 컨텍스트 이상인 모델, 예: context:>200k",
+        "downloads": "다운로드",
+        "downloadsDesc": "다운로드 수, 예: downloads:>1m",
+        "has": "기능",
+        "hasDesc": "도구 사용, 추론 또는 구조화된 출력을 지원하는 모델",
+        "is": "상태",
+        "isDesc": "즐겨찾기, 상업적 사용, 공개 가중치 또는 종료 예정",
+        "price": "가격",
+        "priceDesc": "100만 토큰당 미국 달러, 예: price:<1",
+        "size": "크기",
+        "sizeDesc": "매개변수 수, 예: size:<32b"
     },
     "selectionBar": {
         "clear": "선택 해제",
@@ -1341,5 +1386,37 @@
         "validationUpdated": "{{updated}}개 업데이트됨",
         "webSearchUsed": "웹 검색 사용",
         "deletedModels": "모델 {{count}}개 삭제됨"
+    },
+    "capabilities": {
+        "reasoning": "추론",
+        "structured": "구조화된 출력",
+        "tools": "도구 사용"
+    },
+    "memoryFit": {
+        "estimate": "추정: 약 {{needed}}GB 필요, 보유 {{memory}}GB. 실행 속도는 알려 주지 않습니다.",
+        "fits": "들어감",
+        "tight": "빠듯함",
+        "tooBig": "너무 큼"
+    },
+    "noMatches": {
+        "inMcp": "MCP 서버에 {{total}}개",
+        "inModels": "모델에 {{total}}개",
+        "inSkills": "스킬에 {{total}}개"
+    },
+    "retirement": {
+        "retiredOn": "{{date}}에 종료됨",
+        "retiresOn": "{{date}}에 종료 예정"
+    },
+    "sort": {
+        "cheapest": "가장 저렴한 순",
+        "context": "컨텍스트 큰 순",
+        "downloads": "다운로드 많은 순",
+        "label": "정렬 기준",
+        "match": "가장 잘 맞는 순",
+        "name": "이름순",
+        "newest": "최신순",
+        "provider": "제공업체순",
+        "smallest": "크기 작은 순",
+        "updated": "최근 업데이트순"
     }
 }

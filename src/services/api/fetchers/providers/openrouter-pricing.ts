@@ -14,6 +14,8 @@ export interface OpenRouterPrices {
     prompt?: string;
     completion?: string;
     request?: string;
+    input_cache_read?: string;
+    input_cache_write?: string;
     image_token?: string;
     image_output?: string;
     audio_output?: string;
@@ -47,11 +49,16 @@ export function openRouterPricing(model: string, url: string, prices: OpenRouter
     } else if (only === 'transcription' && !completion) {
         if (prompt && prompt <= MAX_PER_SECOND) entries.push({ ...base, unit: 'minute of audio', flat: times(prompt, 60) });
     } else if (prompt || completion) {
+        const cacheRead = dollars(prices?.input_cache_read);
+        const cacheWrite = dollars(prices?.input_cache_write);
         entries.push({
             ...base,
             unit: '1M tokens',
             input: prompt == null ? null : times(prompt, MILLION),
             output: completion == null ? null : times(completion, MILLION),
+            // 0 stands for "no cache" here, as for the other prices that do not apply.
+            ...(cacheRead ? { cacheRead: times(cacheRead, MILLION) } : {}),
+            ...(cacheWrite ? { cacheWrite: times(cacheWrite, MILLION) } : {}),
         });
     }
 

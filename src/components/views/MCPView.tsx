@@ -20,7 +20,7 @@ export interface MCPViewProps {
     lastError?: string | null;
     /** Turns off a source that refuses this region. */
     onTurnOffSource: (sourceId: string) => void;
-    sortKey: MCPSortKey;
+    sortKey: MCPSortKey | 'match';
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: MCPSortKey, direction: 'asc' | 'desc') => void;
     activeServerId: string | null;
@@ -28,6 +28,8 @@ export interface MCPViewProps {
     onToggleFavorite: (id: string) => void;
     onSyncAll: () => void;
     onImportCustom: () => void;
+    /** Shown when the search or the filters leave nothing. */
+    noMatches: React.ReactNode;
     theme: 'light' | 'dark';
 }
 
@@ -45,6 +47,7 @@ export function MCPView({
     onToggleFavorite,
     onSyncAll,
     onImportCustom,
+    noMatches,
     theme,
 }: MCPViewProps) {
     const { t } = useTranslation();
@@ -65,6 +68,7 @@ export function MCPView({
                         onToggleFavorite={onToggleFavorite}
                     />
                 )}
+                {servers.length === 0 && totalCount > 0 && !isSyncing && noMatches}
                 {totalCount === 0 && !isSyncing && (
                     <SectionEmptyState
                         title={t('mcp.empty.title', { defaultValue: 'No MCP servers in the local database' })}
@@ -89,13 +93,7 @@ export function MCPView({
     }
 
     if (servers.length === 0 && totalCount > 0 && !isSyncing) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[30vh] p-8 text-center">
-                <p className="text-sm text-text-secondary">
-                    {t('mcp.empty.noMatches', { defaultValue: 'No MCP servers match the current filters.' })}
-                </p>
-            </div>
-        );
+        return <>{noMatches}</>;
     }
 
     return (

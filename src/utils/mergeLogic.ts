@@ -13,6 +13,7 @@ import { clearNsfw, markNsfw } from './nsfwOverride';
 import { baseOfVariantId } from './openRouterVariants';
 import { mergePricing } from './pricingMerge';
 import { withMergedIds } from './recordIds';
+import { mergeRetirements } from './retirement';
 
 export { AGENT_SOURCE, primarySource } from './agentSource';
 export { canonicalVendor, domainsCompatible, matchExistingIndex, providersAllowNameMerge } from './modelMatch';
@@ -226,6 +227,12 @@ export const mergeRecords = (existing: Model, incoming: Model): Model => {
     const keepsContext = hasNumericValue(existing.context_window) && !isIncomingProtected('context_window') && hostOnly;
     merged.parameters = keepsSize ? existing.parameters : pick('parameters', existing.parameters, incoming.parameters, hasNumericValue);
     merged.context_window = keepsContext ? existing.context_window : pick('context_window', existing.context_window, incoming.context_window, hasNumericValue);
+    if (incoming.max_output) merged.max_output = pick('max_output', existing.max_output, incoming.max_output);
+    if (incoming.knowledge_cutoff) merged.knowledge_cutoff = pick('knowledge_cutoff', existing.knowledge_cutoff, incoming.knowledge_cutoff);
+    if (incoming.retirements) {
+        merged.retirements = mergeRetirements(existing.retirements, incoming.retirements);
+        if (!merged.retirements) delete merged.retirements;
+    }
     merged.indemnity = pick('indemnity', existing.indemnity, incoming.indemnity);
     merged.data_provenance = pick('data_provenance', existing.data_provenance, incoming.data_provenance);
 

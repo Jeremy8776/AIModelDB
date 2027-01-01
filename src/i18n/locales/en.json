@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "Search MCP servers, models, and skills…",
         "searchPlaceholderSkills": "Search skills, models, and MCP servers…",
         "cancelSync": "Cancel sync",
-        "cancelSyncHint": "Stop the sync. Models that were already added stay."
+        "cancelSyncHint": "Stop the sync. Models that were already added stay.",
+        "clearSearch": "Clear search",
+        "suggestions": "Suggestions",
+        "unknownFilter": "\"{{filter}}:\" is not a filter. Filters: {{list}}",
+        "unreadableFilter": "\"{{text}}\" was ignored, because its value could not be read."
     },
     "toolbar": {
         "models": "models",
@@ -84,7 +88,9 @@
         "justNow": "just now",
         "modelTotal": "{{total}} models",
         "serverTotal": "{{total}} servers",
-        "skillTotal": "{{total}} skills"
+        "skillTotal": "{{total}} skills",
+        "modelsShown": "{{shown}} of {{total}} models",
+        "unknownLeftOut": "{{total}} left out: no value known"
     },
     "filters": {
         "title": "Filters",
@@ -101,7 +107,23 @@
         "hideNSFW": "Hide NSFW",
         "clearFilters": "Clear All Filters",
         "excludeTagsPlaceholder": "e.g. deprecated, beta",
-        "includeTagsPlaceholder": "e.g. transformers, diffusion"
+        "includeTagsPlaceholder": "e.g. transformers, diffusion",
+        "any": "Any",
+        "atLeast": "{{value}} or more",
+        "atMost": "Up to {{value}}",
+        "fitsOnly": "Only models that fit",
+        "hide": "Hide filters",
+        "maxPrice": "Price per 1M tokens",
+        "maxSize": "Size (parameters)",
+        "memoryHelp": "Set it to see which open models should fit. On a Mac, use the total memory.",
+        "memoryNotSet": "Not set",
+        "memoryNote": "Each open model shows if it should fit. This is an estimate, and it does not say how fast the model runs.",
+        "minContext": "Context window",
+        "myMemory": "My graphics memory",
+        "openWeights": "Open weights",
+        "priceNote": "A mix of 3 parts input and 1 part output.",
+        "show": "Show filters",
+        "toolUse": "Tool use"
     },
     "table": {
         "name": "Name",
@@ -117,7 +139,8 @@
         "selectRow": "Select {{name}}",
         "unknownModel": "Unknown Model",
         "unreleased": "Unreleased",
-        "localHint": "The weights can be downloaded. See the licence for what is allowed."
+        "localHint": "The weights can be downloaded. See the licence for what is allowed.",
+        "contextShort": "{{value}} context"
     },
     "domains": {
         "All": "All",
@@ -905,7 +928,14 @@
             "context": "Context",
             "benchmarks": "Benchmarks",
             "analytics": "Analytics",
-            "perSource": "Per-source stats"
+            "perSource": "Per-source stats",
+            "canDo": "Supports",
+            "knowledge": "Trained on data until",
+            "maxOutput": "Longest answer",
+            "memory": "Memory to run it (estimate)",
+            "memoryFourBit": "About {{needed}} GB at 4-bit",
+            "memorySixteenBit": "About {{needed}} GB at 16-bit",
+            "tokens": "{{total}} tokens"
         },
         "licenseIPDeployment": "License, IP & Deployment",
         "dataProvenance": "Data Provenance",
@@ -1212,7 +1242,8 @@
         "importCustom": "Import Custom Data",
         "noMatch": "No models match the current filters.",
         "noModelsDesc": "Use Sync All to refresh every enabled source, or import custom data when you want to manage this section manually.",
-        "noModelsTitle": "No models in the local database"
+        "noModelsTitle": "No models in the local database",
+        "unknownNote": "{{total}} models were left out because the value is not known."
     },
     "backup": {
         "continueWithout": "Go on without a backup",
@@ -1266,7 +1297,9 @@
         "variable": "Variable pricing",
         "sourceOnly": "{{source}} price",
         "sourceOn": "{{source}} price, read on {{date}}",
-        "ratesFrom": "Converted with exchange rates from {{date}}."
+        "ratesFrom": "Converted with exchange rates from {{date}}.",
+        "cacheRead": "{{price}} cached input",
+        "cacheWrite": "{{price}} to fill the cache"
     },
     "providerErrors": {
         "no-key": "No API key is saved for {{provider}}. Add one in Settings, API configuration.",
@@ -1297,7 +1330,19 @@
         "source": "Source",
         "sourceDesc": "Filter by source catalog",
         "tag": "Tag",
-        "tagDesc": "Filter by tag"
+        "tagDesc": "Filter by tag",
+        "context": "Context",
+        "contextDesc": "Models with at least this context, such as context:>200k",
+        "downloads": "Downloads",
+        "downloadsDesc": "Number of downloads, such as downloads:>1m",
+        "has": "Has",
+        "hasDesc": "Models with tool use, reasoning or structured output",
+        "is": "Is",
+        "isDesc": "Favourite, commercial use, open weights or retiring",
+        "price": "Price",
+        "priceDesc": "US dollars per 1M tokens, such as price:<1",
+        "size": "Size",
+        "sizeDesc": "Number of parameters, such as size:<32b"
     },
     "selectionBar": {
         "clear": "Clear selection",
@@ -1352,5 +1397,37 @@
         "webSearchUsed": "web search used",
         "deletedModels_one": "Deleted {{count}} model",
         "deletedModels_other": "Deleted {{count}} models"
+    },
+    "capabilities": {
+        "reasoning": "Reasoning",
+        "structured": "Structured output",
+        "tools": "Tool use"
+    },
+    "memoryFit": {
+        "estimate": "Estimate: needs about {{needed}} GB, you have {{memory}} GB. It does not say how fast the model runs.",
+        "fits": "Fits",
+        "tight": "Tight fit",
+        "tooBig": "Too big"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} in MCP Servers",
+        "inModels": "{{total}} in Models",
+        "inSkills": "{{total}} in Skills"
+    },
+    "retirement": {
+        "retiredOn": "Retired on {{date}}",
+        "retiresOn": "Retires on {{date}}"
+    },
+    "sort": {
+        "cheapest": "Cheapest",
+        "context": "Largest context",
+        "downloads": "Most downloaded",
+        "label": "Sort by",
+        "match": "Best match",
+        "name": "Name A to Z",
+        "newest": "Newest",
+        "provider": "Provider A to Z",
+        "smallest": "Smallest size",
+        "updated": "Recently updated"
     }
 }

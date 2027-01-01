@@ -23,7 +23,7 @@ const fullModel: Required<Model> = {
         share_alike: false, copyleft: false, url: 'https://creativecommons.org/licenses/by-nc/4.0/', notes: null,
     },
     pricing: [
-        { model: 'Input', unit: '1M tokens', input: 0, output: 0.5, flat: null, currency: 'USD', notes: null, url: 'https://acme.test/pricing' },
+        { model: 'Input', unit: '1M tokens', input: 0, output: 0.5, cacheRead: 0.1, cacheWrite: 1.25, flat: null, currency: 'USD', notes: null, url: 'https://acme.test/pricing' },
         { model: 'Batch', unit: '1M tokens', input: 1, output: 2, currency: 'EUR' },
     ],
     updated_at: '2026-06-01T10:11:12.000Z',
@@ -31,6 +31,9 @@ const fullModel: Required<Model> = {
     tags: ['lora', 'style, mixed'],
     parameters: '8x7B',
     context_window: '32768',
+    max_output: 8192,
+    knowledge_cutoff: '2025-10-31',
+    retirements: [{ host: 'OpenRouter', date: '2027-03-30', url: 'https://openrouter.ai/acme/widget' }],
     indemnity: 'None',
     data_provenance: 'Licensed images',
     usage_restrictions: ['No biometric use'],

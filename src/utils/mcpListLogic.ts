@@ -2,16 +2,17 @@
  * Pure filter and sort rules for the MCP servers table.
  *
  * Invariants:
- *  - Favourites always sort first, whatever the sort key or direction.
+ *  - Favourites always sort first, whatever the sort key or direction. A search by best match is the exception.
  *  - Servers without a release date, or with an unknown setup, sort last in both directions.
  *  - Neither function changes its input array.
  */
 import type { MCPServer } from '../types';
 import type { MCPTransportFilter, MCPRegistryFilter, MCPVerifiedFilter } from '../components/views/MCPFiltersSidebar';
 import type { MCPSortKey } from '../components/views/MCPTableHeader';
+import type { MATCH } from '../hooks/useListSort';
 import { getRuntimeLabel, getSetupRequirement, RUNTIME_SORT_WEIGHT, SETUP_SORT_WEIGHT, transportsOf } from './mcpDisplay';
 import { compareNumbers, dateValue } from './compare';
-import { matchesMCP } from './searchMatch';
+import { searchRecords, sortByMatch } from './searchMatch';
 
 export interface McpFilters {
   transport: MCPTransportFilter;
@@ -22,9 +23,12 @@ export interface McpFilters {
   hasRemotesOnly: boolean;
 }
 
-/** Sidebar filters plus the global search query (matched on name, description and id). */
+/** Sidebar filters plus the search box (see ./searchMatch). */
 export function filterMcpServers(servers: MCPServer[], filters: McpFilters, query: string): MCPServer[] {
-  const q = query.trim();
+  return applyMcpFilters(searchRecords('mcp', servers, query), filters);
+}
+
+export function applyMcpFilters(servers: MCPServer[], filters: McpFilters): MCPServer[] {
   return servers.filter(s => {
     if (filters.favoritesOnly && !s.isFavorite) return false;
     if (filters.hasPackagesOnly && !(s.packages && s.packages.length)) return false;
@@ -37,17 +41,19 @@ export function filterMcpServers(servers: MCPServer[], filters: McpFilters, quer
     if (filters.verified === 'namespace' && !s.namespaceVerified) return false;
     if (filters.verified === 'image' && !s.imageVerified) return false;
     if (filters.verified === 'directory' && !s.directoryVerified) return false;
-    return matchesMCP(s, q);
+    return true;
   });
 }
 
-export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey, direction: 'asc' | 'desc'): MCPServer[] {
+export function sortMcpServers(servers: MCPServer[], sortKey: MCPSortKey | typeof MATCH, direction: 'asc' | 'desc', query = ''): MCPServer[] {
+  if (sortKey === 'match') return sortByMatch('mcp', servers, query);
   const arr = [...servers];
   const dir = direction === 'asc' ? 1 : -1;
   return arr.sort((a, b) => {
     const favDelta = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
     if (favDelta !== 0) return favDelta;
     if (sortKey === 'name') return a.name.localeCompare(b.name) * dir;
+    if (sortKey === 'downloads') return compareNumbers(a.downloads ?? null, b.downloads ?? null, direction);
     if (sortKey === 'runtime') {
       const ra = getRuntimeLabel(a);
       const rb = getRuntimeLabel(b);

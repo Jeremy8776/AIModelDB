@@ -45,11 +45,11 @@ describe('prices', () => {
         expect(container.textContent).not.toMatch(/1K|request/);
     });
 
-    it('sort by price, not by size, from the price column', () => {
+    it('sort by price, cheapest first, from the price column', () => {
         const onSortChange = vi.fn();
         render(<TableHeader sortKey="recent" sortDirection="desc" onSortChange={onSortChange} theme="dark" />);
         fireEvent.click(screen.getByRole('button', { name: /pricing/i }));
-        expect(onSortChange).toHaveBeenCalledWith('pricing', 'desc');
+        expect(onSortChange).toHaveBeenCalledWith('pricing', 'asc');
     });
 });
 

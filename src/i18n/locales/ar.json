@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "ابحث في خوادم MCP والنماذج والمهارات…",
         "searchPlaceholderSkills": "ابحث في المهارات والنماذج وخوادم MCP…",
         "cancelSync": "إلغاء المزامنة",
-        "cancelSyncHint": "إيقاف المزامنة. تبقى النماذج التي أُضيفت بالفعل."
+        "cancelSyncHint": "إيقاف المزامنة. تبقى النماذج التي أُضيفت بالفعل.",
+        "clearSearch": "مسح البحث",
+        "suggestions": "اقتراحات",
+        "unknownFilter": "\"{{filter}}:\" ليس عامل تصفية. العوامل المتاحة: {{list}}",
+        "unreadableFilter": "تم تجاهل \"{{text}}\" لتعذر قراءة قيمته."
     },
     "toolbar": {
         "models": "نماذج",
@@ -84,7 +88,9 @@
         "justNow": "الآن",
         "modelTotal": "النماذج: {{total}}",
         "serverTotal": "الخوادم: {{total}}",
-        "skillTotal": "المهارات: {{total}}"
+        "skillTotal": "المهارات: {{total}}",
+        "modelsShown": "{{shown}} من {{total}} نموذج",
+        "unknownLeftOut": "استُبعد {{total}}: لا توجد قيمة معروفة"
     },
     "filters": {
         "title": "الفلاتر",
@@ -101,7 +107,23 @@
         "hideNSFW": "إخفاء محتوى NSFW",
         "clearFilters": "مسح جميع الفلاتر",
         "excludeTagsPlaceholder": "مثال: deprecated, beta",
-        "includeTagsPlaceholder": "مثال: transformers, diffusion"
+        "includeTagsPlaceholder": "مثال: transformers, diffusion",
+        "any": "الكل",
+        "atLeast": "{{value}} أو أكثر",
+        "atMost": "حتى {{value}}",
+        "fitsOnly": "النماذج المناسبة فقط",
+        "hide": "إخفاء عوامل التصفية",
+        "maxPrice": "السعر لكل مليون رمز",
+        "maxSize": "الحجم (المعاملات)",
+        "memoryHelp": "حددها لترى النماذج المفتوحة التي يُتوقع أن تناسبها. على أجهزة Mac استخدم الذاكرة الكلية.",
+        "memoryNotSet": "غير محدد",
+        "memoryNote": "يوضح كل نموذج مفتوح إن كان يُتوقع أن يناسب. هذا تقدير ولا يبيّن سرعة التشغيل.",
+        "minContext": "نافذة السياق",
+        "myMemory": "ذاكرة الرسوميات لديّ",
+        "openWeights": "أوزان مفتوحة",
+        "priceNote": "مزيج من 3 أجزاء إدخال وجزء واحد إخراج.",
+        "show": "إظهار عوامل التصفية",
+        "toolUse": "استخدام الأدوات"
     },
     "table": {
         "name": "الاسم",
@@ -117,7 +139,8 @@
         "selectRow": "تحديد {{name}}",
         "unknownModel": "نموذج غير معروف",
         "unreleased": "لم يصدر بعد",
-        "localHint": "يمكن تنزيل الأوزان. راجع الترخيص لمعرفة المسموح به."
+        "localHint": "يمكن تنزيل الأوزان. راجع الترخيص لمعرفة المسموح به.",
+        "contextShort": "سياق {{value}}"
     },
     "domains": {
         "All": "الكل",
@@ -912,7 +935,14 @@
             "context": "السياق",
             "benchmarks": "المعايير",
             "analytics": "التحليلات",
-            "perSource": "إحصاءات كل مصدر"
+            "perSource": "إحصاءات كل مصدر",
+            "canDo": "يدعم",
+            "knowledge": "بيانات التدريب حتى",
+            "maxOutput": "أطول إجابة",
+            "memory": "الذاكرة اللازمة للتشغيل (تقدير)",
+            "memoryFourBit": "حوالي {{needed}} غيغابايت بدقة 4 بت",
+            "memorySixteenBit": "حوالي {{needed}} غيغابايت بدقة 16 بت",
+            "tokens": "{{total}} رمزًا"
         },
         "licenseIPDeployment": "الترخيص، الملكية الفكرية والنشر",
         "dataProvenance": "مصدر البيانات",
@@ -1217,7 +1247,8 @@
         "importCustom": "استيراد بيانات مخصصة",
         "noMatch": "لا توجد نماذج تطابق عوامل التصفية الحالية.",
         "noModelsDesc": "استخدم \"مزامنة الكل\" لتحديث كل المصادر المفعّلة، أو استورد بياناتك إذا أردت إدارة هذا القسم يدويًا.",
-        "noModelsTitle": "لا توجد نماذج في قاعدة البيانات المحلية"
+        "noModelsTitle": "لا توجد نماذج في قاعدة البيانات المحلية",
+        "unknownNote": "استُبعد {{total}} من النماذج لأن القيمة غير معروفة."
     },
     "backup": {
         "continueWithout": "المتابعة دون نسخة احتياطية",
@@ -1271,7 +1302,9 @@
         "variable": "سعر متغير",
         "sourceOnly": "سعر {{source}}",
         "sourceOn": "سعر {{source}}، قُرئ في {{date}}",
-        "ratesFrom": "محوّل وفق أسعار الصرف بتاريخ {{date}}."
+        "ratesFrom": "محوّل وفق أسعار الصرف بتاريخ {{date}}.",
+        "cacheRead": "{{price}} للإدخال المخزن مؤقتًا",
+        "cacheWrite": "{{price}} لملء ذاكرة التخزين المؤقت"
     },
     "providerErrors": {
         "no-key": "لا يوجد مفتاح API محفوظ لـ {{provider}}. أضف مفتاحًا من الإعدادات، تكوين API.",
@@ -1302,7 +1335,19 @@
         "source": "المصدر",
         "sourceDesc": "التصفية حسب مصدر البيانات",
         "tag": "الوسم",
-        "tagDesc": "التصفية حسب الوسم"
+        "tagDesc": "التصفية حسب الوسم",
+        "context": "السياق",
+        "contextDesc": "نماذج بهذا السياق على الأقل، مثل context:>200k",
+        "downloads": "التنزيلات",
+        "downloadsDesc": "عدد التنزيلات، مثل downloads:>1m",
+        "has": "لديه",
+        "hasDesc": "نماذج تدعم استخدام الأدوات أو الاستدلال أو المخرجات المنظمة",
+        "is": "الحالة",
+        "isDesc": "المفضلة أو الاستخدام التجاري أو الأوزان المفتوحة أو القريبة من الإيقاف",
+        "price": "السعر",
+        "priceDesc": "بالدولار الأمريكي لكل مليون رمز، مثل price:<1",
+        "size": "الحجم",
+        "sizeDesc": "عدد المعاملات، مثل size:<32b"
     },
     "selectionBar": {
         "clear": "إلغاء التحديد",
@@ -1361,5 +1406,37 @@
         "deletedModels_few": "تم حذف {{count}} نماذج",
         "deletedModels_many": "تم حذف {{count}} نموذجًا",
         "deletedModels_other": "تم حذف {{count}} نموذج"
+    },
+    "capabilities": {
+        "reasoning": "الاستدلال",
+        "structured": "مخرجات منظمة",
+        "tools": "استخدام الأدوات"
+    },
+    "memoryFit": {
+        "estimate": "تقدير: يحتاج إلى حوالي {{needed}} غيغابايت ولديك {{memory}} غيغابايت. لا يبيّن سرعة التشغيل.",
+        "fits": "مناسب",
+        "tight": "بالكاد",
+        "tooBig": "كبير جدًا"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} في خوادم MCP",
+        "inModels": "{{total}} في النماذج",
+        "inSkills": "{{total}} في المهارات"
+    },
+    "retirement": {
+        "retiredOn": "أُوقف في {{date}}",
+        "retiresOn": "يتوقف في {{date}}"
+    },
+    "sort": {
+        "cheapest": "الأرخص",
+        "context": "أكبر سياق",
+        "downloads": "الأكثر تنزيلًا",
+        "label": "الترتيب حسب",
+        "match": "أفضل تطابق",
+        "name": "الاسم أ إلى ي",
+        "newest": "الأحدث",
+        "provider": "الموفر أ إلى ي",
+        "smallest": "الأصغر حجمًا",
+        "updated": "المحدّث مؤخرًا"
     }
 }

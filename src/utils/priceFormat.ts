@@ -47,6 +47,18 @@ export function readPrice(pricing: Pricing | null | undefined, currency: Currenc
     return { unit, input, output, flat, blended: input !== null && output !== null ? (input * 3 + output) / 4 : null };
 }
 
+/** What input costs that the host already has in its cache, and filling that cache. Per 1M tokens. */
+export function readCachePrices(pricing: Pricing, currency: CurrencyCode): { read: number | null; write: number | null } | null {
+    const unit = parsePriceUnit(pricing.unit);
+    if (unit.kind !== 'token') return null;
+    const read = (value: unknown): number | null => {
+        const amount = amountOf(value);
+        return amount === null ? null : convertCurrency(amount * unit.perMillion, detectCurrency(pricing), currency);
+    };
+    const prices = { read: read(pricing.cacheRead), write: read(pricing.cacheWrite) };
+    return prices.read === null && prices.write === null ? null : prices;
+}
+
 export interface PriceText {
     /** Badge text with the unit: "$6.00/1M blended", "$20.00/mo". */
     short: string;

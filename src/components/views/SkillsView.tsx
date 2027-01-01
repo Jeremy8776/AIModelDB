@@ -19,7 +19,7 @@ export interface SkillsViewProps {
     lastError?: string | null;
     /** Turns off a source that refuses this region. */
     onTurnOffSource: (sourceId: string) => void;
-    sortKey: SkillSortKey;
+    sortKey: SkillSortKey | 'match';
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: SkillSortKey, direction: 'asc' | 'desc') => void;
     activeSkillId: string | null;
@@ -27,6 +27,8 @@ export interface SkillsViewProps {
     onToggleFavorite: (id: string) => void;
     onSyncAll: () => void;
     onImportCustom: () => void;
+    /** Shown when the search or the filters leave nothing. */
+    noMatches: React.ReactNode;
     theme: 'light' | 'dark';
 }
 
@@ -44,6 +46,7 @@ export function SkillsView({
     onToggleFavorite,
     onSyncAll,
     onImportCustom,
+    noMatches,
     theme,
 }: SkillsViewProps) {
     const { t } = useTranslation();
@@ -66,6 +69,7 @@ export function SkillsView({
             <div className="space-y-2">
                 <SyncErrorBanner message={lastError} theme={theme} onRetry={onSyncAll} isSyncing={isSyncing} onTurnOff={onTurnOffSource} />
                 {skills.length > 0 && table}
+                {skills.length === 0 && totalCount > 0 && !isSyncing && noMatches}
                 {totalCount === 0 && !isSyncing && (
                     <SectionEmptyState
                         title={t('skills.empty.title', { defaultValue: 'No skills in the local database' })}
@@ -90,13 +94,7 @@ export function SkillsView({
     }
 
     if (skills.length === 0 && totalCount > 0 && !isSyncing) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[30vh] p-8 text-center">
-                <p className="text-sm text-text-secondary">
-                    {t('skills.empty.noMatches', { defaultValue: 'No skills match the current filters.' })}
-                </p>
-            </div>
-        );
+        return <>{noMatches}</>;
     }
 
     return (

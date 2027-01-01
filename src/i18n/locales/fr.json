@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "Rechercher des serveurs MCP, modèles et skills…",
         "searchPlaceholderSkills": "Rechercher des skills, modèles et serveurs MCP…",
         "cancelSync": "Annuler la synchronisation",
-        "cancelSyncHint": "Arrête la synchronisation. Les modèles déjà ajoutés sont conservés."
+        "cancelSyncHint": "Arrête la synchronisation. Les modèles déjà ajoutés sont conservés.",
+        "clearSearch": "Effacer la recherche",
+        "suggestions": "Suggestions",
+        "unknownFilter": "« {{filter}}: » n’est pas un filtre. Filtres : {{list}}",
+        "unreadableFilter": "« {{text}} » a été ignoré, car sa valeur n’a pas pu être lue."
     },
     "toolbar": {
         "models": "modèles",
@@ -84,7 +88,9 @@
         "justNow": "à l'instant",
         "modelTotal": "{{total}} modèles",
         "serverTotal": "{{total}} serveurs",
-        "skillTotal": "{{total}} skills"
+        "skillTotal": "{{total}} skills",
+        "modelsShown": "{{shown}} sur {{total}} modèles",
+        "unknownLeftOut": "{{total}} écartés : valeur inconnue"
     },
     "filters": {
         "title": "Filtres",
@@ -101,7 +107,23 @@
         "hideNSFW": "Masquer le NSFW",
         "clearFilters": "Effacer Tous les Filtres",
         "excludeTagsPlaceholder": "ex. : deprecated, beta",
-        "includeTagsPlaceholder": "ex. : transformers, diffusion"
+        "includeTagsPlaceholder": "ex. : transformers, diffusion",
+        "any": "Tous",
+        "atLeast": "{{value}} ou plus",
+        "atMost": "Jusqu’à {{value}}",
+        "fitsOnly": "Seulement les modèles qui tiennent",
+        "hide": "Masquer les filtres",
+        "maxPrice": "Prix pour 1 M de jetons",
+        "maxSize": "Taille (paramètres)",
+        "memoryHelp": "Indiquez-la pour voir quels modèles ouverts devraient tenir. Sur un Mac, utilisez la mémoire totale.",
+        "memoryNotSet": "Non défini",
+        "memoryNote": "Chaque modèle ouvert indique s’il devrait tenir. C’est une estimation, qui ne dit rien de la vitesse.",
+        "minContext": "Fenêtre de contexte",
+        "myMemory": "Ma mémoire graphique",
+        "openWeights": "Poids ouverts",
+        "priceNote": "Un mélange de 3 parts d’entrée et 1 part de sortie.",
+        "show": "Afficher les filtres",
+        "toolUse": "Utilisation d’outils"
     },
     "table": {
         "name": "Nom",
@@ -117,7 +139,8 @@
         "selectRow": "Sélectionner {{name}}",
         "unknownModel": "Modèle inconnu",
         "unreleased": "Pas encore sorti",
-        "localHint": "Les poids peuvent être téléchargés. Consultez la licence pour savoir ce qui est permis."
+        "localHint": "Les poids peuvent être téléchargés. Consultez la licence pour savoir ce qui est permis.",
+        "contextShort": "{{value}} contexte"
     },
     "domains": {
         "All": "Tout",
@@ -913,7 +936,14 @@
             "context": "Contexte",
             "benchmarks": "Benchmarks",
             "analytics": "Analytique",
-            "perSource": "Statistiques par source"
+            "perSource": "Statistiques par source",
+            "canDo": "Prend en charge",
+            "knowledge": "Données d’entraînement jusqu’au",
+            "maxOutput": "Réponse la plus longue",
+            "memory": "Mémoire pour l’exécuter (estimation)",
+            "memoryFourBit": "Environ {{needed}} Go en 4 bits",
+            "memorySixteenBit": "Environ {{needed}} Go en 16 bits",
+            "tokens": "{{total}} jetons"
         },
         "licenseIPDeployment": "Licence, IP et Déploiement",
         "dataProvenance": "Provenance des données",
@@ -1222,7 +1252,8 @@
         "importCustom": "Importer des données personnalisées",
         "noMatch": "Aucun modèle ne correspond aux filtres actuels.",
         "noModelsDesc": "Utilisez \"Tout synchroniser\" pour actualiser toutes les sources activées, ou importez vos propres données pour gérer cette section à la main.",
-        "noModelsTitle": "Aucun modèle dans la base de données locale"
+        "noModelsTitle": "Aucun modèle dans la base de données locale",
+        "unknownNote": "{{total}} modèles ont été écartés, car la valeur n’est pas connue."
     },
     "backup": {
         "continueWithout": "Continuer sans sauvegarde",
@@ -1276,7 +1307,9 @@
         "variable": "Prix variable",
         "sourceOnly": "Prix de {{source}}",
         "sourceOn": "Prix de {{source}}, relevé le {{date}}",
-        "ratesFrom": "Converti avec les taux de change du {{date}}."
+        "ratesFrom": "Converti avec les taux de change du {{date}}.",
+        "cacheRead": "{{price}} entrée en cache",
+        "cacheWrite": "{{price}} pour remplir le cache"
     },
     "providerErrors": {
         "no-key": "Aucune clé d'API n'est enregistrée pour {{provider}}. Ajoutez-en une dans Paramètres, Configuration API.",
@@ -1307,7 +1340,19 @@
         "source": "Source",
         "sourceDesc": "Filtrer par catalogue source",
         "tag": "Tag",
-        "tagDesc": "Filtrer par tag"
+        "tagDesc": "Filtrer par tag",
+        "context": "Contexte",
+        "contextDesc": "Modèles avec au moins ce contexte, par exemple context:>200k",
+        "downloads": "Téléchargements",
+        "downloadsDesc": "Nombre de téléchargements, par exemple downloads:>1m",
+        "has": "Possède",
+        "hasDesc": "Modèles avec outils, raisonnement ou sortie structurée",
+        "is": "Est",
+        "isDesc": "Favori, usage commercial, poids ouverts ou bientôt retiré",
+        "price": "Prix",
+        "priceDesc": "Dollars américains pour 1 M de jetons, par exemple price:<1",
+        "size": "Taille",
+        "sizeDesc": "Nombre de paramètres, par exemple size:<32b"
     },
     "selectionBar": {
         "clear": "Effacer la sélection",
@@ -1363,5 +1408,37 @@
         "deletedModels_one": "{{count}} modèle supprimé",
         "deletedModels_many": "{{count}} modèles supprimés",
         "deletedModels_other": "{{count}} modèles supprimés"
+    },
+    "capabilities": {
+        "reasoning": "Raisonnement",
+        "structured": "Sortie structurée",
+        "tools": "Utilisation d’outils"
+    },
+    "memoryFit": {
+        "estimate": "Estimation : il faut environ {{needed}} Go, vous avez {{memory}} Go. Elle ne dit rien de la vitesse.",
+        "fits": "Tient",
+        "tight": "Juste",
+        "tooBig": "Trop grand"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} dans Serveurs MCP",
+        "inModels": "{{total}} dans Modèles",
+        "inSkills": "{{total}} dans Compétences"
+    },
+    "retirement": {
+        "retiredOn": "Retiré le {{date}}",
+        "retiresOn": "Retrait le {{date}}"
+    },
+    "sort": {
+        "cheapest": "Moins cher",
+        "context": "Plus grand contexte",
+        "downloads": "Plus téléchargés",
+        "label": "Trier par",
+        "match": "Meilleur résultat",
+        "name": "Nom de A à Z",
+        "newest": "Plus récents",
+        "provider": "Fournisseur de A à Z",
+        "smallest": "Plus petite taille",
+        "updated": "Mis à jour récemment"
     }
 }

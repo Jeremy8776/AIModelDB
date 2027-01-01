@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "Pesquisar servidores MCP, modelos e skills…",
         "searchPlaceholderSkills": "Pesquisar skills, modelos e servidores MCP…",
         "cancelSync": "Cancelar sincronização",
-        "cancelSyncHint": "Interrompe a sincronização. Os modelos já adicionados são mantidos."
+        "cancelSyncHint": "Interrompe a sincronização. Os modelos já adicionados são mantidos.",
+        "clearSearch": "Limpar pesquisa",
+        "suggestions": "Sugestões",
+        "unknownFilter": "\"{{filter}}:\" não é um filtro. Filtros: {{list}}",
+        "unreadableFilter": "\"{{text}}\" foi ignorado porque o valor não pôde ser lido."
     },
     "toolbar": {
         "models": "modelos",
@@ -84,7 +88,9 @@
         "justNow": "agora mesmo",
         "modelTotal": "{{total}} modelos",
         "serverTotal": "{{total}} servidores",
-        "skillTotal": "{{total}} skills"
+        "skillTotal": "{{total}} skills",
+        "modelsShown": "{{shown}} de {{total}} modelos",
+        "unknownLeftOut": "{{total}} de fora: valor desconhecido"
     },
     "filters": {
         "title": "Filtros",
@@ -101,7 +107,23 @@
         "hideNSFW": "Ocultar NSFW",
         "clearFilters": "Limpar Todos os Filtros",
         "excludeTagsPlaceholder": "ex.: deprecated, beta",
-        "includeTagsPlaceholder": "ex.: transformers, diffusion"
+        "includeTagsPlaceholder": "ex.: transformers, diffusion",
+        "any": "Qualquer",
+        "atLeast": "{{value}} ou mais",
+        "atMost": "Até {{value}}",
+        "fitsOnly": "Só modelos que cabem",
+        "hide": "Ocultar filtros",
+        "maxPrice": "Preço por 1M de tokens",
+        "maxSize": "Tamanho (parâmetros)",
+        "memoryHelp": "Defina para ver quais modelos abertos devem caber. Num Mac, use a memória total.",
+        "memoryNotSet": "Não definido",
+        "memoryNote": "Cada modelo aberto mostra se deve caber. É uma estimativa e não diz a velocidade.",
+        "minContext": "Janela de contexto",
+        "myMemory": "Minha memória gráfica",
+        "openWeights": "Pesos abertos",
+        "priceNote": "Uma mistura de 3 partes de entrada e 1 de saída.",
+        "show": "Mostrar filtros",
+        "toolUse": "Uso de ferramentas"
     },
     "table": {
         "name": "Nome",
@@ -117,7 +139,8 @@
         "selectRow": "Selecionar {{name}}",
         "unknownModel": "Modelo desconhecido",
         "unreleased": "Não lançado",
-        "localHint": "Os pesos podem ser baixados. Veja na licença o que é permitido."
+        "localHint": "Os pesos podem ser baixados. Veja na licença o que é permitido.",
+        "contextShort": "{{value}} contexto"
     },
     "domains": {
         "All": "Todos",
@@ -913,7 +936,14 @@
             "context": "Contexto",
             "benchmarks": "Benchmarks",
             "analytics": "Análises",
-            "perSource": "Estatísticas por fonte"
+            "perSource": "Estatísticas por fonte",
+            "canDo": "Suporta",
+            "knowledge": "Treinado com dados até",
+            "maxOutput": "Resposta mais longa",
+            "memory": "Memória para executar (estimativa)",
+            "memoryFourBit": "Cerca de {{needed}} GB em 4 bits",
+            "memorySixteenBit": "Cerca de {{needed}} GB em 16 bits",
+            "tokens": "{{total}} tokens"
         },
         "licenseIPDeployment": "Licença, PI e Implantação",
         "dataProvenance": "Proveniência dos dados",
@@ -1222,7 +1252,8 @@
         "importCustom": "Importar dados personalizados",
         "noMatch": "Nenhum modelo corresponde aos filtros atuais.",
         "noModelsDesc": "Use \"Sincronizar tudo\" para atualizar todas as fontes ativadas ou importe seus próprios dados para gerenciar esta seção manualmente.",
-        "noModelsTitle": "Nenhum modelo no banco de dados local"
+        "noModelsTitle": "Nenhum modelo no banco de dados local",
+        "unknownNote": "{{total}} modelos ficaram de fora porque o valor não é conhecido."
     },
     "backup": {
         "continueWithout": "Continuar sem backup",
@@ -1276,7 +1307,9 @@
         "variable": "Preço variável",
         "sourceOnly": "Preço de {{source}}",
         "sourceOn": "Preço de {{source}}, lido em {{date}}",
-        "ratesFrom": "Convertido com as taxas de câmbio de {{date}}."
+        "ratesFrom": "Convertido com as taxas de câmbio de {{date}}.",
+        "cacheRead": "{{price}} entrada em cache",
+        "cacheWrite": "{{price}} para preencher o cache"
     },
     "providerErrors": {
         "no-key": "Nenhuma chave de API salva para {{provider}}. Adicione uma em Configurações, Configuração de API.",
@@ -1307,7 +1340,19 @@
         "source": "Fonte",
         "sourceDesc": "Filtrar por catálogo de origem",
         "tag": "Tag",
-        "tagDesc": "Filtrar por tag"
+        "tagDesc": "Filtrar por tag",
+        "context": "Contexto",
+        "contextDesc": "Modelos com pelo menos este contexto, como context:>200k",
+        "downloads": "Downloads",
+        "downloadsDesc": "Número de downloads, como downloads:>1m",
+        "has": "Tem",
+        "hasDesc": "Modelos com ferramentas, raciocínio ou saída estruturada",
+        "is": "É",
+        "isDesc": "Favorito, uso comercial, pesos abertos ou a ser retirado",
+        "price": "Preço",
+        "priceDesc": "Dólares por 1M de tokens, como price:<1",
+        "size": "Tamanho",
+        "sizeDesc": "Número de parâmetros, como size:<32b"
     },
     "selectionBar": {
         "clear": "Limpar seleção",
@@ -1363,5 +1408,37 @@
         "deletedModels_one": "{{count}} modelo excluído",
         "deletedModels_many": "{{count}} modelos excluídos",
         "deletedModels_other": "{{count}} modelos excluídos"
+    },
+    "capabilities": {
+        "reasoning": "Raciocínio",
+        "structured": "Saída estruturada",
+        "tools": "Uso de ferramentas"
+    },
+    "memoryFit": {
+        "estimate": "Estimativa: precisa de cerca de {{needed}} GB, você tem {{memory}} GB. Não diz a velocidade.",
+        "fits": "Cabe",
+        "tight": "Apertado",
+        "tooBig": "Grande demais"
+    },
+    "noMatches": {
+        "inMcp": "{{total}} em Servidores MCP",
+        "inModels": "{{total}} em Modelos",
+        "inSkills": "{{total}} em Habilidades"
+    },
+    "retirement": {
+        "retiredOn": "Retirado em {{date}}",
+        "retiresOn": "Será retirado em {{date}}"
+    },
+    "sort": {
+        "cheapest": "Mais barato",
+        "context": "Maior contexto",
+        "downloads": "Mais baixados",
+        "label": "Ordenar por",
+        "match": "Melhor correspondência",
+        "name": "Nome de A a Z",
+        "newest": "Mais recentes",
+        "provider": "Provedor de A a Z",
+        "smallest": "Menor tamanho",
+        "updated": "Atualizados recentemente"
     }
 }

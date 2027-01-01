@@ -13,6 +13,7 @@ import { requireList, toSyncResult } from '../../utils/source-result';
 import { classifyImageInput } from '../../utils/domain-utils';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
 import { baseOfVariantId, withoutVariantLabel } from '../../../../utils/openRouterVariants';
+import { capabilityTag, type ModelCapability } from '../../../../utils/modelCapabilities';
 import { hasNoContext, isOpenRouterAlias } from '../../../../utils/sourceCleanup';
 import {
     fetchProviderJson,
@@ -49,8 +50,15 @@ interface RawOpenRouterModel {
         is_moderated?: boolean;
     };
     per_request_limits?: unknown;
-    supported_parameters?: string[];
+    supported_parameters?: string[];  // e.g. ["tools", "reasoning", "temperature"]
+    knowledge_cutoff?: string | null; // e.g. "2026-01-31"
+    expiration_date?: string | null;  // the day OpenRouter switches the model off
 }
+
+const CAPABILITY_BY_PARAMETER = new Map<string, ModelCapability>([['tools', 'tools'], ['reasoning', 'reasoning'], ['structured_outputs', 'structured']]);
+
+/** A date without its time. Anything that is not a date is left out. */
+const isoDay = (value: unknown): string | null => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]) || null;
 
 /** OpenRouter ids are "vendor/model". The vendor is the real model provider. */
 function providerFromId(id: string, name?: string): string | null {
@@ -108,6 +116,10 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
     const tags = ['api', ...(openWeights ? [] : ['commercial']), 'openrouter'];
     if (raw.architecture?.tokenizer) tags.push(`tokenizer:${raw.architecture.tokenizer}`);
     if (raw.architecture?.modality) tags.push(`modality:${raw.architecture.modality}`);
+    for (const parameter of raw.supported_parameters ?? []) {
+        const capability = CAPABILITY_BY_PARAMETER.get(parameter);
+        if (capability) tags.push(capabilityTag(capability));
+    }
 
     return {
         id: namespacedId('openrouter', raw.id),
@@ -127,6 +139,10 @@ export function mapOpenRouterModel(raw: RawOpenRouterModel): Model {
         tags,
         parameters: null,
         context_window: ctx != null ? String(ctx) : null,
+        max_output: raw.top_provider?.max_completion_tokens || null,
+        knowledge_cutoff: isoDay(raw.knowledge_cutoff),
+        // Sent without a date too: that clears a date which OpenRouter has withdrawn.
+        retirements: [{ host: SOURCE, date: isoDay(raw.expiration_date), url }],
         indemnity: 'Unknown',
         data_provenance: openWeights ? null : 'Commercial',
         usage_restrictions: [],

@@ -68,7 +68,11 @@
         "searchPlaceholderMcp": "搜索 MCP 服务器、模型和技能…",
         "searchPlaceholderSkills": "搜索技能、模型和 MCP 服务器…",
         "cancelSync": "取消同步",
-        "cancelSyncHint": "停止同步。已添加的模型会保留。"
+        "cancelSyncHint": "停止同步。已添加的模型会保留。",
+        "clearSearch": "清除搜索",
+        "suggestions": "建议",
+        "unknownFilter": "“{{filter}}:”不是筛选项。可用：{{list}}",
+        "unreadableFilter": "无法读取“{{text}}”的值，已忽略。"
     },
     "toolbar": {
         "models": "个模型",
@@ -84,7 +88,9 @@
         "justNow": "刚刚",
         "modelTotal": "{{total}} 个模型",
         "serverTotal": "{{total}} 个服务器",
-        "skillTotal": "{{total}} 项技能"
+        "skillTotal": "{{total}} 项技能",
+        "modelsShown": "{{total}} 个模型中的 {{shown}} 个",
+        "unknownLeftOut": "已排除 {{total}} 个：数值未知"
     },
     "filters": {
         "title": "筛选器",
@@ -101,7 +107,23 @@
         "hideNSFW": "隐藏NSFW",
         "clearFilters": "清除所有筛选",
         "excludeTagsPlaceholder": "例如：deprecated, beta",
-        "includeTagsPlaceholder": "例如：transformers, diffusion"
+        "includeTagsPlaceholder": "例如：transformers, diffusion",
+        "any": "不限",
+        "atLeast": "{{value}} 及以上",
+        "atMost": "不超过 {{value}}",
+        "fitsOnly": "仅显示装得下的模型",
+        "hide": "隐藏筛选",
+        "maxPrice": "每百万词元价格",
+        "maxSize": "规模（参数量）",
+        "memoryHelp": "设置后可查看哪些开放模型应能装下。在 Mac 上请使用总内存。",
+        "memoryNotSet": "未设置",
+        "memoryNote": "每个开放模型都会显示是否应能装下。这只是估计，不代表运行速度。",
+        "minContext": "上下文窗口",
+        "myMemory": "我的显存",
+        "openWeights": "开放权重",
+        "priceNote": "按 3 份输入、1 份输出混合计算。",
+        "show": "显示筛选",
+        "toolUse": "工具调用"
     },
     "table": {
         "name": "名称",
@@ -117,7 +139,8 @@
         "selectRow": "选择 {{name}}",
         "unknownModel": "未知模型",
         "unreleased": "未发布",
-        "localHint": "可以下载权重。允许的用途请查看许可证。"
+        "localHint": "可以下载权重。允许的用途请查看许可证。",
+        "contextShort": "{{value}} 上下文"
     },
     "domains": {
         "All": "全部",
@@ -897,7 +920,14 @@
             "context": "上下文",
             "benchmarks": "基准测试",
             "analytics": "分析",
-            "perSource": "各来源统计"
+            "perSource": "各来源统计",
+            "canDo": "支持",
+            "knowledge": "训练数据截至",
+            "maxOutput": "最长回答",
+            "memory": "运行所需内存（估计）",
+            "memoryFourBit": "4 位时约 {{needed}} GB",
+            "memorySixteenBit": "16 位时约 {{needed}} GB",
+            "tokens": "{{total}} 个词元"
         },
         "licenseIPDeployment": "许可证、知识产权与部署",
         "dataProvenance": "数据来源",
@@ -1202,7 +1232,8 @@
         "importCustom": "导入自定义数据",
         "noMatch": "没有符合当前筛选条件的模型。",
         "noModelsDesc": "使用“全部同步”刷新所有已启用的来源；如果想手动管理此部分，请导入自定义数据。",
-        "noModelsTitle": "本地数据库中没有模型"
+        "noModelsTitle": "本地数据库中没有模型",
+        "unknownNote": "有 {{total}} 个模型因数值未知而未显示。"
     },
     "backup": {
         "continueWithout": "不备份并继续",
@@ -1256,7 +1287,9 @@
         "variable": "价格不固定",
         "sourceOnly": "{{source}} 价格",
         "sourceOn": "{{source}} 价格,读取于 {{date}}",
-        "ratesFrom": "按 {{date}} 的汇率换算。"
+        "ratesFrom": "按 {{date}} 的汇率换算。",
+        "cacheRead": "{{price}} 缓存输入",
+        "cacheWrite": "{{price}} 写入缓存"
     },
     "providerErrors": {
         "no-key": "尚未保存 {{provider}} 的 API 密钥。请在“设置”的“API配置”中添加。",
@@ -1287,7 +1320,19 @@
         "source": "来源",
         "sourceDesc": "按来源目录筛选",
         "tag": "标签",
-        "tagDesc": "按标签筛选"
+        "tagDesc": "按标签筛选",
+        "context": "上下文",
+        "contextDesc": "上下文不小于该值的模型，例如 context:>200k",
+        "downloads": "下载量",
+        "downloadsDesc": "下载次数，例如 downloads:>1m",
+        "has": "具备",
+        "hasDesc": "支持工具调用、推理或结构化输出的模型",
+        "is": "属性",
+        "isDesc": "收藏、可商用、开放权重或即将停用",
+        "price": "价格",
+        "priceDesc": "每百万词元的美元价格，例如 price:<1",
+        "size": "规模",
+        "sizeDesc": "参数数量，例如 size:<32b"
     },
     "selectionBar": {
         "clear": "清除选择",
@@ -1341,5 +1386,37 @@
         "validationUpdated": "{{updated}} 个已更新",
         "webSearchUsed": "使用了网络搜索",
         "deletedModels": "已删除 {{count}} 个模型"
+    },
+    "capabilities": {
+        "reasoning": "推理",
+        "structured": "结构化输出",
+        "tools": "工具调用"
+    },
+    "memoryFit": {
+        "estimate": "估计：约需 {{needed}} GB，您有 {{memory}} GB。不代表运行速度。",
+        "fits": "装得下",
+        "tight": "勉强",
+        "tooBig": "太大"
+    },
+    "noMatches": {
+        "inMcp": "MCP 服务器中有 {{total}} 个",
+        "inModels": "模型中有 {{total}} 个",
+        "inSkills": "技能中有 {{total}} 个"
+    },
+    "retirement": {
+        "retiredOn": "已于 {{date}} 停用",
+        "retiresOn": "将于 {{date}} 停用"
+    },
+    "sort": {
+        "cheapest": "最便宜",
+        "context": "上下文最大",
+        "downloads": "下载最多",
+        "label": "排序方式",
+        "match": "最佳匹配",
+        "name": "名称 A 到 Z",
+        "newest": "最新发布",
+        "provider": "提供商 A 到 Z",
+        "smallest": "规模最小",
+        "updated": "最近更新"
     }
 }

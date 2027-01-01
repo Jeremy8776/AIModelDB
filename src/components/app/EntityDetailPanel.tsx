@@ -80,7 +80,7 @@ export function EntityDetailPanel({ activeEntity, openModel, controller, mcp, sk
             if (m) handleUndoableDelete([m]);
           }}
           triggerElement={uiState.triggerElement}
-          hideNSFW={uiState.hideNSFW}
+          hideNSFW={uiState.filters.hideNSFW}
           className="lg:max-h-[calc(100vh-100px)]"
           onToggleFavorite={handleToggleFavorite}
           onToggleNSFWFlag={handleToggleNSFWFlag}

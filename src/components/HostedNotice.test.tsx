@@ -60,6 +60,8 @@ describe('hosted build has no dead sync buttons', () => {
     const headerProps = {
         query: '',
         onQueryChange: () => { },
+        suggest: () => [],
+        onOpenResult: () => { },
         searchRef: React.createRef<HTMLInputElement>() as React.RefObject<HTMLInputElement>,
         isSyncing: false,
         onAddModel: () => { },

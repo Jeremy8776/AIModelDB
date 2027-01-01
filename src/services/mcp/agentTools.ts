@@ -11,9 +11,11 @@
  * full record. Paging is capped at MAX_LIMIT so one call cannot dump the whole
  * database into an agent's context.
  */
-import { Model, MCPServer, Skill } from '../../types';
+import { EntityType, Model, MCPServer, Skill } from '../../types';
 import { commercialUseOf } from '../api/utils/license-utils';
-import { matchesMCP, matchesModel, matchesSkill } from '../../utils/searchMatch';
+import { capabilitiesOf } from '../../utils/modelCapabilities';
+import { compileSearch, searchRecords, sortByMatch } from '../../utils/searchMatch';
+import { SEARCH_OPERATORS } from '../../utils/searchQuery';
 import { addModel, enrichModel } from './agentWrites';
 import { addMcpServer, enrichMcpServer, enrichSkill } from './agentEntityWrites';
 import { MISSING_MODEL_FIELDS, missingModelFields, modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
@@ -113,6 +115,14 @@ function dbStats({ models, servers, skills, validations = EMPTY_VALIDATIONS }: A
     };
 }
 
+/** Filters in the query that were not applied, so an agent does not take the answer for a filtered one. */
+function queryNotes(kind: EntityType, query: string): { notes?: string[] } {
+    const notes = compileSearch(kind, query).issues.map(issue => (issue.kind === 'unknown'
+        ? `"${issue.text}" was searched as plain text: there is no "${issue.operator}:" filter. Filters: ${SEARCH_OPERATORS.map(o => `${o}:`).join(' ')}`
+        : `"${issue.text}" was ignored: its value could not be read.`));
+    return notes.length > 0 ? { notes } : {};
+}
+
 function searchModels(data: AgentData, args: Args, options: OutputOptions) {
     const validations = data.validations ?? EMPTY_VALIDATIONS;
     const query = str(args, 'query') ?? '';
@@ -122,24 +132,23 @@ function searchModels(data: AgentData, args: Args, options: OutputOptions) {
     const licenseType = str(args, 'license_type');
     const commercial = bool(args, 'commercial_use');
     const minDownloads = num(args, 'min_downloads');
-    const sort = str(args, 'sort') ?? 'downloads';
+    const sort = str(args, 'sort') ?? (compileSearch('models', query).ranked ? 'match' : 'downloads');
 
-    const hits = data.models.filter(m =>
-        matchesModel(m, query)
-        && (!domain || m.domain === domain)
+    const hits = searchRecords('models', data.models, query).filter(m =>
+        (!domain || m.domain === domain)
         && (!provider || (m.provider || '').toLowerCase().includes(provider))
         && hasSource(m, source)
         && (!licenseType || m.license?.type === licenseType)
         && (commercial === undefined || commercialUseOf(m.license) === commercial)
         && (minDownloads === undefined || (m.downloads ?? 0) >= minDownloads));
 
-    const sorted = hits.slice().sort((a, b) => {
+    const sorted = sort === 'match' ? sortByMatch('models', hits, query) : hits.slice().sort((a, b) => {
         if (sort === 'name') return a.name.localeCompare(b.name);
         if (sort === 'release_date') return (b.release_date || '').localeCompare(a.release_date || '');
         return (b.downloads ?? 0) - (a.downloads ?? 0);
     });
     const result = page(sorted, args);
-    return { ...result, items: result.items.map(m => modelRow(m, options, lastValidated(validations, 'model', m.id))) };
+    return { ...result, items: result.items.map(m => modelRow(m, options, lastValidated(validations, 'model', m.id))), ...queryNotes('models', query) };
 }
 
 function findIncomplete(models: Model[], args: Args, options: OutputOptions, validations: ValidationMap) {
@@ -175,7 +184,7 @@ function getById<T extends { id: string }>(items: T[], args: Args, kind: string,
 }
 
 /** Fields compare_models lines up, in display order. */
-const COMPARE_FIELDS = ['provider', 'domain', 'parameters', 'context_window', 'license', 'release_date', 'downloads', 'hosting', 'pricing', 'benchmarks'] as const;
+const COMPARE_FIELDS = ['provider', 'domain', 'parameters', 'context_window', 'max_output', 'capabilities', 'knowledge_cutoff', 'retirements', 'license', 'release_date', 'downloads', 'hosting', 'pricing', 'benchmarks'] as const;
 
 function compareModels(models: Model[], args: Args) {
     const ids = Array.isArray(args.ids) ? args.ids.filter((id): id is string => typeof id === 'string') : [];
@@ -194,11 +203,15 @@ function compareModels(models: Model[], args: Args) {
             domain: m.domain,
             parameters: m.parameters ?? null,
             context_window: m.context_window ?? null,
+            max_output: m.max_output ?? null,
+            capabilities: capabilitiesOf(m), // what a source confirms; a missing one is not known, not absent
+            knowledge_cutoff: m.knowledge_cutoff ?? null,
+            retirements: (m.retirements ?? []).filter(entry => entry.date),
             license: m.license ? { name: m.license.name, type: m.license.type, commercial_use: commercialUseOf(m.license) } : null,
             release_date: m.release_date ?? null,
             downloads: m.downloads ?? null,
             hosting: m.hosting ? { weights_available: m.hosting.weights_available, api_available: m.hosting.api_available } : null,
-            pricing: (m.pricing ?? []).slice(0, 3).map(p => ({ unit: p.unit ?? null, input: p.input ?? null, output: p.output ?? null, flat: p.flat ?? null, currency: p.currency ?? null })),
+            pricing: (m.pricing ?? []).slice(0, 3).map(p => ({ unit: p.unit ?? null, input: p.input ?? null, output: p.output ?? null, cache_read: p.cacheRead ?? null, cache_write: p.cacheWrite ?? null, flat: p.flat ?? null, currency: p.currency ?? null })),
             benchmarks: (m.benchmarks ?? []).slice(0, 8).map(b => ({ name: b.name, score: b.score ?? null })),
         })),
     };
@@ -263,11 +276,10 @@ export function runAgentTool(name: string, rawArgs: unknown, data: AgentData, op
         case 'search_mcp_servers': {
             const query = str(args, 'query') ?? '';
             const source = str(args, 'source');
-            const hits = data.servers
-                .filter(s => matchesMCP(s, query) && hasSource(s, source))
-                .sort((a, b) => (b.downloads ?? 0) - (a.downloads ?? 0));
-            const result = page(hits, args);
-            return { value: { ...result, items: result.items.map(s => serverRow(s, output)) } };
+            const hits = searchRecords('mcp', data.servers, query).filter(s => hasSource(s, source));
+            // Without words every record scores the same, and the most downloaded come first.
+            const result = page(sortByMatch('mcp', hits, query), args);
+            return { value: { ...result, items: result.items.map(s => serverRow(s, output)), ...queryNotes('mcp', query) } };
         }
         case 'get_mcp_server': {
             const server = getById(data.servers, args, 'MCP server', 'search_mcp_servers');
@@ -276,9 +288,9 @@ export function runAgentTool(name: string, rawArgs: unknown, data: AgentData, op
         case 'search_skills': {
             const query = str(args, 'query') ?? '';
             const type = str(args, 'type');
-            const hits = data.skills.filter(s => matchesSkill(s, query) && (!type || s.type === type));
-            const result = page(hits, args);
-            return { value: { ...result, items: result.items.map(s => skillRow(s, output)) } };
+            const hits = searchRecords('skills', data.skills, query).filter(s => !type || s.type === type);
+            const result = page(sortByMatch('skills', hits, query), args);
+            return { value: { ...result, items: result.items.map(s => skillRow(s, output)), ...queryNotes('skills', query) } };
         }
         case 'get_skill': {
             const skill = getById(data.skills, args, 'skill', 'search_skills');

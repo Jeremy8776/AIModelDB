@@ -7,7 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { Info } from 'lucide-react';
 import ThemeContext from '../../context/ThemeContext';
 import { Model } from '../../types';
+import { useSettings } from '../../context/SettingsContext';
+import { memoryFit, memoryNeededGb, usesFourBit } from '../../utils/memoryFit';
+import { capabilitiesOf } from '../../utils/modelCapabilities';
 import { Badge } from '../UI';
+import { capabilityLabel, FIT_COLOR, fitLabel, retirementText } from '../modelFacts';
 import { fmtDate, kfmt } from '../../utils/format';
 import { formatReleaseDate } from '../../utils/pricing';
 import { SourceLinks } from './SourceLinks';
@@ -16,6 +20,10 @@ import { TEXT_SUBTLE as textSubtle } from './styles';
 export function MetaSection({ model }: { model: Model }) {
   const { theme } = useContext(ThemeContext);
   const { t } = useTranslation();
+  const { settings } = useSettings();
+  const capabilities = capabilitiesOf(model);
+  const neededGb = memoryNeededGb(model);
+  const fit = memoryFit(model, settings.memoryGb);
 
   return (
     <section className={`mt-4 rounded-xl border border-border p-4 text-sm`}>
@@ -44,6 +52,41 @@ export function MetaSection({ model }: { model: Model }) {
             <div>{model.context_window}</div>
           </div>
         )}
+        {!!model.max_output && (
+          <div>
+            <span className={textSubtle}>{t('detailPanel.meta.maxOutput', { defaultValue: 'Longest answer' })}</span>
+            <div>{t('detailPanel.meta.tokens', { defaultValue: '{{total}} tokens', total: model.max_output.toLocaleString() })}</div>
+          </div>
+        )}
+        {model.knowledge_cutoff && (
+          <div>
+            <span className={textSubtle}>{t('detailPanel.meta.knowledge', { defaultValue: 'Trained on data until' })}</span>
+            <div>{fmtDate(model.knowledge_cutoff)}</div>
+          </div>
+        )}
+        {capabilities.length > 0 && (
+          <div>
+            <span className={textSubtle}>{t('detailPanel.meta.canDo', { defaultValue: 'Supports' })}</span>
+            <div>{capabilities.map(capability => capabilityLabel(capability, t)).join(', ')}</div>
+          </div>
+        )}
+        {neededGb !== null && (
+          <div>
+            <span className={textSubtle}>{t('detailPanel.meta.memory', { defaultValue: 'Memory to run it (estimate)' })}</span>
+            <div>
+              {usesFourBit(model)
+                ? t('detailPanel.meta.memoryFourBit', { defaultValue: 'About {{needed}} GB at 4-bit', needed: Math.ceil(neededGb) })
+                : t('detailPanel.meta.memorySixteenBit', { defaultValue: 'About {{needed}} GB at 16-bit', needed: Math.ceil(neededGb) })}
+              {fit && <span className={`ms-2 rounded px-1.5 py-0.5 text-xs font-medium ${FIT_COLOR[fit]}`}>{fitLabel(fit, t)}</span>}
+            </div>
+          </div>
+        )}
+        {(model.retirements ?? []).filter(entry => entry.date).map(entry => (
+          <div key={entry.host}>
+            <span className={textSubtle}>{entry.host}</span>
+            <div className="text-amber-700 dark:text-amber-400">{retirementText(entry, t)}</div>
+          </div>
+        ))}
       </div>
 
       {model.benchmarks && model.benchmarks.length > 0 && (

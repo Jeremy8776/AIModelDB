@@ -38,6 +38,7 @@ const modelRow = {
         license: licenceSummary,
         downloads: nullable('number'),
         release_date: nullable('string'),
+        retires: nullable('string'),
         source: { type: 'string' },
         url: nullable('string'),
         description: nullable('string'),
@@ -72,6 +73,8 @@ const paged = (row) => ({
     properties: {
         total: { type: 'integer' }, offset: { type: 'integer' }, limit: { type: 'integer' },
         items: { type: 'array', items: row },
+        // Filters in the query that were not applied.
+        notes: strList,
     },
     required: ['total', 'offset', 'limit', 'items'],
 });
@@ -151,6 +154,8 @@ const OUTPUT_SCHEMAS = {
                     properties: {
                         id: { type: 'string' }, name: { type: 'string' }, provider: nullable('string'), domain: { type: 'string' },
                         parameters: nullable('string'), context_window: nullable('string'), license: licenceSummary,
+                        max_output: nullable('number'), capabilities: strList, knowledge_cutoff: nullable('string'),
+                        retirements: { type: 'array', items: { type: 'object', properties: { host: { type: 'string' }, date: { type: 'string' } }, required: ['host', 'date'] } },
                         release_date: nullable('string'), downloads: nullable('number'),
                         hosting: { type: ['object', 'null'] },
                         pricing: { type: 'array', items: { type: 'object' } },

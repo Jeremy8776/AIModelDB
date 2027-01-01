@@ -1,4 +1,4 @@
-import React, { useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { ArrowUp } from 'lucide-react';
@@ -13,8 +13,9 @@ import { SkillsTableHeader, SkillSortKey } from './SkillsTableHeader';
  */
 
 export interface SkillsTableProps {
+    /** One page, already sorted (see utils/skillListLogic). */
     skills: Skill[];
-    sortKey: SkillSortKey;
+    sortKey: SkillSortKey | 'match';
     sortDirection: 'asc' | 'desc';
     onSortChange: (key: SkillSortKey, direction: 'asc' | 'desc') => void;
     onOpen: (skill: Skill, element?: HTMLElement) => void;
@@ -36,28 +37,6 @@ export function SkillsTable({
     const parentRef = useRef<HTMLDivElement>(null);
     const [offsetTop, setOffsetTop] = useState(0);
 
-    const sorted = useMemo(() => {
-        const arr = [...skills];
-        const dir = sortDirection === 'asc' ? 1 : -1;
-        arr.sort((a, b) => {
-            const favDelta = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
-            if (favDelta !== 0) return favDelta;
-            switch (sortKey) {
-                case 'name': return a.name.localeCompare(b.name) * dir;
-                case 'release_date': {
-                    const aT = a.updated_at ? new Date(a.updated_at).getTime() : 0;
-                    const bT = b.updated_at ? new Date(b.updated_at).getTime() : 0;
-                    return (aT - bT) * dir;
-                }
-                case 'type': return a.type.localeCompare(b.type) * dir;
-                case 'family': return (a.family || 'zzz').localeCompare(b.family || 'zzz') * dir;
-                case 'origin': return a.origin.localeCompare(b.origin) * dir;
-                default: return 0;
-            }
-        });
-        return arr;
-    }, [skills, sortKey, sortDirection]);
-
     useLayoutEffect(() => {
         const updateOffset = () => {
             if (parentRef.current) {
@@ -74,7 +53,7 @@ export function SkillsTable({
     }, []);
 
     const rowVirtualizer = useVirtualizer({
-        count: sorted.length,
+        count: skills.length,
         getScrollElement: () => document.getElementById('root'),
         estimateSize: () => 64,
         overscan: 10,
@@ -86,9 +65,9 @@ export function SkillsTable({
 
     // Keyboard navigation
     const focusedIndex = useRowNavigation({
-        rowCount: sorted.length,
+        rowCount: skills.length,
         scrollToRow: index => rowVirtualizer.scrollToIndex(index, { align: 'auto' }),
-        onOpenRow: index => onOpen(sorted[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
+        onOpenRow: index => onOpen(skills[index], parentRef.current?.querySelector(`[data-index="${index}"]`) as HTMLElement),
     });
 
     const borderColor = 'border-border';
@@ -130,7 +109,7 @@ export function SkillsTable({
                 style={{ height: `${totalSize}px`, minHeight: '200px' }}
             >
                 {virtualItems.map((virtualRow) => {
-                    const s = sorted[virtualRow.index];
+                    const s = skills[virtualRow.index];
                     return (
                         <div
                             key={`${s.id}-${virtualRow.index}`}

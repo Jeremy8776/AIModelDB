@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Model } from "../types";
 import { useTheme } from "../context/ThemeContext";
@@ -6,6 +6,8 @@ import { LATEST_CONFIG_VERSION, useSettings } from "../context/SettingsContext";
 import { useUpdate } from "../context/UpdateContext";
 import { useModels, isModelIncomplete } from "./useModels";
 import { useModelFiltering } from "./useModelFiltering";
+import { useListSort } from "./useListSort";
+import { MODEL_SORT_KEYS } from "../utils/filterLogic";
 import { useLazyLoad } from "./useLazyLoad";
 import { ValidationSummary } from "../types/validation";
 import type { ValidateDatabaseOptions } from "./useModelValidation";
@@ -31,8 +33,10 @@ import { useMergeToast } from "./useMergeToast";
  * Main controller hook for the AI Model Database dashboard.
  * Extracts all business logic and state management from AIModelDB.tsx
  * to create a clean separation of concerns.
+ *
+ * @param modelsVisible False while another tab is open.
  */
-export function useDashboardController() {
+export function useDashboardController(modelsVisible = true) {
     const { t } = useTranslation();
     const { theme } = useTheme();
     const { settings, saveSettings } = useSettings();
@@ -115,22 +119,18 @@ export function useDashboardController() {
     } = modelsHook;
 
     // Filtering and pagination
+    // The box shows every key at once; the lists follow when there is time. All tabs use this text.
+    const searchQuery = useDeferredValue(uiState.query.trim());
+    const modelSort = useListSort('models', MODEL_SORT_KEYS, { key: 'release_date', direction: 'desc' }, searchQuery);
     const filteringResult = useModelFiltering(models, {
-        query: uiState.query,
-        domainPick: uiState.domainPick,
-        sortKey: uiState.sortKey,
-        sortDirection: uiState.sortDirection,
-        minDownloads: uiState.minDownloads,
+        ...uiState.filters,
+        query: searchQuery,
+        sortKey: modelSort.sortKey,
+        sortDirection: modelSort.sortDirection,
         pageSize: uiState.pageSize,
-        licenseTypes: uiState.licenseTypes,
-        commercialAllowed: uiState.commercialAllowed,
-        includeTags: uiState.includeTags,
-        excludeTags: uiState.excludeTags,
-        favoritesOnly: uiState.favoritesOnly,
-        hideNSFW: uiState.hideNSFW
-    });
+    }, modelsVisible);
 
-    const { filtered, total, page, setPage, totalPages, pageItems } = filteringResult;
+    const { matched: modelsMatched, unknownCount, filtered, total, page, setPage, totalPages, pageItems } = filteringResult;
 
     // Lazy loading for "All" mode
     const lazyLoadResult = useLazyLoad({
@@ -404,6 +404,11 @@ export function useDashboardController() {
         validationProgress,
 
         // Filtering results
+        searchQuery,
+        modelSort,
+        /** Every model that the search finds, before the sidebar filters. */
+        modelsMatched,
+        unknownCount,
         filtered,
         total,
         page,

@@ -7,12 +7,15 @@ import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SectionEmptyState } from '../SectionEmptyState';
 import { SyncErrorBanner } from '../SyncErrorBanner';
+import { NoMatches } from '../NoMatches';
 import { SkeletonRow } from '../ModelRow';
 import { ModelTable } from '../table/ModelTable';
 import { MCPView } from '../views/MCPView';
 import { SkillsView } from '../views/SkillsView';
 import { McpListState } from '../../hooks/useMcpListState';
 import { SkillListState } from '../../hooks/useSkillListState';
+import { hasActiveFilters } from '../../hooks/useUIState';
+import type { CrossEntityCounts } from '../../utils/searchMatch';
 import { textWithoutTurnedOff, withoutTurnedOff } from '../../services/sync/sourceError';
 import { ActiveEntity, DashboardController, McpStore, SkillStore } from './types';
 
@@ -23,13 +26,22 @@ interface EntityContentProps {
   skills: SkillStore;
   mcpList: McpListState;
   skillList: SkillListState;
+  /** What the search finds in each tab. */
+  matchCounts: CrossEntityCounts;
   /** Global sync (all three entity types). */
   handleSync: () => void;
 }
 
-export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, handleSync }: EntityContentProps) {
+export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, matchCounts, handleSync }: EntityContentProps) {
   const { theme, modalState, settings, saveSettings } = controller;
   const { t } = useTranslation();
+  const searching = controller.searchQuery.length > 0;
+  /** The same ways out on every tab: another tab, no search, no filters. */
+  const wayOut = (hasFilters: boolean, clearFilters: () => void) => ({
+    matchCounts: searching ? matchCounts : undefined,
+    onClearSearch: searching ? () => controller.uiState.setQuery('') : undefined,
+    onClearFilters: hasFilters ? clearFilters : undefined,
+  });
   const turnOffIn = (field: 'dataSources' | 'mcpSources' | 'skillSources') => (id: string) => {
     void saveSettings(current => ({ [field]: { ...current[field], [id]: false } }));
   };
@@ -37,7 +49,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
   if (activeEntity === 'models') {
     const {
       syncState, filtered, models, visibleItems, uiState, hasMore, sentinelRef, displayCount, totalCount,
-      selectedIds, handleSelect, handleSelectAll, handleToggleFavorite, handleToggleNSFWFlag,
+      selectedIds, handleSelect, handleSelectAll, handleToggleFavorite, handleToggleNSFWFlag, modelSort, unknownCount,
     } = controller;
     const sourceErrors = withoutTurnedOff(syncState.sourceErrors, settings.dataSources);
     return (
@@ -65,20 +77,17 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
             onImportCustom={() => modalState.setShowImport(true)}
           />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center min-h-[30vh] p-8 text-center">
-            <p className="text-sm text-text-secondary">
-              {t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
-            </p>
-          </div>
+          <NoMatches
+            message={t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
+            note={unknownCount > 0 ? t('emptyState.unknownNote', { defaultValue: '{{total}} models were left out because the value is not known.', total: unknownCount.toLocaleString() }) : undefined}
+            {...wayOut(hasActiveFilters(uiState.filters), uiState.clearFilters)}
+          />
         ) : (
           <ModelTable
             models={visibleItems}
-            sortKey={uiState.sortKey}
-            sortDirection={uiState.sortDirection}
-            onSortChange={(key, direction) => {
-              uiState.setSortKey(key);
-              uiState.setSortDirection(direction);
-            }}
+            sortKey={modelSort.sortKey}
+            sortDirection={modelSort.sortDirection}
+            onSortChange={modelSort.setSort}
             onModelOpen={(model, element) => {
               if (uiState.open && uiState.open.id === model.id) {
                 uiState.setOpen(null);
@@ -106,10 +115,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
   }
 
   if (activeEntity === 'mcp') {
-    const {
-      mcpPageItems, mcpSortKey, mcpSortDirection, setMcpSortKey, setMcpSortDirection,
-      mcpSelected, setMcpSelected,
-    } = mcpList;
+    const { mcpPageItems, mcpSort, mcpSelected, setMcpSelected } = mcpList;
     return (
       <ErrorBoundary name="MCP Table">
         <MCPView
@@ -118,12 +124,15 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           isSyncing={mcp.isSyncing || mcp.isLoading}
           lastError={textWithoutTurnedOff(mcp.meta.lastError, settings.mcpSources)}
           onTurnOffSource={turnOffIn('mcpSources')}
-          sortKey={mcpSortKey}
-          sortDirection={mcpSortDirection}
-          onSortChange={(key, dir) => {
-            setMcpSortKey(key);
-            setMcpSortDirection(dir);
-          }}
+          sortKey={mcpSort.sortKey}
+          sortDirection={mcpSort.sortDirection}
+          onSortChange={mcpSort.setSort}
+          noMatches={(
+            <NoMatches
+              message={t('mcp.empty.noMatches', { defaultValue: 'No MCP servers match the current filters.' })}
+              {...wayOut(mcpList.hasMcpFilters, mcpList.clearMcpFilters)}
+            />
+          )}
           activeServerId={mcpSelected?.id ?? null}
           onOpen={(server) => setMcpSelected(prev => (prev?.id === server.id ? null : server))}
           onToggleFavorite={mcp.toggleFavorite}
@@ -135,10 +144,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
     );
   }
 
-  const {
-    skillPageItems, skillSortKey, skillSortDirection, setSkillSortKey, setSkillSortDirection,
-    skillSelected, setSkillSelected,
-  } = skillList;
+  const { skillPageItems, skillSort, skillSelected, setSkillSelected } = skillList;
   return (
     <ErrorBoundary name="Skills Table">
       <SkillsView
@@ -147,12 +153,15 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
         isSyncing={skills.isSyncing || skills.isLoading}
         lastError={textWithoutTurnedOff(skills.meta.lastError, settings.skillSources)}
         onTurnOffSource={turnOffIn('skillSources')}
-        sortKey={skillSortKey}
-        sortDirection={skillSortDirection}
-        onSortChange={(key, dir) => {
-          setSkillSortKey(key);
-          setSkillSortDirection(dir);
-        }}
+        sortKey={skillSort.sortKey}
+        sortDirection={skillSort.sortDirection}
+        onSortChange={skillSort.setSort}
+        noMatches={(
+          <NoMatches
+            message={t('skills.empty.noMatches', { defaultValue: 'No skills match the current filters.' })}
+            {...wayOut(skillList.hasSkillFilters, skillList.clearSkillFilters)}
+          />
+        )}
         activeSkillId={skillSelected?.id ?? null}
         onOpen={(skill) => setSkillSelected(prev => (prev?.id === skill.id ? null : skill))}
         onToggleFavorite={skills.toggleFavorite}

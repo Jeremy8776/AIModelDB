@@ -25,6 +25,8 @@ export interface Settings {
   autoMergeDuplicates: boolean;
   /** Rows per page on the Models tab when the app starts. 0 or null: show all. */
   defaultPageSize: number | null;
+  /** Memory of the user's graphics card (on a Mac: all memory), in GB. Null: not set. Read by utils/memoryFit. */
+  memoryGb?: number | null;
   showImportToast: boolean;
   showConsoleButton: boolean;
   // Preferred model provider for validation

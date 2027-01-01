@@ -11,6 +11,9 @@ import { formatReleaseDate } from '../utils/pricing';
 import { realSources } from '../utils/agentSource';
 import { formatPrice, mainApiPrice, mainSubscription, readPrice } from '../utils/priceFormat';
 import { priceSourceOf } from '../utils/priceSource';
+import { memoryFit, memoryNeededGb } from '../utils/memoryFit';
+import { nextRetirement, retiresSoon } from '../utils/retirement';
+import { FIT_COLOR, fitLabel, retirementText, sizeLine } from './modelFacts';
 
 /** "24GB", "8 GB VRAM". Not "webgpu" or "ngboost". */
 const MEMORY_TAG = /^\d+(\.\d+)?\s?gb(\s?v?ram)?$/i;
@@ -58,13 +61,23 @@ export const ModelRow = memo(function ModelRow({
       return price ? [formatPrice(price, settings.currency, t).short] : [];
     });
     const isLocal = model.hosting?.weights_available === true;
-    const memoryTag = isLocal ? (model.tags || []).find(tag => MEMORY_TAG.test(tag)) : undefined;
+    const fit = memoryFit(model, settings.memoryGb);
+    const neededGb = memoryNeededGb(model);
+    const memoryTag = isLocal && !fit ? (model.tags || []).find(tag => MEMORY_TAG.test(tag)) : undefined;
     if (!isLocal && prices.length === 0) return <span>—</span>;
 
     const badge = 'px-1.5 py-0.5 rounded text-sm font-medium whitespace-nowrap';
     return (
       <span className="inline-flex flex-wrap items-center gap-1">
-        {isLocal && (
+        {fit && neededGb !== null && (
+          <span
+            className={`${badge} ${FIT_COLOR[fit]}`}
+            title={t('memoryFit.estimate', { defaultValue: 'Estimate: needs about {{needed}} GB, you have {{memory}} GB. It does not say how fast the model runs.', needed: Math.ceil(neededGb), memory: settings.memoryGb })}
+          >
+            {fitLabel(fit, t)}
+          </span>
+        )}
+        {isLocal && !fit && (
           <span className={`${badge} text-blue-500 bg-blue-500/10`} title={t('table.localHint', { defaultValue: 'The weights can be downloaded. See the licence for what is allowed.' })}>
             {t('common.local', { defaultValue: 'Local' })}
           </span>
@@ -118,6 +131,8 @@ export const ModelRow = memo(function ModelRow({
   const license = m.license?.name || t('common.unknown', { defaultValue: 'Unknown' });
 
   const sources = realSources(m.source);
+  const facts = sizeLine(m, t);
+  const retirement = nextRetirement(m);
 
   return (
     <div
@@ -151,11 +166,15 @@ export const ModelRow = memo(function ModelRow({
         </div>
       </div>
 
-      <div className={`truncate text-sm ${textSecondary}`}>
-        {formatReleaseDate(m)}
+      <div className={`min-w-0 text-sm ${textSecondary}`}>
+        <div className="truncate">{formatReleaseDate(m)}</div>
+        {retirement && retiresSoon(retirement) && (
+          <div className="truncate text-xs text-amber-700 dark:text-amber-400" title={`${retirement.host}: ${retirementText(retirement, t)}`}>{retirementText(retirement, t)}</div>
+        )}
       </div>
-      <div className={`flex items-center gap-2 text-sm ${textSecondary} overflow-hidden`}>
-        <span className="truncate">{m.domain}</span>
+      <div className={`min-w-0 text-sm ${textSecondary}`}>
+        <div className="truncate">{m.domain}</div>
+        {facts && <div className={`truncate text-xs ${subtleText}`} title={facts}>{facts}</div>}
       </div>
       <div className={`min-w-0 overflow-hidden text-sm ${textSecondary}`} title={getCostSummary(m)}>
         {getCostDisplay(m)}

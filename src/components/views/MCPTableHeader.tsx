@@ -1,79 +1,36 @@
-import React from 'react';
-import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+/** Sortable header row for the MCP servers table. Same grid as the Models header. */
 import { useTranslation } from 'react-i18next';
+import type { SortDirection } from '../../utils/compare';
 import { ENTITY_GRID } from '../table/entityGrid';
+import { SortButton } from '../table/SortButton';
 
-export type MCPSortKey = 'name' | 'updatedAt' | 'runtime' | 'setup' | 'verified';
+export const MCP_SORT_KEYS = ['name', 'updatedAt', 'downloads', 'runtime', 'setup', 'verified'] as const;
+export type MCPSortKey = typeof MCP_SORT_KEYS[number];
 
 export interface MCPTableHeaderProps {
-    sortKey: MCPSortKey;
-    sortDirection: 'asc' | 'desc';
-    onSortChange: (key: MCPSortKey, direction: 'asc' | 'desc') => void;
+    sortKey: MCPSortKey | 'match';
+    sortDirection: SortDirection;
+    onSortChange: (key: MCPSortKey, direction: SortDirection) => void;
     theme: 'light' | 'dark';
 }
 
-/**
- * Sortable header row for the MCP servers table. Mirrors the Models
- * TableHeader exactly — same grid, same checkbox column, same
- * sort button visuals — with MCP-relevant column names.
- */
-export function MCPTableHeader({
-    sortKey,
-    sortDirection,
-    onSortChange,
-    theme,
-}: MCPTableHeaderProps) {
+export function MCPTableHeader({ sortKey, sortDirection, onSortChange, theme }: MCPTableHeaderProps) {
     const { t } = useTranslation();
     const textSubtle = theme === 'dark' ? 'text-zinc-400' : 'text-gray-800';
-
-    const handleSortClick = (key: MCPSortKey) => {
-        if (sortKey === key) {
-            onSortChange(key, sortDirection === 'asc' ? 'desc' : 'asc');
-        } else {
-            onSortChange(key, 'desc');
-        }
-    };
-
-    const renderSortButton = (key: MCPSortKey, label: string, hint?: string) => {
-        const isActive = sortKey === key;
-        return (
-            <button
-                onClick={() => handleSortClick(key)}
-                className="flex min-w-0 items-center gap-1 transition-colors cursor-pointer"
-                style={{ color: isActive ? 'var(--accent)' : undefined }}
-                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--accent)'; }}
-                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = ''; }}
-                title={hint}
-            >
-                <span className="truncate">{label}</span>
-                {isActive ? (
-                    sortDirection === 'asc'
-                        ? <ArrowUp className="h-3 w-3 shrink-0" />
-                        : <ArrowDown className="h-3 w-3 shrink-0" />
-                ) : (
-                    <ArrowUpDown className="h-3 w-3 shrink-0 opacity-50" />
-                )}
-            </button>
-        );
-    };
+    const column = (key: MCPSortKey, label: string, first: SortDirection, hint?: string) => (
+        <SortButton label={label} hint={hint} first={first} active={sortKey === key ? sortDirection : null} onSort={direction => onSortChange(key, direction)} />
+    );
 
     return (
         <div className={`${ENTITY_GRID} px-5 py-2 text-xs ${textSubtle} border-b`}>
             <div aria-hidden="true" />
-
-            {renderSortButton('name', t('mcpTable.name', { defaultValue: 'Name' }))}
-            {renderSortButton('updatedAt', t('mcpTable.releaseDate', { defaultValue: 'Release Date' }))}
-            {renderSortButton(
-                'runtime',
-                t('mcpTable.runtime', { defaultValue: 'How to run' }),
-                t('mcpTable.runtimeHint', { defaultValue: 'Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).' })
-            )}
-            {renderSortButton(
-                'setup',
-                t('mcpTable.setup', { defaultValue: 'Setup' }),
-                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.' })
-            )}
-            {renderSortButton('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }))}
+            {column('name', t('mcpTable.name', { defaultValue: 'Name' }), 'asc')}
+            {column('updatedAt', t('mcpTable.releaseDate', { defaultValue: 'Release Date' }), 'desc')}
+            {column('runtime', t('mcpTable.runtime', { defaultValue: 'How to run' }), 'asc',
+                t('mcpTable.runtimeHint', { defaultValue: 'Local install (node, python, docker, …) or remote endpoint (HTTP, SSE, WebSocket).' }))}
+            {column('setup', t('mcpTable.setup', { defaultValue: 'Setup' }), 'asc',
+                t('mcpTable.setupHint', { defaultValue: 'What you have to supply before it runs: API keys, env vars or headers. None means nothing extra needed.' }))}
+            {column('verified', t('mcpTable.verified', { defaultValue: 'Provenance' }), 'desc')}
         </div>
     );
 }
