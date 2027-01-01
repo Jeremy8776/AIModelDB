@@ -228,10 +228,10 @@ function UpdatesCard({ appVersion }: { appVersion: string }) {
             <Download size={24} />
           </div>
           <div className="flex-1">
-            <h4 className="font-semibold text-lg text-white mb-1">
+            <h4 className="font-semibold text-lg text-text mb-1">
               {t('settings.system.updates.newVersion')}
             </h4>
-            <p className="text-sm text-zinc-400 mb-3">
+            <p className="text-sm text-text-secondary mb-3">
               {t('settings.system.updates.available', { version: updateVersion, current: appVersion })}
             </p>
 
