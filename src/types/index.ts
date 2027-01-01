@@ -248,14 +248,14 @@ export type MCPServer = {
   remotes?: MCPRemote[];
   capabilities?: string[];        // typically ["tools", "resources", "prompts"]
 
-  source: string;                 // comma-separated: "mcp-registry, smithery, docker"
+  source: string;                 // comma-separated: "mcp-registry, glama, docker"
   publishedAt?: string | null;
   updatedAt?: string | null;
 
   // Verification flags — kept SEPARATE since each means a different thing
   namespaceVerified?: boolean;    // official registry GitHub OAuth / DNS check
   imageVerified?: boolean;        // Docker-signed
-  directoryVerified?: boolean;    // Smithery / PulseMCP / similar curation
+  directoryVerified?: boolean;    // Glama, Docker or similar curation
 
   license?: LicenseInfo;
   tags?: string[];

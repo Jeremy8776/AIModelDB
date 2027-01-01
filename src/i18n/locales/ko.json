@@ -454,7 +454,7 @@
             },
             "updates": {
                 "title": "업데이트",
-                "description": "AI Model DB Pro의 새 버전을 확인합니다.",
+                "description": "AI Model DB의 새 버전을 확인합니다.",
                 "check": "업데이트 확인",
                 "checking": "업데이트 확인 중...",
                 "newVersion": "새 버전이 감지되었습니다!",
@@ -834,7 +834,6 @@
             "artificialanalysis": "모델 벤치마크",
             "civitai": "커뮤니티 AI 모델",
             "openmodeldb": "오픈 모델 데이터베이스",
-            "civitasbay": "AI 모델 마켓플레이스",
             "ollamaLibrary": "Ollama 라이브러리의 인기 모델"
         },
         "discovery": {
@@ -872,7 +871,6 @@
     },
     "detailPanel": {
         "loadingDetails": "세부 정보 로딩 중...",
-        "viewOnCivitAI": "CivitAI에서 보기",
         "deleteTitle": "모델 삭제",
         "license": "라이센스",
         "type": "유형",

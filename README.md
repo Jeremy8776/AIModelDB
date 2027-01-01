@@ -29,7 +29,7 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
   <img src="docs/art/models.png" alt="The Models tab, searched for models from OpenRouter with at least 500,000 downloads. Each row has the name, the sources, the release date, the domain, the price and the licence. More filters are on the left." width="100%">
 </p>
 
-<p align="center"><sub>One sync on 28/12/2026, with no API keys and no Civitai or CivitasBay: 12,167 models, 21,860 MCP servers and 8,523 skills.</sub></p>
+<p align="center"><sub>One sync on 28/12/2026, with no API keys and no Civitai: 12,167 models, 21,860 MCP servers and 8,523 skills.</sub></p>
 
 > [!IMPORTANT]
 > **Your system will warn you**, because the installers have no commercial code signing certificate.
@@ -43,8 +43,8 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 
 | | Where it comes from | For example |
 |---|---|---|
-| **Models** | 34 sources | Hugging Face, OpenRouter, Ollama, Civitai, Kaggle, Azure AI Foundry, and the catalogues of OpenAI, Anthropic, Google and others |
-| **MCP servers** | 15 sources | The official MCP registry, npm, PyPI, Docker, Smithery, Glama and PulseMCP |
+| **Models** | 33 sources | Hugging Face, OpenRouter, Ollama, Kaggle, Azure AI Foundry, and the catalogues of OpenAI, Anthropic, Google and others |
+| **MCP servers** | 14 sources | The official MCP registry, npm, PyPI, Docker, Glama and PulseMCP |
 | **Skills and rules** | 14 sources | Anthropic and Hugging Face skills, Cursor and Cline rules, Goose extensions and prompt collections |
 
 <p align="center">
@@ -114,7 +114,7 @@ Your provider may charge for these.
 
 > [!WARNING]
 > **The adult content filter can miss things.** It reads names, descriptions and tags, not pictures. If you need a list that is safe
-> for work, switch off **Civitai** and **CivitasBay** in Settings. Most of that content comes from them.
+> for work, keep **Civitai** switched off in Settings. Most of that content comes from it, and it is off until you switch it on.
 
 | | |
 |---|---|
@@ -180,44 +180,9 @@ and [ffmpeg](https://ffmpeg.org), and do not touch the data of an installed app.
 
 </details>
 
-<details>
-<summary><b>Disclaimer: read before use</b></summary>
-
-This software is provided "as is", without warranty of any kind, express or implied. By using AI Model DB, you acknowledge and agree to the following.
-
-**Data sources and terms of service.** AI Model DB is a tool that facilitates access to publicly available APIs and data sources. The software
-itself does not host, store, or redistribute any model data on behalf of users.
-
-Users are solely responsible for:
-
-- Reviewing and complying with the Terms of Service of each data source they choose to enable
-- Ensuring their use of aggregated data complies with applicable laws and regulations
-- Obtaining any necessary permissions or licenses for their intended use of the data
-- Respecting rate limits and fair usage policies of third-party services
-
-The developers of AI Model DB:
-
-- Do not guarantee the accuracy, completeness, or availability of any third-party data
-- Are not responsible for any changes to third-party APIs or Terms of Service
-- Do not endorse or verify any models, content, or information retrieved through this software
-- Accept no liability for any damages arising from the use or inability to use this software
-
-**Third-party services.** This software connects to third-party services including but not limited to Hugging Face, Civitai, OpenModelDB, and
-Artificial Analysis. These services are owned and operated by their respective companies and are subject to their own terms, privacy policies,
-and usage restrictions. Each data source may have different terms regarding commercial vs. non-commercial use, data aggregation and
-redistribution, API usage limits and authentication requirements, and geographic restrictions. Users must independently verify compliance with
-each service's current terms before enabling data synchronization.
-
-**No legal advice.** Nothing in this software or documentation constitutes legal advice. If you have questions about the legality of your
-intended use, consult with a qualified legal professional.
-
-**Indemnification.** By using this software, you agree to indemnify and hold harmless the developers from any claims, damages, or expenses
-arising from your use of the software or violation of any third-party terms of service.
-
-</details>
-
 ## Help and licence
 
 Found a bug or miss something? [Open an issue](https://github.com/Jeremy8776/AIModelDB/issues).
 
-MIT licence. See [LICENSE](LICENSE). You are responsible for following the terms of each source you switch on. The disclaimer above has the details.
+MIT licence. See [LICENSE](LICENSE). Each source has its own terms, and you are responsible for following those of the sources you switch on. See
+[Data sources and third-party services](docs/DISCLAIMER.md).

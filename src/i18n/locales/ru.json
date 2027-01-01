@@ -846,7 +846,6 @@
             "artificialanalysis": "Бенчмарки моделей",
             "civitai": "Сообщество ИИ моделей",
             "openmodeldb": "Открытая база данных моделей",
-            "civitasbay": "Маркетплейс ИИ моделей",
             "ollamaLibrary": "Топовые модели библиотеки Ollama"
         },
         "discovery": {
@@ -884,7 +883,6 @@
     },
     "detailPanel": {
         "loadingDetails": "Загрузка деталей...",
-        "viewOnCivitAI": "Смотреть на CivitAI",
         "deleteTitle": "Удалить модель",
         "license": "Лицензия",
         "type": "Тип",

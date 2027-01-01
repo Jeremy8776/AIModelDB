@@ -70,7 +70,6 @@ proxy('/prompthero-api', 'https://prompthero.com', { to: '' });
 proxy('/liblib-api', 'https://www.liblib.ai', { to: '' });
 proxy('/shakker-api', 'https://www.shakker.ai', { to: '' });
 proxy('/openmodeldb-api', 'https://raw.githubusercontent.com', { to: '' });
-proxy('/civitasbay-api', 'https://civitasbay.org', { to: '' });
 
 registerScrape(app);
 

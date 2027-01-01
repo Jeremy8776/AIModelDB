@@ -11,7 +11,6 @@ export interface SyncOptions {
         artificialanalysis?: boolean;
         civitai?: boolean;
         openmodeldb?: boolean;
-        civitasbay?: boolean;
         ollamaLibrary?: boolean;
         localDiscovery?: boolean;
     };

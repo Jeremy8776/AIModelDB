@@ -454,7 +454,7 @@
             },
             "updates": {
                 "title": "更新",
-                "description": "检查 AI Model DB Pro 的新版本。",
+                "description": "检查 AI Model DB 的新版本。",
                 "check": "检查更新",
                 "checking": "正在检查更新...",
                 "newVersion": "发现新版本！",
@@ -834,7 +834,6 @@
             "artificialanalysis": "模型基准测试",
             "civitai": "社区 AI 模型",
             "openmodeldb": "开放模型数据库",
-            "civitasbay": "AI 模型市场",
             "ollamaLibrary": "Ollama 库中的热门模型"
         },
         "discovery": {
@@ -872,7 +871,6 @@
     },
     "detailPanel": {
         "loadingDetails": "加载详细信息...",
-        "viewOnCivitAI": "在 CivitAI 上查看",
         "deleteTitle": "删除模型",
         "license": "许可证",
         "type": "类型",

@@ -18,14 +18,14 @@ beforeEach(() => {
 
 describe('planSourceSync', () => {
     it('is a full pull the first time, with no cutoff', () => {
-        const plan = planSourceSync('civitasbay', { now: NOW });
+        const plan = planSourceSync('ollama-library', { now: NOW });
         expect(plan).toMatchObject({ mode: 'full', cutoffMs: null, cutoffIso: null });
     });
 
     it('is incremental after a successful pull, with the cutoff pulled back by the safety margin', () => {
-        const plan0 = planSourceSync('civitasbay', { now: NOW });
-        commitSourceSync('civitasbay', plan0, NOW - 2 * DAY);
-        const plan = planSourceSync('civitasbay', { now: NOW });
+        const plan0 = planSourceSync('ollama-library', { now: NOW });
+        commitSourceSync('ollama-library', plan0, NOW - 2 * DAY);
+        const plan = planSourceSync('ollama-library', { now: NOW });
         expect(plan.mode).toBe('incremental');
         expect(plan.cutoffMs).toBe(NOW - 2 * DAY - MARGIN_MS);
         expect(plan.cutoffIso).toBe(new Date(NOW - 3 * DAY).toISOString());

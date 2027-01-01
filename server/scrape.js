@@ -45,7 +45,6 @@ const ALLOWED_SCRAPE_HOSTS = new Set([
   'liblib.ai',
   'shakker.ai',
   'openmodeldb.info',
-  'civitasbay.org',
 ]);
 
 async function resolvesToPrivateAddress(hostname) {

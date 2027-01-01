@@ -6,19 +6,15 @@
  * so this component needs no modal state of its own.
  */
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, Star, Flag } from 'lucide-react';
+import { Loader2, Star, Flag } from 'lucide-react';
 import { Model } from '../../types';
 import { DomainIcon } from '../UI';
 import { kfmt } from '../../utils/format';
-import { handleExternalLink, safeHref } from '../../utils/external-links';
-import { CivitasBayDetails } from '../../services/api/fetchers/image-platforms/civitas-bay-details';
-import { hasSource } from '../../utils/sourceHelpers';
 import { confirmDelete } from './confirmDelete';
 import { TEXT_SUBTLE as textSubtle, BG_INPUT as bgInput } from './styles';
 
 interface DetailHeaderProps {
   model: Model;
-  modelDetails: CivitasBayDetails | null;
   loadingDetails: boolean;
   onClose: () => void;
   onDelete: (modelId: string) => void;
@@ -26,7 +22,7 @@ interface DetailHeaderProps {
   onToggleNSFWFlag?: (model: Model) => void;
 }
 
-export function DetailHeader({ model, modelDetails, loadingDetails, onClose, onDelete, onToggleFavorite, onToggleNSFWFlag }: DetailHeaderProps) {
+export function DetailHeader({ model, loadingDetails, onClose, onDelete, onToggleFavorite, onToggleNSFWFlag }: DetailHeaderProps) {
   const { t } = useTranslation();
 
   return (
@@ -46,24 +42,10 @@ export function DetailHeader({ model, modelDetails, loadingDetails, onClose, onD
           <p className={`mt-2 text-sm ${textSubtle} whitespace-pre-wrap`}>{model.description}</p>
         )}
 
-        {/* Extended Details (CivitasBay/HF) */}
-        {(hasSource(model, 'CivitasBay') || hasSource(model, 'HuggingFace')) && (
-          <div className="mt-3">
-            {loadingDetails && (
-              <div className="flex items-center gap-2 text-sm text-blue-500">
-                <Loader2 className="size-4 animate-spin" />
-                <span>{t('detailPanel.loadingDetails')}</span>
-              </div>
-            )}
-            {modelDetails?.civitaiUrl && (
-              <a
-                href={safeHref(modelDetails.civitaiUrl)}
-                onClick={(e) => handleExternalLink(e, modelDetails.civitaiUrl!)}
-                className="mt-2 inline-flex items-center gap-1 text-sm text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
-              >
-                {t('detailPanel.viewOnCivitAI')} <ExternalLink className="size-3" />
-              </a>
-            )}
+        {loadingDetails && (
+          <div className="mt-3 flex items-center gap-2 text-sm text-blue-500">
+            <Loader2 className="size-4 animate-spin" />
+            <span>{t('detailPanel.loadingDetails')}</span>
           </div>
         )}
       </div>

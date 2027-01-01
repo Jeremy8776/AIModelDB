@@ -7,6 +7,7 @@
  * Without `version=latest` the list holds one record per published version.
  */
 
+import { isDeadEndpoint } from '../../../../utils/deadHosts';
 import { MCPServer, MCPPackage, MCPRemote } from '../../../../types';
 import { sanitizeMeta } from '../../../../utils/sourceHelpers';
 import { UNKNOWN_LICENSE } from '../../utils/license-utils';
@@ -141,7 +142,7 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         environmentVariables: p.environmentVariables,
     }));
 
-    const remotes: MCPRemote[] | undefined = s.remotes?.map(r => ({
+    const remotes: MCPRemote[] | undefined = s.remotes?.filter(r => !isDeadEndpoint(r.url)).map(r => ({
         type: normalizeTransportType(r.type),
         url: r.url ?? null,
         headers: r.headers,

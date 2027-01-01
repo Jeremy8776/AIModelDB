@@ -1,7 +1,7 @@
 // Fills the records that the README pictures show, with a real sync. Run: node docs/art/records.mjs
 //
-// It uses the app's own code and the public sources that need no key. Civitai and CivitasBay are off, because most
-// adult content comes from them. The result goes to node_modules/.cache/readme-art/records.json, which is not in git.
+// It uses the app's own code and the public sources that need no key. Civitai is off, because most
+// adult content comes from it. The result goes to node_modules/.cache/readme-art/records.json, which is not in git.
 // It takes some minutes. Needs Microsoft Edge.
 import { openApp, saveRecords } from './app.mjs';
 
@@ -28,7 +28,7 @@ async function read() {
 }
 
 const { page, close } = await openApp({ models: [PLACEHOLDER], servers: [], skills: [] }, {
-    settings: { dataSources: { civitai: false, civitasbay: false, localDiscovery: false } },
+    settings: { dataSources: { civitai: false, localDiscovery: false } },
 });
 try {
     await page.getByRole('button', { name: 'Sync', exact: true }).click();

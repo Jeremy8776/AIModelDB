@@ -55,7 +55,7 @@ describe('prices', () => {
 
 describe('download counts', () => {
     const header = (downloads: number | null) => render(
-        <DetailHeader model={model({ downloads })} modelDetails={null} loadingDetails={false} onClose={() => { }} onDelete={() => { }} />, { wrapper: Wrapper }
+        <DetailHeader model={model({ downloads })} loadingDetails={false} onClose={() => { }} onDelete={() => { }} />, { wrapper: Wrapper }
     ).container.textContent;
 
     it('show a dash when unknown and 0 when really 0', () => {

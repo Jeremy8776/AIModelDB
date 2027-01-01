@@ -56,7 +56,6 @@ const RATE_LIMITS = {
     '/liblib-api': { maxAttempts: 100, windowMs: 60 * 1000 },
     '/shakker-api': { maxAttempts: 100, windowMs: 60 * 1000 },
     '/openmodeldb-api': { maxAttempts: 100, windowMs: 60 * 1000 },
-    '/civitasbay-api': { maxAttempts: 100, windowMs: 60 * 1000 },
 
     // LLM provider proxies - stricter limits for API validation
     '/openai-api': { maxAttempts: 20, windowMs: 60 * 1000 }, // 20 requests per minute

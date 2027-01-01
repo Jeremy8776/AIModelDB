@@ -454,7 +454,7 @@
             },
             "updates": {
                 "title": "更新",
-                "description": "AI Model DB Proの新しいバージョンを確認します。",
+                "description": "AI Model DBの新しいバージョンを確認します。",
                 "check": "更新を確認",
                 "checking": "更新を確認中...",
                 "newVersion": "新しいバージョンが検出されました！",
@@ -834,7 +834,6 @@
             "artificialanalysis": "モデルベンチマーク",
             "civitai": "コミュニティAIモデル",
             "openmodeldb": "オープンモデルデータベース",
-            "civitasbay": "AIモデルマーケットプレイス",
             "ollamaLibrary": "Ollamaライブラリのトップモデル"
         },
         "discovery": {
@@ -872,7 +871,6 @@
     },
     "detailPanel": {
         "loadingDetails": "詳細を読み込み中...",
-        "viewOnCivitAI": "CivitAIで表示",
         "deleteTitle": "モデルを削除",
         "license": "ライセンス",
         "type": "タイプ",

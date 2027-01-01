@@ -7,7 +7,7 @@ import { API_PROVIDERS } from '../../../constants/apiProviders';
 import { PROVIDER_PRESETS } from '../api-config/providerPresets';
 import { isMissingKey, PROVIDER_KEY_SOURCES } from './sourceKeys';
 
-const fetchers = createModelSources(() => { });
+const fetchers = createModelSources();
 const enabledWith = (sourceKey: string, apiConfig: Record<string, { enabled: boolean; apiKey: string }>) =>
   fetchers.filter(f => f.isEnabled({ dataSources: { [sourceKey]: true }, apiConfig })).length
   + enabledBenchmarkSources({ dataSources: { [sourceKey]: true } }).length;

@@ -5,7 +5,6 @@ import { fetchMCPServersFromGitHubTopics } from '../services/api/fetchers/mcp/gi
 import { fetchMCPServersFromNpm } from '../services/api/fetchers/mcp/npm-registry';
 import { fetchMCPServersFromGlama, GlamaAuthError } from '../services/api/fetchers/mcp/glama';
 import { fetchMCPServersFromPyPI } from '../services/api/fetchers/mcp/pypi';
-import { fetchMCPServersFromSmithery } from '../services/api/fetchers/mcp/smithery';
 import { fetchMCPServersFromCrates } from '../services/api/fetchers/mcp/crates';
 import { fetchMCPServersFromAwesomeList } from '../services/api/fetchers/mcp/awesome-mcp';
 import { fetchMCPReferenceServers } from '../services/api/fetchers/mcp/reference-servers';
@@ -247,19 +246,6 @@ export function useMCPServers() {
             setSourceProgress('pypi', 1);
         };
 
-        const runSmithery = async () => {
-            setSourceProgress('smithery', 0);
-            await fetchMCPServersFromSmithery({
-                maxServers: 1000,
-                abortSignal: controller.signal,
-                onPage: (pageServers, pageIndex) => {
-                    totalFetched += pageServers.length;
-                    mergeServers(pageServers);
-                    setSourceProgress('smithery', pageIndex + 1);
-                },
-            });
-        };
-
         const runApify = async () => {
             setSourceProgress('apify', 0);
             await fetchMCPServersFromApify({
@@ -299,7 +285,6 @@ export function useMCPServers() {
             ['microsoft', runList('microsoft', () => fetchMicrosoftMCPServers({ abortSignal: controller.signal }))],
             ['docker', runList('docker', () => fetchMCPServersFromDockerCatalog({ abortSignal: controller.signal }))],
             ['docker-hub-mcp', runList('docker-hub-mcp', () => fetchMCPServersFromDockerHub({ abortSignal: controller.signal }))],
-            ['smithery', runSmithery],
             ['apify', runApify],
             ['pulsemcp', runList('pulsemcp', () => fetchMCPServersFromPulse({ abortSignal: controller.signal, onWarning: warnFrom('pulsemcp') }))],
             ['crates', runList('crates', () => fetchMCPServersFromCrates({ abortSignal: controller.signal, onWarning: warnFrom('crates') }))],

@@ -43,8 +43,7 @@ export {
 
 // Image generation platform fetchers
 export {
-    fetchCivitai,
-    fetchCivitasBay
+    fetchCivitai
 } from './fetchers';
 
 // Registry fetchers

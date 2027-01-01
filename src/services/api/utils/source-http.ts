@@ -46,7 +46,6 @@ const PROXY_PATHS: [upstream: string, path: string][] = [
     ['https://huggingface.co/api/', '/huggingface-api/'],
     ['https://civitai.com/api/v1/', '/civitai-api/'],
     ['https://api.github.com/', '/github-api/'],
-    ['https://civitasbay.org/', '/civitasbay-api/'],
 ];
 
 const KEY_HEADERS = new Set(['authorization', 'x-api-key', 'x-goog-api-key']);

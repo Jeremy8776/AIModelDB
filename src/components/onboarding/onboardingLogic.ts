@@ -47,7 +47,7 @@ export interface WizardChoices {
 function savedSources(category: EntitySourceCategory, saved: Record<string, boolean> | undefined): Record<string, boolean> {
     return Object.fromEntries(getSourcesForSurface('onboarding', category)
         .filter(source => source.isSelectable)
-        .map(source => [source.key, saved?.[source.key] ?? true]));
+        .map(source => [source.key, saved?.[source.key] ?? !source.startsOff]));
 }
 
 /** The choices as they are saved now. */

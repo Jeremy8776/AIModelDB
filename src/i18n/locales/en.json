@@ -456,7 +456,7 @@
             },
             "updates": {
                 "title": "Updates",
-                "description": "Check for new versions of AI Model DB Pro.",
+                "description": "Check for new versions of AI Model DB.",
                 "check": "Check for Updates",
                 "checking": "Checking for updates...",
                 "newVersion": "New Version Detected!",
@@ -842,7 +842,6 @@
             "artificialanalysis": "Model benchmarks",
             "civitai": "Community AI models",
             "openmodeldb": "Open model database",
-            "civitasbay": "AI model marketplace",
             "ollamaLibrary": "Top models from Ollama library"
         },
         "discovery": {
@@ -880,7 +879,6 @@
     },
     "detailPanel": {
         "loadingDetails": "Loading details...",
-        "viewOnCivitAI": "View on CivitAI",
         "deleteTitle": "Delete Model",
         "license": "License",
         "type": "Type",

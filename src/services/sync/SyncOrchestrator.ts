@@ -48,9 +48,7 @@ export async function orchestrateSync(
 
     let completedSources = 0;
     const activeSources = new Set<string>();
-    const fetchers = createModelSources((source, statusMessage) => live.onProgress?.({
-        current: completedSources, total: fetchers.length, source, statusMessage,
-    })).filter(fetcher => fetcher.isEnabled(options));
+    const fetchers = createModelSources().filter(fetcher => fetcher.isEnabled(options));
 
     const reportProgress = (name?: string, found?: number) => live.onProgress?.({
         current: completedSources,

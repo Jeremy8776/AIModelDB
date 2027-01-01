@@ -23,7 +23,7 @@ Last updated: 27/12/2026.
 | Models | Cohere | Cohere key (Settings > API Config) |
 | Models | NVIDIA NIM | No |
 | Models | ONNX Model Zoo | No |
-| MCP | Smithery (top 1,000 by use) | No |
+| MCP | Smithery. Removed in January 2027: the service closed on 31/10/2026 | No |
 | MCP | crates.io | No |
 | MCP | Awesome MCP Lists (about 5,000 servers) | No |
 | MCP | MCP Reference Servers | No (GitHub token raises the rate limit) |

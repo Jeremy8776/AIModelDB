@@ -11,6 +11,8 @@ export interface EntitySource {
     label: string;
     description: string;
     status: 'available' | 'planned';
+    /** Off until the user switches it on. For a source whose content does not suit every screen. */
+    startsOff?: boolean;
 }
 
 export type EntitySourceCategory = 'models' | 'mcp' | 'skills';
@@ -30,9 +32,8 @@ export const MODEL_SOURCES: EntitySource[] = [
     { key: 'huggingface', label: 'Hugging Face', description: 'REST API for model cards, tags, downloads, licenses, and Spaces links.', status: 'available' },
     { key: 'github', label: 'GitHub Topics', description: 'Repository search for model, inference, and generative-AI projects.', status: 'available' },
     { key: 'artificialanalysis', label: 'Artificial Analysis', description: 'Benchmark and pricing metadata. Needs a free Artificial Analysis API key.', status: 'available' },
-    { key: 'civitai', label: 'Civitai', description: 'Image-generation checkpoints, LoRAs, versions, stats, tags, and licenses.', status: 'available' },
+    { key: 'civitai', label: 'Civitai', description: 'Image-generation checkpoints, LoRAs, versions, stats, tags, and licenses.', status: 'available', startsOff: true },
     { key: 'openmodeldb', label: 'OpenModelDB', description: 'Upscaler and restoration model registry with technical metadata.', status: 'available' },
-    { key: 'civitasbay', label: 'CivitasBay', description: 'Image model marketplace and preservation index.', status: 'available' },
     { key: 'ollamaLibrary', label: 'Ollama Library', description: 'Local-friendly LLM catalog with tags and pull names.', status: 'available' },
     { key: 'kaggle', label: 'Kaggle Models', description: 'Kaggle model hub with framework, licence and votes. Pulls the 500 most-downloaded models.', status: 'available' },
     { key: 'openrouter', label: 'OpenRouter', description: 'Public /api/v1/models endpoint with routing, pricing, context, and parameters.', status: 'available' },
@@ -68,7 +69,6 @@ export const MCP_SOURCES: EntitySource[] = [
     { key: 'github', label: 'GitHub Topics', description: 'Repos tagged mcp-server / modelcontextprotocol.', status: 'available' },
     { key: 'packages', label: 'npm Registry', description: 'Packages with mcp-server / modelcontextprotocol keywords.', status: 'available' },
     { key: 'docker', label: 'Docker MCP Registry', description: 'Docker MCP Catalog: Docker-built and remote servers with secrets, licences and pull counts.', status: 'available' },
-    { key: 'smithery', label: 'Smithery', description: 'Public registry listing with verified flags and use counts. Pulls the 1,000 most-used servers.', status: 'available' },
     { key: 'glama', label: 'Glama', description: 'Large community index with connectors, tool schemas, quality scoring, and gateway metadata. Needs a free Glama API key.', status: 'available' },
     { key: 'pulsemcp', label: 'PulseMCP', description: 'MCP server directory, 5,000 servers at most.', status: 'available' },
     { key: 'pypi', label: 'PyPI', description: 'Python packages with mcp-server in the name. Each sync reads the next part of the list.', status: 'available' },
@@ -98,18 +98,14 @@ export const SKILL_SOURCES: EntitySource[] = [
     { key: 'aider-conventions', label: 'Aider Conventions', description: 'Aider-AI/conventions: community convention files, indexed as metadata.', status: 'available' },
 ];
 
-/** Default enabled state: only wired ("available") sources start on. */
-export const DEFAULT_MODEL_SOURCES: Record<string, boolean> = Object.fromEntries(
-    MODEL_SOURCES.filter(source => source.status === 'available').map(source => [source.key, true])
+/** Every wired source starts on, except one marked `startsOff`. */
+const startingState = (sources: EntitySource[]): Record<string, boolean> => Object.fromEntries(
+    sources.filter(source => source.status === 'available').map(source => [source.key, !source.startsOff])
 );
 
-export const DEFAULT_MCP_SOURCES: Record<string, boolean> = Object.fromEntries(
-    MCP_SOURCES.filter(source => source.status === 'available').map(source => [source.key, true])
-);
-
-export const DEFAULT_SKILL_SOURCES: Record<string, boolean> = Object.fromEntries(
-    SKILL_SOURCES.filter(source => source.status === 'available').map(source => [source.key, true])
-);
+export const DEFAULT_MODEL_SOURCES = startingState(MODEL_SOURCES);
+export const DEFAULT_MCP_SOURCES = startingState(MCP_SOURCES);
+export const DEFAULT_SKILL_SOURCES = startingState(SKILL_SOURCES);
 
 export function getSourceCatalog(category: EntitySourceCategory): EntitySource[] {
     if (category === 'models') return MODEL_SOURCES;

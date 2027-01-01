@@ -2,7 +2,7 @@
  * The list of model sources a sync can run, in registration order.
  * Older fetchers are plain functions, so they get a small adapter here.
  */
-import { Fetcher, SyncCallbacks } from "./SyncTypes";
+import { Fetcher } from "./SyncTypes";
 import { FetcherRegistry } from "./FetcherRegistry";
 import {
     huggingFaceFetcher,
@@ -10,7 +10,6 @@ import {
     ollamaLibraryFetcher,
     fetchArtificialAnalysisIndex,
     fetchCivitai,
-    fetchCivitasBay,
     fetchPopularGenerativeRepos,
     openRouterFetcher,
     anthropicFetcher,
@@ -29,8 +28,7 @@ import {
     openAICompatProviderFetchers,
 } from "../api";
 
-/** `reportStatus` shows a source's own progress text next to the overall progress. */
-export function createModelSources(reportStatus: (source: string, message: string) => void): Fetcher[] {
+export function createModelSources(): Fetcher[] {
     const registry = new FetcherRegistry();
 
     registry.register(huggingFaceFetcher);
@@ -73,21 +71,6 @@ export function createModelSources(reportStatus: (source: string, message: strin
         name: 'GitHub',
         isEnabled: (opts) => opts.dataSources?.github === true,
         fetch: async (opts, callbacks) => fetchPopularGenerativeRepos(30, opts.gitHubToken, callbacks?.abortSignal)
-    });
-
-    registry.register({
-        id: 'civitasBay',
-        name: 'CivitasBay',
-        isEnabled: (opts) => opts.dataSources?.civitasbay === true,
-        fetch: async (opts, callbacks?: SyncCallbacks) => fetchCivitasBay(
-            opts.apiConfig,
-            (message) => {
-                callbacks?.onLog?.(message);
-                reportStatus('CivitasBay', message);
-            },
-            callbacks?.onConfirmLLMCheck,
-            { fullRefresh: opts.fullRefresh, abortSignal: callbacks?.abortSignal }
-        )
     });
 
     return registry.getAll();

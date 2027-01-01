@@ -459,7 +459,7 @@
             },
             "updates": {
                 "title": "التحديثات",
-                "description": "التحقق من وجود إصدارات جديدة من AI Model DB Pro.",
+                "description": "التحقق من وجود إصدارات جديدة من AI Model DB.",
                 "check": "التحقق من التحديثات",
                 "checking": "جاري التحقق من التحديثات...",
                 "newVersion": "تم اكتشاف إصدار جديد!",
@@ -849,7 +849,6 @@
             "artificialanalysis": "معايير النماذج",
             "civitai": "نماذج الذكاء الاصطناعي المجتمعية",
             "openmodeldb": "قاعدة بيانات النماذج المفتوحة",
-            "civitasbay": "سوق نماذج الذكاء الاصطناعي",
             "ollamaLibrary": "أفضل نماذج مكتبة Ollama"
         },
         "discovery": {
@@ -887,7 +886,6 @@
     },
     "detailPanel": {
         "loadingDetails": "جاري تحميل التفاصيل...",
-        "viewOnCivitAI": "عرض على CivitAI",
         "deleteTitle": "حذف النموذج",
         "license": "الترخيص",
         "type": "النوع",

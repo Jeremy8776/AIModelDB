@@ -10,7 +10,7 @@ const toast: ImportToastData = { scope: 'sync', found: 5, added: 1, updated: 0, 
 const breakdown = { models: 5, mcp: 2, skills: 0 };
 
 describe('countFailedSources', () => {
-    const errors = { models: [{}], mcp: 'glama: Request failed: 401 · smithery: timed out', skills: 'github: 500' };
+    const errors = { models: [{}], mcp: 'glama: Request failed: 401 · apify: timed out', skills: 'github: 500' };
 
     it('counts all three lists after a sync of all three', () => {
         expect(countFailedSources({ ...toast, entityBreakdown: breakdown }, errors)).toBe(4);

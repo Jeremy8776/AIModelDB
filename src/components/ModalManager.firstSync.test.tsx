@@ -67,7 +67,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 it('syncs Models, MCP and Skills, and never contacts a source that was switched off in the wizard', async () => {
     render(<SettingsProvider><ModalProvider><App /></ModalProvider></SettingsProvider>);
-    for (const label of [/^CivitasBay/, /^Civitai/]) {
+    for (const label of [/^Kaggle/, /^OpenRouter/]) {
         const box = await screen.findByRole('checkbox', { name: label }, { timeout: 10_000 });
         expect(box).toBeChecked(); // on by default, so a sync with the old settings would fetch it
         fireEvent.click(box);
@@ -80,9 +80,10 @@ it('syncs Models, MCP and Skills, and never contacts a source that was switched 
 
     expect(service.syncAllSources).toHaveBeenCalledTimes(1);
     const options = service.syncAllSources.mock.calls[0][0] as SyncOptions;
-    const contacted = createModelSources(() => {}).filter(source => source.isEnabled(options)).map(source => source.id);
-    expect(contacted).not.toContain('civitasBay');
-    expect(contacted).not.toContain('civitai');
+    const contacted = createModelSources().filter(source => source.isEnabled(options)).map(source => source.id);
+    expect(contacted).not.toContain('kaggle');
+    expect(contacted).not.toContain('openrouter');
+    expect(contacted).not.toContain('civitai'); // off for a new user
     expect(contacted).toContain('github'); // left on, so the wizard's other choices still sync
 
     expect(mcpSync).toHaveBeenCalledTimes(1);

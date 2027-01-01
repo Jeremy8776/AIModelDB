@@ -80,7 +80,6 @@ export function DetailPanel({ model, onClose, onDelete, triggerElement, onToggle
       <div className="flex-1 overflow-y-auto p-5">
         <DetailHeader
           model={model}
-          modelDetails={modelDetails}
           loadingDetails={loadingDetails}
           onClose={onClose}
           onDelete={onDelete}

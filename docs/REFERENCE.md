@@ -257,8 +257,7 @@ only shows it in Settings.
 | **Hugging Face** | `huggingface` | The most downloaded models, up to 10,000 |
 | **OpenRouter** | `openrouter` | Prices, context and modalities |
 | **Artificial Analysis** | `artificialanalysis` | Benchmarks and prices, V2 API. Needs a free API key; a sync skips it without one |
-| **Civitai** | `civitai` | Public REST API, no key. Not available in some countries, and the sync reports that |
-| **CivitasBay** | `civitasbay` | Image generation models |
+| **Civitai** | `civitai` | Off until the user switches it on. Public REST API, no key. Not available in some countries, and the sync reports that |
 | **OpenModelDB** | `openmodeldb` | Upscaler models |
 | **Ollama Library** | `ollamaLibrary` | Local LLMs, with context size and parameters |
 | **GitHub Topics** | `github` | GitHub ML repositories. A token raises the limits |
@@ -271,7 +270,6 @@ only shows it in Settings.
 |--------|-----|-------|
 | **Official MCP Registry** | `mcp-registry` | Latest version of each server, capped at 10,000. The registry is larger, so the list is partial and the sync says so |
 | **npm, PyPI, crates.io** | `packages`, `pypi`, `crates` | PyPI reads the next part of its list at each sync |
-| **Smithery** | `smithery` | The 1,000 most used servers |
 | **Glama** | `glama` | Needs a free API key |
 | **GitHub Topics, Reference Servers, Awesome MCP Lists** | `github`, `reference-servers`, `awesome-mcp` | No key |
 
