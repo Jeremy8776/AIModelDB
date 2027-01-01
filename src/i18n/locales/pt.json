@@ -478,7 +478,9 @@
                 "title": "Recursos",
                 "github": "Repositório GitHub",
                 "releaseNotes": "Notas da Versão",
-                "reportIssue": "Relatar um Problema"
+                "reportIssue": "Relatar um Problema",
+                "openLogs": "Abrir a pasta de registros",
+                "reportHint": "Abre um formulário no GitHub com a versão do app e o seu sistema. Nada mais é enviado."
             },
             "maintenance": {
                 "title": "Manutenção",
@@ -1067,7 +1069,11 @@
         "dbRestoreFailed": "Também não foi possível ler o backup.",
         "dbEmpty": "Começar com uma lista vazia",
         "dbEmptyConfirm": "Isto substitui os dados salvos por uma lista vazia: {{lists}}. Não pode ser desfeito. Uma sincronização traz de volta os registros públicos, mas não os seus favoritos e edições.",
-        "dbEmptyButton": "Substituir por uma lista vazia"
+        "dbEmptyButton": "Substituir por uma lista vazia",
+        "report": "Relatar um problema",
+        "reportHint": "Abre um formulário no GitHub com a versão do app e o seu sistema. Nada mais é enviado.",
+        "copyDetails": "Copiar os detalhes do erro",
+        "copyFailed": "Não foi possível copiar"
     },
     "confirmations": {
         "deleteSelected_one": "Tem certeza de que deseja excluir {{count}} modelo selecionado?",
@@ -1500,7 +1506,10 @@
         "resume": "Retomar agentes",
         "quit": "Sair",
         "hiddenTitle": "O AI Model DB continua em execução",
-        "hiddenBody": "Seus agentes ainda podem usar o banco de dados. Abra ou encerre o aplicativo pelo ícone na bandeja."
+        "hiddenBody": "Seus agentes ainda podem usar o banco de dados. Abra ou encerre o aplicativo pelo ícone na bandeja.",
+        "crashTitle": "O AI Model DB para repetidamente",
+        "crashBody": "O app parou várias vezes em poucos minutos. Seus dados salvos continuam neste computador. Você pode carregar o app novamente ou sair.",
+        "crashReload": "Carregar novamente"
     },
     "registrySearch": {
         "title": "Registo oficial de MCP",

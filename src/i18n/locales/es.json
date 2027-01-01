@@ -478,7 +478,9 @@
                 "title": "Recursos",
                 "github": "Repositorio GitHub",
                 "releaseNotes": "Notas de la Versión",
-                "reportIssue": "Reportar un Problema"
+                "reportIssue": "Reportar un Problema",
+                "openLogs": "Abrir la carpeta de registros",
+                "reportHint": "Abre un formulario en GitHub con la versión de la app y tu sistema. No se envía nada más."
             },
             "maintenance": {
                 "title": "Mantenimiento",
@@ -1067,7 +1069,11 @@
         "dbRestoreFailed": "Tampoco se pudo leer la copia de seguridad.",
         "dbEmpty": "Empezar con una lista vacía",
         "dbEmptyConfirm": "Esto sustituye los datos guardados por una lista vacía: {{lists}}. No se puede deshacer. Una sincronización recupera los registros públicos, pero no tus favoritos ni tus cambios.",
-        "dbEmptyButton": "Sustituir por una lista vacía"
+        "dbEmptyButton": "Sustituir por una lista vacía",
+        "report": "Informar de un problema",
+        "reportHint": "Abre un formulario en GitHub con la versión de la app y tu sistema. No se envía nada más.",
+        "copyDetails": "Copiar los detalles del error",
+        "copyFailed": "No se pudo copiar"
     },
     "confirmations": {
         "deleteSelected_one": "¿Estás seguro de que quieres eliminar {{count}} modelo seleccionado?",
@@ -1500,7 +1506,10 @@
         "resume": "Reanudar agentes",
         "quit": "Salir",
         "hiddenTitle": "AI Model DB sigue en ejecución",
-        "hiddenBody": "Tus agentes pueden seguir usando la base de datos. Abre o cierra la aplicación desde su icono en la bandeja."
+        "hiddenBody": "Tus agentes pueden seguir usando la base de datos. Abre o cierra la aplicación desde su icono en la bandeja.",
+        "crashTitle": "AI Model DB se detiene una y otra vez",
+        "crashBody": "La app se ha detenido varias veces en pocos minutos. Tus datos guardados siguen en este equipo. Puedes volver a cargar la app o salir.",
+        "crashReload": "Volver a cargar"
     },
     "registrySearch": {
         "title": "Registro oficial de MCP",

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // App info
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
     getPlatform: () => ipcRenderer.invoke('get-platform'),
+    getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
+    openLogFolder: () => ipcRenderer.send('open-log-folder'),
 
     // Tell the main process React has mounted, so it can reveal the window
     signalReady: () => ipcRenderer.send('renderer-ready'),

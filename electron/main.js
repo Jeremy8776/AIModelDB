@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, Menu, MenuItem, Tray, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, dialog, safeStorage, screen, Menu, MenuItem, Tray, Notification } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 const { pathToFileURL } = require('url');
@@ -12,6 +12,9 @@ const { translateText } = require('./translate');
 const { registerMcpServer } = require('./mcp');
 const { createSecrets, registerSecretHandlers } = require('./secrets');
 const { createBackgroundMode, registerBackgroundHandlers } = require('./background');
+const { createAppLog } = require('./app-log');
+const { createCrashGuard, logMainProcessErrors } = require('./crash-guard');
+const { createWindowState, FILE_NAME: WINDOW_FILE, MIN_SIZE } = require('./window-state');
 
 // Longest we wait for the renderer to report it has mounted before showing the window anyway.
 const RENDERER_READY_TIMEOUT_MS = 6000;
@@ -20,6 +23,8 @@ const RENDERER_READY_TIMEOUT_MS = 6000;
 let mainWindow = null;
 let splashWindow = null;
 let revealState = null;
+// Size and place of the window from the last time (electron/window-state.js).
+let windowState = null;
 // Local MCP server for agents (electron/mcp). Off until the user enables it.
 let mcpServer = null;
 // Tray icon and hiding instead of closing (electron/background.js). Set when the app is ready.
@@ -52,7 +57,16 @@ function showMainWindow() {
     }
 }
 
-autoUpdater.logger = isDev ? console : null;
+// What went wrong, in a file on this computer only. A second copy quits at once and writes nothing.
+const log = createAppLog({ dir: app.getPath('logs'), home: app.getPath('home') });
+if (isFirstInstance) {
+    log.captureConsole(console);
+    logMainProcessErrors({ process, log });
+    log.write('info', `[App] Start ${app.getVersion()} on ${process.platform} ${process.arch}`);
+}
+const crashGuard = createCrashGuard({ app, dialog, log });
+
+autoUpdater.logger = isDev ? console : log.logger;
 const updates = createUpdateController({
     autoUpdater,
     isDev,
@@ -117,6 +131,7 @@ function revealMainWindow(force = false) {
     }
     state.shown = true;
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
+    if (windowState.isMaximised()) mainWindow.maximize();
     mainWindow.show();
     mainWindow.focus();
     updates.scheduleBackgroundCheck();
@@ -124,11 +139,11 @@ function revealMainWindow(force = false) {
 
 function createWindow() {
     // Create the browser window with themed title bar
+    windowState = windowState || createWindowState({ file: path.join(app.getPath('userData'), WINDOW_FILE), screen });
     mainWindow = new BrowserWindow({
-        width: 1662,
-        height: 1070,
-        minWidth: 1000,
-        minHeight: 700,
+        ...windowState.bounds(),
+        minWidth: MIN_SIZE.width,
+        minHeight: MIN_SIZE.height,
         title: 'AI Model DB',
         icon: path.join(__dirname, '../public/favicon.svg'),
         backgroundColor: '#0a0a0b',
@@ -240,6 +255,9 @@ function createWindow() {
         if (safeUrl) shell.openExternal(safeUrl);
     });
 
+    log.watchPage(mainWindow.webContents);
+    crashGuard.watchWindow(mainWindow);
+    windowState.watch(mainWindow);
     if (background) background.watchWindow(mainWindow);
     mainWindow.on('closed', () => {
         mainWindow = null;
@@ -336,6 +354,20 @@ ipcMain.handle('get-app-version', () => {
 
 ipcMain.handle('get-platform', () => {
     return process.platform;
+});
+
+// For "Report a problem": what the user would have to look up.
+ipcMain.handle('get-system-info', () => ({
+    platform: process.platform, version: process.getSystemVersion(), arch: process.arch,
+}));
+
+ipcMain.on('open-log-folder', (event) => {
+    if (isTrusted(event)) shell.openPath(log.dir);
+});
+
+// The same message as the tray texts (background.js). Each side takes the texts it knows.
+ipcMain.on('background-labels', (event, labels) => {
+    if (isTrusted(event)) crashGuard.setLabels(labels);
 });
 
 // Privileged IPC is only for our own page (never a navigated-away frame).

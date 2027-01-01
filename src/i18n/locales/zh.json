@@ -474,7 +474,9 @@
                 "title": "资源",
                 "github": "GitHub 仓库",
                 "releaseNotes": "发布说明",
-                "reportIssue": "报告问题"
+                "reportIssue": "报告问题",
+                "openLogs": "打开日志文件夹",
+                "reportHint": "打开 GitHub 表单，其中只填入应用版本和系统信息。不会发送其他内容。"
             },
             "maintenance": {
                 "title": "维护",
@@ -1051,7 +1053,11 @@
         "dbRestoreFailed": "备份也无法读取。",
         "dbEmpty": "从空列表开始",
         "dbEmptyConfirm": "这会用空列表替换已保存的数据:{{lists}}。此操作无法撤消。同步可以找回公开记录,但无法找回您的收藏和编辑。",
-        "dbEmptyButton": "替换为空列表"
+        "dbEmptyButton": "替换为空列表",
+        "report": "报告问题",
+        "reportHint": "打开 GitHub 表单，其中只填入应用版本和系统信息。不会发送其他内容。",
+        "copyDetails": "复制错误详情",
+        "copyFailed": "无法复制"
     },
     "confirmations": {
         "deleteSelected": "确定要删除 {{count}} 个选中的模型吗？",
@@ -1478,7 +1484,10 @@
         "resume": "恢复代理",
         "quit": "退出",
         "hiddenTitle": "AI Model DB 仍在运行",
-        "hiddenBody": "代理仍可使用数据库。可通过托盘图标打开或退出应用。"
+        "hiddenBody": "代理仍可使用数据库。可通过托盘图标打开或退出应用。",
+        "crashTitle": "AI Model DB 反复停止运行",
+        "crashBody": "应用在几分钟内多次停止。您保存的数据仍在这台电脑上。您可以重新加载应用或退出。",
+        "crashReload": "重新加载"
     },
     "registrySearch": {
         "title": "官方 MCP 注册表",

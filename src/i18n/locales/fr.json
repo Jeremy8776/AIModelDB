@@ -478,7 +478,9 @@
                 "title": "Ressources",
                 "github": "Dépôt GitHub",
                 "releaseNotes": "Notes de Version",
-                "reportIssue": "Signaler un Problème"
+                "reportIssue": "Signaler un Problème",
+                "openLogs": "Ouvrir le dossier des journaux",
+                "reportHint": "Ouvre un formulaire sur GitHub avec la version de l’app et votre système. Rien d’autre n’est envoyé."
             },
             "maintenance": {
                 "title": "Maintenance",
@@ -1067,7 +1069,11 @@
         "dbRestoreFailed": "La sauvegarde n'a pas pu être lue non plus.",
         "dbEmpty": "Commencer avec une liste vide",
         "dbEmptyConfirm": "Cela remplace les données enregistrées par une liste vide : {{lists}}. C'est irréversible. Une synchronisation ramène les fiches publiques, mais pas vos favoris ni vos modifications.",
-        "dbEmptyButton": "Remplacer par une liste vide"
+        "dbEmptyButton": "Remplacer par une liste vide",
+        "report": "Signaler un problème",
+        "reportHint": "Ouvre un formulaire sur GitHub avec la version de l’app et votre système. Rien d’autre n’est envoyé.",
+        "copyDetails": "Copier les détails de l’erreur",
+        "copyFailed": "Copie impossible"
     },
     "confirmations": {
         "deleteSelected_one": "Êtes-vous sûr de vouloir supprimer {{count}} modèle sélectionné ?",
@@ -1500,7 +1506,10 @@
         "resume": "Reprendre les agents",
         "quit": "Quitter",
         "hiddenTitle": "AI Model DB est toujours ouvert",
-        "hiddenBody": "Vos agents peuvent toujours utiliser la base. Ouvrez ou quittez l’application depuis son icône dans la zone de notification."
+        "hiddenBody": "Vos agents peuvent toujours utiliser la base. Ouvrez ou quittez l’application depuis son icône dans la zone de notification.",
+        "crashTitle": "AI Model DB s’arrête sans cesse",
+        "crashBody": "L’app s’est arrêtée plusieurs fois en quelques minutes. Vos données enregistrées sont toujours sur cet ordinateur. Vous pouvez recharger l’app ou la quitter.",
+        "crashReload": "Recharger"
     },
     "registrySearch": {
         "title": "Registre MCP officiel",

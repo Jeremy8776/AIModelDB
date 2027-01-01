@@ -29,6 +29,16 @@ const DEFAULT_LABELS = {
     hiddenBody: 'Your agents can still use the database. Open or quit the app from its tray icon.',
 };
 
+/** Takes the texts we know from what the renderer sent, and keeps the others as they are. */
+function mergeLabels(labels, next) {
+    const merged = { ...labels };
+    if (!next || typeof next !== 'object') return merged;
+    for (const key of Object.keys(labels)) {
+        if (typeof next[key] === 'string' && next[key].trim()) merged[key] = next[key].slice(0, MAX_LABEL);
+    }
+    return merged;
+}
+
 /**
  * @param {{ app: object, Tray: Function, Menu: object, Notification?: Function, platform: string, argv: string[],
  *   getMainWindow: () => object | null, showWindow: () => void,
@@ -146,10 +156,7 @@ function createBackgroundMode({ app, Tray, Menu, Notification, platform, argv, g
             if (win && !win.isDestroyed() && !active() && !win.isVisible()) showWindow();
         },
         setLabels(next) {
-            if (!next || typeof next !== 'object') return;
-            for (const key of Object.keys(DEFAULT_LABELS)) {
-                if (typeof next[key] === 'string' && next[key].trim()) labels = { ...labels, [key]: next[key].slice(0, MAX_LABEL) };
-            }
+            labels = mergeLabels(labels, next);
             refreshTray();
         },
     };
@@ -165,4 +172,4 @@ function registerBackgroundHandlers({ ipcMain, isTrusted, background }) {
     ipcMain.on('background-labels', (event, labels) => { if (isTrusted(event)) background.setLabels(labels); });
 }
 
-module.exports = { createBackgroundMode, registerBackgroundHandlers, HIDDEN_ARG, LOGIN_ITEM_NAME };
+module.exports = { createBackgroundMode, registerBackgroundHandlers, mergeLabels, HIDDEN_ARG, LOGIN_ITEM_NAME };

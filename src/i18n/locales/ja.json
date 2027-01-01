@@ -474,7 +474,9 @@
                 "title": "リソース",
                 "github": "GitHubリポジトリ",
                 "releaseNotes": "リリースノート",
-                "reportIssue": "問題を報告"
+                "reportIssue": "問題を報告",
+                "openLogs": "ログフォルダーを開く",
+                "reportHint": "アプリのバージョンとシステム情報を入れた GitHub のフォームを開きます。ほかには何も送信しません。"
             },
             "maintenance": {
                 "title": "メンテナンス",
@@ -1051,7 +1053,11 @@
         "dbRestoreFailed": "バックアップも読み込めませんでした。",
         "dbEmpty": "空のリストで始める",
         "dbEmptyConfirm": "保存されたデータを空のリストに置き換えます: {{lists}}。元に戻すことはできません。同期すると公開レコードは戻りますが、お気に入りと編集内容は戻りません。",
-        "dbEmptyButton": "空のリストに置き換える"
+        "dbEmptyButton": "空のリストに置き換える",
+        "report": "問題を報告",
+        "reportHint": "アプリのバージョンとシステム情報を入れた GitHub のフォームを開きます。ほかには何も送信しません。",
+        "copyDetails": "エラーの詳細をコピー",
+        "copyFailed": "コピーできませんでした"
     },
     "confirmations": {
         "deleteSelected": "{{count}}個の選択したモデルを削除してもよろしいですか？",
@@ -1478,7 +1484,10 @@
         "resume": "エージェントを再開",
         "quit": "終了",
         "hiddenTitle": "AI Model DB は実行中です",
-        "hiddenBody": "エージェントは引き続きデータベースを使えます。トレイアイコンからアプリを開くか終了できます。"
+        "hiddenBody": "エージェントは引き続きデータベースを使えます。トレイアイコンからアプリを開くか終了できます。",
+        "crashTitle": "AI Model DB が繰り返し停止しています",
+        "crashBody": "数分の間にアプリが何度も停止しました。保存したデータはこのコンピューターに残っています。アプリを再読み込みするか、終了できます。",
+        "crashReload": "再読み込み"
     },
     "registrySearch": {
         "title": "公式 MCP レジストリ",

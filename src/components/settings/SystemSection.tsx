@@ -4,6 +4,7 @@ import { Settings, Activity, Database, RefreshCw, Trash2, Info, Download, CheckC
 import ThemeContext from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
 import { isElectron, getAppVersion, getPlatform, openExternalUrl, RELEASES_URL } from '../../utils/electron';
+import { openProblemReport } from '../../utils/problemReport';
 import { describeUpdateError } from '../updateErrorText';
 import { useUpdate } from '../../context/UpdateContext';
 import { requestDatabaseDelete } from '../../hooks/useDatabaseDelete';
@@ -157,14 +158,15 @@ export function SystemSection() {
             >
               {t('settings.system.resources.releaseNotes')}
             </a>
-            <a
-              href="https://github.com/Jeremy8776/AIModelDB/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-sm text-accent hover:underline"
-            >
+            <button type="button" onClick={() => { void openProblemReport(); }} className="block text-sm text-accent hover:underline">
               {t('settings.system.resources.reportIssue')}
-            </a>
+            </button>
+            {window.electronAPI?.openLogFolder && (
+              <button type="button" onClick={() => window.electronAPI?.openLogFolder?.()} className="block text-sm text-accent hover:underline">
+                {t('settings.system.resources.openLogs')}
+              </button>
+            )}
+            <p className="text-xs text-text-subtle">{t('settings.system.resources.reportHint')}</p>
           </div>
         </div>
       </div>

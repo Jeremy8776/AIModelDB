@@ -47,12 +47,18 @@ function hideSecret(text, secret) {
     return text.replace(new RegExp(`(?<![A-Za-z0-9])${literal}(?![A-Za-z0-9])`, 'g'), HIDDEN);
 }
 
+/** Removes everything that looks like a key or token. Also used for the log file (app-log.js). */
+function redactSecrets(text) {
+    let out = String(text || '');
+    for (const pattern of KEY_PATTERNS) out = out.replace(pattern, HIDDEN);
+    return out.replace(NAMED_SECRET, `$1${HIDDEN}`);
+}
+
 /** A short, redacted piece of an error body, or undefined when there is nothing to show. */
 function errorSnippet(text, request) {
     let out = String(text || '');
     for (const secret of sentSecrets(request)) out = hideSecret(out, secret);
-    for (const pattern of KEY_PATTERNS) out = out.replace(pattern, HIDDEN);
-    out = out.replace(NAMED_SECRET, `$1${HIDDEN}`).trim();
+    out = redactSecrets(out).trim();
     return out ? out.slice(0, MAX_SNIPPET_CHARS) : undefined;
 }
 
@@ -92,4 +98,4 @@ function nextPageUrl(headers, { requestUrl, finalUrl, validate }) {
     return undefined;
 }
 
-module.exports = { errorSnippet, retryAfterSeconds, nextPageUrl, MAX_SNIPPET_CHARS };
+module.exports = { errorSnippet, redactSecrets, retryAfterSeconds, nextPageUrl, MAX_SNIPPET_CHARS };

@@ -2,8 +2,9 @@
  * App updates: when to check, what to tell the renderer, and when an install may run.
  *
  * Invariants:
- *  - One background check per launch, started from here. The renderer only asks for a check
- *    when the user clicks.
+ *  - Background checks start from here: one after launch, then one a day while the app stays
+ *    open. None runs while a verified update waits for its install. The renderer only asks for
+ *    a check when the user clicks.
  *  - Every 'update-error' carries a `reason` code and `background`. `background: true` means
  *    the user did not ask and nothing is wrong with a file, so the renderer stays quiet
  *    (offline at start). A failed signature check is never background.
@@ -20,6 +21,7 @@ const fs = require('fs');
 const { checkDownloadedUpdate } = require('./update-verify');
 
 const BACKGROUND_CHECK_DELAY_MS = 3000;
+const BACKGROUND_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * @param {{ autoUpdater: object, isDev: boolean, platform: string,
@@ -124,6 +126,7 @@ function createUpdateController({
         if (isDev || scheduled) return;
         scheduled = true;
         setTimeout(runCheck, BACKGROUND_CHECK_DELAY_MS);
+        setInterval(() => { if (!verifiedFile && !userAsked) runCheck(); }, BACKGROUND_CHECK_EVERY_MS);
     }
 
     function download() {
@@ -153,4 +156,4 @@ function createUpdateController({
     };
 }
 
-module.exports = { createUpdateController, BACKGROUND_CHECK_DELAY_MS };
+module.exports = { createUpdateController, BACKGROUND_CHECK_DELAY_MS, BACKGROUND_CHECK_EVERY_MS };

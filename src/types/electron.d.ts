@@ -104,6 +104,9 @@ interface UpdateStatusEvent {
 interface ElectronAPI {
     getAppVersion: () => Promise<string>;
     getPlatform: () => Promise<string>;
+    getSystemInfo?: () => Promise<{ platform: string; version: string; arch: string }>;
+    /** Opens the folder of app.log (electron/app-log.js) in the file manager. */
+    openLogFolder?: () => void;
     openExternal: (url: string) => void;
     checkForUpdates: () => void;
     downloadUpdate: () => void;

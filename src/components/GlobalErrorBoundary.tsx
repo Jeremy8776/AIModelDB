@@ -2,6 +2,7 @@ import React, { ErrorInfo } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { safeText } from "../i18n/safeText";
 import { ClearAppData } from "./ClearAppData";
+import { ProblemActions } from "./ProblemActions";
 
 interface Props {
   children: React.ReactNode;
@@ -39,9 +40,6 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
     console.error('[GlobalErrorBoundary] Component stack:', errorInfo.componentStack);
 
     this.setState({ errorInfo });
-
-    // In production, you might want to send to an error tracking service
-    // e.g., Sentry, LogRocket, etc.
   }
 
   handleReset = () => {
@@ -107,6 +105,11 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
                 {safeText('errors.reloadApp', 'Reload App')}
               </button>
             </div>
+
+            <ProblemActions
+              className="mt-6 justify-center text-gray-300"
+              details={[this.state.error?.stack || this.state.error?.message, this.state.errorInfo?.componentStack].filter(Boolean).join('\n')}
+            />
 
             {/* Emergency reset option */}
             <div className="mt-8 pt-6 border-t border-gray-700">

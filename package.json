@@ -91,6 +91,8 @@
       "electron/**/*",
       "public/favicon.svg",
       "!node_modules/@babel/runtime{,/**/*}",
+      "!node_modules/@fontsource/patrick-hand{,/**/*}",
+      "!node_modules/@fontsource/vt323{,/**/*}",
       "!node_modules/@tanstack/react-virtual{,/**/*}",
       "!node_modules/@tanstack/virtual-core{,/**/*}",
       "!node_modules/html-parse-stringify{,/**/*}",
@@ -166,7 +168,7 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": true,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,

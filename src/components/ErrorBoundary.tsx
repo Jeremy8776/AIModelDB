@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { safeText } from '../i18n/safeText';
+import { ProblemActions } from './ProblemActions';
 
 interface Props {
     children: ReactNode;
@@ -62,6 +63,8 @@ export class ErrorBoundary extends Component<Props, State> {
                         <RefreshCw className="h-4 w-4" />
                         {safeText('errors.tryAgain', 'Try Again')}
                     </button>
+                    <ProblemActions className="mt-4 justify-center text-red-700 dark:text-red-300"
+                        details={[this.props.name, this.state.error?.stack || this.state.error?.message].filter(Boolean).join('\n')} />
                 </div>
             );
         }

@@ -476,7 +476,9 @@
                 "title": "Resources",
                 "github": "GitHub Repository",
                 "releaseNotes": "Release Notes",
-                "reportIssue": "Report an Issue"
+                "reportIssue": "Report an Issue",
+                "openLogs": "Open log folder",
+                "reportHint": "Opens a form on GitHub with your app version and system. Nothing else is sent."
             },
             "maintenance": {
                 "title": "Maintenance",
@@ -1059,7 +1061,11 @@
         "dbRestoreFailed": "The backup could not be read either.",
         "dbEmpty": "Start with an empty list",
         "dbEmptyConfirm": "This replaces the stored data with an empty list: {{lists}}. It cannot be undone. A sync brings public records back, but not your favourites and edits.",
-        "dbEmptyButton": "Replace with an empty list"
+        "dbEmptyButton": "Replace with an empty list",
+        "report": "Report a problem",
+        "reportHint": "Opens a form on GitHub with your app version and system. Nothing else is sent.",
+        "copyDetails": "Copy error details",
+        "copyFailed": "Could not copy"
     },
     "confirmations": {
         "deleteSelected_one": "Are you sure you want to delete {{count}} selected model?",
@@ -1489,7 +1495,10 @@
         "resume": "Resume agents",
         "quit": "Quit",
         "hiddenTitle": "AI Model DB is still running",
-        "hiddenBody": "Your agents can still use the database. Open or quit the app from its tray icon."
+        "hiddenBody": "Your agents can still use the database. Open or quit the app from its tray icon.",
+        "crashTitle": "AI Model DB keeps stopping",
+        "crashBody": "The app stopped several times in a few minutes. Your saved data is still on this computer. You can load the app again or quit it.",
+        "crashReload": "Load again"
     },
     "registrySearch": {
         "title": "Official MCP registry",

@@ -476,7 +476,9 @@
                 "title": "Ressourcen",
                 "github": "GitHub-Repository",
                 "releaseNotes": "Versionshinweise",
-                "reportIssue": "Problem melden"
+                "reportIssue": "Problem melden",
+                "openLogs": "Protokollordner öffnen",
+                "reportHint": "Öffnet ein Formular auf GitHub mit App-Version und System. Sonst wird nichts gesendet."
             },
             "maintenance": {
                 "title": "Wartung",
@@ -1058,7 +1060,11 @@
         "dbRestoreFailed": "Das Backup konnte auch nicht gelesen werden.",
         "dbEmpty": "Mit einer leeren Liste beginnen",
         "dbEmptyConfirm": "Dies ersetzt die gespeicherten Daten durch eine leere Liste: {{lists}}. Es kann nicht rückgängig gemacht werden. Eine Synchronisierung holt öffentliche Einträge zurück, aber nicht Ihre Favoriten und Änderungen.",
-        "dbEmptyButton": "Durch leere Liste ersetzen"
+        "dbEmptyButton": "Durch leere Liste ersetzen",
+        "report": "Problem melden",
+        "reportHint": "Öffnet ein Formular auf GitHub mit App-Version und System. Sonst wird nichts gesendet.",
+        "copyDetails": "Fehlerdetails kopieren",
+        "copyFailed": "Kopieren nicht möglich"
     },
     "confirmations": {
         "deleteSelected_one": "Möchten Sie das ausgewählte Modell ({{count}}) wirklich löschen?",
@@ -1487,7 +1493,10 @@
         "resume": "Agenten fortsetzen",
         "quit": "Beenden",
         "hiddenTitle": "AI Model DB läuft weiter",
-        "hiddenBody": "Ihre Agenten können die Datenbank weiter nutzen. Über das Symbol im Infobereich öffnen oder beenden Sie die App."
+        "hiddenBody": "Ihre Agenten können die Datenbank weiter nutzen. Über das Symbol im Infobereich öffnen oder beenden Sie die App.",
+        "crashTitle": "AI Model DB stürzt immer wieder ab",
+        "crashBody": "Die App ist in wenigen Minuten mehrmals abgestürzt. Ihre gespeicherten Daten sind weiterhin auf diesem Computer. Sie können die App neu laden oder beenden.",
+        "crashReload": "Neu laden"
     },
     "registrySearch": {
         "title": "Offizielle MCP-Registry",

@@ -12,6 +12,7 @@ import { Database, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { HistoryItem } from '../hooks/useSyncHistory';
 import { fmtDateTime } from '../utils/format';
+import { ProblemActions } from './ProblemActions';
 
 export interface UnreadableList {
     /** The name on its tab. */
@@ -79,6 +80,7 @@ export function DatabaseErrorScreen({ lists, backup, onRestore }: Props) {
                     <summary className="cursor-pointer">{t('errors.showDetails')}</summary>
                     {lists.map(list => <p key={list.name} className="mt-2 break-all font-mono">{list.name}: {list.error}</p>)}
                 </details>
+                <ProblemActions className="mt-4 justify-center text-text-secondary" details={lists.map(list => `${list.name}: ${list.error}`).join('\n')} />
             </div>
         </div>
     );
