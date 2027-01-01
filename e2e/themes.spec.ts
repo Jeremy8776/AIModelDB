@@ -50,5 +50,13 @@ for (const preset of SYSTEM_PRESETS.filter(({ id }) => ['light', 'retro', 'sketc
         const open = page.locator('[role="row"][aria-current="true"]');
         await expect(open).toContainText('Image Model 1');
         expect(await open.evaluate(look)).not.toBe(await row(page, 'Audio Model 1').getByRole('row').evaluate(look));
+
+        // In a small window the details lie over the list, and start below the header.
+        await page.setViewportSize({ width: 1000, height: 700 });
+        const sync = (await page.locator('#header-update-db-btn').boundingBox())!;
+        const details = (await page.locator('#model-detail-panel').boundingBox())!;
+        expect(details.y).toBeGreaterThan(sync.y + sync.height + 3); // 3: the drawn shadow
+        const search = (await page.locator('header').first().boundingBox())!;
+        expect(details.y).toBeGreaterThanOrEqual(search.y + search.height - 1);
     });
 }

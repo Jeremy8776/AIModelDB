@@ -154,6 +154,7 @@ nav button,
 /* Search input specific styling for Sketch */
 .app-header input {
   font-family: 'Patrick Hand', 'Segoe Print', cursive !important;
+  padding-block: 2px !important; /* the header keeps its height, and what stands below it starts there */
 }
 
 /* Toolbar (Pagination, Export, etc.) Styling for Sketch */

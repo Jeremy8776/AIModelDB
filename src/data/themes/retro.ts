@@ -182,6 +182,10 @@ button {
   border-color: var(--accent) !important;
 }
 
+[role='row'][aria-current='true'] div {
+  background-color: transparent !important; /* or each cell is a black box on the tint */
+}
+
 /* Model row hover - grid divs (table rows) */
 div.group\\/row:hover,
 .group\\/row:hover,

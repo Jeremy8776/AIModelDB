@@ -73,6 +73,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - Dark styles followed the setting of Windows, not the theme of the app. Many coloured borders and tints did not show at all.
 - The Retro theme was too wide for its table, and Sketch had a grey header.
+- Sketch and Retro did not show which tab and which row was open, and some buttons had text in the colour of their background. A corrected theme now also reaches you when it was already switched on.
 - In Arabic, long names lost their start and not their end.
 - Typing in the search was slow in a large database.
 - **A database that could not be read looked empty**, and the next save could replace it. The app now tries again, saves nothing until the data is read, and tells you.
