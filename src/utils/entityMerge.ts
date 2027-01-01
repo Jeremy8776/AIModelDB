@@ -3,7 +3,7 @@
  * sync pages (append*), untrusted lists (merge*Lists) and the startup load
  * (restore*). Which MCP records belong together is decided in ./mcpMatch.
  */
-import { MCPServer, Skill } from '../types';
+import { MCPPackage, MCPServer, Skill } from '../types';
 import { MCPMatchIndex, isSelfDeclaredMCP, mcpSources } from './mcpMatch';
 import { setFirst } from './modelMatch';
 import { knownIds, withMergedIds } from './recordIds';
@@ -11,8 +11,8 @@ import {
     isUnsafeObjectKey,
     mergeSafeMeta,
     mergeSourceStrings,
-    normalizePackageId,
     normalizeRepoUrl,
+    packageKey,
     sanitizeMeta,
 } from './sourceHelpers';
 import { validateMCPServers, validateSkills } from '../services/api/schemas';
@@ -69,6 +69,13 @@ function safeEditedFields<T extends string>(fields: string[] | undefined, allowe
     return out;
 }
 
+/** One package from two records. Blanks are filled; stored facts only change when `replace` is set. */
+function mergePackage(stored: MCPPackage, incoming: MCPPackage, replace: boolean): MCPPackage {
+    const given = (pkg: MCPPackage) => Object.fromEntries(Object.entries(pkg).filter(([, value]) => hasValue(value)));
+    const merged = (replace ? { ...stored, ...given(incoming) } : { ...incoming, ...given(stored) }) as MCPPackage;
+    return { ...merged, registryType: stored.registryType === 'other' ? incoming.registryType : stored.registryType };
+}
+
 export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPServer {
     const existingEdited = safeEditedFields(existing.editedFields, MCP_EDITABLE_FIELDS);
     const incomingEdited = safeEditedFields(incoming.editedFields, MCP_EDITABLE_FIELDS);
@@ -113,11 +120,13 @@ export function mergeMCPRecords(existing: MCPServer, incoming: MCPServer): MCPSe
         merged.capabilities = capabilities.length > 0 ? capabilities : undefined;
     }
     if (!isProtected('packages')) {
-        type Package = NonNullable<MCPServer['packages']>[number];
-        const packages = new Map<string, Package>();
+        // The publisher's own entry, sent again: what it says now replaces what it said before.
+        const fromPublisher = existing.id.toLowerCase() === incoming.id.toLowerCase() && mcpSources(incoming).includes('mcp-registry');
+        const packages = new Map<string, MCPPackage>();
         for (const pkg of [...(existing.packages || []), ...(incoming.packages || [])]) {
-            const key = `${(pkg.registryType || 'other').toLowerCase()}|${normalizePackageId(pkg.identifier)}`;
-            if (!packages.has(key)) packages.set(key, pkg);
+            const key = packageKey(pkg);
+            const stored = packages.get(key);
+            packages.set(key, stored ? mergePackage(stored, pkg, fromPublisher) : pkg);
         }
         merged.packages = packages.size > 0 ? Array.from(packages.values()) : undefined;
     }

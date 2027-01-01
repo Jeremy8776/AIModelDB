@@ -244,12 +244,14 @@ export function coerceToModel(data: unknown): ValidatedModel | null {
 // ============================================================================
 
 export const MCPPackageSchema = z.object({
-    registryType: z.enum(["npm", "pypi", "oci", "nuget", "other"]),
+    registryType: z.enum(["npm", "pypi", "oci", "nuget", "cargo", "mcpb", "other"]),
     identifier: z.string(),
     version: z.string().nullable().optional(),
     runtimeHint: z.enum(["node", "python", "docker", "binary"]).nullable().optional(),
     transport: z.object({ type: z.string() }).optional(),
     runtimeArguments: z.array(z.unknown()).optional(),
+    packageArguments: z.array(z.unknown()).optional(),
+    fileSha256: z.string().optional(),
     environmentVariables: z.array(z.object({
         name: z.string(),
         description: z.string().optional(),
@@ -266,6 +268,7 @@ export const MCPRemoteSchema = z.object({
         name: z.string(),
         isRequired: z.boolean().optional(),
         isSecret: z.boolean().optional(),
+        value: z.string().optional(),
     })).optional(),
 });
 

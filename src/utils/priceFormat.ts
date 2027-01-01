@@ -134,6 +134,15 @@ export function mainSubscription(model: Pick<Model, 'pricing'>): Pricing | undef
     return (model.pricing || []).find(p => hasAmount(p) && isSubscription(p));
 }
 
+/** USD per 1M tokens, in and out. Null when the model has no token price. A flat token price counts for both. */
+export function tokenPrices(model: Pick<Model, 'pricing'>): { input: number | null; output: number | null } | null {
+    const view = readPrice(mainApiPrice(model), 'USD');
+    if (!view || view.unit.kind !== 'token') return null;
+    // Per-token prices times a million leave tails such as 0.15000000000000002.
+    const clean = (amount: number | null) => (amount === null ? null : Number(amount.toPrecision(6)));
+    return { input: clean(view.input ?? view.flat), output: clean(view.output ?? view.flat) };
+}
+
 /**
  * Sort value for the price column: USD per 1M tokens, the number the badge
  * shows. Null when the model has no token price. A plan or a price per image

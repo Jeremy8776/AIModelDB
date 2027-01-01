@@ -77,5 +77,5 @@ export function readResource(data: ResourceData, args: Record<string, unknown>) 
     const entry = data.validations?.get(validationKey(kind, id));
     const extra: Record<string, unknown> = { last_validated: entry ? { at: entry.at, verdict: entry.verdict } : null };
     if (kind === 'model') extra.missing = missingModelFields(record as Model);
-    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ ...record, ...extra }, null, 2) }] };
+    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ ...record, ...extra }) }] };
 }

@@ -1146,7 +1146,6 @@
         "provenanceHelp": "이 검사는 출처 또는 소유 신호를 보여줍니다. 서버가 안전하거나 감사를 받았음을 보장하지 않습니다.",
         "published": "게시됨",
         "quickStart": "빠른 시작",
-        "quickStartHelp": "MCP 클라이언트 설정에 붙여 넣으세요. 실행 전에 아래의 필수 환경 변수나 헤더를 추가하세요.",
         "remotes": "원격 엔드포인트",
         "repository": "저장소",
         "sources": "소스",
@@ -1165,7 +1164,19 @@
         "notFound": "없음",
         "optional": "선택",
         "required": "필수",
-        "secret": "비밀"
+        "secret": "비밀",
+        "copyCommand": "명령 복사",
+        "copyConfig": "설정 복사",
+        "copyAddress": "주소 복사",
+        "configFor": "설정 대상",
+        "configHelp": "에이전트에 추가하려면 에이전트를 선택하고 설정을 복사하세요. 각 <NAME>을 실제 값으로 바꾸세요.",
+        "clientClaudeCode": "Claude Code(명령)",
+        "clientJson": "Claude Desktop, Cursor 등(JSON)",
+        "clientVsCode": "VS Code(JSON)",
+        "noSafeCommand": "이 서버에는 명령줄에서 안전하지 않은 문자가 있습니다. JSON 설정을 사용하세요.",
+        "optionalSettings": "선택 설정(포함되지 않음): {{names}}",
+        "runFirst": "먼저 실행하세요",
+        "downloadBundle": "번들 다운로드(.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "디렉터리 등재",

@@ -41,9 +41,7 @@ export function isMCPCrate(crate: CratesIoCrate): boolean {
 export function mapCrateToMCPServer(crate: CratesIoCrate): MCPServer {
     const version = crate.max_stable_version || crate.newest_version || null;
     const pkg: MCPPackage = {
-        // shortcut: MCPPackage has no "cargo" registry type yet, add one when
-        // the Quick Start panel learns `cargo install`.
-        registryType: 'other',
+        registryType: 'cargo',
         identifier: crate.name,
         version,
         runtimeHint: 'binary',

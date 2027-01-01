@@ -1146,7 +1146,6 @@
         "provenanceHelp": "这些检查显示来源或所有权信号。它们不保证服务器安全或经过审计。",
         "published": "发布时间",
         "quickStart": "快速开始",
-        "quickStartHelp": "粘贴到您的 MCP 客户端配置中。运行前请添加下方所需的环境变量或请求头。",
         "remotes": "远程端点",
         "repository": "代码仓库",
         "sources": "来源",
@@ -1165,7 +1164,19 @@
         "notFound": "未找到",
         "optional": "可选",
         "required": "必填",
-        "secret": "机密"
+        "secret": "机密",
+        "copyCommand": "复制命令",
+        "copyConfig": "复制配置",
+        "copyAddress": "复制地址",
+        "configFor": "配置目标",
+        "configHelp": "要添加到代理，请选择代理并复制配置。将每个 <NAME> 替换为你自己的值。",
+        "clientClaudeCode": "Claude Code（命令）",
+        "clientJson": "Claude Desktop、Cursor 等（JSON）",
+        "clientVsCode": "VS Code（JSON）",
+        "noSafeCommand": "此服务器包含在命令行中不安全的字符。请使用 JSON 配置。",
+        "optionalSettings": "可选设置（未包含）：{{names}}",
+        "runFirst": "先运行此命令",
+        "downloadBundle": "下载捆绑包（.mcpb）"
     },
     "mcpFilters": {
         "directoryVerified": "已列入目录",

@@ -1166,7 +1166,6 @@
         "provenanceHelp": "Estas comprobaciones muestran señales de origen o de propiedad. No garantizan que el servidor sea seguro ni que esté auditado.",
         "published": "Publicado",
         "quickStart": "Inicio rápido",
-        "quickStartHelp": "Pégalo en la configuración de tu cliente MCP. Antes de ejecutarlo, añade las variables de entorno o cabeceras necesarias que aparecen abajo.",
         "remotes": "Endpoints remotos",
         "repository": "Repositorio",
         "sources": "Fuentes",
@@ -1185,7 +1184,19 @@
         "notFound": "No encontrado",
         "optional": "opcional",
         "required": "obligatorio",
-        "secret": "secreto"
+        "secret": "secreto",
+        "copyCommand": "Copiar comando",
+        "copyConfig": "Copiar configuración",
+        "copyAddress": "Copiar dirección",
+        "configFor": "Configuración para",
+        "configHelp": "Para añadirlo a un agente, elige el agente y copia la configuración. Sustituye cada <NAME> por tu propio valor.",
+        "clientClaudeCode": "Claude Code (comando)",
+        "clientJson": "Claude Desktop, Cursor y otros (JSON)",
+        "clientVsCode": "VS Code (JSON)",
+        "noSafeCommand": "Este servidor tiene caracteres que no son seguros en una línea de comandos. Usa la configuración JSON.",
+        "optionalSettings": "Ajustes opcionales, no incluidos: {{names}}",
+        "runFirst": "Ejecuta esto primero",
+        "downloadBundle": "Descargar paquete (.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "En un directorio",

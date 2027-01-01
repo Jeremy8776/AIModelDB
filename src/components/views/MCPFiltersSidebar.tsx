@@ -4,7 +4,7 @@ import type { McpFilters } from '../../utils/mcpListLogic';
 import { FilterCheckbox, FilterPanel, FilterSelect } from '../layout/FilterPanel';
 
 export type MCPTransportFilter = 'all' | 'stdio' | 'streamable-http' | 'sse' | 'websocket';
-export type MCPRegistryFilter = 'all' | 'npm' | 'pypi' | 'oci' | 'nuget' | 'other';
+export type MCPRegistryFilter = 'all' | 'npm' | 'pypi' | 'oci' | 'nuget' | 'cargo' | 'mcpb' | 'other';
 export type MCPVerifiedFilter = 'all' | 'namespace' | 'image' | 'directory';
 
 const TRANSPORTS = ['stdio', 'streamable-http', 'sse', 'websocket'] as const;
@@ -51,6 +51,8 @@ export function MCPFiltersSidebar({ transports, filters, onChange, hasFilters, o
                     { value: 'pypi', label: 'PyPI' },
                     { value: 'oci', label: 'OCI (Docker)' },
                     { value: 'nuget', label: 'NuGet' },
+                    { value: 'cargo', label: 'Cargo (Rust)' },
+                    { value: 'mcpb', label: 'MCPB' },
                     { value: 'other', label: t('common.other', { defaultValue: 'Other' }) },
                 ]}
             />

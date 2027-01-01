@@ -1146,7 +1146,6 @@
         "provenanceHelp": "これらのチェックは出所や所有のシグナルを示します。サーバーが安全である、または監査済みであることを保証するものではありません。",
         "published": "公開日",
         "quickStart": "クイックスタート",
-        "quickStartHelp": "MCP クライアントの設定に貼り付けてください。実行前に、下記の必要な環境変数やヘッダーを追加してください。",
         "remotes": "リモートエンドポイント",
         "repository": "リポジトリ",
         "sources": "ソース",
@@ -1165,7 +1164,19 @@
         "notFound": "なし",
         "optional": "任意",
         "required": "必須",
-        "secret": "機密"
+        "secret": "機密",
+        "copyCommand": "コマンドをコピー",
+        "copyConfig": "設定をコピー",
+        "copyAddress": "アドレスをコピー",
+        "configFor": "設定の対象",
+        "configHelp": "エージェントに追加するには、エージェントを選んで設定をコピーします。各 <NAME> は自分の値に置き換えてください。",
+        "clientClaudeCode": "Claude Code（コマンド）",
+        "clientJson": "Claude Desktop、Cursor など（JSON）",
+        "clientVsCode": "VS Code（JSON）",
+        "noSafeCommand": "このサーバーには、コマンドラインで安全に使えない文字が含まれています。JSON 設定を使ってください。",
+        "optionalSettings": "任意の設定（含まれていません）：{{names}}",
+        "runFirst": "先にこれを実行",
+        "downloadBundle": "バンドルをダウンロード（.mcpb）"
     },
     "mcpFilters": {
         "directoryVerified": "ディレクトリ掲載",

@@ -213,12 +213,14 @@ export type RiskScore = {
  * Package install metadata for an MCP server (one per package registry).
  */
 export type MCPPackage = {
-  registryType: "npm" | "pypi" | "oci" | "nuget" | "other";
+  registryType: "npm" | "pypi" | "oci" | "nuget" | "cargo" | "mcpb" | "other"; // mcpb: a bundle, and the identifier is its download URL
   identifier: string;             // e.g. "@modelcontextprotocol/server-filesystem"
   version?: string | null;
   runtimeHint?: "node" | "python" | "docker" | "binary" | null;
   transport?: { type: string };
-  runtimeArguments?: unknown[];   // canonical schema-defined args
+  runtimeArguments?: unknown[];   // for npx, uvx or docker (utils/mcpArgs.ts reads them)
+  packageArguments?: unknown[];   // for the server itself
+  fileSha256?: string;            // checksum of an mcpb bundle
   environmentVariables?: Array<{
     name: string;
     description?: string;
@@ -238,6 +240,7 @@ export type MCPRemote = {
     name: string;
     isRequired?: boolean;
     isSecret?: boolean;
+    value?: string;               // a fixed value or a template such as "Bearer {token}"
   }>;
 };
 

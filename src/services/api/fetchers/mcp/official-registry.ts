@@ -44,6 +44,8 @@ export interface RawRegistryEntry {
             runtimeHint?: string;
             transport?: { type: string };
             runtimeArguments?: unknown[];
+            packageArguments?: unknown[];
+            fileSha256?: string;
             environmentVariables?: Array<{
                 name: string;
                 description?: string;
@@ -59,6 +61,7 @@ export interface RawRegistryEntry {
                 name: string;
                 isRequired?: boolean;
                 isSecret?: boolean;
+                value?: string;
             }>;
         }>;
     };
@@ -87,7 +90,7 @@ interface RegistryResponse {
  */
 function normalizeRegistryType(raw: string): MCPPackage['registryType'] {
     const r = raw.toLowerCase();
-    if (r === 'npm' || r === 'pypi' || r === 'oci' || r === 'nuget') return r;
+    if (r === 'npm' || r === 'pypi' || r === 'oci' || r === 'nuget' || r === 'cargo' || r === 'mcpb') return r;
     return 'other';
 }
 
@@ -139,6 +142,8 @@ export function mapRegistryEntryToMCPServer(raw: RawRegistryEntry): MCPServer {
         runtimeHint: normalizeRuntimeHint(p.runtimeHint),
         transport: p.transport,
         runtimeArguments: p.runtimeArguments,
+        packageArguments: p.packageArguments,
+        fileSha256: p.fileSha256,
         environmentVariables: p.environmentVariables,
     }));
 

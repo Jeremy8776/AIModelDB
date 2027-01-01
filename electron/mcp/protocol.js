@@ -22,6 +22,7 @@
  */
 
 const { WRITE_TOOLS, APP_ONLY_TOOLS, APPROVE_TOOLS } = require('./tools');
+const { checkArgs } = require('./check-args');
 const { resourceLinks, RESOURCE_TEMPLATES } = require('./resources');
 const { toMarkdown } = require('./markdown');
 const { PROMPTS, getPrompt, PromptError } = require('./prompts');
@@ -87,7 +88,7 @@ function listTools(ctx) {
 /** Wraps a tool value as an MCP tool result. */
 function toolResult(name, value, output = {}) {
     const structured = value && typeof value === 'object' && !Array.isArray(value) ? value : { result: value };
-    const text = output.format === 'markdown' ? toMarkdown(name, structured) : JSON.stringify(value, null, 2);
+    const text = output.format === 'markdown' ? toMarkdown(name, structured) : JSON.stringify(value);
     return {
         content: [{ type: 'text', text }, ...resourceLinks(name, structured)],
         structuredContent: structured,
@@ -100,13 +101,15 @@ const messageOf = (error) => (error && error.message ? error.message : String(er
 
 async function callTool(id, params, ctx) {
     const name = params && params.name;
-    if (typeof name !== 'string' || !ctx.tools.some(t => t.name === name)) {
+    const tool = typeof name === 'string' ? ctx.tools.find(t => t.name === name) : undefined;
+    if (!tool) {
         return errorResponse(id, ERR_INVALID_PARAMS, `Unknown tool: ${String(name)}`);
     }
     if (WRITE_TOOLS.has(name) && !canWrite(ctx)) return resultResponse(id, toolError(READ_ONLY_MESSAGE));
     if (APPROVE_TOOLS.has(name) && !canApprove(ctx)) return resultResponse(id, toolError(APPROVE_REFUSED_MESSAGE));
-    const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+    const given = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
     try {
+        const args = WRITE_TOOLS.has(name) ? given : checkArgs(tool, given);
         return resultResponse(id, toolResult(name, withoutHiddenText(await ctx.callTool(name, args)), ctx.output));
     } catch (error) {
         return resultResponse(id, toolError(messageOf(error)));

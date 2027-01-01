@@ -8,6 +8,7 @@ import { LastConfirmed } from '../detail/LastConfirmed';
 import { SourceBadges } from '../detail/SourceBadges';
 import { confirmDelete } from '../detail/confirmDelete';
 import { fmtDate } from '../../utils/format';
+import { skillInstallCommand } from '../../utils/skillInstall';
 import { redistributionLabel, skillOriginLabel, skillTypeLabel } from './skillLabels';
 
 interface SkillsDetailPanelProps {
@@ -35,6 +36,7 @@ export function SkillsDetailPanel({
 
     const meta = (skill._meta || {}) as { author?: { name?: string }; version?: string; homepage?: string };
     const requires = skill.requires || {};
+    const installCommand = skillInstallCommand(skill);
     const commercial = commercialUseOf(skill.license);
     const hasRequirements =
         (Array.isArray(requires.mcps) && requires.mcps.length > 0)
@@ -98,9 +100,9 @@ export function SkillsDetailPanel({
                     </div>
                 )}
 
-                {skill.install_command && (
+                {installCommand && (
                     <Section title={t('skillsDetail.install', { defaultValue: 'Install' })}>
-                        <CopyableCommand command={skill.install_command} />
+                        <CopyableCommand command={installCommand} />
                     </Section>
                 )}
 

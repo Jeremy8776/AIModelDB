@@ -7,19 +7,23 @@
  * next list (models, servers or skills) for the caller to store, and
  * submit_validation also returns the validation entry and any flag to raise.
  *
- * Results are kept compact: search tools return summary rows, get_* tools the
- * full record. Paging is capped at MAX_LIMIT so one call cannot dump the whole
- * database into an agent's context.
+ * Results are kept compact: search tools (./agentSearch.ts) return pages of summary
+ * rows, get_* tools the record without bookkeeping (./agentRecord.ts).
  */
-import { EntityType, Model, MCPServer, Skill } from '../../types';
+import { Model, MCPServer, Skill } from '../../types';
 import { commercialUseOf } from '../api/utils/license-utils';
 import { capabilitiesOf } from '../../utils/modelCapabilities';
-import { compileSearch, searchRecords, sortByMatch } from '../../utils/searchMatch';
-import { SEARCH_OPERATORS } from '../../utils/searchQuery';
+import { CONFIG_CLIENTS } from '../../utils/mcpConfig';
+import { getSetupRequirement } from '../../utils/mcpDisplay';
+import { isDeprecated, isInstallable, verifiedBy } from '../../utils/mcpStatus';
+import { skillInstallCommand } from '../../utils/skillInstall';
 import { addModel, enrichModel } from './agentWrites';
 import { addMcpServer, enrichMcpServer, enrichSkill } from './agentEntityWrites';
 import { MISSING_MODEL_FIELDS, missingModelFields } from '../../utils/missingFields';
-import { modelRow, OutputOptions, serverRow, skillRow } from './agentRows';
+import { installConfig } from './agentInstall';
+import { agentRecord } from './agentRecord';
+import { modelRow, OutputOptions } from './agentRows';
+import { Args, bool, page, searchModels, searchServers, searchSkills, sourceKeys, str } from './agentSearch';
 import {
     buildValidationEntry, findRecordName, getValidationQueue, parseSubmitValidation,
     RecordKind, ValidationEntry, validationKey, ValidationMap,
@@ -60,34 +64,8 @@ export interface CallOptions {
     client?: string;
 }
 
-const DEFAULT_LIMIT = 25;
-const MAX_LIMIT = 200;
 const MAX_COMPARE = 6;
 const EMPTY_VALIDATIONS: ValidationMap = new Map();
-
-type Args = Record<string, unknown>;
-
-const str = (args: Args, key: string): string | undefined => {
-    const value = args[key];
-    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-};
-const num = (args: Args, key: string): number | undefined => {
-    const value = args[key];
-    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-};
-const bool = (args: Args, key: string): boolean | undefined => {
-    const value = args[key];
-    return typeof value === 'boolean' ? value : undefined;
-};
-
-function page<T>(items: T[], args: Args) {
-    const limit = Math.min(Math.max(Math.floor(num(args, 'limit') ?? DEFAULT_LIMIT), 1), MAX_LIMIT);
-    const offset = Math.max(Math.floor(num(args, 'offset') ?? 0), 0);
-    return { total: items.length, offset, limit, items: items.slice(offset, offset + limit) };
-}
-
-const sourceKeys = (source: string | undefined) => (source || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-const hasSource = (record: { source: string }, wanted?: string) => !wanted || sourceKeys(record.source).includes(wanted.toLowerCase());
 
 function lastValidated(validations: ValidationMap, kind: RecordKind, id: string) {
     const entry = validations.get(validationKey(kind, id));
@@ -113,42 +91,6 @@ function dbStats({ models, servers, skills, validations = EMPTY_VALIDATIONS }: A
         top_mcp_sources: topCounts(servers.flatMap(s => sourceKeys(s.source))),
         skill_types: topCounts(skills.map(s => s.type)),
     };
-}
-
-/** Filters in the query that were not applied, so an agent does not take the answer for a filtered one. */
-function queryNotes(kind: EntityType, query: string): { notes?: string[] } {
-    const notes = compileSearch(kind, query).issues.map(issue => (issue.kind === 'unknown'
-        ? `"${issue.text}" was searched as plain text: there is no "${issue.operator}:" filter. Filters: ${SEARCH_OPERATORS.map(o => `${o}:`).join(' ')}`
-        : `"${issue.text}" was ignored: its value could not be read.`));
-    return notes.length > 0 ? { notes } : {};
-}
-
-function searchModels(data: AgentData, args: Args, options: OutputOptions) {
-    const validations = data.validations ?? EMPTY_VALIDATIONS;
-    const query = str(args, 'query') ?? '';
-    const domain = str(args, 'domain');
-    const provider = str(args, 'provider')?.toLowerCase();
-    const source = str(args, 'source');
-    const licenseType = str(args, 'license_type');
-    const commercial = bool(args, 'commercial_use');
-    const minDownloads = num(args, 'min_downloads');
-    const sort = str(args, 'sort') ?? (compileSearch('models', query).ranked ? 'match' : 'downloads');
-
-    const hits = searchRecords('models', data.models, query).filter(m =>
-        (!domain || m.domain === domain)
-        && (!provider || (m.provider || '').toLowerCase().includes(provider))
-        && hasSource(m, source)
-        && (!licenseType || m.license?.type === licenseType)
-        && (commercial === undefined || commercialUseOf(m.license) === commercial)
-        && (minDownloads === undefined || (m.downloads ?? 0) >= minDownloads));
-
-    const sorted = sort === 'match' ? sortByMatch('models', hits, query) : hits.slice().sort((a, b) => {
-        if (sort === 'name') return a.name.localeCompare(b.name);
-        if (sort === 'release_date') return (b.release_date || '').localeCompare(a.release_date || '');
-        return (b.downloads ?? 0) - (a.downloads ?? 0);
-    });
-    const result = page(sorted, args);
-    return { ...result, items: result.items.map(m => modelRow(m, options, lastValidated(validations, 'model', m.id))), ...queryNotes('models', query) };
 }
 
 function findIncomplete(models: Model[], args: Args, options: OutputOptions, validations: ValidationMap) {
@@ -251,7 +193,7 @@ function submitValidation(data: AgentData, args: unknown, client?: string): Agen
 
 export const AGENT_TOOL_NAMES = [
     'db_stats', 'search_models', 'get_model', 'find_incomplete_models', 'compare_models',
-    'search_mcp_servers', 'get_mcp_server', 'search_skills', 'get_skill',
+    'search_mcp_servers', 'get_mcp_server', 'get_install_config', 'search_skills', 'get_skill',
     'enrich_model', 'add_model', 'enrich_mcp_server', 'add_mcp_server', 'enrich_skill',
     'get_validation_queue', 'submit_validation',
 ] as const;
@@ -260,41 +202,36 @@ export function runAgentTool(name: string, rawArgs: unknown, data: AgentData, op
     const args: Args = rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? rawArgs as Args : {};
     const output = options.output ?? {};
     const validations = data.validations ?? EMPTY_VALIDATIONS;
+    const full = bool(args, 'full') === true;
     switch (name) {
         case 'db_stats':
             return { value: dbStats(data) };
         case 'search_models':
-            return { value: searchModels(data, args, output) };
+            return { value: searchModels(data.models, args, output, id => lastValidated(validations, 'model', id)) };
         case 'get_model': {
             const model = getById(data.models, args, 'model', 'search_models');
-            return { value: { ...model, missing: missingModelFields(model), last_validated: lastValidated(validations, 'model', model.id) } };
+            return { value: agentRecord(model, { missing: missingModelFields(model), last_validated: lastValidated(validations, 'model', model.id) }, full) };
         }
         case 'find_incomplete_models':
             return { value: findIncomplete(data.models, args, output, validations) };
         case 'compare_models':
             return { value: compareModels(data.models, args) };
-        case 'search_mcp_servers': {
-            const query = str(args, 'query') ?? '';
-            const source = str(args, 'source');
-            const hits = searchRecords('mcp', data.servers, query).filter(s => hasSource(s, source));
-            // Without words every record scores the same, and the most downloaded come first.
-            const result = page(sortByMatch('mcp', hits, query), args);
-            return { value: { ...result, items: result.items.map(s => serverRow(s, output)), ...queryNotes('mcp', query) } };
-        }
+        case 'search_mcp_servers':
+            return { value: searchServers(data.servers, args, output) };
         case 'get_mcp_server': {
             const server = getById(data.servers, args, 'MCP server', 'search_mcp_servers');
-            return { value: { ...server, last_validated: lastValidated(validations, 'mcp_server', server.id) } };
+            const facts = { installable: isInstallable(server), setup: getSetupRequirement(server), verified: verifiedBy(server), deprecated: isDeprecated(server) };
+            return { value: agentRecord(server, { ...facts, last_validated: lastValidated(validations, 'mcp_server', server.id) }, full) };
         }
-        case 'search_skills': {
-            const query = str(args, 'query') ?? '';
-            const type = str(args, 'type');
-            const hits = searchRecords('skills', data.skills, query).filter(s => !type || s.type === type);
-            const result = page(sortByMatch('skills', hits, query), args);
-            return { value: { ...result, items: result.items.map(s => skillRow(s, output)), ...queryNotes('skills', query) } };
+        case 'get_install_config': {
+            const client = CONFIG_CLIENTS.find(known => known === args.client) ?? 'json';
+            return { value: installConfig(getById(data.servers, args, 'MCP server', 'search_mcp_servers'), client) };
         }
+        case 'search_skills':
+            return { value: searchSkills(data.skills, args, output) };
         case 'get_skill': {
             const skill = getById(data.skills, args, 'skill', 'search_skills');
-            return { value: { ...skill, last_validated: lastValidated(validations, 'skill', skill.id) } };
+            return { value: agentRecord(skill, { install_command: skillInstallCommand(skill), last_validated: lastValidated(validations, 'skill', skill.id) }, full) };
         }
         case 'enrich_model':
             return runEnrich('model', data, args);

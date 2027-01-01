@@ -1161,7 +1161,6 @@
         "provenanceHelp": "تعرض هذه الفحوص إشارات المصدر أو الملكية. لا تضمن أن الخادم آمن أو مدقَّق.",
         "published": "تاريخ النشر",
         "quickStart": "بدء سريع",
-        "quickStartHelp": "الصق في إعدادات عميل MCP لديك. أضف متغيرات البيئة أو الترويسات المطلوبة أدناه قبل التشغيل.",
         "remotes": "نقاط النهاية البعيدة",
         "repository": "المستودع",
         "sources": "المصادر",
@@ -1180,7 +1179,19 @@
         "notFound": "غير موجود",
         "optional": "اختياري",
         "required": "مطلوب",
-        "secret": "سري"
+        "secret": "سري",
+        "copyCommand": "نسخ الأمر",
+        "copyConfig": "نسخ الإعدادات",
+        "copyAddress": "نسخ العنوان",
+        "configFor": "الإعدادات لـ",
+        "configHelp": "لإضافته إلى وكيل، اختر الوكيل وانسخ الإعدادات. استبدل كل <NAME> بقيمتك.",
+        "clientClaudeCode": "Claude Code (أمر)",
+        "clientJson": "Claude Desktop وCursor وغيرهما (JSON)",
+        "clientVsCode": "VS Code (JSON)",
+        "noSafeCommand": "يحتوي هذا الخادم على أحرف غير آمنة في سطر الأوامر. استخدم إعدادات JSON.",
+        "optionalSettings": "إعدادات اختيارية غير مضمنة: {{names}}",
+        "runFirst": "شغّل هذا أولاً",
+        "downloadBundle": "تنزيل الحزمة (.mcpb)"
     },
     "mcpFilters": {
         "directoryVerified": "مدرج في دليل",

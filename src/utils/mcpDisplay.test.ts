@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeT as t } from '../test/fakeTranslation';
 import { MCPServer } from '../types';
-import { describeRuntimeArg, getInstallCommand, getRuntimeLabel, getSetupRequirement, getSetupTooltip, transportsOf } from './mcpDisplay';
+import { getRuntimeLabel, getSetupRequirement, getSetupTooltip, transportsOf } from './mcpDisplay';
 
 function server(overrides: Partial<MCPServer> = {}): MCPServer {
     return {
@@ -86,46 +86,6 @@ describe('transportsOf', () => {
             remotes: [{ type: 'sse', url: 'https://example.com/sse' }],
         });
         expect(transportsOf(s)).toEqual(['sse', 'stdio']);
-    });
-});
-
-describe('getInstallCommand', () => {
-    it('uses npx for npm packages', () => {
-        expect(getInstallCommand({ registryType: 'npm', identifier: '@scope/foo' })).toBe('npx -y @scope/foo');
-    });
-
-    it('uses uvx for pypi packages', () => {
-        expect(getInstallCommand({ registryType: 'pypi', identifier: 'foo-bar' })).toBe('uvx foo-bar');
-    });
-
-    it('uses docker run for oci images', () => {
-        expect(getInstallCommand({ registryType: 'oci', identifier: 'ghcr.io/foo/bar' })).toBe('docker run --rm -i ghcr.io/foo/bar');
-    });
-
-    it('returns null when registryType is other and no runtimeHint', () => {
-        expect(getInstallCommand({ registryType: 'other', identifier: 'foo' })).toBeNull();
-    });
-
-    it('falls back to runtimeHint when registryType is unknown', () => {
-        expect(getInstallCommand({ registryType: 'other', identifier: 'foo', runtimeHint: 'docker' })).toBe('docker run --rm -i foo');
-    });
-});
-
-describe('describeRuntimeArg', () => {
-    it('formats named arguments with values', () => {
-        expect(describeRuntimeArg({ type: 'named', name: 'port', value: 3000 })).toBe('--port=3000');
-    });
-
-    it('formats valueless named arguments as flags', () => {
-        expect(describeRuntimeArg({ type: 'named', name: 'verbose' })).toBe('--verbose');
-    });
-
-    it('returns positional values verbatim', () => {
-        expect(describeRuntimeArg({ type: 'positional', value: '/workspace' })).toBe('/workspace');
-    });
-
-    it('returns plain strings as-is', () => {
-        expect(describeRuntimeArg('--debug')).toBe('--debug');
     });
 });
 

@@ -26,9 +26,10 @@ In the installed app on Windows and macOS, a second switch starts the app hidden
 | Tool | What it does |
 |---|---|
 | `db_stats` | Counts, top domains, providers and sources, and how many models have gaps |
-| `search_models`, `get_model` | Find models by text, domain, provider, source, licence or downloads |
+| `search_models`, `get_model` | Find models by text, price, context, abilities, open weights, domain, provider, source, licence or downloads |
 | `find_incomplete_models` | Models missing provider, licence, parameters, context window, dates, tags or description |
-| `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill` | Browse the MCP servers and skills |
+| `search_mcp_servers`, `get_mcp_server`, `search_skills`, `get_skill` | Browse the MCP servers and skills, with how they run, what setup they need and how to install them |
+| `get_install_config` | The text that adds an MCP server to Claude Code, VS Code or a client that reads `mcpServers` JSON. Keys are placeholders. It changes no files |
 | `compare_models` | Line up 2 to 6 models: licence, size, context, hosting, prices, benchmarks |
 | `enrich_model`, `enrich_mcp_server`, `enrich_skill` | Add checked facts to a record, with an evidence URL |
 | `add_model`, `add_mcp_server` | Add a record the database lacks, or merge it into a match |

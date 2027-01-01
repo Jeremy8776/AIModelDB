@@ -45,11 +45,13 @@ function bullets(value) {
         .join('\n');
 }
 
+const noteLines = (value) => (value.notes || []).map(note => `\n\n${String(note).replace(/\s+/g, ' ')}`).join('');
+
 function pagedList(title, value) {
     const shown = value.items.length;
     const range = shown > 0 ? `${value.offset + 1} to ${value.offset + shown}` : '0';
     const more = value.offset + shown < value.total ? ` Next page: offset ${value.offset + shown}.` : '';
-    return `### ${title}\nShowing ${range} of ${value.total}.${more}\n\n${table(value.items, columnsOf(value.items))}`;
+    return `### ${title}\nShowing ${range} of ${value.total}.${more}\n\n${table(value.items, columnsOf(value.items))}${noteLines(value)}`;
 }
 
 function validationQueue(value) {
@@ -82,6 +84,21 @@ function record(value) {
     return `### ${cell(name)}${lead}\n\n${bullets(shown)}`;
 }
 
+/** Config text has to arrive whole, so it goes in a code block and is never shortened. */
+function installConfig(value) {
+    const fence = '~~~~';
+    const block = (text) => `${fence}\n${String(text).split(fence).join('')}\n${fence}`;
+    const options = value.options.map(option => [
+        `**${cell(option.label)}**`,
+        option.run_first ? `Run first:\n${block(option.run_first)}` : '',
+        block(option.config),
+        option.fill_in.length > 0 ? `Fill in: ${option.fill_in.map(name => `\`${name}\``).join(', ')}` : '',
+        option.optional_settings.length > 0 ? `Optional: ${option.optional_settings.map(cell).join(', ')}` : '',
+    ].filter(Boolean).join('\n\n'));
+    const downloads = value.downloads.map(file => `Download: ${file.url}${file.sha256 ? ` (SHA-256 ${file.sha256})` : ''}`);
+    return [`### ${cell(value.name)}`, ...options, ...downloads].join('\n\n') + noteLines(value);
+}
+
 const TITLES = {
     search_models: 'Models', find_incomplete_models: 'Models with gaps',
     search_mcp_servers: 'MCP servers', search_skills: 'Skills',
@@ -96,6 +113,7 @@ function toMarkdown(toolName, value) {
     if (TITLES[toolName] && Array.isArray(value.items)) return pagedList(TITLES[toolName], value);
     if (toolName === 'get_validation_queue' && Array.isArray(value.items)) return validationQueue(value);
     if (toolName === 'compare_models' && Array.isArray(value.models)) return comparison(value);
+    if (toolName === 'get_install_config' && Array.isArray(value.options)) return installConfig(value);
     if (toolName.startsWith('get_') && typeof value.name === 'string') return record(value);
     if (toolName === 'db_stats') return `### Database overview\n\n${bullets(value)}`;
     return bullets(value);
