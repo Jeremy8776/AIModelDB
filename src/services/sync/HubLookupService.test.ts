@@ -39,6 +39,18 @@ describe('runHubLookup', () => {
         expect(changed[0]).toMatchObject({ id: 'openrouter:org/nc', parameters: '111B', license: { name: 'CC-BY-NC-4.0', commercial_use: false } });
     });
 
+    it('gets to every model over several syncs, also when the first ones never give a licence', async () => {
+        const data = new Map<string, string>();
+        vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } });
+        const asked: string[] = [];
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => { asked.push(String(url).match(/models\/(org\/\w+)/)![1]); return new Response('{}', { status: 401 }); }));
+        const list = Array.from({ length: 200 }, (_, i) => open(`org/m${i}`));
+        await runHubLookup(list, options);
+        expect(asked).toHaveLength(120);
+        await runHubLookup(list, options);
+        expect(new Set(asked).size).toBe(200);
+    });
+
     it('does nothing when Hugging Face is turned off', async () => {
         const fetch = vi.fn();
         vi.stubGlobal('fetch', fetch);
