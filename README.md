@@ -20,9 +20,9 @@ licences and prices, correct what is wrong, and let your own AI agents use it to
 
 ## Your first sync
 
-1. Install the app and open it. A short setup asks which sources you want.
-2. Skip the API keys if you have none. 47 of the 63 sources work without one.
-3. Press **Sync**, or the `R` key. You can cancel at any time, and what was already added stays.
+1. Install the app and open it.
+2. Press **Get the data**. It needs no API keys: 45 of the 61 sources work without one. To pick the sources or add keys first, press **Choose sources**.
+3. Later, press **Sync** or the `R` key to refresh all three lists. You can cancel at any time, and what was already added stays.
 4. Press `/` and search. For example: `domain:ImageGen license:MIT downloads:>500`
 
 <p align="center">

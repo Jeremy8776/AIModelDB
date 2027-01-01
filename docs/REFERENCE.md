@@ -491,6 +491,7 @@ interface Settings {
 Manages theming with CSS variable injection:
 
 - **Default Theme**: Pure black, modern aesthetic
+- **Light** and **Same as the system**, which is light or dark with the operating system
 - **Sketch Theme**: Hand-drawn, notebook style
 - **Retro Terminal**: Green phosphor CRT effect
 - **Custom Themes**: User-uploaded CSS
@@ -555,13 +556,13 @@ Centralized modal state management.
 | Component | Purpose |
 |-----------|---------|
 | `SettingsModal` | User preferences |
-| `OnboardingWizard` | First-run setup |
+| `OnboardingWizard` | Sources, keys and AI settings. The welcome page can start a sync without it |
 | `ImportModal` | Import data files |
 | `ExportModal` | Export with filters |
 | `AddModelModal` | Add model manually |
 | `SimpleValidationModal` | Set up and run a validation |
 | `ValidationResultsModal` | Validation results |
-| `ModelComparison` | Side-by-side comparison |
+| `ModelComparison` | One table for 2 to 6 models. The rows come from `utils/compareModels.ts` |
 | `KeyboardShortcutsModal` | Keyboard shortcuts help |
 | `FlaggedModelsModal` | View flagged models |
 
@@ -629,15 +630,20 @@ Theming uses CSS custom properties (variables):
 
 ```css
 :root {
-  --bg-primary: #000000;
-  --bg-secondary: #0a0a0a;
-  --text-primary: #ffffff;
-  --text-secondary: #a0a0a0;
-  --accent-color: #3b82f6;
-  --border-color: #333333;
+  --bg: #000000;
+  --bgCard: #0a0a0a;
+  --text: #ffffff;
+  --accent: #8b5cf6;
+  --border: #27272a;
   /* ... */
 }
 ```
+
+`ThemeContext` works out the rest from these: `--textSecondary`, `--bgInput`, `--onAccent` and others. Light or dark follows from the
+background colour, and sets `data-theme` on the page. The `dark:` classes of Tailwind read `data-theme`, not the setting of the system.
+
+Use the Tailwind names (`bg-bg-card`, `text-text-secondary`, `border-border`). They also work with an opacity, such as `bg-accent/10`.
+`src/themeClasses.test.js` fails when a class with a theme colour gives no CSS.
 
 **Custom Theme Upload**:
 
@@ -893,7 +899,7 @@ Shortcuts do nothing while you type in a field or a dialog is open (`src/hooks/s
 |-----|-------------|
 | `aiModelDB_settings` | User settings |
 | `aiModelDB_apiConfig` | AI provider settings. The desktop app encrypts the keys |
-| `aiModelDB_theme`, `aiModelDB_customColors`, `aiModelDB_customCss`, `aiModelDB_savedPresets`, `aiModelDB_activePresetId` | Theme and presets |
+| `aiModelDB_customColors`, `aiModelDB_customCss`, `aiModelDB_savedPresets`, `aiModelDB_activePresetId` | Theme and presets |
 | `aiModelDB_language` | UI language |
 | `aiModelDB_activeEntity` | The open tab |
 | `aiModelDB_lastSync`, `aiModelDB_syncCursors`, `aiModelDB_pypiLastName` | Where each source stopped |

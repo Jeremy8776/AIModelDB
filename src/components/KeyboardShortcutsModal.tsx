@@ -10,8 +10,22 @@ import { useTranslation } from 'react-i18next';
 import { X, Keyboard } from 'lucide-react';
 import ThemeContext from '../context/ThemeContext';
 import { useDialog } from '../hooks/useDialog';
+import { SEARCH_OPERATORS, type SearchOperator } from '../utils/searchQuery';
 
-
+/** One working example for each filter of the search. */
+const EXAMPLES: Record<SearchOperator, string> = {
+    provider: 'provider:openai',
+    source: 'source:huggingface',
+    domain: 'domain:ImageGen',
+    tag: 'tag:transformer',
+    license: 'license:MIT',
+    context: 'context:>200k',
+    price: 'price:<1',
+    size: 'size:<32b',
+    downloads: 'downloads:>1000',
+    is: 'is:open',
+    has: 'has:tools',
+};
 
 interface Shortcut {
     /** Ways to do the same thing. The keys in one entry are pressed together. */
@@ -148,15 +162,8 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                             {[
-                                { syntax: 'domain:ImageGen', desc: t('shortcutsModal.operators.domain') },
-                                { syntax: 'license:MIT', desc: t('shortcutsModal.operators.license') },
-                                { syntax: 'downloads:>1000', desc: t('shortcutsModal.operators.downloads') },
-                                { syntax: 'tag:transformer', desc: t('shortcutsModal.operators.tag') },
+                                ...SEARCH_OPERATORS.map(operator => ({ syntax: EXAMPLES[operator], desc: t(`searchHints.${operator}Desc`) })),
                                 { syntax: '-tag:deprecated', desc: t('shortcutsModal.operators.excludeTag') },
-                                { syntax: 'source:huggingface', desc: t('shortcutsModal.operators.source') },
-                                { syntax: 'provider:openai', desc: t('shortcutsModal.operators.provider') },
-                                { syntax: 'is:favorite', desc: t('shortcutsModal.operators.isFavorite') },
-                                { syntax: 'is:commercial', desc: t('shortcutsModal.operators.isCommercial') },
                                 { syntax: '"exact phrase"', desc: t('shortcutsModal.operators.exactPhrase') },
                             ].map((item, idx) => (
                                 <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded" style={{ backgroundColor: 'var(--bgCard)' }}>

@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **One search for all three tabs.** Each tab shows how many entries match, and the suggestions work with the keyboard. New filters: `context:`, `price:`, `size:`, `has:tools`, `is:open` and `is:retiring`. Agents search by the same rules.
+- **A "What is new" view.** After a sync it shows what was added, and price or retirement changes of your favourites.
+- **Sort by price, context, size and more**, and filter by context, price, size, open weights and tool use. The app says how many models were left out because no source gives the value.
+- **Fits my memory.** Enter the memory of your computer, and models show if they should run on it. This is an estimate.
+- More facts from OpenRouter: longest answer, tool use, cached prices, what the model was trained up to, and the day it retires.
+- **Compare up to six models in one table**, with their scores and a mark on the best values. You can select them on different pages, and copy the table as Markdown.
+- **Light theme**, and a theme that is light or dark with your system.
+- **Get the data with one button.** The first sync needs no setup and no keys.
 - **Embedding and Classifier domains.** About 2,200 models, most of them under Other, VLM or Fine-tune before, now have a domain that says what they do.
 - **Each price names its source and the day it was read**, with a link. Prices for one model can differ a lot between its maker and a host.
 - Ollama models name their maker and their licence.
@@ -18,6 +26,11 @@ All notable changes to this project will be documented in this file.
 - In all of these, favourites and entries you edited stay.
 
 ### Changed
+- `R` and Sync Now in Settings sync models, MCP servers and skills, like the Sync button. They synced only models before.
+- Validate starts with the 25 most downloaded records that miss something, not with the whole database. Without an AI provider it says so, and takes you to the settings.
+- Delete Database is only in Settings now, not in the toolbar.
+- After Add Model, the form closes and the new model opens.
+- In a small window, the details lie over the table. A narrow table hides columns, so that names stay readable.
 - **Civitai is off for new users**, because much of its content is for adults. Your own setting does not change.
 - The licence is now the plain MIT licence. The notes on data sources are information only, in [docs/DISCLAIMER.md](docs/DISCLAIMER.md).
 - Exchange rates are from 01/01/2027, and Settings shows that date. The yen rate was far off.
@@ -25,6 +38,10 @@ All notable changes to this project will be documented in this file.
 - The sync message no longer lists Kaggle, TensorFlow Hub, Replicate, PulseMCP, Skills Directory and AgentSkills.to only because they hold more than the app reads. Settings > Data Sources gives the limit of each one, and the log of a Models sync still says when one is reached.
 
 ### Fixed
+- Dark styles followed the setting of Windows, not the theme of the app. Many coloured borders and tints did not show at all.
+- The Retro theme was too wide for its table, and Sketch had a grey header.
+- In Arabic, long names lost their start and not their end.
+- Typing in the search was slow in a large database.
 - **A database that could not be read looked empty**, and the next save could replace it. The app now tries again, saves nothing until the data is read, and tells you.
 - A model you removed could come back after a restart when a save was slow.
 - Sizes such as 0.6B were read as 6B. The app now reads decimals and uses the count that Hugging Face publishes.
