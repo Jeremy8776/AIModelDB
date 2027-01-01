@@ -989,7 +989,9 @@
         "downloadTotal": "{{total}} downloads",
         "onPremHint": "Pode ser executado localmente ou on-premise",
         "previewAlt": "Prévia {{index}}",
-        "weightsHint": "Os pesos do modelo podem ser baixados"
+        "weightsHint": "Os pesos do modelo podem ser baixados",
+        "lastConfirmed": "Confirmado por uma fonte pela última vez em {{date}}",
+        "lastConfirmedHint": "A última vez que uma fonte enviou este registro. A maioria só envia o que mudou."
     },
     "modelEditor": {
         "title": "Editar Modelo: {{name}}",
@@ -1440,5 +1442,17 @@
         "provider": "Provedor de A a Z",
         "smallest": "Menor tamanho",
         "updated": "Atualizados recentemente"
+    },
+    "whatIsNew": {
+        "title": "Novidades",
+        "lastSync": "Na última sincronização",
+        "days": "Nos últimos {{days}} dias",
+        "close": "Mostrar tudo",
+        "nothing": "Nada de novo aqui neste período.",
+        "favourites": "Mudanças nos seus favoritos",
+        "priceChange": "o preço era {{from}}, agora {{to}}",
+        "retirementGone": "não tem mais data de retirada",
+        "showCopies": "Mostrar {{total}} cópias reempacotadas (GGUF, 4 bits e similares)",
+        "hideCopies": "Ocultar {{total}} cópias reempacotadas (GGUF, 4 bits e similares)"
     }
 }

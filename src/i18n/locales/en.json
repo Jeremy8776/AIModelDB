@@ -981,7 +981,9 @@
         "downloadTotal": "{{total}} downloads",
         "onPremHint": "Can be run locally or on-premise",
         "previewAlt": "Preview {{index}}",
-        "weightsHint": "Model weights can be downloaded"
+        "weightsHint": "Model weights can be downloaded",
+        "lastConfirmed": "Last confirmed by a source on {{date}}",
+        "lastConfirmedHint": "The last time a source sent this record. Most sources only send what has changed."
     },
     "modelEditor": {
         "title": "Edit Model: {{name}}",
@@ -1429,5 +1431,17 @@
         "provider": "Provider A to Z",
         "smallest": "Smallest size",
         "updated": "Recently updated"
+    },
+    "whatIsNew": {
+        "title": "What is new",
+        "lastSync": "In the last sync",
+        "days": "In the last {{days}} days",
+        "close": "Show everything",
+        "nothing": "Nothing new here in this period.",
+        "favourites": "Changes to your favourites",
+        "priceChange": "price was {{from}}, now {{to}}",
+        "retirementGone": "no longer has a retirement date",
+        "showCopies": "Show {{total}} repackaged copies (GGUF, 4-bit and similar)",
+        "hideCopies": "Hide {{total}} repackaged copies (GGUF, 4-bit and similar)"
     }
 }

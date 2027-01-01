@@ -14,6 +14,7 @@ import { fetchCloudflareMCPServers, fetchMicrosoftMCPServers } from '../services
 import { fetchMCPServersFromPulse } from '../services/api/fetchers/mcp/pulsemcp';
 import { fetchMCPServersFromApify } from '../services/api/fetchers/mcp/apify';
 import { MCP_SOURCES } from '../services/sources/entitySources';
+import { noteConfirmed } from '../services/recordHistory';
 import { commitSourceSync, planSourceSync } from '../services/sync/syncCursor';
 import { useSettings } from '../context/SettingsContext';
 import { appendMCPServers, mergeMCPRecords, restoreMCPServers } from '../utils/entityMerge';
@@ -83,10 +84,15 @@ export function useMCPServers() {
      * win — mirrors the V3 strategy from the Models merge.
      * Servers the user deleted are left out, also when that happens mid-sync.
      */
-    const { enqueue: mergeServers, flush: flushServers } = useBatchedMerge<MCPServer>(
+    const { enqueue: enqueueServers, flush: flushServers } = useBatchedMerge<MCPServer>(
         setServersState,
         (existing, incoming) => appendMCPServers(existing, withoutIgnored(incoming))
     );
+
+    const mergeServers = useCallback((incoming: MCPServer[]) => {
+        noteConfirmed('mcp', incoming);
+        enqueueServers(incoming);
+    }, [enqueueServers]);
 
     /** Manual import: the user asked for these, also when they deleted one of them before. */
     const importServers = useCallback((incoming: MCPServer[]) => {

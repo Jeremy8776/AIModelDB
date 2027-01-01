@@ -28,11 +28,13 @@ interface EntityContentProps {
   skillList: SkillListState;
   /** What the search finds in each tab. */
   matchCounts: CrossEntityCounts;
+  /** Replaces "no match for the filters" while the "What is new" view is open. */
+  emptyMessage?: string;
   /** Global sync (all three entity types). */
   handleSync: () => void;
 }
 
-export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, matchCounts, handleSync }: EntityContentProps) {
+export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, skillList, matchCounts, emptyMessage, handleSync }: EntityContentProps) {
   const { theme, modalState, settings, saveSettings } = controller;
   const { t } = useTranslation();
   const searching = controller.searchQuery.length > 0;
@@ -78,7 +80,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           />
         ) : filtered.length === 0 ? (
           <NoMatches
-            message={t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
+            message={emptyMessage ?? t('emptyState.noMatch', { defaultValue: 'No models match the current filters.' })}
             note={unknownCount > 0 ? t('emptyState.unknownNote', { defaultValue: '{{total}} models were left out because the value is not known.', total: unknownCount.toLocaleString() }) : undefined}
             {...wayOut(hasActiveFilters(uiState.filters), uiState.clearFilters)}
           />
@@ -129,7 +131,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
           onSortChange={mcpSort.setSort}
           noMatches={(
             <NoMatches
-              message={t('mcp.empty.noMatches', { defaultValue: 'No MCP servers match the current filters.' })}
+              message={emptyMessage ?? t('mcp.empty.noMatches', { defaultValue: 'No MCP servers match the current filters.' })}
               {...wayOut(mcpList.hasMcpFilters, mcpList.clearMcpFilters)}
             />
           )}
@@ -158,7 +160,7 @@ export function EntityContent({ activeEntity, controller, mcp, skills, mcpList, 
         onSortChange={skillSort.setSort}
         noMatches={(
           <NoMatches
-            message={t('skills.empty.noMatches', { defaultValue: 'No skills match the current filters.' })}
+            message={emptyMessage ?? t('skills.empty.noMatches', { defaultValue: 'No skills match the current filters.' })}
             {...wayOut(skillList.hasSkillFilters, skillList.clearSkillFilters)}
           />
         )}

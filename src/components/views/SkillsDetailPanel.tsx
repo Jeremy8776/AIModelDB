@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { commercialUseOf } from '../../services/api/utils/license-utils';
 import { Skill } from '../../types';
 import { openExternalUrl } from '../../utils/electron';
+import { LastConfirmed } from '../detail/LastConfirmed';
 import { SourceBadges } from '../detail/SourceBadges';
 import { confirmDelete } from '../detail/confirmDelete';
 import { fmtDate } from '../../utils/format';
@@ -216,6 +217,7 @@ export function SkillsDetailPanel({
 
                 <Section title={t('skillsDetail.sources', { defaultValue: 'Sources' })}>
                     <SourceBadges entity={skill} />
+                    <LastConfirmed kind="skills" record={skill} />
                 </Section>
 
                 {skill.updated_at && (

@@ -9,10 +9,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { Model } from '../types';
 import { applySidebarFilters, countUnknownInSearch, FilterOptions, sortModels } from '../utils/filterLogic';
 import { searchRecords } from '../utils/searchMatch';
+import { keepAll, type KeepNew } from './useWhatIsNew';
 
 export type { FilterOptions };
 
-export function useModelFiltering(models: Model[], options: FilterOptions, visible = true) {
+export function useModelFiltering(allModels: Model[], options: FilterOptions, visible = true, keep: KeepNew = keepAll) {
+  const models = useMemo(() => keep('models', allModels), [keep, allModels]);
   const { query, sortKey, sortDirection = 'asc', pageSize } = options;
   const [page, setPage] = useState(1);
   // `options` is rebuilt on every render. Its content is what counts, so it is compared as text.

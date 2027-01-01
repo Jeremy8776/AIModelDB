@@ -10,6 +10,7 @@ import { useSkills } from "./hooks/useSkills";
 import { useMcpListState } from "./hooks/useMcpListState";
 import { useSkillListState } from "./hooks/useSkillListState";
 import { useGlobalSync } from "./hooks/useGlobalSync";
+import { useNewRecordCounts, useWhatIsNew } from "./hooks/useWhatIsNew";
 import { useMcpAgentBridge } from "./hooks/useMcpAgentBridge";
 import { ModalManager } from "./components/ModalManager";
 import { LoadingScreen } from "./components/LoadingScreen";
@@ -29,6 +30,8 @@ import { useDatabaseDelete } from "./hooks/useDatabaseDelete";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateProgress } from "./components/UpdateProgress";
 import { EmptyState } from "./components/EmptyState";
+import { WhatIsNewBar } from "./components/WhatIsNewBar";
+import { clearRecordHistory } from "./services/recordHistory";
 import { compileSearch } from "./utils/searchMatch";
 import { buildSearchSuggestions } from "./utils/searchSuggestions";
 import { isElectron } from "./utils/electron";
@@ -51,12 +54,18 @@ import type { EntityType } from "./types";
  */
 function AIModelDBContent() {
   const { activeEntity, setActiveEntity } = useEntityType();
-  const controller = useDashboardController(activeEntity === 'models');
+  const whatIsNew = useWhatIsNew();
+  const controller = useDashboardController(activeEntity === 'models', whatIsNew.keep);
   const mcp = useMCPServers();
   const skills = useSkills();
-  const mcpList = useMcpListState(mcp.servers, controller.searchQuery, activeEntity === 'mcp');
-  const skillList = useSkillListState(skills.skills, controller.searchQuery, activeEntity === 'skills');
+  const mcpList = useMcpListState(mcp.servers, controller.searchQuery, activeEntity === 'mcp', whatIsNew.keep);
+  const skillList = useSkillListState(skills.skills, controller.searchQuery, activeEntity === 'skills', whatIsNew.keep);
   const { anyGlobalSyncing, handleSync, handleFirstSync, handleFullSync, canCancelSync, handleCancelSync } = useGlobalSync(controller, mcp, skills);
+  const newRecords = useNewRecordCounts(
+    whatIsNew,
+    { models: controller.models, mcp: mcp.servers, skills: skills.skills },
+    controller.syncState.isSyncing || mcp.isSyncing || skills.isSyncing,
+  );
   useMcpAgentBridge({
     models: controller.models,
     setModels: controller.setModels,
@@ -80,7 +89,7 @@ function AIModelDBContent() {
   useDatabaseDelete({
     stopSyncs: handleCancelSync,
     clearServers: mcp.clearAll,
-    clearSkills: skills.clearAll,
+    clearSkills: () => { skills.clearAll(); clearRecordHistory(); },
     log: controller.consoleLogging.addConsoleLog,
   });
   const openModel = useOpenModel(controller.models, controller.uiState);
@@ -216,7 +225,16 @@ function AIModelDBContent() {
     />
   ) : (
     <div>
-      <EntityTabs matchCounts={matchCounts} hasActiveQuery={searchQuery.length > 0} />
+      <WhatIsNewBar view={whatIsNew} entity={activeEntity} copies={newRecords.copies} onOpenModel={id => openResult('models', id)} />
+      <EntityTabs
+        matchCounts={matchCounts}
+        hasActiveQuery={searchQuery.length > 0 || whatIsNew.since !== null}
+        whatIsNew={isHostedBuild() ? undefined : {
+          total: newRecords.lastSyncTotal,
+          isOpen: whatIsNew.since !== null,
+          onToggle: () => whatIsNew.setSince(whatIsNew.since === null ? 'sync' : null),
+        }}
+      />
       <EntityContent
         activeEntity={activeEntity}
         controller={controller}
@@ -225,6 +243,7 @@ function AIModelDBContent() {
         mcpList={mcpList}
         skillList={skillList}
         matchCounts={matchCounts}
+        emptyMessage={whatIsNew.since === null ? undefined : t('whatIsNew.nothing', { defaultValue: 'Nothing new here in this period.' })}
         handleSync={handleSync}
       />
     </div>

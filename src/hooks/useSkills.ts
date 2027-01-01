@@ -14,6 +14,7 @@ import { SKILL_SOURCES } from '../services/sources/entitySources';
 import { useSettings } from '../context/SettingsContext';
 import { appendSkills, mergeSkillRecords, restoreSkills } from '../utils/entityMerge';
 import { insertById } from '../utils/recordEdits';
+import { noteConfirmed } from '../services/recordHistory';
 import { useBatchedMerge, useEntityList } from './useEntityStore';
 import { useIgnoreList } from './useIgnoreList';
 import { isHostedBuild } from '../utils/hosted';
@@ -64,10 +65,15 @@ export function useSkills() {
     }, [meta]);
 
     /** Merge incoming skills by id; preserve user edits + favorites. Skills the user deleted are left out. */
-    const { enqueue: mergeSkills, flush: flushSkills } = useBatchedMerge<Skill>(
+    const { enqueue: enqueueSkills, flush: flushSkills } = useBatchedMerge<Skill>(
         setSkillsState,
         (existing, incoming) => appendSkills(existing, withoutIgnored(incoming))
     );
+
+    const mergeSkills = useCallback((incoming: Skill[]) => {
+        noteConfirmed('skills', incoming);
+        enqueueSkills(incoming);
+    }, [enqueueSkills]);
 
     /** Manual import: the user asked for these, also when they deleted one of them before. */
     const importSkills = useCallback((incoming: Skill[]) => {

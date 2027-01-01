@@ -973,7 +973,9 @@
         "downloadTotal": "ダウンロード {{total}}",
         "onPremHint": "ローカルまたはオンプレミスで実行できます",
         "previewAlt": "プレビュー {{index}}",
-        "weightsHint": "モデルのウェイトをダウンロードできます"
+        "weightsHint": "モデルのウェイトをダウンロードできます",
+        "lastConfirmed": "情報源による最終確認：{{date}}",
+        "lastConfirmedHint": "情報源がこのレコードを最後に送った日です。多くの情報源は変更分だけを送ります。"
     },
     "modelEditor": {
         "title": "モデルを編集: {{name}}",
@@ -1418,5 +1420,17 @@
         "provider": "提供元順",
         "smallest": "サイズが小さい順",
         "updated": "更新順"
+    },
+    "whatIsNew": {
+        "title": "新着",
+        "lastSync": "前回の同期",
+        "days": "過去{{days}}日間",
+        "close": "すべて表示",
+        "nothing": "この期間の新着はありません。",
+        "favourites": "お気に入りの変更",
+        "priceChange": "価格が{{from}}から{{to}}に変更",
+        "retirementGone": "提供終了日がなくなりました",
+        "showCopies": "再パッケージ版{{total}}件を表示（GGUF、4ビットなど）",
+        "hideCopies": "再パッケージ版{{total}}件を隠す（GGUF、4ビットなど）"
     }
 }

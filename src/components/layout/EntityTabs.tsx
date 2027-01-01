@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Sparkles } from 'lucide-react';
 import { EntityType } from '../../types';
 import { useEntityType } from '../../context/EntityTypeContext';
 
@@ -13,6 +14,8 @@ export interface EntityTabsProps {
     matchCounts?: { models: number; mcp: number; skills: number };
     /** True when there's a non-empty search query — gates badge rendering. */
     hasActiveQuery?: boolean;
+    /** Opens and closes the "What is new" view. `total` is what the last sync brought in. */
+    whatIsNew?: { total: number; isOpen: boolean; onToggle: () => void };
 }
 
 /**
@@ -26,7 +29,7 @@ export interface EntityTabsProps {
  * Designed to be rendered at the very top of MainLayout's content slot,
  * flush against the card it adjoins.
  */
-export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}) {
+export function EntityTabs({ matchCounts, hasActiveQuery, whatIsNew }: EntityTabsProps = {}) {
     const { activeEntity, setActiveEntity } = useEntityType();
     const { t } = useTranslation();
 
@@ -52,8 +55,9 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
         // z-30 sits ABOVE the table's sticky header (z-20) so the active tab's
         // bottom edge paints over the table's top border, merging the two.
         // -mb-px pulls the table up by 1px so that overlap lands exactly on the border line.
+        <div className="flex items-end justify-between gap-2 -mb-px relative z-30">
         <div
-            className="flex items-end gap-1 -mb-px relative z-30"
+            className="flex min-w-0 flex-wrap items-end gap-1"
             role="tablist"
             aria-label={t('entityTabs.label', { defaultValue: 'Entity type' })}
         >
@@ -112,6 +116,19 @@ export function EntityTabs({ matchCounts, hasActiveQuery }: EntityTabsProps = {}
                     </button>
                 );
             })}
+        </div>
+        {whatIsNew && (
+            <button
+                type="button"
+                aria-pressed={whatIsNew.isOpen}
+                onClick={whatIsNew.onToggle}
+                className={`mb-1.5 inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1 text-sm ${whatIsNew.isOpen ? 'border-accent text-text' : 'border-border text-text-secondary hover:border-accent hover:text-text'}`}
+            >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                <span>{t('whatIsNew.title', { defaultValue: 'What is new' })}</span>
+                {whatIsNew.total > 0 && <span className="rounded-full bg-accent/15 px-1.5 text-xs tabular-nums text-accent">{whatIsNew.total.toLocaleString()}</span>}
+            </button>
+        )}
         </div>
     );
 }

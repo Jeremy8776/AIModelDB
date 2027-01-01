@@ -11,6 +11,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { memoryFit, memoryNeededGb, usesFourBit } from '../../utils/memoryFit';
 import { capabilitiesOf } from '../../utils/modelCapabilities';
 import { Badge } from '../UI';
+import { LastConfirmed } from './LastConfirmed';
 import { capabilityLabel, FIT_COLOR, fitLabel, retirementText } from '../modelFacts';
 import { fmtDate, kfmt } from '../../utils/format';
 import { formatReleaseDate } from '../../utils/pricing';
@@ -153,7 +154,10 @@ export function MetaSection({ model }: { model: Model }) {
           </div>
         )}
 
-        <SourceLinks model={model} />
+        <div>
+          <SourceLinks model={model} />
+          <LastConfirmed kind="models" record={model} />
+        </div>
       </div>
     </section>
   );

@@ -17,6 +17,7 @@ import { applyMcpFilters, sortMcpServers, type McpFilters } from '../utils/mcpLi
 import { searchRecords } from '../utils/searchMatch';
 import { useListSort } from './useListSort';
 import { usePagedList } from './usePagedList';
+import { keepAll, type KeepNew } from './useWhatIsNew';
 
 export type McpListState = ReturnType<typeof useMcpListState>;
 
@@ -24,7 +25,7 @@ const NO_FILTERS: McpFilters = {
   transport: 'all', registry: 'all', verified: 'all', favoritesOnly: false, hasPackagesOnly: false, hasRemotesOnly: false,
 };
 
-export function useMcpListState(servers: MCPServer[], query: string, visible = true) {
+export function useMcpListState(servers: MCPServer[], query: string, visible = true, keep: KeepNew = keepAll) {
   const [mcpFilters, setAllFilters] = useState(NO_FILTERS);
   const [mcpSelected, setMcpSelected] = useState<MCPServer | null>(null);
   const mcpSort = useListSort('mcp', MCP_SORT_KEYS, { key: 'updatedAt', direction: 'desc' }, query);
@@ -36,7 +37,7 @@ export function useMcpListState(servers: MCPServer[], query: string, visible = t
   /** A transport that no server has is not offered as a filter. */
   const mcpTransports = useMemo(() => new Set(servers.flatMap(transportsOf)), [servers]);
 
-  const mcpMatched = useMemo(() => searchRecords('mcp', servers, query), [servers, query]);
+  const mcpMatched = useMemo(() => searchRecords('mcp', keep('mcp', servers), query), [servers, query, keep]);
   const mcpFiltered = useMemo(() => applyMcpFilters(mcpMatched, mcpFilters), [mcpMatched, mcpFilters]);
   const mcpSorted = useMemo(
     () => (visible ? sortMcpServers(mcpFiltered, sortKey, sortDirection, query) : mcpFiltered),

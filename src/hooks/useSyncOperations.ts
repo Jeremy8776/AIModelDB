@@ -4,6 +4,7 @@ import { safeText } from '../i18n/safeText';
 import { Model, ApiDir } from '../types';
 import { syncAllSources, syncWithLiveOptions } from '../services/syncService';
 import type { SyncCallbacks as ServiceCallbacks, SyncOptions, SyncProgress, SyncResult } from '../services/syncService';
+import { noteConfirmed } from '../services/recordHistory';
 import { withoutIgnored } from '../services/sync/sourceGate';
 import { withdrawBlockedModels } from '../services/sync/flaggedModels';
 import { beginModelSync, endModelSync } from '../services/sync/syncSession';
@@ -155,6 +156,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
                     onModelsUpdate: (newModels) => {
                         // Same merge as the final pass: credit every source, fill blanks.
                         const wanted = withoutIgnored(newModels, ignoredRef.current);
+                        noteConfirmed('models', wanted);
                         setModels(prev => performMergeBatch(prev || [], wanted, true).models);
                     },
                     onModelsBlocked: (blocked) => {
@@ -164,6 +166,7 @@ export function useSyncOperations({ models, settings, callbacks }: UseSyncOperat
             );
 
             const complete = withoutIgnored(result.complete, ignoredRef.current);
+            noteConfirmed('models', complete);
             const sourceErrors = result.sourceErrors ?? [];
             setSyncSummary({
                 found: complete.length,

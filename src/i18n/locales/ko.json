@@ -973,7 +973,9 @@
         "downloadTotal": "다운로드 {{total}}",
         "onPremHint": "로컬 또는 온프레미스에서 실행할 수 있음",
         "previewAlt": "미리보기 {{index}}",
-        "weightsHint": "모델 가중치를 다운로드할 수 있음"
+        "weightsHint": "모델 가중치를 다운로드할 수 있음",
+        "lastConfirmed": "출처에서 마지막으로 확인: {{date}}",
+        "lastConfirmedHint": "출처가 이 기록을 마지막으로 보낸 때입니다. 대부분의 출처는 바뀐 것만 보냅니다."
     },
     "modelEditor": {
         "title": "모델 편집: {{name}}",
@@ -1418,5 +1420,17 @@
         "provider": "제공업체순",
         "smallest": "크기 작은 순",
         "updated": "최근 업데이트순"
+    },
+    "whatIsNew": {
+        "title": "새로운 항목",
+        "lastSync": "마지막 동기화",
+        "days": "최근 {{days}}일",
+        "close": "모두 표시",
+        "nothing": "이 기간에 새로운 항목이 없습니다.",
+        "favourites": "즐겨찾기 변경 사항",
+        "priceChange": "가격이 {{from}}에서 {{to}}(으)로 변경",
+        "retirementGone": "더 이상 종료 날짜가 없음",
+        "showCopies": "재패키징 사본 {{total}}개 표시(GGUF, 4비트 등)",
+        "hideCopies": "재패키징 사본 {{total}}개 숨기기(GGUF, 4비트 등)"
     }
 }

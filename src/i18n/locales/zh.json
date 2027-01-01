@@ -973,7 +973,9 @@
         "downloadTotal": "{{total}} 次下载",
         "onPremHint": "可在本地或自有服务器上运行",
         "previewAlt": "预览 {{index}}",
-        "weightsHint": "可下载模型权重"
+        "weightsHint": "可下载模型权重",
+        "lastConfirmed": "来源最近确认于 {{date}}",
+        "lastConfirmedHint": "来源最近一次发送此记录的时间。多数来源只发送有变化的内容。"
     },
     "modelEditor": {
         "title": "编辑模型：{{name}}",
@@ -1418,5 +1420,17 @@
         "provider": "提供商 A 到 Z",
         "smallest": "规模最小",
         "updated": "最近更新"
+    },
+    "whatIsNew": {
+        "title": "最新内容",
+        "lastSync": "上次同步",
+        "days": "最近 {{days}} 天",
+        "close": "显示全部",
+        "nothing": "此期间没有新内容。",
+        "favourites": "收藏的变化",
+        "priceChange": "价格从 {{from}} 变为 {{to}}",
+        "retirementGone": "不再有停用日期",
+        "showCopies": "显示 {{total}} 个重新打包的副本（GGUF、4 位等）",
+        "hideCopies": "隐藏 {{total}} 个重新打包的副本（GGUF、4 位等）"
     }
 }

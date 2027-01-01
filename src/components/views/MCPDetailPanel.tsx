@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MCPServer, MCPPackage } from '../../types';
 import { openExternalUrl } from '../../utils/electron';
 import { describeRuntimeArg, getInstallCommand } from '../../utils/mcpDisplay';
+import { LastConfirmed } from '../detail/LastConfirmed';
 import { SourceBadges } from '../detail/SourceBadges';
 import { confirmDelete } from '../detail/confirmDelete';
 import { fmtDate } from '../../utils/format';
@@ -133,6 +134,7 @@ export function MCPDetailPanel({
                 {/* Source attribution */}
                 <Section title={t('mcpDetail.sources', { defaultValue: 'Sources' })}>
                     <SourceBadges entity={server} />
+                    <LastConfirmed kind="mcp" record={server} />
                 </Section>
 
                 {/* Repository / website links */}

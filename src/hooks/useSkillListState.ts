@@ -10,12 +10,13 @@ import { applySkillFilters, distinctSkillFamilies, sortSkills, type SkillFilters
 import { searchRecords } from '../utils/searchMatch';
 import { useListSort } from './useListSort';
 import { usePagedList } from './usePagedList';
+import { keepAll, type KeepNew } from './useWhatIsNew';
 
 export type SkillListState = ReturnType<typeof useSkillListState>;
 
 const NO_FILTERS: SkillFilters = { type: 'all', origin: 'all', family: 'all', favoritesOnly: false };
 
-export function useSkillListState(skills: Skill[], query: string, visible = true) {
+export function useSkillListState(skills: Skill[], query: string, visible = true, keep: KeepNew = keepAll) {
   const [skillFilters, setAllFilters] = useState(NO_FILTERS);
   const [skillSelected, setSkillSelected] = useState<Skill | null>(null);
   const skillSort = useListSort('skills', SKILL_SORT_KEYS, { key: 'name', direction: 'asc' }, query);
@@ -26,7 +27,7 @@ export function useSkillListState(skills: Skill[], query: string, visible = true
 
   const skillFamilies = useMemo(() => distinctSkillFamilies(skills), [skills]);
 
-  const skillsMatched = useMemo(() => searchRecords('skills', skills, query), [skills, query]);
+  const skillsMatched = useMemo(() => searchRecords('skills', keep('skills', skills), query), [skills, query, keep]);
   const skillsFiltered = useMemo(() => applySkillFilters(skillsMatched, skillFilters), [skillsMatched, skillFilters]);
   const skillsSorted = useMemo(
     () => (visible ? sortSkills(skillsFiltered, sortKey, sortDirection, query) : skillsFiltered),

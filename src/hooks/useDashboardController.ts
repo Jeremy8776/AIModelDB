@@ -7,6 +7,7 @@ import { useUpdate } from "../context/UpdateContext";
 import { useModels, isModelIncomplete } from "./useModels";
 import { useModelFiltering } from "./useModelFiltering";
 import { useListSort } from "./useListSort";
+import type { KeepNew } from "./useWhatIsNew";
 import { MODEL_SORT_KEYS } from "../utils/filterLogic";
 import { useLazyLoad } from "./useLazyLoad";
 import { ValidationSummary } from "../types/validation";
@@ -35,8 +36,9 @@ import { useMergeToast } from "./useMergeToast";
  * to create a clean separation of concerns.
  *
  * @param modelsVisible False while another tab is open.
+ * @param keep The "What is new" view: leaves the new records while it is open.
  */
-export function useDashboardController(modelsVisible = true) {
+export function useDashboardController(modelsVisible = true, keep?: KeepNew) {
     const { t } = useTranslation();
     const { theme } = useTheme();
     const { settings, saveSettings } = useSettings();
@@ -128,7 +130,7 @@ export function useDashboardController(modelsVisible = true) {
         sortKey: modelSort.sortKey,
         sortDirection: modelSort.sortDirection,
         pageSize: uiState.pageSize,
-    }, modelsVisible);
+    }, modelsVisible, keep);
 
     const { matched: modelsMatched, unknownCount, filtered, total, page, setPage, totalPages, pageItems } = filteringResult;
 

@@ -988,7 +988,9 @@
         "downloadTotal": "التحميلات: {{total}}",
         "onPremHint": "يمكن تشغيله محليًا أو على خوادمك",
         "previewAlt": "معاينة {{index}}",
-        "weightsHint": "يمكن تحميل أوزان النموذج"
+        "weightsHint": "يمكن تحميل أوزان النموذج",
+        "lastConfirmed": "آخر تأكيد من مصدر في {{date}}",
+        "lastConfirmedHint": "آخر مرة أرسل فيها مصدر هذا السجل. معظم المصادر ترسل ما تغيّر فقط."
     },
     "modelEditor": {
         "title": "تعديل النموذج: {{name}}",
@@ -1438,5 +1440,17 @@
         "provider": "الموفر أ إلى ي",
         "smallest": "الأصغر حجمًا",
         "updated": "المحدّث مؤخرًا"
+    },
+    "whatIsNew": {
+        "title": "الجديد",
+        "lastSync": "في آخر مزامنة",
+        "days": "في آخر {{days}} يومًا",
+        "close": "إظهار الكل",
+        "nothing": "لا جديد هنا في هذه الفترة.",
+        "favourites": "تغييرات في المفضلة لديك",
+        "priceChange": "كان السعر {{from}} وأصبح {{to}}",
+        "retirementGone": "لم يعد له تاريخ إيقاف",
+        "showCopies": "إظهار {{total}} نسخة معاد تجميعها (GGUF و4 بت وما شابه)",
+        "hideCopies": "إخفاء {{total}} نسخة معاد تجميعها (GGUF و4 بت وما شابه)"
     }
 }

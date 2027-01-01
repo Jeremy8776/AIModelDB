@@ -980,7 +980,9 @@
         "downloadTotal": "{{total}} Downloads",
         "onPremHint": "Kann lokal oder On-Premise betrieben werden",
         "previewAlt": "Vorschau {{index}}",
-        "weightsHint": "Die Modellgewichte können heruntergeladen werden"
+        "weightsHint": "Die Modellgewichte können heruntergeladen werden",
+        "lastConfirmed": "Zuletzt von einer Quelle bestätigt am {{date}}",
+        "lastConfirmedHint": "Wann eine Quelle diesen Eintrag zuletzt gesendet hat. Die meisten Quellen senden nur Änderungen."
     },
     "modelEditor": {
         "title": "Modell bearbeiten: {{name}}",
@@ -1427,5 +1429,17 @@
         "provider": "Anbieter A bis Z",
         "smallest": "Kleinste Größe",
         "updated": "Zuletzt aktualisiert"
+    },
+    "whatIsNew": {
+        "title": "Neuigkeiten",
+        "lastSync": "In der letzten Synchronisierung",
+        "days": "In den letzten {{days}} Tagen",
+        "close": "Alles anzeigen",
+        "nothing": "In diesem Zeitraum gibt es hier nichts Neues.",
+        "favourites": "Änderungen bei Ihren Favoriten",
+        "priceChange": "Preis war {{from}}, jetzt {{to}}",
+        "retirementGone": "hat kein Abschaltdatum mehr",
+        "showCopies": "{{total}} neu verpackte Kopien anzeigen (GGUF, 4 Bit und ähnliche)",
+        "hideCopies": "{{total}} neu verpackte Kopien ausblenden (GGUF, 4 Bit und ähnliche)"
     }
 }
