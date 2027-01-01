@@ -13,6 +13,7 @@ import { useGlobalSync } from "./hooks/useGlobalSync";
 import { useMcpAgentBridge } from "./hooks/useMcpAgentBridge";
 import { ModalManager } from "./components/ModalManager";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { DatabaseErrorScreen, type UnreadableList } from "./components/DatabaseErrorScreen";
 import { Header } from "./components/layout/Header";
 import { MainLayout } from "./components/layout/MainLayout";
 import { FloatingToolbar } from "./components/layout/FloatingToolbar";
@@ -62,7 +63,7 @@ function AIModelDBContent() {
     setServers: mcp.setServers,
     skills: skills.skills,
     setSkills: skills.setSkills,
-    isLoading: controller.isLoading || mcp.isLoading || skills.isLoading,
+    isLoading: controller.isLoading || mcp.isLoading || skills.isLoading || Boolean(controller.loadError || mcp.loadError || skills.loadError),
     log: controller.consoleLogging.addConsoleLog,
   });
   const { importEntities, exportDatabase } = useEntityImport({
@@ -166,6 +167,29 @@ function AIModelDBContent() {
       <LoadingScreen
         theme={theme === 'dark' ? 'dark' : 'light'}
       />
+    );
+  }
+
+  // A list that could not be read is not empty: nothing may sync into it or save over it.
+  const unreadable: UnreadableList[] = [
+    { name: t('entityTabs.models'), error: controller.loadError, startEmpty: () => controller.startWith([]) },
+    { name: t('entityTabs.mcp'), error: mcp.loadError, startEmpty: mcp.startEmpty },
+    { name: t('entityTabs.skills'), error: skills.loadError, startEmpty: skills.startEmpty },
+  ].flatMap(list => (list.error ? [{ ...list, error: list.error }] : []));
+  if (unreadable.length > 0) {
+    return (
+      <>
+        <TitleBar />
+        <DatabaseErrorScreen
+          lists={unreadable}
+          backup={controller.loadError ? controller.syncHistory.history[0] : undefined}
+          onRestore={async id => {
+            const backup = await controller.syncHistory.restoreSnapshot(id);
+            if (backup) controller.startWith(backup);
+            return backup !== null;
+          }}
+        />
+      </>
     );
   }
 

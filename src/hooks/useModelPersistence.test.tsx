@@ -53,4 +53,55 @@ describe('useModelPersistence', () => {
         expect(rewrite).not.toHaveBeenCalled();
         expect(patch).not.toHaveBeenCalled();
     });
+
+    describe('when the database cannot be read', () => {
+        const failed = new Error('Failed to read large IndexedDB value');
+        const stored = Array.from({ length: 30 }, (_, i) => model({ id: `kept-${i}`, isFavorite: true }));
+        const ids = async () => (await storage.loadModels()).map(m => m.id);
+        const quiet = () => { vi.spyOn(console, 'error').mockImplementation(() => { }); vi.spyOn(console, 'warn').mockImplementation(() => { }); };
+
+        it('tries again, and loads as usual when that works', async () => {
+            quiet();
+            vi.spyOn(storage, 'loadModels').mockRejectedValueOnce(failed);
+            const result = await mount(stored);
+            expect(result.current.loadError).toBeNull();
+            expect(result.current.models).toHaveLength(30);
+        });
+
+        it('reports it and writes nothing over the stored models', async () => {
+            quiet();
+            const read = vi.spyOn(storage, 'loadModels').mockRejectedValue(failed);
+            await storage.saveModels(stored);
+            const { Wrapper } = settingsWrapper();
+            const { result } = renderHook(() => useModelPersistence(), { wrapper: Wrapper });
+            await waitFor(() => expect(result.current.loadError).toBe(failed.message), { timeout: 4000 });
+
+            act(() => result.current.setModels([model({ id: 'from-a-sync' })]));
+            await act(() => result.current.saveModelsNow());
+            await act(() => new Promise(resolve => { setTimeout(resolve, 700); }));
+            read.mockRestore();
+            expect(await ids()).toHaveLength(30);
+
+            // Only the user's own choice replaces them.
+            act(() => result.current.startWith([good]));
+            expect(result.current.loadError).toBeNull();
+            await waitFor(async () => expect(await ids()).toEqual(['good']), { timeout: 3000 });
+        });
+    });
+
+    it('a model removed while it is being saved does not stay on disk', async () => {
+        const result = await mount([good, ...others]);
+        const write = storage.applyModelChanges;
+        vi.spyOn(storage, 'applyModelChanges').mockImplementation(async (...change) => {
+            await new Promise(resolve => { setTimeout(resolve, 100); });
+            await write(...change);
+        });
+        await act(async () => {
+            const withExtra = [good, ...others, model({ id: 'short-lived' })];
+            const adding = result.current.saveModelsNow(withExtra);
+            const removing = result.current.saveModelsNow([good, ...others]);
+            await Promise.all([adding, removing]);
+        });
+        expect((await storage.loadModels()).map(m => m.id)).not.toContain('short-lived');
+    });
 });

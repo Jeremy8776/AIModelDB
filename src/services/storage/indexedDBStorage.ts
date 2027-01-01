@@ -49,6 +49,8 @@ async function openDatabase(): Promise<IDBDatabase> {
 
         request.onsuccess = () => {
             dbInstance = request.result;
+            // The browser can close the connection itself, for example after a disk error.
+            request.result.onclose = () => { dbInstance = null; };
             logger.debug('Database opened successfully');
             resolve(request.result);
         };
@@ -83,6 +85,12 @@ async function openDatabase(): Promise<IDBDatabase> {
             }
         };
     });
+}
+
+/** Drops the connection, so the next call opens a new one. */
+export function closeDatabase(): void {
+    dbInstance?.close();
+    dbInstance = null;
 }
 
 /**
@@ -382,11 +390,7 @@ export async function migrateFromLocalStorage(): Promise<{ success: boolean; mod
  * Delete the entire database (for hard reset)
  */
 export async function deleteDatabase(): Promise<void> {
-    // Close existing connection
-    if (dbInstance) {
-        dbInstance.close();
-        dbInstance = null;
-    }
+    closeDatabase();
 
     return new Promise((resolve, reject) => {
         const request = indexedDB.deleteDatabase(DB_NAME);

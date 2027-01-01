@@ -1016,7 +1016,15 @@
         "reloadApp": "Recharger l'application",
         "resetHint": "Si l'erreur persiste, vous pouvez réinitialiser les données de l'application :",
         "showDetails": "Afficher les détails de l'erreur",
-        "tryAgain": "Réessayer"
+        "tryAgain": "Réessayer",
+        "dbTitle": "Votre base de données n'a pas pu être lue",
+        "dbMessage": "Rien n'a été supprimé. L'application n'enregistre rien tant que le problème n'est pas résolu. Redémarrez votre ordinateur et réessayez.",
+        "dbLists": "Lecture impossible : {{lists}}",
+        "dbRestore": "Restaurer la sauvegarde des modèles du {{date}} ({{number}})",
+        "dbRestoreFailed": "La sauvegarde n'a pas pu être lue non plus.",
+        "dbEmpty": "Commencer avec une liste vide",
+        "dbEmptyConfirm": "Cela remplace les données enregistrées par une liste vide : {{lists}}. C'est irréversible. Une synchronisation ramène les fiches publiques, mais pas vos favoris ni vos modifications.",
+        "dbEmptyButton": "Remplacer par une liste vide"
     },
     "confirmations": {
         "deleteSelected_one": "Êtes-vous sûr de vouloir supprimer {{count}} modèle sélectionné ?",

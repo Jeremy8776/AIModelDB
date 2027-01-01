@@ -51,6 +51,12 @@ function openDatabase(): Promise<IDBDatabase> {
     return opening;
 }
 
+/** Drops the connection, so the next call opens a new one. */
+export function closeEntityDatabase(): void {
+    void dbPromise?.then(db => db.close(), () => { /* it never opened */ });
+    dbPromise = null;
+}
+
 /** Returns the saved list with the time it was saved, or null when nothing has been saved under this key. */
 export async function loadEntityRecord(key: string): Promise<{ value: unknown[]; savedAt: string } | null> {
     const db = await openDatabase();

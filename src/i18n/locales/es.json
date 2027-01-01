@@ -1016,7 +1016,15 @@
         "reloadApp": "Recargar la app",
         "resetHint": "Si el error continúa, puedes restablecer los datos de la app:",
         "showDetails": "Mostrar los detalles del error",
-        "tryAgain": "Intentar de nuevo"
+        "tryAgain": "Intentar de nuevo",
+        "dbTitle": "No se pudo leer tu base de datos",
+        "dbMessage": "No se ha borrado nada. La aplicación no guarda nada hasta que esto se resuelva. Reinicia el ordenador e inténtalo de nuevo.",
+        "dbLists": "No se pudo leer: {{lists}}",
+        "dbRestore": "Restaurar la copia de los modelos del {{date}} ({{number}})",
+        "dbRestoreFailed": "Tampoco se pudo leer la copia de seguridad.",
+        "dbEmpty": "Empezar con una lista vacía",
+        "dbEmptyConfirm": "Esto sustituye los datos guardados por una lista vacía: {{lists}}. No se puede deshacer. Una sincronización recupera los registros públicos, pero no tus favoritos ni tus cambios.",
+        "dbEmptyButton": "Sustituir por una lista vacía"
     },
     "confirmations": {
         "deleteSelected_one": "¿Estás seguro de que quieres eliminar {{count}} modelo seleccionado?",

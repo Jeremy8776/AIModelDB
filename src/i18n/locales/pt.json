@@ -1016,7 +1016,15 @@
         "reloadApp": "Recarregar o aplicativo",
         "resetHint": "Se o erro continuar, você pode redefinir os dados do aplicativo:",
         "showDetails": "Mostrar detalhes do erro",
-        "tryAgain": "Tentar novamente"
+        "tryAgain": "Tentar novamente",
+        "dbTitle": "Não foi possível ler o seu banco de dados",
+        "dbMessage": "Nada foi apagado. O aplicativo não salva nada até isto ser resolvido. Reinicie o computador e tente novamente.",
+        "dbLists": "Não foi possível ler: {{lists}}",
+        "dbRestore": "Restaurar o backup dos modelos de {{date}} ({{number}})",
+        "dbRestoreFailed": "Também não foi possível ler o backup.",
+        "dbEmpty": "Começar com uma lista vazia",
+        "dbEmptyConfirm": "Isto substitui os dados salvos por uma lista vazia: {{lists}}. Não pode ser desfeito. Uma sincronização traz de volta os registros públicos, mas não os seus favoritos e edições.",
+        "dbEmptyButton": "Substituir por uma lista vazia"
     },
     "confirmations": {
         "deleteSelected_one": "Tem certeza de que deseja excluir {{count}} modelo selecionado?",

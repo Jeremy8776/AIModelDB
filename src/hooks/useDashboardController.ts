@@ -105,6 +105,8 @@ export function useDashboardController() {
         isLoading,
         isSaving,
         saveError,
+        loadError,
+        startWith,
         loadingProgress,
         validationProgress,
         setLastMergeStats,
@@ -396,6 +398,8 @@ export function useDashboardController() {
         validateEntireDatabase,
         isLoading,
         isSaving,
+        loadError,
+        startWith,
         loadingProgress,
         validationProgress,
 

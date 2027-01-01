@@ -58,4 +58,21 @@ describe('useEntityList', () => {
         window.removeEventListener(SHOW_CONFIRMATION_EVENT, listen);
         unmount();
     });
+
+    it('reports a list it cannot read, and saves over it only after startEmpty', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => { });
+        vi.spyOn(console, 'warn').mockImplementation(() => { });
+        await saveEntityList(KEY, [{ id: 'a' }, { id: 'b' }]);
+        const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => { throw new Error('unreadable'); });
+        const { result } = renderHook(() => useEntityList<Item>(KEY, restore, 0));
+        await waitFor(() => expect(result.current.loadError).toBe('unreadable'), { timeout: 4000 });
+        act(() => result.current.setItems([{ id: 'from-a-sync' }]));
+        await act(() => new Promise(resolve => { setTimeout(resolve, 50); }));
+        read.mockRestore();
+        expect(await loadEntityList(KEY)).toEqual([{ id: 'a' }, { id: 'b' }]);
+
+        act(() => result.current.startEmpty());
+        expect(result.current.loadError).toBeNull();
+        await waitFor(async () => expect(await loadEntityList(KEY)).toEqual([]));
+    });
 });

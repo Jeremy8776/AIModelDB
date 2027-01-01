@@ -1008,7 +1008,15 @@
         "reloadApp": "Reload App",
         "resetHint": "If the error persists, you can reset the app data:",
         "showDetails": "Show error details",
-        "tryAgain": "Try Again"
+        "tryAgain": "Try Again",
+        "dbTitle": "Your database could not be read",
+        "dbMessage": "Nothing was deleted. The app saves nothing until this is solved. Restart your computer and try again.",
+        "dbLists": "Could not read: {{lists}}",
+        "dbRestore": "Restore the models backup of {{date}} ({{number}})",
+        "dbRestoreFailed": "The backup could not be read either.",
+        "dbEmpty": "Start with an empty list",
+        "dbEmptyConfirm": "This replaces the stored data with an empty list: {{lists}}. It cannot be undone. A sync brings public records back, but not your favourites and edits.",
+        "dbEmptyButton": "Replace with an empty list"
     },
     "confirmations": {
         "deleteSelected_one": "Are you sure you want to delete {{count}} selected model?",

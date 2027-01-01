@@ -57,7 +57,7 @@ interface SyncProgress {
  */
 export function useMCPServers() {
     const { settings } = useSettings();
-    const { items: servers, setItems: setServersState, isLoading, persistError } = useEntityList<MCPServer>(STORAGE_KEY, restoreMCPServers);
+    const { items: servers, setItems: setServersState, isLoading, persistError, loadError, startEmpty } = useEntityList<MCPServer>(STORAGE_KEY, restoreMCPServers);
     const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredMcpServers');
 
     const [meta, setMetaState] = useState<MCPMeta>(() => {
@@ -391,6 +391,8 @@ export function useMCPServers() {
         servers,
         isLoading,
         persistError,
+        loadError,
+        startEmpty,
         meta,
         isSyncing,
         syncProgress,

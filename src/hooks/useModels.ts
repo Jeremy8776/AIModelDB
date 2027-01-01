@@ -51,6 +51,8 @@ export function useModels() {
     setLastSync: persistence.setLastSync,
     isSaving: persistence.isSaving,
     saveError: persistence.saveError,
+    loadError: persistence.loadError,
+    startWith: persistence.startWith,
     saveModelsNow: persistence.saveModelsNow,
     isLoading: persistence.isLoading,
     loadingProgress: persistence.loadingProgress,

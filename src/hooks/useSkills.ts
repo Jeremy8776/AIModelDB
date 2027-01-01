@@ -43,7 +43,7 @@ interface SyncProgress {
  */
 export function useSkills() {
     const { settings } = useSettings();
-    const { items: skills, setItems: setSkillsState, isLoading, persistError } = useEntityList<Skill>(STORAGE_KEY, restoreSkills);
+    const { items: skills, setItems: setSkillsState, isLoading, persistError, loadError, startEmpty } = useEntityList<Skill>(STORAGE_KEY, restoreSkills);
     const { ignore, restore, withoutIgnored } = useIgnoreList('ignoredSkills');
 
     const [meta, setMetaState] = useState<SkillsMeta>(() => {
@@ -274,6 +274,8 @@ export function useSkills() {
         skills,
         isLoading,
         persistError,
+        loadError,
+        startEmpty,
         meta,
         isSyncing,
         syncProgress,

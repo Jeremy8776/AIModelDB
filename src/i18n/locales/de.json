@@ -1007,7 +1007,15 @@
         "reloadApp": "App neu laden",
         "resetHint": "Wenn der Fehler bestehen bleibt, können Sie die App-Daten zurücksetzen:",
         "showDetails": "Fehlerdetails anzeigen",
-        "tryAgain": "Erneut versuchen"
+        "tryAgain": "Erneut versuchen",
+        "dbTitle": "Ihre Datenbank konnte nicht gelesen werden",
+        "dbMessage": "Es wurde nichts gelöscht. Die App speichert nichts, bis das Problem gelöst ist. Starten Sie den Computer neu und versuchen Sie es noch einmal.",
+        "dbLists": "Nicht lesbar: {{lists}}",
+        "dbRestore": "Modell-Backup vom {{date}} wiederherstellen ({{number}})",
+        "dbRestoreFailed": "Das Backup konnte auch nicht gelesen werden.",
+        "dbEmpty": "Mit einer leeren Liste beginnen",
+        "dbEmptyConfirm": "Dies ersetzt die gespeicherten Daten durch eine leere Liste: {{lists}}. Es kann nicht rückgängig gemacht werden. Eine Synchronisierung holt öffentliche Einträge zurück, aber nicht Ihre Favoriten und Änderungen.",
+        "dbEmptyButton": "Durch leere Liste ersetzen"
     },
     "confirmations": {
         "deleteSelected_one": "Möchten Sie das ausgewählte Modell ({{count}}) wirklich löschen?",

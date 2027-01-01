@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadEntityRecord, saveEntityList } from '../services/storage/entityStorage';
+import { closeEntityDatabase, loadEntityRecord, saveEntityList } from '../services/storage/entityStorage';
+import { readFailure, readWithRetry } from '../services/storage/readWithRetry';
 import { showConfirmation } from '../utils/confirmation';
 
 /**
@@ -13,7 +14,8 @@ import { showConfirmation } from '../utils/confirmation';
  * hold a full registry crawl (about 5 MB limit), which lost the list at restart.
  * It is still the fallback when an IndexedDB save fails. That copy carries its own
  * save time, so the next start loads whichever copy is newer. When both fail, the
- * user is told that the changes are only in memory.
+ * user is told that the changes are only in memory. A list that cannot be read sets
+ * `loadError` and is not saved, because a save would replace the records on disk.
  *
  * useBatchedMerge: collect incoming pages and merge them into state in one go
  * every `delayMs`, instead of one merge, one re-render and one full-list save
@@ -37,6 +39,7 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
     const [items, setItems] = useState<T[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [persistError, setPersistError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const loaded = useRef(false);
     const latest = useRef<T[]>(items);
@@ -78,10 +81,21 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         let cancelled = false;
         (async () => {
             let stored: Awaited<ReturnType<typeof loadEntityRecord>> = null;
-            try {
-                stored = await loadEntityRecord(storageKey);
-            } catch { /* fall through to localStorage */ }
             const local = readLocalCopy(storageKey);
+            if (typeof indexedDB !== 'undefined') {
+                try {
+                    stored = await readWithRetry(() => loadEntityRecord(storageKey), closeEntityDatabase);
+                } catch (error) {
+                    // A copy with a time was written after the last save that IndexedDB took, so it is complete.
+                    if (!local?.savedAt) {
+                        console.error(`[Persist] Could not read "${storageKey}":`, error);
+                        if (cancelled) return;
+                        setLoadError(readFailure(error));
+                        setIsLoading(false);
+                        return;
+                    }
+                }
+            }
             // ISO times compare as text. A copy without a time loses to anything in IndexedDB.
             const useLocal = local !== null && (stored === null || local.savedAt > stored.savedAt);
             const raw = useLocal ? local.value : stored?.value ?? null;
@@ -98,6 +112,14 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- restore is a stable module-level function
     }, [storageKey]);
+
+    /** The user gave up on the stored list: the next save replaces it. */
+    const startEmpty = useCallback(() => {
+        saved.current = null;
+        loaded.current = true;
+        setLoadError(null);
+        setItems([]);
+    }, []);
 
     // Debounced save on change.
     useEffect(() => {
@@ -131,7 +153,7 @@ export function useEntityList<T>(storageKey: string, restore: (raw: unknown) => 
         // eslint-disable-next-line react-hooks/exhaustive-deps -- a language change must not show it again
     }, [persistError]);
 
-    return { items, setItems, isLoading, persistError };
+    return { items, setItems, isLoading, persistError, loadError, startEmpty };
 }
 
 export function useBatchedMerge<T>(
