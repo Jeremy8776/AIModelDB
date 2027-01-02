@@ -1,7 +1,7 @@
 # AI Model DB - Technical Reference
 
-> **Version**: 0.12.0  
-> **Last Updated**: 01/01/2027  
+> **Version**: 0.12.1  
+> **Last Updated**: 02/01/2027  
 > **License**: MIT
 
 A desktop app with a local database of AI models, MCP servers and agent skills that your own agents can query over MCP.
@@ -959,4 +959,4 @@ Older versions kept models, MCP servers and skills here as well. They move to In
 
 ---
 
-*This reference describes AI Model DB 0.12.0.*
+*This reference describes AI Model DB 0.12.1.*

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.1] - 2027-01-02
+
 ### Fixed
 - The period menu in "What is new" opens above the tabs. Before, the tabs covered part of it.
 
