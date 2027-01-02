@@ -1,6 +1,6 @@
 # AI Model DB - Technical Reference
 
-> **Version**: 0.12.1  
+> **Version**: 0.12.2  
 > **Last Updated**: 02/01/2027  
 > **License**: MIT
 
@@ -959,4 +959,4 @@ Older versions kept models, MCP servers and skills here as well. They move to In
 
 ---
 
-*This reference describes AI Model DB 0.12.1.*
+*This reference describes AI Model DB 0.12.2.*
