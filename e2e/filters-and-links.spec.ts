@@ -67,6 +67,25 @@ test('the filters scroll inside their card', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Filters', exact: true })).toBeInViewport();
 });
 
+test('the Console button covers neither the filters nor the last row', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('aiModelDB_settings', JSON.stringify({ configVersion: 2, showConsoleButton: true })));
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await page.reload();
+    const button = (await page.locator('.console-toggle-button').boundingBox())!;
+    const card = page.getByRole('button', { name: 'Clear All Filters' }).locator('../..');
+    const filters = (await card.boundingBox())!;
+    const titleBar = 32; // Only the desktop app has it, and it pushes the filters down.
+    expect(filters.y + filters.height + titleBar).toBeLessThanOrEqual(button.y);
+
+    await page.getByRole('button', { name: 'Hide filters' }).click();
+    await expect(page.locator('[data-index]')).toHaveCount(4);
+    await page.locator('#root').evaluate(element => element.scrollTo(0, element.scrollHeight));
+    await expect.poll(async () => {
+        const last = (await page.locator('[data-index]').last().boundingBox())!;
+        return last.y + last.height <= button.y;
+    }).toBe(true);
+});
+
 test('models: each filter leaves the right rows', async ({ page }) => {
     const [one, two, image, audio] = MODEL_LIST.map(({ name }) => name);
     await filtered(page, () => tick(page, 'Favorites Only'), [one]);

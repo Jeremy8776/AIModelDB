@@ -22,7 +22,7 @@ export interface ConsoleButtonProps {
  * Console button component for opening the debug console.
  * 
  * Features:
- * - Fixed position at bottom right
+ * - Fixed position at the bottom start corner. The page keeps that strip free: see --console-h in AIModelDB.tsx
  * - Hidden when console is open
  * - Terminal icon with ">_" symbol
  * - Hover effect

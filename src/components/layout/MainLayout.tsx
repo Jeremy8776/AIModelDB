@@ -42,7 +42,7 @@ export function MainLayout({
     className = ""
 }: MainLayoutProps) {
     return (
-        <main className={`w-full px-4 pb-4 min-h-[calc(100vh-120px)] ${className}`}>
+        <main className={`w-full px-4 pb-[max(1rem,var(--console-h))] min-h-[calc(100vh-120px)] ${className}`}>
             <div className="flex flex-col lg:flex-row gap-5">
                 {/* Left Filters Panel */}
                 <div className="flex-shrink-0">

@@ -67,7 +67,7 @@ export function FilterPanel({ children, hasFilters, onClear }: FilterPanelProps)
     const hide = t('filters.hide', { defaultValue: 'Hide filters' });
     return (
         <aside className={`w-full lg:w-64 xl:w-72 flex-shrink-0 ${sticky}`}>
-            <div className="flex flex-col rounded-2xl border border-border bg-bg-card lg:max-h-[calc(100vh-100px)]">
+            <div className="flex flex-col rounded-2xl border border-border bg-bg-card lg:max-h-[calc(100vh_-_100px_-_var(--filters-clear))]">
                 <div className="flex items-center justify-between px-4 pb-3 pt-4">
                     <h2 className="text-lg font-semibold">{t('filters.title')}</h2>
                     <button type="button" onClick={toggle} aria-expanded={true} aria-controls={bodyId} aria-label={hide} title={hide} className="rounded p-1 text-text-secondary hover:text-text">
