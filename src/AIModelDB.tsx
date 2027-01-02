@@ -301,10 +301,18 @@ function AIModelDBContent() {
           Electron custom title bar is present, 0 in the browser (where TitleBar
           renders nothing) — so the toolbar and table headers stick flush to the
           real top in both environments, with no uncovered strip for rows to
-          bleed through. */}
+          bleed through.
+          --console-h is the strip at the bottom that the Console button covers, so
+          the page can scroll past it. --filters-clear shortens the filters for the
+          same button. It is larger, because the header pushes the filters down
+          until the page scrolls. */}
       <div
         className={`min-h-screen ${bgRoot}`}
-        style={{ ['--titlebar-h' as string]: isElectron() ? '2rem' : '0px' } as React.CSSProperties}
+        style={{
+          ['--titlebar-h' as string]: isElectron() ? '2rem' : '0px',
+          ['--console-h' as string]: settings.showConsoleButton ? '4.5rem' : '0px',
+          ['--filters-clear' as string]: settings.showConsoleButton ? '7.5rem' : '0px',
+        } as React.CSSProperties}
       >
         <UpdateProgress
           show={showUpdateProgress}

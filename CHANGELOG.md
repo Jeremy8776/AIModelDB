@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- The Console button no longer covers the filters or the last rows of the list.
+
 ## [0.12.1] - 2027-01-02
 
 ### Fixed
