@@ -132,11 +132,13 @@ export function ThemedSelect({
         <svg aria-hidden="true" className="themed-select-icon w-4 h-4 opacity-70" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.939l3.71-3.71a.75.75 0 111.06 1.061l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.29a.75.75 0 01-.02-1.08z" clipRule="evenodd" /></svg>
       </button>
       {isOpen && (
+        // z-[35]: above the entity tabs (z-30), which come later in the page and would paint
+        // over an equal layer, and below the sticky toolbar (z-40).
         <div
           id={menuId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`themed-select-menu absolute start-0 end-0 mt-1 max-h-64 overflow-auto rounded-xl border shadow-lg z-30 ${menuClassName || ''}`}
+          className={`themed-select-menu absolute start-0 end-0 mt-1 max-h-64 overflow-auto rounded-xl border shadow-lg z-[35] ${menuClassName || ''}`}
         >
           {normalized.map((opt, index) => (
             <div
